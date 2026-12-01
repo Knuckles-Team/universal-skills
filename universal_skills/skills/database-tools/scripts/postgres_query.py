@@ -33,16 +33,36 @@ NULL_DISPLAY = "<NULL>"
 
 
 def is_read_only(query: str) -> bool:
-    """Basic client-side check. Primary protection is readonly=True session."""
-    query_upper = query.upper().strip()
-    safe_starts = ("SELECT", "SHOW", "DESCRIBE", "EXPLAIN", "WITH", "\\D")
-    return any(query_upper.startswith(cmd) for cmd in safe_starts)
+    """Determine if a query is read-only.
+
+    This function strips SQL comments and checks the first keyword.  The
+    primary protection is the ``readonly=True`` session on the database
+    connection — this gate blocks *obvious* mutation attempts early so the
+    caller can reject them before touching the DB.
+
+    Known limitations (documented): this is a lexical gate, not a SQL parser.
+    Sophisticated bypasses through ``pg_read_file()`` or similar functions are
+    not addressed here; production deployments should use a read-only proxy
+    (PgBouncer, ProxySQL) that enforces constraints at the network layer.
+    """
+    query_upper = query.strip().upper()
+    # Remove inline and block comments so that e.g. "SE--LECT 1" is caught.
+    cleaned = re.sub(r"(--|#).*$|/\*.*?\*/", "", query_upper, flags=re.MULTILINE | re.DOTALL)
+    cleaned = cleaned.strip()
+    if not cleaned:
+        return False
+    # Extract the first identifier (handles leading whitespace / newlines).
+    first_token = cleaned.split()[0] if cleaned.split() else ""
+    safe_starts = ("SELECT", "SHOW", "DESCRIBE", "EXPLAIN", "WITH")
+    return first_token in safe_starts
 
 
 def validate_single_statement(query: str) -> bool:
-    """Check query contains only one statement."""
+    """Check query contains only one statement (no stacked commands)."""
     # Remove trailing semicolon and whitespace, then check for remaining semicolons
     clean = query.rstrip().rstrip(";")
+    # Also strip comment-only lines to avoid hiding semicolons in comments.
+    clean = re.sub(r"(--|#).*$|/\*.*?\*/", "", clean, flags=re.MULTILINE | re.DOTALL)
     return ";" not in clean
 
 
@@ -129,9 +149,17 @@ def execute_query(db_config: dict, query: str, limit: Optional[int] = None) -> N
         print("Error: Multiple statements not allowed. Execute queries separately.")
         sys.exit(1)
 
-    # Apply limit using regex to avoid false positives from string content
+    # Apply limit using regex to avoid false positives from string content.
+    # `limit` is validated as int at the CLI layer; cast here for safety.
     if limit and not re.search(r"\bLIMIT\s+\d+", query, re.IGNORECASE):
-        query = f"{query.rstrip(';')} LIMIT {limit}"
+        safe_limit = int(limit)
+        if safe_limit < 1 or safe_limit > MAX_ROWS:
+            print(
+                f"Error: LIMIT must be between 1 and {MAX_ROWS}. "
+                f"Received: {safe_limit}"
+            )
+            sys.exit(1)
+        query = f"{query.rstrip(';')} LIMIT {safe_limit}"
 
     conn = None
     try:

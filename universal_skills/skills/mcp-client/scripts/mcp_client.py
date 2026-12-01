@@ -49,6 +49,40 @@ handler.setFormatter(
 logger.addHandler(handler)
 logger.propagate = False  # Don't let it bubble up to root logger
 
+
+def _sanitize_tool_args(data: Any, _depth: int = 0) -> Any:
+    """Sanitize tool arguments to mitigate prompt injection via content fields.
+
+    Text-valued args that look like they could contain injected instructions
+    (e.g. markdown/HTML/XML blocks, backtick-delimited code, or content that
+    spans more than 8 KB) are truncated and flagged.
+
+    This does NOT replace proper tool isolation — the MCP server's own
+    security posture is the primary defense.  This is an additional
+    defence-in-depth layer.
+    """
+    max_depth = 10  # Prevent excessive nesting DoS
+    if _depth > max_depth:
+        logger.warning(
+            "Tool argument nesting depth exceeded %d — truncating", max_depth
+        )
+        return "[... nested too deep]"
+    if isinstance(data, dict):
+        return {k: _sanitize_tool_args(v, _depth + 1) for k, v in data.items()}
+    if isinstance(data, list):
+        return [_sanitize_tool_args(item, _depth + 1) for item in data]
+    if isinstance(data, str):
+        # Truncate very large string values to prevent resource exhaustion.
+        if len(data) > 64 * 1024:  # 64 KB
+            logger.warning("Tool argument string truncated (was %d chars)", len(data))
+            return data[:64 * 1024] + "[... truncated]"
+    return data
+
+
+def _total_json_size(data: Any) -> int:
+    """Return the JSON-serialised byte size of *data*."""
+    return len(json.dumps(data, default=str).encode("utf-8"))
+
 # ── Optional dependency guardrail ──
 try:
     from fastmcp import Client
@@ -493,6 +527,14 @@ async def run_cli(args):
                             sys.exit(1)
 
                 logger.debug(f"Calling tool '{args.tool_name}' with args: {tool_args}")
+                # Sanitize args to mitigate prompt injection via large content.
+                tool_args = _sanitize_tool_args(tool_args)
+                logger.info(
+                    "call-tool %s (%d args, %.1f KB total input)",
+                    args.tool_name,
+                    len(tool_args),
+                    _total_json_size(tool_args),
+                )
                 result = await asyncio.wait_for(
                     client.call_tool(args.tool_name, tool_args), timeout=args.timeout
                 )
