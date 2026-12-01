@@ -1,0 +1,58 @@
+---
+name: production-batch-record
+description: >-
+  Record one batch with inputs, lot numbers, quantities, steps and operator;
+  link finished lots to input lots; and answer trace queries in both directions.
+  Use when recording a production batch or tracing a lot.
+license: MIT
+metadata:
+  version: '1.7.0'
+  domain: business-roles
+  skill_type: skill
+  tags: [production, batch, traceability, lot]
+---
+
+# Production Batch Record and Lot Traceability
+
+Records production batches and provides bidirectional lot traceability.
+
+## Profile inputs
+
+The skill reads from the business profile: `erp_system`, `lot_prefix`,
+`production_gate` (bool — whether releasing a lot needs the production gate).
+
+## Composes
+
+`erpnext-inventory`, `paperless-ngx-document-management`
+
+## Gate
+
+Releasing a lot for sale waits for the **production quality** gate. The skill
+records the batch but does not release without a grant.
+
+## Steps
+
+1. Record the batch. Call `act` with `op="inventory.create_batch"`
+   and `params={"lot_id": "<id>", "inputs": [...], "steps": [...],
+   "operator": "<name>"}`. Verify that the response returns the batch id and
+   all inputs are recorded.
+2. Link finished lots to input lots. Call `act` with
+   `op="inventory.link_lots"` and `params={"input_lots": [...], "output_lot":
+   "<lot_id>", "batch_id": "<id>", "quantities": [...]}`. Verify that the
+   linkage is stored.
+3. Answer a trace query in both directions. Call `act` with
+   `op="inventory.trace_forward"` and `params={"lot_id": "<lot>"}` for forward
+   trace. Then call `act` with `op="inventory.trace_backward"` and
+   `params={"lot_id": "<lot>"}` for backward trace. Verify that each direction
+   returns a linked lot list.
+4. Stop before releasing. Call `act` with `op="inventory.check_release_status"`
+   and `params={"lot_id": "<lot>"}`. Do not release any lot for sale without
+   the production quality gate grant. Verify that no release action was taken.
+
+## Failure recovery
+
+| Failure | Cause | Recovery |
+|---------|-------|----------|
+| Lot not found | Invalid lot id | Report and stop with `waiting` state. |
+| Batch linkage missing | Lot created without batch record | Report the orphan lot and stop. |
+| Production gate denied | Quality gate rejected | Report the lot as unreleased and end with `blocked`. |

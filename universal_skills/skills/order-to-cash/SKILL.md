@@ -1,0 +1,66 @@
+---
+name: order-to-cash
+description: >-
+  Follow a paid order from the payment processor to the ERP sales order and
+  payment entry, queue fulfillment, notify the customer, and reconcile against
+  payment. Use when processing a new order or reconciling order to cash.
+license: MIT
+metadata:
+  version: '1.7.0'
+  domain: business-roles
+  skill_type: skill
+  tags: [finance, order-to-cash, erp, reconciliation]
+---
+
+# Order to Cash
+
+Follows a paid order from receipt through fulfillment to reconciliation.
+
+## Profile inputs
+
+The skill reads from the business profile: `payment_processor`, `erp_system`,
+`fulfillment_system`, `outbound_mail` (bool — whether mail needs publish gate).
+
+## Composes
+
+`erpnext-accounting`, `erpnext-inventory`,
+`listmonk-transactional-messaging`
+
+## Gate
+
+The customer notification step waits for the **publish** gate when the profile
+marks `outbound_mail` as gated. Submitting a sales order for a new customer
+waits for the **money** gate.
+
+## Steps
+
+1. Receive the paid order from the payment processor. Call `act` with
+   `op="processor.read"` and `params={"order_id": "<id>"}`. Verify that the
+   response confirms payment status and the order is paid.
+2. Create the sales order and payment entry in the ERP. Call `act` with
+   `op="erp.create_sales_order"` and `params={"order_id": "<id>",
+   "customer_id": "<cid>", "items": [...]}`. Verify that the ERP returns a
+   sales order number and the payment entry is recorded.
+3. Queue fulfillment by writing to the inventory system. Call `act` with
+   `op="inventory.reserve"` and `params={"sales_order_id": "<number>",
+   "stock_items": [...]}`. Verify that the reservation is confirmed with
+   quantities.
+4. Notify the customer. Compose the notification from the profile template.
+   Call `act` with `op="messaging.send"` and `params={"template": "order",
+   "recipient": "<email>"}`. If the profile marks outbound mail as gated,
+   request the publish gate and wait for a grant before sending.
+   Verify that the message was sent or is queued for delivery.
+5. Reconcile the order against its payment. Call `act` with
+   `op="erp.reconcile"` and `params={"sales_order_id": "<number>"}`. Verify
+   that the ERP payment entry matches the processor receipt by amount and
+   currency. Report a mismatch as an exception.
+
+## Failure recovery
+
+| Failure | Cause | Recovery |
+|---------|-------|----------|
+| Payment status not confirmed | Processor returned pending or failed | Stop the order and alert the finance team. |
+| ERP write fails with duplicate | Order already processed | Read the existing sales order and proceed to reconciliation. |
+| Inventory reservation fails | Stock unavailable | Flag the order as low-stock and notify the customer. |
+| Publish gate denied | Gate request rejected | Log the denial and report the order as pending notification. |
+| Reconciliation mismatch | Amount or currency differs | Queue the exception for manual review; do not auto-correct. |
