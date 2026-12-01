@@ -35,40 +35,49 @@ NULL_DISPLAY = "<NULL>"
 def is_read_only(query: str) -> bool:
     """Client-side query validation. Since pymssql has no server-side read-only mode,
     this is a critical safety layer. Use a db_datareader role user for defense in depth.
+
+    Strips SQL comments so that tricks like ``SE--LECT`` are caught.  Also
+    blocks ``SELECT INTO`` (creates tables) and ``EXEC`` with dangerous stored procs.
     """
-    query_upper = query.upper().strip()
+    query_upper = query.strip().upper()
+    # Remove inline and block comments.
+    cleaned = re.sub(r"(--|#).*$|/\*.*?\*/", "", query_upper, flags=re.MULTILINE | re.DOTALL)
+    cleaned = cleaned.strip()
+    if not cleaned:
+        return False
 
     # Block WITH...DELETE/UPDATE/INSERT/MERGE (CTE used for writes)
-    if query_upper.startswith("WITH"):
+    if cleaned.startswith("WITH"):
         # Extract the action after the CTE: WITH x AS (...) <ACTION>
         # Only allow SELECT after the CTE
-        match = re.search(r"\)\s*(\w+)", query_upper)
-        if match and match.group(1) != "SELECT":
-            return False
-        if not match:
+        match = re.search(r"\)\s*(\w+)", cleaned)
+        if not match or match.group(1) != "SELECT":
             return False
         return True
 
     # Exact match for sp_help (not prefix match)
-    if re.match(r"^EXEC\s+SP_HELP\b", query_upper) or re.match(
-        r"^SP_HELP\b", query_upper
+    if re.match(r"^EXEC\s+SP_HELP\b", cleaned) or re.match(
+        r"^SP_HELP\b", cleaned
     ):
         return True
 
+    first_token = cleaned.split()[0] if cleaned.split() else ""
     safe_starts = ("SELECT", "SHOW", "DESCRIBE", "EXPLAIN")
-    if not any(query_upper.startswith(cmd) for cmd in safe_starts):
+    if first_token not in safe_starts:
         return False
 
     # Block SELECT INTO (creates tables)
-    if re.search(r"\bSELECT\b.*\bINTO\b", query_upper):
+    if re.search(r"\bSELECT\b.*\bINTO\b", cleaned):
         return False
 
     return True
 
 
 def validate_single_statement(query: str) -> bool:
-    """Check query contains only one statement."""
+    """Check query contains only one statement (no stacked commands)."""
     clean = query.rstrip().rstrip(";")
+    # Also strip comment-only lines.
+    clean = re.sub(r"(--|#).*$|/\*.*?\*/", "", clean, flags=re.MULTILINE | re.DOTALL)
     return ";" not in clean
 
 
@@ -157,8 +166,15 @@ def execute_query(db_config: dict, query: str, limit: Optional[int] = None) -> N
         print("Error: Multiple statements not allowed. Execute queries separately.")
         sys.exit(1)
 
-    # Apply TOP limit for MSSQL (uses TOP instead of LIMIT)
+    # Apply TOP limit for MSSQL (uses TOP instead of LIMIT).
     if limit and not re.search(r"\bTOP\s+\d+", query, re.IGNORECASE):
+        safe_limit = int(limit)
+        if safe_limit < 1 or safe_limit > MAX_ROWS:
+            print(
+                f"Error: TOP must be between 1 and {MAX_ROWS}. "
+                f"Received: {safe_limit}"
+            )
+            sys.exit(1)
         query = query.rstrip(";")
         if query.upper().strip().startswith("WITH"):
             # CTE: insert TOP after the outer SELECT (after CTE closing paren)
@@ -168,14 +184,14 @@ def execute_query(db_config: dict, query: str, limit: Optional[int] = None) -> N
                 original = match.group(1)
                 query = (
                     query[:pos]
-                    + f"{original} TOP {limit}"
+                    + f"{original} TOP {safe_limit}"
                     + query[pos + len(original) :]
                 )
         else:
             # Handle SELECT DISTINCT and plain SELECT; use re.MULTILINE for leading whitespace
             query = re.sub(
                 r"(SELECT(?:\s+DISTINCT)?)\b",
-                rf"\1 TOP {limit}",
+                rf"\1 TOP {safe_limit}",
                 query,
                 count=1,
                 flags=re.IGNORECASE | re.MULTILINE,

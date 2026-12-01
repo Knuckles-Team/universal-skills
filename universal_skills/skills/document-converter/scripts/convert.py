@@ -17,9 +17,31 @@ except ImportError:
 
 logger = get_logger(__name__)
 
+# Maximum file size for DoS protection (100 MB).
+MAX_FILE_SIZE_MB = 100
+
+
+def _validate_file_size(path: Path) -> None:
+    """Reject oversized files before parsing."""
+    try:
+        size = path.stat().st_size
+    except OSError as exc:
+        logger.warning("cannot stat %s: %s", path, exc)
+        return
+    limit_bytes = MAX_FILE_SIZE_MB * 1024 * 1024
+    if size > limit_bytes:
+        logger.error(
+            "File too large (%.1f MB > %d MB limit), skipping: %s",
+            size / (1024 * 1024),
+            MAX_FILE_SIZE_MB,
+            path,
+        )
+        raise ValueError("File too large")
+
 
 def convert_docx_to_md(docx_path: Path) -> str:
     """Converts a .docx file to markdown string preserving formatting."""
+    _validate_file_size(docx_path)
     with open(docx_path, "rb") as docx_file:
         result = mammoth.convert_to_html(docx_file)
         html = result.value
@@ -28,11 +50,16 @@ def convert_docx_to_md(docx_path: Path) -> str:
             logger.debug(f"Mammoth message: {message}")
 
         md = markdownify.markdownify(html, heading_style="ATX")
+        # Cap output size to prevent memory exhaustion from huge documents.
+        max_output_bytes = 10 * 1024 * 1024  # 10 MB
+        if len(md.encode("utf-8")) > max_output_bytes:
+            md = md[: max_output_bytes // 4] + "\n\n[... truncated — original document exceeds 10 MB output ...]"
         return md
 
 
 def convert_pdf_to_md(pdf_path: Path) -> str:
     """Converts a .pdf file to markdown string preserving formatting."""
+    _validate_file_size(pdf_path)
     return pymupdf4llm.to_markdown(str(pdf_path))
 
 
