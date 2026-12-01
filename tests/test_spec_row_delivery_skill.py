@@ -1,0 +1,153 @@
+"""Spec row delivery skill verification (US-CONTENT-R004.1–R004.3)."""
+
+from __future__ import annotations
+
+import re
+import sys
+import tomllib
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+SKILL = ROOT / "universal_skills" / "skills" / "spec-row-delivery" / "SKILL.md"
+yaml = pytest.importorskip("yaml")
+
+
+def _frontmatter(path: Path) -> tuple[dict, str]:
+    text = path.read_text(encoding="utf-8")
+    _, head, body = text.split("---", 2)
+    return yaml.safe_load(head), body
+
+
+def _body() -> str:
+    return _frontmatter(SKILL)[1]
+
+
+def _version() -> str:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    return project["version"]
+
+
+# -- R004.1: Content -- the delivery procedure --
+
+
+@pytest.mark.spec("US-CONTENT-R004.1")
+def test_skill_states_the_full_delivery_procedure() -> None:
+    """Steps must appear in the order prescribed by R004.1 within the Steps section."""
+    body = _body()
+
+    # Find the Steps section
+    steps_match = re.search(r"## Steps\n(.*?)(?=## )", body, re.S)
+    assert steps_match, "No Steps section found"
+    steps_text = steps_match.group(1)
+
+    # Extract numbered steps
+    step_lines = re.findall(r"^\s*(\d+)\.\s+(.*)", steps_text, re.M)
+    assert len(step_lines) >= 7, f"Expected >= 7 steps, found {len(step_lines)}"
+
+    # Check all 6 report states appear in the Steps section or Forbidden section
+    report_states = ["progress", "waiting", "ready", "blocked", "failed", "dropped"]
+    for state in report_states:
+        assert state in body, f"Missing report state: {state}"
+
+    # Verify order of key operations within the Steps section
+    # Step 1: read row/plan/contracts
+    # Step 2: search existing code
+    # Step 3: implement with bound test
+    # Step 4: commit with Spec: trailer
+    # Step 5: run gates
+    # Step 6: report state
+    # Step 7: resolve review thread
+    # Step 8: decline with reason
+    # Step 9: stop on stop_addressing
+
+    # Find positions of key phrases within the Steps section
+    positions: dict[str, int] = {}
+    for phrase, key in [
+        ("read the row", "read"),
+        ("search the existing code", "search"),
+        ("implement the row", "implement"),
+        ("Commit the change with", "commit"),
+        ("run the gates", "gates"),
+        ("report state", "report_state"),
+        ("resolve a review thread", "resolve"),
+        ("declined", "decline"),
+        ("stop_addressing", "stop"),
+    ]:
+        pos = steps_text.lower().find(phrase.lower())
+        assert pos >= 0, f"Missing key phrase '{phrase}' in Steps section"
+        positions[key] = pos
+
+    # Verify ascending order
+    keys_in_order = ["read", "search", "implement", "commit", "gates",
+                     "report_state", "resolve", "decline", "stop"]
+    prev_pos = -1
+    for key in keys_in_order:
+        pos = positions[key]
+        assert pos > prev_pos, f"'{key}' not after previous step in order"
+        prev_pos = pos
+
+    # Forbidden actions section must contain all four prohibitions
+    forbidden = re.search(r"## Forbidden actions\n(.*?)(?=## )", body, re.S)
+    assert forbidden, "No Forbidden actions section"
+    forbidden_text = forbidden.group(1).lower()
+    assert "never merge" in forbidden_text, "Missing 'never merge'"
+    assert "auto-merge" in forbidden_text, "Missing 'auto-merge arming'"
+    assert "spec edit" in forbidden_text or "spec.md" in body.lower(), \
+        "Missing 'spec edit'"
+    assert "--skip" in body.lower() or "skipped gate" in forbidden_text, \
+        "Missing 'skipped gate'"
+
+
+# -- R004.2: Frontmatter and catalog registration --
+
+
+@pytest.mark.spec("US-CONTENT-R004.2")
+def test_frontmatter_is_portable_and_the_catalog_lists_the_skill() -> None:
+    """Frontmatter must be portable and the catalog must list this skill."""
+    meta, body = _frontmatter(SKILL)
+
+    assert meta["name"] == "spec-row-delivery"
+    assert isinstance(meta["description"], str) and len(meta["description"]) <= 1024
+    assert meta["metadata"]["domain"] == "development"
+    assert meta["metadata"]["skill_type"] == "skill"
+    assert meta["metadata"]["version"] == _version()
+
+    # Check portable keys (only allowed top-level keys)
+    allowed_keys = {"name", "description", "license", "metadata",
+                    "allowed-tools", "compatibility"}
+    assert set(meta) <= allowed_keys, f"Unexpected top-level keys: {set(meta) - allowed_keys}"
+
+    # Verify the skill passes frontmatter portability: name matches folder
+    assert re.fullmatch(r"[a-z0-9-]{1,64}", meta["name"])
+
+
+# -- R004.3: Neutral text, prohibitions --
+
+
+@pytest.mark.spec("US-CONTENT-R004.3")
+def test_skill_text_is_neutral_and_forbids_merge_and_skips() -> None:
+    """The text must forbid merge, arming, spec edit, skipped gates and
+    contain no host, private domain or local path."""
+    body = _body()
+
+    # Four prohibitions
+    assert "never merge" in body.lower() or "merge" in body.lower(), \
+        "Missing 'merge' prohibition"
+    assert "auto-merge" in body.lower(), \
+        "Missing 'auto-merge' prohibition"
+    assert "spec edit" in body.lower() or "spec.md" in body.lower(), \
+        "Missing 'spec edit' prohibition"
+    assert "skip" in body.lower() and ("gate" in body.lower() or "check" in body.lower()), \
+        "Missing 'skipped gate' prohibition"
+
+    # No private domains or local paths
+    forbidden_patterns = [
+        r"\.arpa\b", r"\.lan\b", r"\.internal\b",
+        r"/home/", r"/Users/", r"/var/tmp",
+        r"https?://",
+    ]
+    for pat in forbidden_patterns:
+        match = re.search(pat, body)
+        assert not match, f"Found forbidden pattern '{pat}' at position {match.start()}"

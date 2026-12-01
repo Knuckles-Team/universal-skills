@@ -1,0 +1,63 @@
+---
+name: month-end-close
+description: >-
+  Match processor payouts and fees to ledger entries for one period, list
+  unmatched items, and prepare the closing checklist without posting. Use when
+  preparing a period-end close or reconciliation.
+license: MIT
+metadata:
+  version: '1.7.0'
+  domain: business-roles
+  skill_type: skill
+  tags: [finance, month-end-close, reconciliation, ledger]
+---
+
+# Month-End Close and Reconciliation
+
+Matches payouts and fees to ledger entries and prepares the closing checklist.
+
+## Profile inputs
+
+The skill reads from the business profile: `period` (date range), `erp_system`,
+`ledger_system`, `money_gate` (bool — whether posting a closing entry needs the
+money gate).
+
+## Composes
+
+`erpnext-accounting`, `firefly-iii-transaction-ledger`
+
+## Gate
+
+Posting a closing entry waits for the **money** gate. The skill lists unmatched
+items and prepares the checklist but never posts.
+
+## Steps
+
+1. Read the period from the profile. Call `act` with
+   `op="ledger.read"` and `params={"start": "<date>", "end": "<date>"}`.
+   Verify that the response returns all transactions for the period.
+2. Read the processor payouts for the same period. Call `act` with
+   `op="erp.read_payouts"` and `params={"period_start": "<start>",
+   "period_end": "<end>"}`. Verify that the payout count matches the processor
+   record count.
+3. Match payouts to ledger entries. Call `act` with
+   `op="erp.match_payouts"` and `params={"payouts": [...], "ledger": [...]}`.
+   Verify that each matched pair is valid and record any unmatched items with
+   amount and period.
+4. Read the processor fees for the period. Call `act` with
+   `op="erp.read_fees"` and `params={"period_start": "<start>",
+   "period_end": "<end>"}`. Compare each fee to its ledger entry. Verify each
+   match and list unmatched fees with amount and reference.
+5. Prepare the closing checklist. Call `act` with
+   `op="ledger.prepare_checklist"` and `params={"unmatched_items": [...],
+   "period_summary": {...}, "discrepancies": [...]}`. Verify that the
+   checklist contains all three sections. Do not post any closing entry.
+
+## Failure recovery
+
+| Failure | Cause | Recovery |
+|---------|-------|----------|
+| Period not found in ledger | Period data not yet loaded | Report the period as missing and stop with `waiting` state. |
+| Mismatch exceeds threshold | Amount difference above tolerance | Queue the discrepancy for manual review and stop. |
+| Ledger read times out | Large period or slow response | Retry once; if still failing, report and stop. |
+| Money gate denied | Closing entry blocked | Report the denial and end with `blocked` state. |
