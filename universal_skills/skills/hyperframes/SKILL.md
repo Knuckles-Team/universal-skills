@@ -5,6 +5,7 @@ skill_type: skill
 license: Apache-2.0
 description: Read first to make, edit, animate or render any video with HyperFrames (HTML rendered to video), including launch films, explainers, music videos, charts, maps, vertical clips, title cards, captions and overlays. Holds the render contract, the work loop and what each kind of video needs.
 metadata:
+  spec_digest: '0b1baf5426a22b54832e22350c5949c835afbbf218a4df1bed4ea5058a4f9aa2'
   version: '1.7.0'
 ---
 
@@ -98,3 +99,51 @@ Decks: `/slideshow`. Remotion source: `/remotion-to-hyperframes`. Figma: `/figma
 | `check --json` reports a rule violation | A clip lacks timing attributes or tweens `display` | Apply the `Fix:` line it prints, then re-run `npx hyperframes check --json` until it is clean |
 | Fonts render in the wrong family | The family is not a bundled font | Add `@font-face` to a file under `assets/fonts/`, as `references/format.md` describes |
 | The render length is wrong | The root `data-duration` does not match the plan | Set the root `data-duration` in seconds and re-run `check` |
+
+<!-- spec:begin -->
+## Goal
+
+Render HTML to video with HyperFrames
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

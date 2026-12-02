@@ -7,6 +7,7 @@ description: >-
 license: MIT
 tags: [browser, playwright, testing, web, automation, e2e, agent-browser]
 metadata:
+  spec_digest: 'ab37b9d68adab66095a4c7fb6fd71ea2c40029562e59b57e7622aa49dc25a72e'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -213,3 +214,51 @@ with sync_playwright() as p:
 - Add explicit waits with `page.wait_for_selector()` for slow elements
 - Use `scripts/with_server.py` with `--help` first — do not read its source unless necessary
 - For `agent-browser`, always close the session when done: `agent-browser close`
+
+<!-- spec:begin -->
+## Goal
+
+Browser automation: agent-browser CLI and Playwright E2E tests
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

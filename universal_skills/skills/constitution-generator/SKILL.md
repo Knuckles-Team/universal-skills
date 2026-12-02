@@ -6,6 +6,7 @@ description: Creates or updates constitution.md with project governance rules an
 license: MIT
 tags: [constitution generator]
 metadata:
+  spec_digest: '12699cea7a2ce5f21f6ba8a8d1467b4b6a2f2107bc4e26e20015ec61065c675a'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -70,3 +71,52 @@ Your output must be the content for a `constitution.md` file (or a diff if updat
 | `SDDManager` import fails | `meristem` not installed in the active environment | Install it with `pip install meristem` or activate the project venv, then repeat the persistence step |
 | Update contradicts an existing principle | Edit applied without reading current rules | Reread the file, reconcile the conflict explicitly, and bump the constitution version in Governance |
 | JSON and markdown disagree | Only one file was updated | Regenerate the JSON from the final markdown and compare the principle counts |
+
+<!-- spec:begin -->
+## Goal
+
+Create or update project constitution.md
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+- 004
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

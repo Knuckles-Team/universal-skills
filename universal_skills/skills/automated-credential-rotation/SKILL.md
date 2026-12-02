@@ -7,6 +7,7 @@ description: >-
 license: MIT
 tags: [infra, security, credentials, secrets, rotation, openbao, keycloak, portainer, policy]
 metadata:
+  spec_digest: '3a63371de9aaff374e43d44a7c0b8bc92334e9b8e3f10e273075996cabce4255'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -123,3 +124,51 @@ secrets (Keycloak, DB, registry).
 - `rotate-credentials` — OS/SSH + BMC passwords (delegate those here).
 - `secret-vault-manager` — OpenBao unseal/init + one-off KV writes.
 - `keycloak-client-onboarder` — initial OIDC client provisioning.
+
+<!-- spec:begin -->
+## Goal
+
+Holistically rotate fleet secrets with OpenBao
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

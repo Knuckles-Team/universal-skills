@@ -22,6 +22,7 @@ team_config:
 tags: [finance, crypto, arbitrage, stat-arb]
 concept: CONCEPT:EE-011
 metadata:
+  spec_digest: '2712cdb623faa0b11e69c9cdfb847783f3a8c06007bb56066a0c23518ecdd5ac'
   version: '1.7.0'
 ---
 
@@ -104,3 +105,55 @@ Run this workflow as a dependency-ordered DAG. Steps with no unmet `depends_on` 
 - **After level 0:** Step 6 — KG Persistence
 
 **Execution:** If arbora is reachable, offload the whole DAG via `graph_orchestrate action=execute_workflow` (or the `kg-delegate` skill) for true parallel/swarm execution. Otherwise execute the steps natively in dependency order: run steps with no unmet `depends_on` in parallel, then their dependents.
+
+<!-- spec:begin -->
+## Goal
+
+Parallel crypto arbitrage with pre-trade risk gate
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+- 004
+
+## Tool actions
+
+Required:
+- `graph_query`
+- `graph_orchestrate`
+- `graph_analyze`
+- `graph_write`
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

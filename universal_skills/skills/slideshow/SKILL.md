@@ -5,6 +5,7 @@ skill_type: skill
 license: Apache-2.0
 description: Build a HyperFrames slideshow to present live - slides, fragment reveals, branching hotspots and presenter mode with speaker notes, served by `hyperframes present` - or turn an existing page into one. Use when the person wants a deck or presentation rather than a rendered video.
 metadata:
+  spec_digest: '62adbd3e9690a569aa656a98b1949970e65d9f2618b68e64597b8a446957c9c3'
   version: '1.7.0'
 ---
 
@@ -84,3 +85,51 @@ A slideshow is a normal composition (the `/hyperframes` contract applies) plus o
 | A fragment is rejected | It is an offset inside the slide, not an absolute time | Use absolute timeline times within the slide's start and end |
 | An MP4 render shows one scene | `render` keeps only the first scene of a deck | Use `snapshot --at` for stills and `present` for the deck |
 | Clicks do nothing on a slide | A hidden stacked slide swallows them | Set `opacity: 0`, `visibility: hidden` and `pointer-events: none` together on hidden slides |
+
+<!-- spec:begin -->
+## Goal
+
+Build HyperFrames presentations with slides, fragments, hotspots, speaker notes
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

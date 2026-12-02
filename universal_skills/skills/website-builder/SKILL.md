@@ -9,6 +9,7 @@ description: >-
 license: MIT
 tags: [frontend, website, react, tailwind, gsap, cinematic]
 metadata:
+  spec_digest: '9111daad5331099706e3a1cb6417898ce44b265201f031c1c7f6e78dffbbb1d5'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -209,3 +210,51 @@ The `references/` directory contains critical design patterns and code examples 
 - `references/gsap_patterns.md`: Essential `useGSAP` hook usage, Sticky Stacking scroll triggers, and Morphing Navbar implementations.
 - `references/tailwind_techniques.md`: Advanced Tailwind techniques including noise overlays, typography tracking, gradient blending, and magnetic buttons.
 - `references/frontend_best_practices.md`: Detailed guidance on accessibility, mobile optimization, and performance.
+
+<!-- spec:begin -->
+## Goal
+
+Build high-fidelity, cinematic landing pages (1:1 Pixel Perfect)
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

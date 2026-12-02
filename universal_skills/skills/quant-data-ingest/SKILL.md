@@ -4,6 +4,7 @@ domain: finance
 skill_type: skill
 description: Ingest quantitative trading data via akshare into the Timeseries Memory backend.
 metadata:
+  spec_digest: '91491979afe83028dd55bb8ba89061cfbbeba25b1f0ee8b8d1e85af1a5c5364c'
   version: '1.7.0'
 ---
 
@@ -35,3 +36,52 @@ Use this skill to fetch, normalize, and store high-frequency data using the `aks
 
 ## Execution
 Dispatch the task to the Knowledge Graph using the orchestration engine.
+
+<!-- spec:begin -->
+## Goal
+
+Ingest quantitative trading data via akshare into the Timeseries Memory
+
+## Steps
+
+1. Initialize mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.setup`
+   - Verify: All inputs available
+2. Execute mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.execute`
+   - Verify: Output produced
+3. Verify mcp-endpoint-oidc-tls-hardening results
+   - Run: `mcp-endpoint-oidc-tls-hardening.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of mcp-installer
+   - Run: `mcp_config`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of mcp-installer
+   - Run: `mcp_config`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- `graph_query`
+- `graph_orchestrate`
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - JSON merge fails: validate JSON and retry. Fix the underlying issue and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - JSON merge fails: validate JSON and retry. Fix the underlying issue and retry. |
+<!-- spec:end -->

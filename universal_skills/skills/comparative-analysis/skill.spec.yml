@@ -1,0 +1,27 @@
+goal: Multi-modal comparative analysis engine across codebases and research
+outputs:
+- '001'
+- '002'
+- '003'
+required_tool_actions: []
+forbidden_tool_actions: []
+target_agents:
+- arbora
+- claude
+- codex
+target_models:
+- standard-model
+- compact-model
+steps:
+- objective: Initialize academic-alpha-scanner
+  command: academic-alpha-scanner.setup
+  verify: All inputs available
+  on_failure: Stop and report missing input
+- objective: Execute academic-alpha-scanner
+  command: academic-alpha-scanner.execute
+  verify: Output produced
+  on_failure: Read error output, fix issue, and continue
+- objective: Verify academic-alpha-scanner results
+  command: academic-alpha-scanner.verify
+  verify: Success criteria met
+  on_failure: Read verification output and fix checks

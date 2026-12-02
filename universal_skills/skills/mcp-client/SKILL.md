@@ -10,6 +10,7 @@ description: >-
 license: MIT
 tags: [mcp, client, fastmcp, tools, stdio, http, config]
 metadata:
+  spec_digest: '410019075911f6dd70e9a1e46ea5ce9782b8e62b6e3a4b64a8636d14cb49f1b6'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -240,3 +241,53 @@ The `references/` directory contains ready-to-use documentation for each MCP ser
 ## Dependencies
 
 - `fastmcp` (required)
+
+<!-- spec:begin -->
+## Goal
+
+Universal MCP client for connecting to any MCP server
+
+## Steps
+
+1. Initialize mcp-builder
+   - Run: `mcp-builder.setup`
+   - Verify: All inputs available
+2. Execute mcp-builder
+   - Run: `mcp-builder.execute`
+   - Verify: Output produced
+3. Verify mcp-builder results
+   - Run: `mcp-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of mcp-client
+   - Run: `mcp_client`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of mcp-client
+   - Run: `mcp_client`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- `mcp_client`
+- `mcp_config`
+- `mcp_command`
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - Server connection fails: check transport config and retry. Fix the underlying issue and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - Server connection fails: check transport config and retry. Fix the underlying issue and retry. |
+<!-- spec:end -->

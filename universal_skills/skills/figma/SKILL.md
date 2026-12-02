@@ -5,6 +5,7 @@ skill_type: skill
 license: Apache-2.0
 description: Bring Figma into a HyperFrames video - rendered assets, brand tokens, components, storyboard frames as reconstructed motion (frames read as states, not slides), shaders and connector-assisted motion. Use when the person pastes a figma.com link or asks to use a Figma design, frame, logo or brand.
 metadata:
+  spec_digest: '1397a90a6702926a680b3642622af44d2fdaaac8ba824ec1570d65e93bb27cdb'
   version: '1.7.0'
 ---
 
@@ -77,3 +78,51 @@ Never leave a Figma URL in the composition.
 | `FORBIDDEN` (403) | A scope is missing or the file is not visible | Read the missing scope from the message and ask the person to regrant it |
 | `RATE_LIMITED` (429) | Too many nodes in one call | Wait a minute or import fewer nodes per call |
 | An unknown token stays a literal marked `data-figma-unresolved` | The library's tokens were not imported | Run `npx hyperframes figma tokens <libraryFileKey>` and re-import the component |
+
+<!-- spec:begin -->
+## Goal
+
+Import Figma assets, tokens, components, and motion into HyperFrames
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

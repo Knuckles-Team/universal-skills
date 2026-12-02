@@ -6,6 +6,7 @@ domain: infrastructure-workflows
 tags: ['discovery', 'topology', 'inventory', 'self-hosted', 'enterprise']
 requires: ['tunnel-manager-mcp', 'container-manager-mcp', 'portainer-mcp', 'technitium-dns-mcp']
 metadata:
+  spec_digest: 'df2cf5a2692f05f4df1904c2dc524eb4f879f87ee16315daa2516684deabc2ba'
   version: '1.7.0'
 ---
 
@@ -65,3 +66,52 @@ Run this workflow as a dependency-ordered DAG. Steps with no unmet `depends_on` 
 | Container list empty for a reachable host | Runtime provider not configured for that host | Configure the container runtime profile for the host and rerun Step 1 for that host. |
 | Ingest creates no `RUNS_ON` relationships | Step 5 ran before Steps 1 to 4 completed | Rerun the workflow in dependency order so Step 5 starts only after its dependencies have finished. |
 | Snapshot contains private addresses or secrets | Raw provider output was ingested unfiltered | Remove the affected nodes and re-ingest after applying the privacy-safe field filter. |
+
+<!-- spec:begin -->
+## Goal
+
+Infrastructure topology discovery pipeline
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- `graph_query`
+- `graph_orchestrate`
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

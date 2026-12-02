@@ -8,6 +8,7 @@ categories: [Productivity]
 tags: [pre-mortem, planning, risk-analysis, decision-making, strategy]
 license: MIT
 metadata:
+  spec_digest: '4a849fc385b09751c56faef396e4cf304ffa007796850392ec6a7f00019e864a'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -97,3 +98,51 @@ To wow the user and create a premium product feel, the Visual HTML Report should
 - **Avoid Complacency**: Do not list trivial or obvious failure modes (e.g., "the server ran out of disk space" unless it is highly probable). Push for nuanced architectural or social failure paths.
 - **Prospective Hindsight Frame**: Ensure the language in Step 2 and Step 3 is strictly written in the **past tense** as if the failure has already occurred.
 - **Actionability**: A pre-mortem is only valuable if it changes the current plan. The "Revised Plan" must have clear, tangible differences from the original.
+
+<!-- spec:begin -->
+## Goal
+
+Stress-test plans using Gary Klein's prospective hindsight technique
+
+## Steps
+
+1. Initialize mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.setup`
+   - Verify: All inputs available
+2. Execute mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.execute`
+   - Verify: Output produced
+3. Verify mcp-endpoint-oidc-tls-hardening results
+   - Run: `mcp-endpoint-oidc-tls-hardening.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of mcp-installer
+   - Run: `mcp_config`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of mcp-installer
+   - Run: `mcp_config`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - JSON merge fails: validate JSON and retry. Fix the underlying issue and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - JSON merge fails: validate JSON and retry. Fix the underlying issue and retry. |
+<!-- spec:end -->

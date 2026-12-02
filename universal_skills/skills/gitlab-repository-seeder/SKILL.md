@@ -13,6 +13,7 @@ tags:
 requires:
   - gitlab-mcp
 metadata:
+  spec_digest: 'dcbe719640c64e588868ee58ff2f03ec12ad2945af20391473c0dd3555acfdf2'
   version: '1.7.0'
 ---
 
@@ -52,3 +53,51 @@ Produce scoped access tokens (GitLab PATs) for programmatic pulling/syncing:
 | Project creation returns an error | Name already taken or the caller lacks group permission | List existing projects with `gitlab-mcp` and reuse the existing project or pick an unused path. |
 | Commit rejected | Default branch protected or file path invalid | Check the branch protection settings and commit to a new branch or fix the path. |
 | Token cannot pull the repository | Token created with the wrong scope or expired | Create a new token with `read_repository` scope and replace the old one in the sync consumer. |
+
+<!-- spec:begin -->
+## Goal
+
+Provision GitLab repositories with tokens and seed files
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

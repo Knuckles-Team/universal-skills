@@ -6,6 +6,7 @@ description: "Generate an actionable, dependency-ordered tasks.md for the featur
 license: MIT
 tags: [spec-kit, sdd, upstream]
 metadata:
+  spec_digest: '92391c6c25e7938377f734bbb6af968db35ecf7aab36f21751eb3ce6372742a1'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -244,3 +245,51 @@ Write each task as `- [ ] T001 [P] [US1] <ROW-ID> description`. The task number 
 | `setup-tasks.sh` is absent | `.specify/scripts/` is missing | Derive `FEATURE_DIR` from the repository root and the stable ID, and read `.specify/templates/tasks-template.md` directly |
 | A task has no requirement row ID | The task was written from the plan alone | Add the owning `<ROW-ID>` from `spec.md`, or delete the task if no row owns it |
 | A task has no file path | The description was left abstract | Name the exact file the task edits, as in `src/<path>`, and mark `[P]` only when files differ |
+
+<!-- spec:begin -->
+## Goal
+
+speckit-tasks
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

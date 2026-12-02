@@ -8,6 +8,7 @@ domain: ops
 license: MIT
 tags: [tickets, jira, plane, servicenow, management]
 metadata:
+  spec_digest: '4b308a27299679957c0dd12ca2c688d09d83a6e1cf84a6b543c196d379181a8d'
   version: '1.7.0'
   author: Knuckles-Team
 requires:
@@ -78,3 +79,50 @@ Transform heterogeneous ticket schemas into a single, standardized, unified task
 | A provider is in `failed_providers` | Timeout or bad credentials | Fix that provider's credentials with the environment variables it uses and poll it again. |
 | `task_count` is zero | Filter removed everything or no assignments | Check the provider query filters, for example `assignee = currentUser()`. |
 | Duplicate ids appear | Same ticket returned twice | Dedupe on `id` and `source` before sorting. |
+
+<!-- spec:begin -->
+## Goal
+
+Connect to Jira, Plane, and ServiceNow, aggregate assigned tickets
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

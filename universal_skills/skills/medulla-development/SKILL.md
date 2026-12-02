@@ -7,6 +7,7 @@ description: >-
 license: MIT
 tags: [medulla, rust, architecture, authorization, anti-sprawl, mutation-batch, gates, cargo]
 metadata:
+  spec_digest: 'c8d1db4bc4db8f9d55c070a5c043c535e0052a123cfec683f54c153165c1630e'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -452,47 +453,42 @@ things that are still open today.** The rules themselves:
 | # | Pattern | The rule |
 |---|---|---|
 | **7.1** | A predicate consulted by both a validator and a producer is answering two questions | Before reusing a predicate, name its caller and the exact question that caller is asking. Two callers means two questions until proven identical. |
-| **7.2** | A hand-copied list of another crate's tables/events cannot stay correct | When a scan in crate A must know a set produced in crate B, the set moves to a crate both can import — in practice `medulla-types`. |
-| **7.3** | Extracting a shared helper silently ADDS a control to paths that never had one — or REMOVES one | An extraction changes the *set of call sites* a control runs on. Enumerate the paths that lacked it, before and after. **A performance optimization that skips a filter is a security change, and no gate in this repo observes it** — the RLS view cache is still open. |
-| **7.4** | Binding identity to a physical path breaks legitimate relocation | Identity derived from a physical location cannot distinguish substitution from relocation. Give relocation one explicit adoption entry point at the boundary that knows it is happening, never at each of the N owners. |
-| **7.5** | A fix that passes only the test its author wrote has demonstrated almost nothing | Run the pre-existing suite and say which pre-existing test would have caught the bug. If none would have, you have not written the test yet. |
-| **7.6** | Orchestration, not code | A named reference implementation is a copy instruction — extract the shared primitive BEFORE fan-out. File-partitioned lanes prevent edit collisions, not pattern collisions. Never park a lane on a background watcher. |
-| **7.7** | Known open items to check before you assume something is broken | Five recorded items, four of which are stale *as written*. **G6** — verify before you act, and before you "fix" one. |
+<!-- spec:begin -->
+## Goal
 
----
+Develop inside the medulla Rust engine without sprawl
 
-## 8. Build and test operating rules
+## Steps
 
-Set `CARGO_INCREMENTAL=0`, start with `cargo check -p medulla-types` for the fastest inner loop, and count cargo lanes before launching builds. Read [the full rules](references/build-and-test-rules-section.md) before running the suite.
+1. Initialize mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.setup`
+   - Verify: All inputs available
+2. Execute mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.execute`
+   - Verify: Output produced
+3. Verify mcp-endpoint-oidc-tls-hardening results
+   - Run: `mcp-endpoint-oidc-tls-hardening.verify`
+   - Verify: Success criteria met
 
+## Outputs
 
+- 001
+- 002
+- 003
 
-## Resources
+## Tool actions
 
-| Path | What it is |
-|---|---|
-| `agent-packages/medulla-engine/AGENTS.md` | Authoritative repo doc. Its "Module Structure" tree is stale (5 crates vs 48); its "Workspace & server dispatch conventions" section is current. |
-| `agent-packages/medulla-engine/Cargo.toml` | The 48-crate member list and the feature graph. `default = ["graph", "algorithms", "metrics", "full"]` — a **superset** of `full`, not equal to it. |
-| `agent-packages/medulla-engine/.pre-commit-config.yaml` | All 60 hooks. |
-| `agent-packages/medulla-engine/.repo-layout.toml` | Root-entry justification manifest read by `check_root_hygiene.py`. |
-| `agent-packages/medulla-engine/arch-lint.toml` | arch-lint policy. Declares `preset = "minimal"` + `fail_on = "error"` and disables AL001, but 0.5.0 ignores the preset and runs the other 7 rules — see §3. Its `exclude` does not cover `target-isolated/`. |
-| `agent-packages/medulla-engine/.importlinter` | Python client contracts. |
-| `medulla-engine/specs/` | Public repository-owned requirements, architecture, and acceptance evidence for current work. |
-| `medulla-engine/scripts/method_policy_inventory.py` | Re-derives the authorization method inventory discussed in §1. |
+Required:
+- none
 
-### The `references/` directory — what is in each file
+Forbidden:
+- none
 
-| File | What is in it, and when to open it |
-|---|---|
-| [`references/authorization-reference.md`](references/authorization-reference.md) | The raw enumerations behind §1: all 103 `authz_action` prefixes with method counts, the 45 actions a read scope clears, the two admin definitions and the 17 strings between them, the six cfg-gated rows with their default-closure status, and the script that re-derives `412 / 234 / 221 / 45 / 22 / 5 / 50`. Open it when you need the lists rather than the model. |
-| [`references/architecture-reference.md`](references/architecture-reference.md) | The per-crate "what this crate OWNS" tables for all 48 crates by layer, the four specialty sub-DAGs, the three crates that violate the layer numbering, the dev-dependency cycle Cargo does not stop, the two stale `AGENTS.md` claims, and the placement of `src/raft/` + `src/server/persistence/` with the arch-lint blocker distribution by path. Open it before creating a crate or moving a module. |
-| [`references/gates-reference.md`](references/gates-reference.md) | Every architecture/contract/hygiene hook, its script and exactly what it refuses; the scope traps in the two non-Rust hooks; the per-hook measured PASS/FAIL state with each failure's real message; the arch-lint denominator with build-artifact contamination broken out. Open it before citing what any gate enforces (**G2**). |
-| [`references/mutation-batch-reference.md`](references/mutation-batch-reference.md) | The full MutationBatch v1 contract: three domain classes with the validator's accept/reject table, the three predicates and their call sites, the worked `rbac_persist.rs` implementation and commit sequence, all 17 `.database()` bypass sites, the recorded miswrites. Open it before compiling, committing or validating a batch. |
-| [`references/failure-patterns-reference.md`](references/failure-patterns-reference.md) | The seven failure patterns in full — the dated finding behind each, the `file:line` evidence re-verified on the current tree, and which are still open. Open it before acting on any rule in §7. |
-| [`references/build-and-test-reference.md`](references/build-and-test-reference.md) | The disk budget one EG target actually needs and why worktree *placement* (not `CARGO_TARGET_DIR`) is the lever; the Rust idioms this workspace has already paid for once (bind-before-yield / E0597, crates.io-only, `bump-my-version` and never a hand-edited version string, loud feature-gating); and the reporting rules — no ratchets, the permitted reviewed-ledger shape, report the real number with its command and its composition. Open it before a long build and before publishing a count. |
+## Error recovery
 
-## Delivery practice
-
-Follow the [delivery practice reference](https://github.com/Knuckles-Team/pipelines/blob/main/reference/delivery-practice.md) for waiting, branches, merge holds, worktree safety and verification. The [constitution](https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md) holds the binding articles: XXVIII (merges and releases), XXIX (checks tell the truth), XVIII (landed means reachable), XXV (small units) and XXXII (written text is self-evident: every pull request, review or issue comment and commit message states what changed, why, the behaviour impact and how it was verified, in plain words, with no hostname, private domain, local path, internal tool, private repository, workflow jargon or private handoff pointer, and every spec row ID beside its one-line meaning).
-
-For structural refactors, follow the `codebase-untangle` skill.
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+<!-- spec:end -->

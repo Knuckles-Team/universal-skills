@@ -18,6 +18,7 @@ requires:
   - container-manager-mcp
   - portainer-mcp
 metadata:
+  spec_digest: 'b760376f96c315a4ce918e5a077ee0ca0dcfbb86cc1226ea1af6ea308cbc9ff1'
   version: '1.7.0'
 ---
 
@@ -474,3 +475,43 @@ When Arbora is available, persist the deployment topology:
 | `PART_OF` | ServicePlacement → DeploymentPlan |
 | `MIGRATES_FROM` | MigrationTask → BladeServer (source) |
 | `MIGRATES_TO` | MigrationTask → BladeServer (target) |
+
+<!-- spec:begin -->
+## Goal
+
+Service placement and deployment blueprints
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+<!-- spec:end -->

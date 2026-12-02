@@ -10,6 +10,7 @@ description: >-
 license: MIT
 tags: [theming, design-tokens, design-system, css-variables, color-schemes, dark-mode]
 metadata:
+  spec_digest: '469752bbe0f27654deb0027da68734d4a62f26d3be89fc3db9c0af5b82348356'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -126,3 +127,51 @@ Provide the CSS or configuration file and show how to apply it:
 - **Accessibility First**: Always verify contrast of `text-on-background` for every level of the theme.
 - **Naming Consistency**: Use consistent naming like `bg-base`, `bg-subtle`, `text-muted`, `text-strong`.
 - **Avoid Over-Theming**: Don't create tokens for every single property; focus on the core system that covers 90% of use cases.
+
+<!-- spec:begin -->
+## Goal
+
+Generate design themes and token systems
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

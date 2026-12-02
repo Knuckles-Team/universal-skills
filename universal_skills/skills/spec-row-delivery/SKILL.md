@@ -6,6 +6,7 @@ description: >-
   the delivery procedure, or a report state is needed for the assignment record.
 license: MIT
 metadata:
+  spec_digest: 'e348be29eb02a62ff70bb5571169f15979979732263737306bcd291910962c20'
   version: '1.7.0'
   domain: development
   skill_type: skill
@@ -65,3 +66,51 @@ edits the spec, or skips gates.
 | Review suggestion declined | Inappropriate suggestion | Post a single-line reply with the reason, then continue. |
 | `stop_addressing` verdict | Verdict received from reviewer | Stop work immediately; record `blocked` state and do not reply. |
 | No existing code matches | New behaviour required | Write new code bounded by the test; the search step is satisfied. |
+
+<!-- spec:begin -->
+## Goal
+
+Spec Row Delivery
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

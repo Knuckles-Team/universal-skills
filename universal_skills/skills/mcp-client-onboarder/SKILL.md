@@ -7,6 +7,7 @@ description: >-
 license: MIT
 tags: [mcp, multiplexer, authorization, eunomia, keycloak, zero-trust, onboarding, security]
 metadata:
+  spec_digest: '56687075d453b55638d735eba3cd070f601b6bcd332a18be99abdfd92b641a23'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -146,3 +147,51 @@ contents are read only at runtime and are never copied into reports or traces.
 - `agent-os-deployment` — package-owned day-0 multiplexer setup; use it only when
   its owning agent package is installed.
 - `eunomia-policy-manager` — remote per-service policies (different target).
+
+<!-- spec:begin -->
+## Goal
+
+Onboard, scope, and revoke MCP multiplexer clients
+
+## Steps
+
+1. Initialize mcp-builder
+   - Run: `mcp-builder.setup`
+   - Verify: All inputs available
+2. Execute mcp-builder
+   - Run: `mcp-builder.execute`
+   - Verify: Output produced
+3. Verify mcp-builder results
+   - Run: `mcp-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of mcp-client
+   - Run: `mcp_client`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of mcp-client
+   - Run: `mcp_client`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - Server connection fails: check transport config and retry. Fix the underlying issue and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - Server connection fails: check transport config and retry. Fix the underlying issue and retry. |
+<!-- spec:end -->

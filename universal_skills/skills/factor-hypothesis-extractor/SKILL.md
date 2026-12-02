@@ -14,6 +14,7 @@ tags:
 - hypothesis
 - backtesting
 metadata:
+  spec_digest: '5f67fef1f4d75591c60d8d8f413a427a9afd0093123802f0fb06857a1c83ea5c'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -68,3 +69,51 @@ not evidence that the factor works outside the cited study.
 | Timing or lag is not stated in the source | The paper omits the information timestamp | List the missing field as unresolved and do not pick a default convention. |
 | Output reads as an investable claim | Association was turned into causal language | Rewrite using the paper's stated population, period and limitations and remove any recommendation. |
 | A request asks for a backtest or data pull | Out of scope for this skill | Decline that part and hand the `READY` specification to the data-ingestion and backtest skills. |
+
+<!-- spec:begin -->
+## Goal
+
+Convert audited finance papers into testable factor hypotheses
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

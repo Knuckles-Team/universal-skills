@@ -8,6 +8,7 @@ domain: development
 license: MIT
 tags: [testing, verification, quality, CI, automation]
 metadata:
+  spec_digest: 'c6d281c2519a0d404efcd316dc4295f694adb8321f739c73bbe98378723bcb4a'
   version: '1.7.0'
   author: Knuckles-Team
 requires:
@@ -67,3 +68,52 @@ Parse execution outputs to extract structured metrics and present a comprehensiv
 | Status is ERROR with exit 124 | Suite exceeded the 300 second timeout | Re-run a narrower subset such as `pytest path/to/tests` and report the hanging test |
 | Runner command not found | Dependencies or virtual environment not initialized | Install dependencies from the manifest (for example `pip install -e .` or `npm install`) and re-run |
 | Totals do not add up | Output format differs from the regex patterns | Run the runner with its verbose or JSON reporter and parse that output |
+
+<!-- spec:begin -->
+## Goal
+
+Universal automated testing atomic skill
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+- 004
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

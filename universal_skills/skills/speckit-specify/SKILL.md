@@ -6,6 +6,7 @@ description: "Create or update the feature specification from a natural language
 license: MIT
 tags: [spec-kit, sdd, upstream]
 metadata:
+  spec_digest: '7e58e7dc95bd04ec34a897666a4dbafa026bd49e156f0878a0954471c645fc0b'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -377,3 +378,51 @@ Success criteria must be:
 | The template resolver fails | `.specify/scripts/` is absent or a preset layer is broken | Derive the directory from the repository root and the stable ID, and copy the section list from `.specify/templates/spec-template.md` |
 | More than 3 clarification markers remain | Gaps were left open instead of guessed | Replace each low-impact marker with a reasonable default recorded under Assumptions, and keep only scope, security and user-experience questions |
 | The spec names frameworks or databases | Implementation detail leaked into success criteria | Rewrite each hit as a measurable, technology-agnostic outcome and re-check with the quality checklist |
+
+<!-- spec:begin -->
+## Goal
+
+speckit-specify
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

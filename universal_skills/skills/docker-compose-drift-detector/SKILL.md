@@ -8,6 +8,7 @@ domain: system
 license: MIT
 tags: [docker, swarm, infrastructure, drift]
 metadata:
+  spec_digest: '42108dad259e979b58f59989e61916c5ceb14ac9915278fdc8e7f225d245474d'
   version: '1.7.0'
   author: Knuckles-Team
 requires:
@@ -76,3 +77,51 @@ Categorize drift severity and format telemetry reports:
 | `active_containers` is empty | Wrong namespace or stack filter, or the daemon is unreachable | Check the filter value and run `docker ps` on the host, then re-run the retrieval with the correct stack name. |
 | Template values do not resolve | Missing `.env` file or unset variables | Locate the `.env` beside the compose file and supply it before re-running the diff. |
 | Every attribute reports drift | Compared against the wrong template path | Confirm the compose file path with `ls` in the repository and re-run the diff against the right file. |
+
+<!-- spec:begin -->
+## Goal
+
+Detect Docker Compose/Swarm configuration drift
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

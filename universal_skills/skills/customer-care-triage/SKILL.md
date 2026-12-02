@@ -6,6 +6,7 @@ description: >-
   customer message or drafting a response.
 license: MIT
 metadata:
+  spec_digest: '8b129753883b67a1ee9a61fdd9638b8448693d17454cbee91fdc43030c152496'
   version: '1.7.0'
   domain: business-roles
   skill_type: skill
@@ -59,3 +60,51 @@ does not send without a grant.
 | Intent not classified | Content ambiguous | Report with urgency high and escalate for manual review. |
 | Publish gate denied | Gate request rejected | Queue the draft for manual review and report `blocked` state. |
 | Knowledge base unavailable | System offline | Report and stop with `waiting` state. |
+
+<!-- spec:begin -->
+## Goal
+
+Classify, draft replies, and escalate customer messages
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

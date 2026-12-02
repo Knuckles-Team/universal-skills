@@ -1,0 +1,39 @@
+goal: Overnight news crawling and backtest debate loop
+outputs:
+- '001'
+- '002'
+- '003'
+required_tool_actions:
+- graph_query
+- graph_orchestrate
+- graph_analyze
+- graph_write
+forbidden_tool_actions: []
+target_agents:
+- arbora
+- claude
+- codex
+target_models:
+- standard-model
+- compact-model
+steps:
+- objective: Initialize mcp-endpoint-oidc-tls-hardening
+  command: mcp-endpoint-oidc-tls-hardening.setup
+  verify: All inputs available
+  on_failure: Stop and report missing input
+- objective: Execute mcp-endpoint-oidc-tls-hardening
+  command: mcp-endpoint-oidc-tls-hardening.execute
+  verify: Output produced
+  on_failure: Read error output, fix issue, and continue
+- objective: Verify mcp-endpoint-oidc-tls-hardening results
+  command: mcp-endpoint-oidc-tls-hardening.verify
+  verify: Success criteria met
+  on_failure: Read verification output and fix checks
+- objective: Complete step 1 of mcp-installer
+  command: mcp_config
+  verify: Step 1 completes successfully
+  on_failure: '- JSON merge fails: validate JSON and retry. Fix the underlying issue and retry.'
+- objective: Complete step 2 of mcp-installer
+  command: mcp_config
+  verify: Step 2 completes successfully
+  on_failure: '- JSON merge fails: validate JSON and retry. Fix the underlying issue and retry.'

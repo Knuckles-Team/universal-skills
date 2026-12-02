@@ -9,6 +9,7 @@ description: >-
 tags: [web, fetch, compatibility, web-crawler]
 license: MIT
 metadata:
+  spec_digest: '86ec2b30a0f9131285359975cdd8225edaa13de5f0f440e28c7e4adeb6182ccd'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -44,3 +45,51 @@ of the sanitized result through the governed agent or Arbora runtime.
 | `crawler_runtime_unavailable` | The sibling `web-crawler/scripts` folder is missing or is a symlink | Restore the real `web-crawler` skill folder next to `web-fetch` and rerun the command. |
 | URL rejected by policy | DNS, redirect or private-address validation failed | Use a public `https` URL, or fetch via `web-crawler` if the target needs different handling. |
 | Authenticated or insecure-TLS fetch requested | The alias does not accept sessions or TLS switches | Use the governed agent or Arbora runtime for those needs instead of this alias. |
+
+<!-- spec:begin -->
+## Goal
+
+Web Fetch Compatibility Alias
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

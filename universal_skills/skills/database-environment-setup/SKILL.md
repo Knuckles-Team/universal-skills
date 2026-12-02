@@ -16,6 +16,7 @@ tags:
 requires:
   - arbora
 metadata:
+  spec_digest: 'eb5724f335d29b20969eaa6720a34ae459a91824450329c684cf1b369980b778'
   version: '1.7.0'
 ---
 
@@ -134,3 +135,51 @@ Reuses the same `STARDOG_*` credentials from Step 1; no new env flags.
 - The combined image requires AGE and ParadeDB to share a Postgres major; if they
   can't, fall back to two instances (AGE+pgvector via `docker/pg-age`, ParadeDB
   separately) and pass each its own DSN.
+
+<!-- spec:begin -->
+## Goal
+
+Provision Stardog + Postgres database environment
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

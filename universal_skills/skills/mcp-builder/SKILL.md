@@ -11,6 +11,7 @@ description: >-
 license: MIT
 tags: [mcp, development, protocol, tools, api, cli]
 metadata:
+  spec_digest: 'bcc81d08274efb7276b4fbb418bde97685e487936d00af103e712339553efebf'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -203,3 +204,43 @@ accurately. Do not install native toolchains or broaden dependencies for unrelat
 checks.
 
 For reproducible output, pass `--generation-date YYYY-MM-DD` or set `SOURCE_DATE_EPOCH` (UTC Unix seconds). The explicit date wins; otherwise generation uses today's UTC date. Generation dates never establish delivery or release evidence.
+
+<!-- spec:begin -->
+## Goal
+
+The mcp-builder scaffold builds connectors on SDK components
+
+## Steps
+
+1. Initialize mcp-builder
+   - Run: `mcp-builder.setup`
+   - Verify: All inputs available
+2. Execute mcp-builder
+   - Run: `mcp-builder.execute`
+   - Verify: Output produced
+3. Verify mcp-builder results
+   - Run: `mcp-builder.verify`
+   - Verify: Success criteria met
+
+## Outputs
+
+- Results from mcp-builder execution
+
+## Tool actions
+
+Required:
+- `mcp_server`
+- `mcp_config`
+- `mcp_best_practices`
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+<!-- spec:end -->

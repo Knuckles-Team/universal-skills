@@ -26,6 +26,7 @@ team_config:
 tags: [finance, research, alpha, evidence, backtesting]
 concept: CONCEPT:EE-011
 metadata:
+  spec_digest: 'a8a91d7c6b8dd182b8266fe50ebe4d7cc9f9b19f34bdebf81c8936069e65ca84'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -107,3 +108,44 @@ Do not place or recommend live trades.
 - **After Step 3:** Step 4 — `$qlib-backtester`.
 
 **Execution:** If arbora is reachable, offload the whole DAG via `graph_orchestrate action=execute_workflow` (or the `kg-delegate` skill) for true parallel/swarm execution. Otherwise execute the steps natively in dependency order: run steps with no unmet `depends_on` in parallel, then their dependents.
+
+<!-- spec:begin -->
+## Goal
+
+Academic alpha factor research workflow
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+
+## Outputs
+
+- 001
+- 002
+- 003
+- 004
+
+## Tool actions
+
+Required:
+- `graph_orchestrate`
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+<!-- spec:end -->

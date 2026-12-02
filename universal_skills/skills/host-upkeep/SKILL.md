@@ -6,6 +6,7 @@ description: >-
   list lapsed duties. Use when checking host health or triaging an incident.
 license: MIT
 metadata:
+  spec_digest: '3d7f4dff74bb072e0d375382df164f053cc4683e2ab2c92a73a0d29256abe200'
   version: '1.7.0'
   domain: business-roles
   skill_type: skill
@@ -60,3 +61,51 @@ Applying a patch or restoring over live data waits for the **production** gate.
 | Backup verification failed | Corrupt or missing backup | Report the backup as unverified and escalate. |
 | Alert manager unavailable | Service down | Report and stop with `waiting` state. |
 | Production gate denied | Patch blocked | Report and end with `blocked` state. |
+
+<!-- spec:begin -->
+## Goal
+
+Track patch cadence, backups, certificates, and incidents
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

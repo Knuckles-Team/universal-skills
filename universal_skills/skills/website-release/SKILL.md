@@ -6,6 +6,7 @@ description: >-
   record. Use when releasing a website update.
 license: MIT
 metadata:
+  spec_digest: '9d35f76cf973419c9dfd87554a587f75067cfddc9f75d79b89f310476cebfc5c'
   version: '1.7.0'
   domain: business-roles
   skill_type: skill
@@ -60,3 +61,51 @@ Promotion waits for the **publish** gate. The skill refuses a tag-only reference
 | Promotion rejected | Invalid digest or permission | Report the rejection and end with `blocked`. |
 | Uptime check fails | Site not responding | Report and retry once; if still failing, stop. |
 | Tag-only reference | No content change, only tag | Refuse to proceed with a tag-only reference. |
+
+<!-- spec:begin -->
+## Goal
+
+Open merge requests, promote builds, and verify live sites
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

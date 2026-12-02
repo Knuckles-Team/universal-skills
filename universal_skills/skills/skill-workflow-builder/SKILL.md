@@ -11,6 +11,7 @@ description: >-
 license: MIT
 tags: [workflow, scaffolding, dag, validation, atomicity]
 metadata:
+  spec_digest: '35b056b010e81f5a0c6c30840bb296d1ce39294cacba0b4fc2f34a30121fe8ce'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -109,3 +110,51 @@ python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py 
 Use `list` to inspect workflow metadata without changing files. After adding an
 in-repository workflow, update release tracking and run the repository atomicity,
 workflow compiler, frontmatter-portability, and path-portability checks.
+
+<!-- spec:begin -->
+## Goal
+
+Scaffold and validate dual-mode workflow with DAG
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- `mcp_tool`
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

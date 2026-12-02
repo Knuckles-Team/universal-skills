@@ -6,6 +6,7 @@ description: >-
   purchase order.
 license: MIT
 metadata:
+  spec_digest: 'ab9802d257b0041f354f2848c64c179ba3a6d9a908222a3cde1e2c45d14df5b9'
   version: '1.7.0'
   domain: business-roles
   skill_type: skill
@@ -55,3 +56,51 @@ order but does not submit without a grant.
 | Stock data not available | Inventory system offline | Report and stop with `waiting` state. |
 | Supplier price unavailable | No price on file | Use the last known price and flag for review. |
 | Money gate denied | Purchase blocked | Queue the draft for manual approval and report `blocked`. |
+
+<!-- spec:begin -->
+## Goal
+
+Compare stock to reorder points and draft purchase orders
+
+## Steps
+
+1. Initialize mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.setup`
+   - Verify: All inputs available
+2. Execute mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.execute`
+   - Verify: Output produced
+3. Verify mcp-endpoint-oidc-tls-hardening results
+   - Run: `mcp-endpoint-oidc-tls-hardening.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of mcp-installer
+   - Run: `mcp_config`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of mcp-installer
+   - Run: `mcp_config`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - JSON merge fails: validate JSON and retry. Fix the underlying issue and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - JSON merge fails: validate JSON and retry. Fix the underlying issue and retry. |
+<!-- spec:end -->

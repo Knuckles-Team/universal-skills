@@ -1,0 +1,28 @@
+goal: The mcp-builder scaffold builds connectors on SDK components
+outputs:
+- Results from mcp-builder execution
+required_tool_actions:
+- mcp_server
+- mcp_config
+- mcp_best_practices
+forbidden_tool_actions: []
+target_agents:
+- arbora
+- claude
+- codex
+target_models:
+- standard-model
+- compact-model
+steps:
+- objective: Initialize mcp-builder
+  command: mcp-builder.setup
+  verify: All inputs available
+  on_failure: Stop and report missing input
+- objective: Execute mcp-builder
+  command: mcp-builder.execute
+  verify: Output produced
+  on_failure: Read error output, fix issue, and continue
+- objective: Verify mcp-builder results
+  command: mcp-builder.verify
+  verify: Success criteria met
+  on_failure: Read verification output and fix checks

@@ -6,6 +6,7 @@ description: "Perform a non-destructive cross-artifact consistency and quality a
 license: MIT
 tags: [spec-kit, sdd, upstream]
 metadata:
+  spec_digest: '141de68ccfaa308422f1e2d17f5eb63f5b029836764b15c0aa402f2f522fdd29'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -288,3 +289,51 @@ Run `pipelines-hook spec-standard` first and treat its findings as the baseline:
 | The prerequisites script fails with a missing file | `tasks.md` or `spec.md` was not generated yet | Run `speckit-tasks` or `speckit-specify` first, then repeat the check |
 | Findings flood the report | Low-severity items were listed in full | Cap the table at 50 rows, sort by severity and summarize the overflow |
 | A tool or threshold is unavailable | `pipelines-hook` is not installed | Report it as a gap in `analysis.md`, never as a pass |
+
+<!-- spec:begin -->
+## Goal
+
+speckit-analyze
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

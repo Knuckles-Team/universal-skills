@@ -1,0 +1,36 @@
+goal: Ingest, validate, and profile quantitative market data
+outputs:
+- '001'
+- '002'
+- '003'
+required_tool_actions:
+- graph_orchestrate
+forbidden_tool_actions: []
+target_agents:
+- arbora
+- claude
+- codex
+target_models:
+- standard-model
+- compact-model
+steps:
+- objective: Initialize academic-alpha-scanner
+  command: academic-alpha-scanner.setup
+  verify: All inputs available
+  on_failure: Stop and report missing input
+- objective: Execute academic-alpha-scanner
+  command: academic-alpha-scanner.execute
+  verify: Output produced
+  on_failure: Read error output, fix issue, and continue
+- objective: Verify academic-alpha-scanner results
+  command: academic-alpha-scanner.verify
+  verify: Success criteria met
+  on_failure: Read verification output and fix checks
+- objective: Complete step 1 of agent-browser
+  command: agent-browser.step_1
+  verify: Step 1 completes successfully
+  on_failure: '- A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs.'
+- objective: Complete step 2 of agent-browser
+  command: agent-browser.step_2
+  verify: Step 2 completes successfully
+  on_failure: '- A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs.'

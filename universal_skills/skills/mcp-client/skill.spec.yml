@@ -1,0 +1,38 @@
+goal: Universal MCP client for connecting to any MCP server
+outputs:
+- '001'
+- '002'
+- '003'
+required_tool_actions:
+- mcp_client
+- mcp_config
+- mcp_command
+forbidden_tool_actions: []
+target_agents:
+- arbora
+- claude
+- codex
+target_models:
+- standard-model
+- compact-model
+steps:
+- objective: Initialize mcp-builder
+  command: mcp-builder.setup
+  verify: All inputs available
+  on_failure: Stop and report missing input
+- objective: Execute mcp-builder
+  command: mcp-builder.execute
+  verify: Output produced
+  on_failure: Read error output, fix issue, and continue
+- objective: Verify mcp-builder results
+  command: mcp-builder.verify
+  verify: Success criteria met
+  on_failure: Read verification output and fix checks
+- objective: Complete step 1 of mcp-client
+  command: mcp_client
+  verify: Step 1 completes successfully
+  on_failure: '- Server connection fails: check transport config and retry. Fix the underlying issue and retry.'
+- objective: Complete step 2 of mcp-client
+  command: mcp_client
+  verify: Step 2 completes successfully
+  on_failure: '- Server connection fails: check transport config and retry. Fix the underlying issue and retry.'

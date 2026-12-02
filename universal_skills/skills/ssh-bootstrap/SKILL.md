@@ -11,6 +11,7 @@ description: >-
 requires:
   - tunnel-manager-mcp
 metadata:
+  spec_digest: 'd3fda4e62731839516ed91a60c7c64bf26f521d2f0a77f4681ba26184dd778b8'
   version: '1.7.0'
 ---
 
@@ -77,3 +78,51 @@ Return only target and trust-edge counts, success/partial/failure status, key an
 policy digests, timestamps, and an opaque run reference. Never retain hostnames,
 addresses, usernames, local paths, public-key comments, key material, passwords,
 or raw command output.
+
+<!-- spec:begin -->
+## Goal
+
+Set up SSH access on a single host
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- `mcp_tm_inventory`
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

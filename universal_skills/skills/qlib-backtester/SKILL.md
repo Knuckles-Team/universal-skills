@@ -4,6 +4,7 @@ domain: finance
 skill_type: skill
 description: Execute rigorous backtesting on alpha factors using Qlib.
 metadata:
+  spec_digest: 'eca0c451cd69d1b95aaf5408823abe9609a90e8fc706db45a82037f18fc9e36a'
   version: '1.7.0'
 ---
 
@@ -33,3 +34,54 @@ Use this skill to submit an `evaluate_alpha` action via `graph_analyze` or `run_
 3. Submit backtesting request.
 4. Extract performance metrics (Sharpe Ratio, IC, Return).
 5. Update Knowledge Graph with `BacktestResult` connected to the Alpha factor.
+
+<!-- spec:begin -->
+## Goal
+
+Execute rigorous backtesting on alpha factors using Qlib
+
+## Steps
+
+1. Initialize mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.setup`
+   - Verify: All inputs available
+2. Execute mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.execute`
+   - Verify: Output produced
+3. Verify mcp-endpoint-oidc-tls-hardening results
+   - Run: `mcp-endpoint-oidc-tls-hardening.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of mcp-installer
+   - Run: `mcp_config`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of mcp-installer
+   - Run: `mcp_config`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- `graph_query`
+- `graph_orchestrate`
+- `graph_analyze`
+- `graph_write`
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - JSON merge fails: validate JSON and retry. Fix the underlying issue and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - JSON merge fails: validate JSON and retry. Fix the underlying issue and retry. |
+<!-- spec:end -->

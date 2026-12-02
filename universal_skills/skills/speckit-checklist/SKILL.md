@@ -6,6 +6,7 @@ description: "Generate a custom checklist for the current feature based on user 
 license: MIT
 tags: [spec-kit, sdd, upstream]
 metadata:
+  spec_digest: '713bbb474ee1d7293ef117cc52675edc9c072388ea96388973811380266a1e96'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -412,3 +413,43 @@ The checklist is binary and starts from `.specify/templates/checklist-template.m
 | The script fails with a missing spec | No feature spec exists yet | Run `speckit-specify` first, then re-run the script |
 | Items test the code instead of the requirements | The checklist was written as a test plan | Rewrite each item as a question about requirement clarity, completeness or measurability |
 | An unchecked item blocks the gate | The requirement gap is real | Fix the spec for that item, then tick it, and name the fix in the item note |
+
+<!-- spec:begin -->
+## Goal
+
+Generate custom requirements quality checklists
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+<!-- spec:end -->

@@ -6,6 +6,7 @@ description: Generates code walkthroughs
 license: MIT
 tags: []
 metadata:
+  spec_digest: '83df9eae15b3453396a6667500fb875f2e1ca7821c9269ee70e6c1c6e55df0e0'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -46,3 +47,51 @@ For every walkthrough:
 | Walkthrough cites lines that no longer match | Code changed after reading, or line numbers were guessed | Reopen the file with `sed -n` for the range, correct the reference, and re-check each citation |
 | Narrative skips a component | Entry points were not fully enumerated | Rerun the `grep` for classes and functions, add the missing component, and re-trace the data flow |
 | Path is too large to cover | Scope too broad | Ask the user to narrow to one package or feature and walk that subtree only |
+
+<!-- spec:begin -->
+## Goal
+
+Generate linear codebase walkthroughs
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

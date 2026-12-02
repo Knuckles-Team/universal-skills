@@ -7,6 +7,7 @@ description: >-
 license: MIT
 tags: [infra, security, credentials, password, ssh, ipmi, idrac, fleet, rotation, openbao, vault, token]
 metadata:
+  spec_digest: '05d04db2e2f774ca926dea58786f9cf2c9ff83f0971c952d020f21be0473c77a'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -209,3 +210,51 @@ curl -sf -X POST -H "X-Vault-Token: ${BAO_ROOT_TOKEN}" \
 - [ ] Verify: `lookup-self` shows `agent-apps-rw`/period/renewable, and the `apps/*` canary write+read+delete passes.
 - [ ] Revoke the OLD token **by accessor** (`POST /v1/auth/token/revoke-accessor`).
 - [ ] Set the 6-month re-mint calendar reminder.
+
+<!-- spec:begin -->
+## Goal
+
+Set unified OS-account password across fleet
+
+## Steps
+
+1. Initialize mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.setup`
+   - Verify: All inputs available
+2. Execute mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.execute`
+   - Verify: Output produced
+3. Verify mcp-endpoint-oidc-tls-hardening results
+   - Run: `mcp-endpoint-oidc-tls-hardening.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of mcp-installer
+   - Run: `mcp_config`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of mcp-installer
+   - Run: `mcp_config`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - JSON merge fails: validate JSON and retry. Fix the underlying issue and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - JSON merge fails: validate JSON and retry. Fix the underlying issue and retry. |
+<!-- spec:end -->

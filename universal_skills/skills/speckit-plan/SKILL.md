@@ -6,6 +6,7 @@ description: "Execute the implementation planning workflow using the plan templa
 license: MIT
 tags: [spec-kit, sdd, upstream]
 metadata:
+  spec_digest: '0c8aa5c65c2b728c2ed72cda834abd3c164d3d736db1c2849665efd611a67921'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -199,3 +200,51 @@ Add each optional artifact only where it carries content, and the analysis check
 | `setup-plan.sh` fails or is absent | `.specify/scripts/` is missing or no feature directory exists | Run `speckit-specify` to create `specs/<stable-id>/`, or copy `.specify/templates/plan-template.md` to `specs/<stable-id>/plan.md` by hand |
 | The Constitution Check fails | A design choice conflicts with a repository principle | Change the design to comply, or record the violation and its justification under Complexity Tracking |
 | Unresolved `NEEDS CLARIFICATION` remain after Phase 0 | A research task was skipped | Add the missing research item to `research.md` and answer it, or send it back through `speckit-clarify` |
+
+<!-- spec:begin -->
+## Goal
+
+Create plan.md for a feature
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

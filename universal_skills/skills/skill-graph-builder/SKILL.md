@@ -7,6 +7,7 @@ description: >-
 license: MIT
 tags: [skill-graph, builder, automation, docs, skill, generator, transformation]
 metadata:
+  spec_digest: 'f8592dc6ac30e43a72a182f543e248561cf3a4228d71a26f6460a43abb27fc36'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -175,3 +176,45 @@ Knowledge Format): each `reference/*.md` carries YAML frontmatter with a require
 `skill_graph_pipeline` (`distillation/okf_bundle.py`). The meristem concept
 skill-graph additionally stamps each file with its OKF-CIS `id:`, making it the canonical
 concept bundle. See meristem `docs/okf-cis.md`.
+
+<!-- spec:begin -->
+## Goal
+
+The builder distills any source into a skill graph
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+
+## Outputs
+
+- 001
+- 002
+- 003
+- 004
+
+## Tool actions
+
+Required:
+- `graph_search`
+- `mcp_tool`
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+<!-- spec:end -->

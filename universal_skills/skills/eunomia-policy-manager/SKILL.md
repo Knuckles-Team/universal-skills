@@ -7,6 +7,7 @@ description: >-
 license: MIT
 tags: [eunomia, authorization, policies, mcp, security, governance]
 metadata:
+  spec_digest: 'ee0ad1caf63101dd9b4aa17a950b948dcb72fd61ceb8726715738b0680419e9d'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -142,3 +143,51 @@ Each policy file follows this structure:
 - **eunomia-sdk not installed**: Run `pip install eunomia-sdk`.
 - **Invalid policy JSON**: The push script validates against Pydantic schemas and reports specific validation errors.
 - **Policy already exists**: The push script deletes existing policies before re-creating (idempotent).
+
+<!-- spec:begin -->
+## Goal
+
+Manage Eunomia authorization policies for MCP fleet
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

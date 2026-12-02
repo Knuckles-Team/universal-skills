@@ -8,6 +8,7 @@ domain: system
 license: MIT
 tags: [docker, compose, swarm, deployment, system]
 metadata:
+  spec_digest: '95d92917f284cfd3c93f705e9a7b5e26d26b80452d54e7077d3f4720c5b936b9'
   version: '1.7.0'
   author: Knuckles-Team
 requires:
@@ -70,3 +71,51 @@ Perform granular verification of the active containers to ensure readiness and s
 | `manifest_valid` is false | Invalid YAML, unqualified image reference or missing host mount | Fix the YAML and create the missing host path named in the validation error, and recompile. |
 | `deployment_exit_code` is non-zero | Backing database or network was not ready, or the image pull failed | Read `deployment_raw_output`, bring up the prerequisite service first and redeploy. |
 | Containers keep restarting | Startup exception such as `ConnectionRefusedError` | Read the stack trace from `get_container_logs`, correct the environment variable or dependency named, and redeploy. |
+
+<!-- spec:begin -->
+## Goal
+
+Deploy and monitor Docker Compose/Swarm stacks
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

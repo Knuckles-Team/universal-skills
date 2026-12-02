@@ -7,6 +7,7 @@ description: >-
 license: MIT
 tags: [analysis, comparison, evaluation, benchmark, architecture, security, governance, research, innovation, biomimicry, analogical-reasoning, TRIZ, maturity, license, compliance, enterprise, grading, radar-chart, concept-id, cross-reference, c4, hot-path, wiring-audit]
 metadata:
+  spec_digest: 'd942a267284ed23fc0e9f5a47d481ea3fd98c2c6498324672794f1f6c94518a9'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -457,3 +458,43 @@ Every CA script supports `--self-test` for a dependency-free smoke check.
 - `references/security_standards.md` — CWE/OWASP detection patterns and scoring
 - `references/innovation_extraction.md` — Biomimicry, TRIZ, Structure Mapping methodology
 - `references/report_template.md` — Markdown comparison report template
+
+<!-- spec:begin -->
+## Goal
+
+Multi-modal comparative analysis engine across codebases and research
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+<!-- spec:end -->

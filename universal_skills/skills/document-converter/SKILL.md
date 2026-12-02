@@ -10,6 +10,7 @@ description: >-
 license: MIT
 tags: [pdf, docx, markdown, conversion, document-processing]
 metadata:
+  spec_digest: 'ab96aaeb623f56fb7763f7e61635b907847cce9acf52e79984a6fb20064e1a27'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -54,3 +55,51 @@ python scripts/convert.py --path ./project_docs --recursive
 | Output `.md` is empty or has garbled text for a PDF | The PDF is a scanned image with no text layer | Skip the file for this skill, OCR it with `document-tools` (`pytesseract` path), and convert the OCR output. |
 | Subdirectory documents are missing from the output | `--recursive` was not passed | Rerun the step 3 command with `--recursive` added and recount with `find ./markdown_docs -name '*.md'`. |
 | Legacy `.doc` file fails to convert | The binary format needs LibreOffice to be upgraded to `.docx` first | Run `soffice --headless --convert-to docx <file>.doc` and point `--path` at the resulting `.docx`. |
+
+<!-- spec:begin -->
+## Goal
+
+Bulk convert office documents (.doc, .docx, .pdf) to Markdown
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

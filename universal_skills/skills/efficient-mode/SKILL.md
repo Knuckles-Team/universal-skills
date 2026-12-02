@@ -10,6 +10,7 @@ description: >-
 license: MIT
 tags: [efficient, tokens, brief, mode]
 metadata:
+  spec_digest: 'aba956edba9c25cecb572fdf03aa81cde03666bfee840529fccb3c76e88adb3a'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -69,3 +70,51 @@ Example -- destructive op:
 | Replies drift back to full prose after a few turns | Persistence rule forgotten | Re-read the Persistence section and rewrite the reply in fragment style before sending. |
 | A compressed answer was misread | Multi-step sequence lost its ordering | Use the Auto-Clarity Exception, restate the steps as a numbered list in full sentences, then resume compressed style. |
 | Error text or code was altered | Compression was applied inside quoted output | Restore the exact error string and code block unchanged, and compress only the surrounding prose. |
+
+<!-- spec:begin -->
+## Goal
+
+Ultra-compressed communication mode
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

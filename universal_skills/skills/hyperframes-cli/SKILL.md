@@ -5,6 +5,7 @@ skill_type: skill
 license: Apache-2.0
 description: HyperFrames CLI - scaffold, check frames, edit timelines, preview, render, share and project history; read JSON and recover from failures.
 metadata:
+  spec_digest: 'c272899d4f45334746409af20778ac556dcf26464e0a0f0c2e131108b1e07d7e'
   version: '1.7.0'
 ---
 
@@ -123,3 +124,51 @@ Read the row before running its command.
 | A timeline edit is refused | The clip would overlap a neighbour or end past its composition | Use `--overwrite`, move the neighbour first, or raise the root `data-duration` |
 | `capture` writes `BLOCKED.md` | The site refused the capture | Take nothing from the partial files and re-run `capture` into a new `-o` folder |
 | The disk is tight | Old renders and caches piled up | Run `npx hyperframes clean --dry-run` and then `clean`, and never delete `.hyperframes` |
+
+<!-- spec:begin -->
+## Goal
+
+HyperFrames CLI: scaffold, check, edit, preview, render, share
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

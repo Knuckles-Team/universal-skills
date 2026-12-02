@@ -35,6 +35,7 @@ requires:
   - tunnel-manager-mcp
   - container-manager-mcp
 metadata:
+  spec_digest: '6b3e29c1e575ce5ce5d9012f4295391c24a9ab9facf95d2c165aee371a72001c'
   version: '1.7.0'
 ---
 
@@ -159,3 +160,45 @@ validates state required by the next.
 `graph_orchestrate action=execute_workflow` (or the `kg-delegate` skill) for true
 parallel/swarm execution. Otherwise execute the steps natively in dependency
 order: run steps with no unmet `depends_on` in parallel, then their dependents.
+
+<!-- spec:begin -->
+## Goal
+
+mcp-endpoint-oidc-tls-hardening
+
+## Steps
+
+1. Initialize mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.setup`
+   - Verify: All inputs available
+2. Execute mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.execute`
+   - Verify: Output produced
+3. Verify mcp-endpoint-oidc-tls-hardening results
+   - Run: `mcp-endpoint-oidc-tls-hardening.verify`
+   - Verify: Success criteria met
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- `graph_orchestrate`
+- `graph_write`
+- `mcp_tool`
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+<!-- spec:end -->

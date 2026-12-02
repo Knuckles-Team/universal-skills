@@ -10,6 +10,7 @@ description: >-
 license: MIT
 tags: [debugging, diagnose, troubleshooting, bugfix]
 metadata:
+  spec_digest: '41efd7a2ccac339491a623974b9185955e596694e8d858424e23504404a84759'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -159,3 +160,52 @@ Required before declaring done:
 | Bug fails only intermittently | Non-deterministic trigger | Loop the trigger 100 times or add stress until the failure rate is debuggable |
 | Regression test passes before the fix | Test sits at the wrong seam | Move to a seam that reproduces the real call pattern, or record the missing seam as a finding |
 | Debug logs remain after the fix | Cleanup skipped | Run `grep -rn "DEBUG-" .` and delete each hit |
+
+<!-- spec:begin -->
+## Goal
+
+Disciplined diagnosis loop for hard bugs and performance regressions
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+- 004
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

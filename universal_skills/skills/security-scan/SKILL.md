@@ -10,6 +10,7 @@ description: >-
 license: MIT
 tags: [security, scanning, bandit, semgrep, cargo-deny, safety, sast]
 metadata:
+  spec_digest: '098037030e44f102c0814d74a3c41a77c3da2feaff0c725f02cab16763bbae8f'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -111,3 +112,50 @@ The scan produces the following artifacts in the target repository:
 | `cargo audit` needs fingerprint generation | First run requires initial fingerprint | Run `cargo audit fingerprint` first, then retry `cargo audit` |
 | Secret scan returns false positives | Pattern matched a variable name or regex | Filter output manually or add exclusion comments in source |
 | Report is empty | No files found in any scan stage | Verify the target path is a valid git repository with source files |
+
+<!-- spec:begin -->
+## Goal
+
+Run automated security scanning across codebases
+
+## Steps
+
+1. Initialize mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.setup`
+   - Verify: All inputs available
+2. Execute mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.execute`
+   - Verify: Output produced
+3. Verify mcp-endpoint-oidc-tls-hardening results
+   - Run: `mcp-endpoint-oidc-tls-hardening.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of mcp-installer
+   - Run: `mcp_config`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of mcp-installer
+   - Run: `mcp_config`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - JSON merge fails: validate JSON and retry. Fix the underlying issue and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - JSON merge fails: validate JSON and retry. Fix the underlying issue and retry. |
+<!-- spec:end -->

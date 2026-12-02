@@ -6,6 +6,7 @@ description: "Identify underspecified areas in the current feature spec by askin
 license: MIT
 tags: [spec-kit, sdd, upstream]
 metadata:
+  spec_digest: '1f913a073971c657c88cea1d9a018b8bd8f68db0e9b48c5c6cffbc9bfe67bd6e'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -320,3 +321,52 @@ The landing gate refuses a spec or design file that still holds a `[NEEDS CLARIF
 | The prerequisites script returns no JSON | The feature branch or directory is not set up | Run `speckit-specify` first, or pass the feature directory explicitly and re-run the script |
 | An answer contradicts an earlier spec statement | The old statement was kept next to the new one | Replace the earlier text instead of appending, then re-run the checklist validation |
 | The landing gate still finds a `[NEEDS CLARIFICATION: ...]` marker | A marker was left in `spec.md` or `requirements.md` | Resolve it, delete the marker, and confirm with `grep -rn 'NEEDS CLARIFICATION' specs/<stable-id>/` |
+
+<!-- spec:begin -->
+## Goal
+
+Identify underspecified areas in feature specs
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+- 004
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

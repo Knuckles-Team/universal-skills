@@ -6,6 +6,7 @@ description: "Create or update the project constitution from interactive or prov
 license: MIT
 tags: [spec-kit, sdd, upstream]
 metadata:
+  spec_digest: '99fa23732e952bb0be738a7a7be3749670fbc0f7204962b7814515fe05052c53'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -207,3 +208,51 @@ Create `.specify/memory/constitution.md` from `.specify/templates/constitution-t
 | `resolve-template.sh` is missing or exits non-zero | `.specify/scripts/` is absent or the template name is wrong | Read `.specify/templates/constitution-template.md` directly and confirm the file exists with `ls .specify/templates/` |
 | Placeholders remain after drafting | A value was not derived from the repository or the user input | Re-run `grep -n '\[[A-Z_]*\]' .specify/memory/constitution.md`, fill each hit from repo facts, and mark genuinely unknown values `TODO(<FIELD>)` with a reason |
 | `pipelines-hook spec-standard` fails the constitution check | The file is not at `.specify/memory/constitution.md` | Move the file to that exact path and confirm with `ls .specify/memory/constitution.md` |
+
+<!-- spec:begin -->
+## Goal
+
+Create or update project constitution
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

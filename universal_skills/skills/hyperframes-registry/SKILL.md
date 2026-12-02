@@ -5,6 +5,7 @@ skill_type: skill
 license: Apache-2.0
 description: About 450 ready-made HyperFrames blocks and components installed as editable source - transitions, overlays, titles, kinetic type, captions, charts, map overlays, 3D, camera moves. Use it before hand-building any named visual (CRT scanlines, glitch, film grain, a chart); also for hyperframes add and catalog.
 metadata:
+  spec_digest: '8d85b28f05be3362c65b82ca3087856e6d0151bc7100da535e32d9d9d55cbfd6'
   version: '1.7.0'
 ---
 
@@ -79,3 +80,51 @@ Authoring a new block or component for an upstream PR: `references/contributing.
 | `add` fails offline | `add` needs the network even for a cached item | Reconnect and re-run `npx hyperframes add <name> --json`, since search alone works offline |
 | Two items collide | Their ids were renamed or unprefixed | Restore the prefixed ids the installed source shipped with |
 | Nothing fits the effect | The registry has no matching item | Run the pre-filled `npx hyperframes feedback --search-miss` line from the catalog output, then hand-build |
+
+<!-- spec:begin -->
+## Goal
+
+Find and install 450+ ready-made HyperFrames blocks
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->

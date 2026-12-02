@@ -1,0 +1,35 @@
+goal: Run Claude Code unattended behind a permission fence
+outputs:
+- '001'
+- '002'
+- '003'
+required_tool_actions: []
+forbidden_tool_actions: []
+target_agents:
+- arbora
+- claude
+- codex
+target_models:
+- standard-model
+- compact-model
+steps:
+- objective: Initialize skill-graph-builder
+  command: skill-graph-builder.setup
+  verify: All inputs available
+  on_failure: Stop and report missing input
+- objective: Execute skill-graph-builder
+  command: skill-graph-builder.execute
+  verify: Output produced
+  on_failure: Read error output, fix issue, and continue
+- objective: Verify skill-graph-builder results
+  command: skill-graph-builder.verify
+  verify: Success criteria met
+  on_failure: Read verification output and fix checks
+- objective: Complete step 1 of skill-workflow-builder
+  command: mcp_tool
+  verify: Step 1 completes successfully
+  on_failure: '- DAG has cycle: fix dependencies and retry.'
+- objective: Complete step 2 of skill-workflow-builder
+  command: mcp_tool
+  verify: Step 2 completes successfully
+  on_failure: '- DAG has cycle: fix dependencies and retry.'

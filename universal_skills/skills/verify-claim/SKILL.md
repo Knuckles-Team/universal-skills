@@ -8,6 +8,7 @@ description: >-
   claim's standing depends on a machine-checked proof.
 license: MIT
 metadata:
+  spec_digest: 'a16d794ae04abb436c7e57c0e35b33adfa1434c129188f0aea43d071c82ced15'
   version: '1.7.0'
   domain: research
   skill_type: skill
@@ -42,3 +43,51 @@ A claim is proven only when a checker accepted a formal statement of it. This sk
 - Report an axiom outside `propext`, `Classical.choice` and `Quot.sound` as nonstandard.
 - Discover the exact operation ids with `find` before concluding that one is missing.
 - A statement the agent cannot formalize stays a claim. Say so; do not weaken the statement to make it check.
+
+<!-- spec:begin -->
+## Goal
+
+Machine-check a claim via Lean proof and record evidence on the KG
+
+## Steps
+
+1. Initialize skill-graph-builder
+   - Run: `skill-graph-builder.setup`
+   - Verify: All inputs available
+2. Execute skill-graph-builder
+   - Run: `skill-graph-builder.execute`
+   - Verify: Output produced
+3. Verify skill-graph-builder results
+   - Run: `skill-graph-builder.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of skill-workflow-builder
+   - Run: `mcp_tool`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - DAG has cycle: fix dependencies and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - DAG has cycle: fix dependencies and retry. |
+<!-- spec:end -->

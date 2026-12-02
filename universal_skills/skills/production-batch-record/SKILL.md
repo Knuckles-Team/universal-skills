@@ -6,6 +6,7 @@ description: >-
   Use when recording a production batch or tracing a lot.
 license: MIT
 metadata:
+  spec_digest: '3fb5d5603f458097f01912e913cfc8b0fa9b82c88f597a1d07db231eb797d771'
   version: '1.7.0'
   domain: business-roles
   skill_type: skill
@@ -56,3 +57,51 @@ records the batch but does not release without a grant.
 | Lot not found | Invalid lot id | Report and stop with `waiting` state. |
 | Batch linkage missing | Lot created without batch record | Report the orphan lot and stop. |
 | Production gate denied | Quality gate rejected | Report the lot as unreleased and end with `blocked`. |
+
+<!-- spec:begin -->
+## Goal
+
+Record production batches and provide bidirectional lot traceability
+
+## Steps
+
+1. Initialize mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.setup`
+   - Verify: All inputs available
+2. Execute mcp-endpoint-oidc-tls-hardening
+   - Run: `mcp-endpoint-oidc-tls-hardening.execute`
+   - Verify: Output produced
+3. Verify mcp-endpoint-oidc-tls-hardening results
+   - Run: `mcp-endpoint-oidc-tls-hardening.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of mcp-installer
+   - Run: `mcp_config`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of mcp-installer
+   - Run: `mcp_config`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - JSON merge fails: validate JSON and retry. Fix the underlying issue and retry. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - JSON merge fails: validate JSON and retry. Fix the underlying issue and retry. |
+<!-- spec:end -->

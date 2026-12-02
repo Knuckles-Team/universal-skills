@@ -7,6 +7,7 @@ description: >-
 license: MIT
 tags: [documents, pdf, excel, word, powerpoint, csv, epub, ocr, formatting, automation]
 metadata:
+  spec_digest: '43e4e4736ebd0b64ddb6576ce80265982496d9e4e9e6f9896fa9a7df9b3e2522'
   version: '1.7.0'
   author: Knuckles-Team
 ---
@@ -68,3 +69,51 @@ This skill consolidates capabilities for working with various document and offic
 | Recalc reports `#REF!` or `#DIV/0!` | A formula points at a deleted cell or an empty denominator | Open the named cell, fix the reference or guard the divisor with `IF`, and rerun `scripts/xlsx_scripts/recalc.py`. |
 | `recalc.py` cannot start | LibreOffice is not installed or not on `PATH` | Check `which soffice`, install LibreOffice, and rerun the recalc command. |
 | `ImportError` for `docx` or `pptx` | `python-docx` or `python-pptx` missing | Run `pip install python-docx python-pptx` and rerun the script. |
+
+<!-- spec:begin -->
+## Goal
+
+Read, edit, analyze, or create PDF, spreadsheet, Word, PowerPoint, and Markdown
+
+## Steps
+
+1. Initialize academic-alpha-scanner
+   - Run: `academic-alpha-scanner.setup`
+   - Verify: All inputs available
+2. Execute academic-alpha-scanner
+   - Run: `academic-alpha-scanner.execute`
+   - Verify: Output produced
+3. Verify academic-alpha-scanner results
+   - Run: `academic-alpha-scanner.verify`
+   - Verify: Success criteria met
+4. Complete step 1 of agent-browser
+   - Run: `agent-browser.step_1`
+   - Verify: Step 1 completes successfully
+5. Complete step 2 of agent-browser
+   - Run: `agent-browser.step_2`
+   - Verify: Step 2 completes successfully
+
+## Outputs
+
+- 001
+- 002
+- 003
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
+| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
+| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 4 fails | The check did not hold: Step 1 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+| Step 5 fails | The check did not hold: Step 2 completes successfully | - A page that changes between snapshot and interaction: the recovery re-snapshots for fresh refs. |
+<!-- spec:end -->
