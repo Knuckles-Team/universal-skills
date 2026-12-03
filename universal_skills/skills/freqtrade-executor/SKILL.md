@@ -3,7 +3,7 @@ name: freqtrade-executor
 description: Execute paper-trading algorithms via freqtrader.
 metadata:
   spec_digest: '38cb737ccc509d2e57c3657bba1f5a4314c5fb4275c6a06972a0d684ee09ebc0'
-  version: '1.7.1'
+  version: '1.7.2'
   domain: finance
   skill_type: skill
 ---

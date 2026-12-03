@@ -4,7 +4,7 @@ description: >-
   Scans contract books across Polymarket and other event platforms to identify correlated price anomalies, simulates execution impact, and routes arbitrage trades.
 metadata:
   spec_digest: '89737de0a8a6ec8929fe211abbe6167e453b4932e2f772483f3c029c3a243130'
-  version: '1.7.1'
+  version: '1.7.2'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

@@ -4,7 +4,7 @@ description: >-
   Pulls daily assets returns, computes Value-at-Risk parameters, extracts maximum drawdown ratios, and updates dashboard.
 metadata:
   spec_digest: '2167795eb300d53ba023508e88477d21c3956a28da05ec1271c78e1a2c23705e'
-  version: '1.7.1'
+  version: '1.7.2'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

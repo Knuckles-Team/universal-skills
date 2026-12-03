@@ -3,7 +3,7 @@ name: workspace-validator-workflow
 description: Agent workflow for validating the workspace using repository-manager MCP tools, fixing issues concurrently across all projects until 0 errors remain, and optionally bumping versions and pushing. Use when the user asks to validate projects, run repository-manager validation, fix all project errors, or ensure all projects are valid.
 metadata:
   spec_digest: '9aa5cd09a4340bb194f597430bd32e9b02f0ab1e939567ed6d64ed5c3b304e9c'
-  version: '1.7.1'
+  version: '1.7.2'
   skill_type: workflow
   domain: development-workflows
   tags: ['validation', 'workspace', 'repository-manager', 'bugfix', 'workflow', 'dev-workflows']

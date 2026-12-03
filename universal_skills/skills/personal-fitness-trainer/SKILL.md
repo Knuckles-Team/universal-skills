@@ -4,7 +4,7 @@ description: >-
   Assesses user fitness goals, queries appropriate strength training exercises, constructs a custom workout routine, and registers it using wger-agent tools.
 metadata:
   spec_digest: 'b5a41f8c53b9d2ac500a5ce0c477f5cdbf08bf36584497580e814507d2f832c4'
-  version: '1.7.1'
+  version: '1.7.2'
   skill_type: workflow
   domain: health-workflows
   agent: health_wellness_coordinator

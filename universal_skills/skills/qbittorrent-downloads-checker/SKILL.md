@@ -4,7 +4,7 @@ description: >-
   Connects to your qBittorrent server, lists active and completed torrents, and displays a comprehensive download progress dashboard.
 metadata:
   spec_digest: '8cf5a53558d77ca4389cb8f98b0f011af112e37ac664e48417ead5cd53292201'
-  version: '1.7.1'
+  version: '1.7.2'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

@@ -4,7 +4,7 @@ description: >-
   Fetches a Confluence wiki page, saves it locally as a standard markdown file, and pre-stages the artifact for seamless Knowledge Graph ingestion.
 metadata:
   spec_digest: 'c08063d9aa868d224030a574c4fcfe1173f291828044a0d0dcabed04fa62faf0'
-  version: '1.7.1'
+  version: '1.7.2'
   skill_type: workflow
   domain: ops-workflows
   agent: operations_coordinator

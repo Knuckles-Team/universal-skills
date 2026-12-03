@@ -4,7 +4,7 @@ description: >-
   Defensive market-surveillance pipeline: pull a trailing order-flow/book window for a symbol, compute Kyle insider/stealth-trading scores (informed-flow share, detection hazard, legal-risk) via the engine surveillance_risk kernel, register and backtest the signal so it self-weights, evaluate the adverse-selection quoting posture, and persist a SurveillanceSignal report into the knowledge graph.
 metadata:
   spec_digest: '8eb6b68453c05b683b770014dab2c043f12d6a9fc948029f19214f18f5859150'
-  version: '1.7.1'
+  version: '1.7.2'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

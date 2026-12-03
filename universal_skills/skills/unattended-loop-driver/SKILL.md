@@ -5,7 +5,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '57d1974701b16ec65d2df5984c11ce5cc0e175a6404df39134066d5241c403fb'
-  version: '1.7.1'
+  version: '1.7.2'
   author: Knuckles-Team
   concepts: [OS-5.40, OS-5.41, ECO-4.47, SAFE-1.8]
   domain: agent-tools

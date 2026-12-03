@@ -5,7 +5,7 @@ description: >-
   Checks drawdown, daily loss, regime shifts, and circuit breakers.
 metadata:
   spec_digest: '67635d080641ed29f649d6b0d7b65b4ace60ecbc983accb98ea25ba4110c5f92'
-  version: '1.7.1'
+  version: '1.7.2'
   author: Knuckles-Team
   concept: 'CONCEPT:EE-011'
   domain: finance-workflows

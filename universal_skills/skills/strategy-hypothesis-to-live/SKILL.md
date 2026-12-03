@@ -4,7 +4,7 @@ description: >-
   Formulates new trading strategies, runs a swarm debate to vet them, backtests them, and rolls out from paper trade to live capital endpoints.
 metadata:
   spec_digest: '3432bd6b0a1fbb36a86a46b8ca26620a5a04ae5c4d40b1ea6b11eab3fe2a5e19'
-  version: '1.7.1'
+  version: '1.7.2'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

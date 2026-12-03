@@ -9,7 +9,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: 'dacd398a9c52d74f6eec71d92005472d5d899c131d165c9ad4fd5f4bdf3d070f'
-  version: '1.7.1'
+  version: '1.7.2'
   domain: development
   skill_type: skill
   tags: [git, worktree, shared-repository, hygiene]

@@ -8,7 +8,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: 'f4fe9ba54c3a4d601a5c30c39c8ad1ca9fb972d2d452541b01981d1999381018'
-  version: '1.7.1'
+  version: '1.7.2'
   author: Knuckles-Team
   skill_type: workflow
   domain: social-workflows

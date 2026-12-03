@@ -4,7 +4,7 @@ description: >-
   Agent-driven LLM training workflow: curate a corpus, train (fine-tune or pretrain from scratch), align, evaluate-gate, and register the checkpoint.
 metadata:
   spec_digest: '3eae2503485a5180c4eb5cfb1486bd1e01c197ee5e2cff4915b0778b56627ed8'
-  version: '1.7.1'
+  version: '1.7.2'
   skill_type: workflow
   domain: machine-learning-workflows
   agent: ml_orchestrator

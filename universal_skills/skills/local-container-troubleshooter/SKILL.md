@@ -4,7 +4,7 @@ description: >-
   Automatically scans local containers, pulls crash logs, and designs remediation steps to resolve failures using container-manager-mcp.
 metadata:
   spec_digest: 'b9b01bb375f518d5f2beccaca0cda056a64dd52307ba650e802d8ec820de5943'
-  version: '1.7.1'
+  version: '1.7.2'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

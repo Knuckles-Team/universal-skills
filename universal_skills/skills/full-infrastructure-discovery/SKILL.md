@@ -3,7 +3,7 @@ name: full-infrastructure-discovery
 description: Full self-hosted or enterprise infrastructure discovery pipeline. Scans an AgentConfig-managed inventory via tunnel-manager, discovers containers via configured runtime providers, maps networking and DNS, and ingests a privacy-safe topology snapshot into the Knowledge Graph. Use for a governed fleet topology refresh; do not use for ad hoc host probing.
 metadata:
   spec_digest: 'e02b0d0e35854ad1cf1553e5f000f4781f7feb5392baf2d571307c69d7f629e6'
-  version: '1.7.1'
+  version: '1.7.2'
   skill_type: workflow
   domain: infrastructure-workflows
   tags: ['discovery', 'topology', 'inventory', 'self-hosted', 'enterprise']

@@ -4,7 +4,7 @@ description: >-
   Automatically retrieves issues assigned to the current user, flags tickets older than 7 days, and maps current coding progress to suggest new ticket backlogs.
 metadata:
   spec_digest: '4b498b71007ab53ea12b0af484bd808d736a712db888fa822425db3332f5cdb1'
-  version: '1.7.1'
+  version: '1.7.2'
   skill_type: workflow
   domain: ops-workflows
   agent: operations_coordinator

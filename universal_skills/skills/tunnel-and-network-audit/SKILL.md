@@ -4,7 +4,7 @@ description: >-
   Audit active SSH tunnels and network connectivity alongside system network interface status.
 metadata:
   spec_digest: 'b97b4cdfbffc090d57dbacfab9d207797362348a172cf83158f8dcbbec51e394'
-  version: '1.7.1'
+  version: '1.7.2'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

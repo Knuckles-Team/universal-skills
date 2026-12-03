@@ -9,7 +9,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: 'e3718ea1d8fa406a4f90dbfc576810be30603e5bf2fc7a9fcdbac83a307ee905'
-  version: '1.7.1'
+  version: '1.7.2'
   author: Knuckles-Team
   skill_type: workflow
   domain: finance-workflows

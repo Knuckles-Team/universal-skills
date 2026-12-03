@@ -6,7 +6,7 @@ description: >-
   down tomorrow, benchmark it against a coin flip, and publish a GitHub repo.
 metadata:
   spec_digest: '548af8197410db5fc2271600bdc05e20c3f7f5c5958a063ad944761a506b2cff'
-  version: '1.7.1'
+  version: '1.7.2'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
   skill_type: workflow
