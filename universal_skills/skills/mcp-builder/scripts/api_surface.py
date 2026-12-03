@@ -114,8 +114,8 @@ def _path_name(path: str, wire: str) -> str:
     if name != "id":
         return name
     before = path.split("{" + wire + "}", 1)[0]
-    statics = [snake(seg) for seg in before.split("/") if seg and not seg.startswith("{") and not re.fullmatch(r"v\d+(\.\d+)*", seg)]
-    return f"{_singular(statics[-1])}_id" if statics else "record_id"
+    static_parts = [snake(seg) for seg in before.split("/") if seg and not seg.startswith("{") and not re.fullmatch(r"v\d+(\.\d+)*", seg)]
+    return f"{_singular(static_parts[-1])}_id" if static_parts else "record_id"
 
 
 def _fallback_name(method: str, path: str) -> str:

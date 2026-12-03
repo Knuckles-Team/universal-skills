@@ -828,8 +828,8 @@ def test_deploy_profile_supplies_site_values(tmp_path):
     # The neutral default names no real host: every default site value is a reserved name.
     default = _project(tmp_path / "default")
     blob = (default / "services/demo-mcp/k8s/manifests.yaml").read_text() + (default / "images/demo-mcp/.gitlab-ci.yml").read_text()
-    blob = blob.replace("svc.cluster.local", "")  # the cluster-internal service domain is not a host
-    assert "example.invalid" in blob and not re.search(r"\b[a-z0-9-]+\.(?:lan|home|internal|local|net|com|org)\b", blob)
+    hosts = re.findall(r"(?:host: |image: |DOCKER_REGISTRY: ')([\w.-]+)", blob)
+    assert hosts and all(h.split("/")[0].removeprefix("demo-mcp.").endswith(".invalid") for h in hosts), hosts
     bad = tmp_path / "bad.yml"
     bad.write_text("password: x\n")
     run = subprocess.run([sys.executable, str(SCRIPT), FLEET, "--output-dir", str(tmp_path / "b"), "--deploy-profile", str(bad)],

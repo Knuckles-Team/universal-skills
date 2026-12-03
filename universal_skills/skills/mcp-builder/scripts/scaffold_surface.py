@@ -137,8 +137,8 @@ def sources(n: dict[str, str], operations: list[Operation]) -> tuple[str, list[t
         segments = [s for s in operation.path.split("/") if s]
         if operation.method != "GET" or not segments or not segments[-1].startswith("{"):
             continue
-        statics = [s for s in segments if not s.startswith("{")]
-        source_id = f"{n['short_snake']}_{snake(statics[-1]) if statics else 'record'}"
+        static_parts = [s for s in segments if not s.startswith("{")]
+        source_id = f"{n['short_snake']}_{snake(static_parts[-1]) if static_parts else 'record'}"
         while source_id in used:
             source_id = f"{source_id}_{operation.name}"
         used.add(source_id)

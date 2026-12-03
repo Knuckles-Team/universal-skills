@@ -163,7 +163,7 @@ def test_risk_classes_follow_the_verb_and_each_refusal_writes_nothing(tmp_path):
         },
         "SURFACE_PARAM_COLLISION": {
             "openapi": "3.0.0",
-            "paths": {"/a/{id}": {"get": {"parameters": [{"name": "Id", "in": "query"}]}}},
+            "paths": {"/a/{id}": {"get": {"parameters": [{"name": "A-Id", "in": "query"}]}}},
         },
         "SURFACE_ACTION_ARGUMENT": {
             "openapi": "3.0.0",
