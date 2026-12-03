@@ -22,6 +22,10 @@ The skill reads from the business profile: `tone` (writing tone), `policies`
 (list of policy documents), `mail_system`, `escalation_rules` (list of rules
 matching intent to escalation).
 
+Read the profile first: call `ask` with `op="eg.storage.KvGet"` and
+`params={"namespace": "business.profile", "key": "profile", "shared": true}`.
+Stop and ask the owner when a field listed above is absent.
+
 ## Composes
 
 `microsoft-mail-operations`, `servicenow-knowledge`
@@ -30,6 +34,11 @@ matching intent to escalation).
 
 Sending a reply waits for the **publish** gate. The skill drafts the reply but
 does not send without a grant.
+
+Reach the gate through the served approval operations. A gated `act` call
+without `execute` opens the approval item. Call `ask` with `op="approvals.get"` for
+that item and proceed only when its state is `approved`. A pending or denied item
+ends the run at the gate.
 
 ## Steps
 
@@ -59,3 +68,9 @@ does not send without a grant.
 | Intent not classified | Content ambiguous | Report with urgency high and escalate for manual review. |
 | Publish gate denied | Gate request rejected | Queue the draft for manual review and report `blocked` state. |
 | Knowledge base unavailable | System offline | Report and stop with `waiting` state. |
+
+## Run record
+
+End every run with one record with three fields: `done` (the items finished),
+`exceptions` (the items that need a person) and `next_gate` (the gate the run
+waits at, or `none`).

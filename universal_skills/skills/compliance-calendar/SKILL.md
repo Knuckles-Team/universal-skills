@@ -21,6 +21,10 @@ Keeps obligations with recurrence rules, raises reminders, and lists overdue ite
 The skill reads from the business profile: `obligations` (list of obligation
 names with recurrence and due date rules), `owner` (primary responsible person).
 
+Read the profile first: call `ask` with `op="eg.storage.KvGet"` and
+`params={"namespace": "business.profile", "key": "profile", "shared": true}`.
+Stop and ask the owner when a field listed above is absent.
+
 ## Composes
 
 `legal-peripherals-entity-compliance-tracker`, `legal-peripherals-compliance-watch`,
@@ -30,6 +34,11 @@ names with recurrence and due date rules), `owner` (primary responsible person).
 
 Marking an obligation complete waits for the **publish** gate. The skill verifies
 that evidence is present before proceeding.
+
+Reach the gate through the served approval operations. A gated `act` call
+without `execute` opens the approval item. Call `ask` with `op="approvals.get"` for
+that item and proceed only when its state is `approved`. A pending or denied item
+ends the run at the gate.
 
 ## Steps
 
@@ -58,3 +67,9 @@ that evidence is present before proceeding.
 | Obligation not found in tracker | Name mismatch | Report the missing obligation and stop with `waiting` state. |
 | Evidence not attached | Proof not yet provided | Flag the obligation as incomplete and continue to the next. |
 | Compliance watch times out | Slow response | Retry once; if failing, list overdue items from tracker only. |
+
+## Run record
+
+End every run with one record with three fields: `done` (the items finished),
+`exceptions` (the items that need a person) and `next_gate` (the gate the run
+waits at, or `none`).
