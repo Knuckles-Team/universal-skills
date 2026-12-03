@@ -1,87 +1,101 @@
-"""US-ALPHA-DISCOVERY: automated alpha mining workflow."""
+"""US-ALPHA-DISCOVERY: the automated alpha mining workflow."""
 
+from __future__ import annotations
+
+import sys
 from pathlib import Path
 
 import pytest
 
-SKILL = (
-    Path(__file__).resolve().parents[1]
-    / "universal_skills"
-    / "skills"
-    / "alpha-discovery"
-    / "SKILL.md"
-)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _workflow_skill import Workflow, slug  # noqa: E402
 
 
-@pytest.fixture()
-def skill_text():
-    """Read the skill file."""
-    return SKILL.read_text(encoding="utf-8")
+@pytest.fixture(scope="module")
+def wf() -> Workflow:
+    return Workflow("alpha-discovery")
+
+
+def _check_tool_step(wf: Workflow, number: int, title: str, call: str, verify: str) -> None:
+    step = wf.step(number)
+    assert step.title == title
+    assert f"Tool: `{call}" in step.text
+    line = wf.numbered()[number - 1]
+    assert call.split("(")[0] in line
+    assert "Verify that" in line and verify in line
 
 
 @pytest.mark.spec("US-ALPHA-DISCOVERY-R001.1")
-def test_step1_data_ingest(skill_text: str) -> None:
-    """Step 1: fetch historical data."""
-    assert "emerald_exchange_get_historical" in skill_text
-    assert "period" in skill_text
-    assert "symbol" in skill_text.lower()
+def test_step1_data_ingest(wf: Workflow) -> None:
+    """Step 1 fetches one-year history and verifies rows for every requested symbol."""
+    _check_tool_step(wf, 1, "data-ingest", 'emerald_exchange_get_historical(symbol=..., period="1y")', "rows for every symbol requested")
 
 
 @pytest.mark.spec("US-ALPHA-DISCOVERY-R001.2")
-def test_step2_feature_engineering(skill_text: str) -> None:
-    """Step 2: generate alpha factors."""
-    assert "emerald_signals_alpha" in skill_text
-    assert "ic" in skill_text.lower() and "ir" in skill_text.lower()
+def test_step2_feature_engineering(wf: Workflow) -> None:
+    """Step 2 scores alpha factors and verifies each carries IC and IR values."""
+    _check_tool_step(wf, 2, "feature-engineering", "emerald_signals_alpha(ticker=...)", "IC and IR values")
 
 
 @pytest.mark.spec("US-ALPHA-DISCOVERY-R001.3")
-def test_step3_regime_detection(skill_text: str) -> None:
-    """Step 3: classify market regime."""
-    assert "emerald_signals_regime" in skill_text
-    assert "bull" in skill_text.lower() or "bear" in skill_text.lower()
+def test_step3_regime_detection(wf: Workflow) -> None:
+    """Step 3 classifies the regime as Bull, Bear, Sideways or Crisis."""
+    _check_tool_step(wf, 3, "regime-detection", "emerald_signals_regime(ticker=...)", "Bull, Bear, Sideways or Crisis")
 
 
 @pytest.mark.spec("US-ALPHA-DISCOVERY-R001.4")
-def test_step4_signal_fusion(skill_text: str) -> None:
-    """Step 4: fuse signals."""
-    assert "emerald_signals_fuse" in skill_text
-    assert "fused" in skill_text.lower()
+def test_step4_signal_fusion(wf: Workflow) -> None:
+    """Step 4 fuses signals and verifies one fused signal per ticker."""
+    _check_tool_step(wf, 4, "signal-fusion", "emerald_signals_fuse(ticker=...)", "one fused signal per ticker")
 
 
 @pytest.mark.spec("US-ALPHA-DISCOVERY-R001.5")
-def test_step5_kg_persist(skill_text: str) -> None:
-    """Step 5: persist to KG."""
-    assert "graph_write" in skill_text
-    assert "alphafactor" in skill_text.lower() and "tradingsignal" in skill_text.lower()
+def test_step5_kg_persist(wf: Workflow) -> None:
+    """Step 5 persists AlphaFactor and TradingSignal nodes and reads them back."""
+    _check_tool_step(wf, 5, "kg-persist", 'graph_write(action="add_node", node_type="AlphaFactor", ...)', "AlphaFactor")
+    assert "`TradingSignal` nodes" in wf.numbered()[4]
+    assert "graph_query" in wf.numbered()[4]
 
 
 @pytest.mark.spec("US-ALPHA-DISCOVERY-R002")
-def test_verifications_at_each_step(skill_text: str) -> None:
-    """Every step has a verify clause."""
-    verify_count = skill_text.lower().count("verify")
-    assert verify_count >= 5
+def test_verifications_at_each_step(wf: Workflow) -> None:
+    """Every numbered step carries a verification clause, one per step block."""
+    lines = wf.numbered()
+    assert len(lines) == len(wf.steps()) == 5
+    assert all("Verify that" in line for line in lines)
 
 
 @pytest.mark.spec("US-ALPHA-DISCOVERY-R003.1")
-def test_recovery_empty_data(skill_text: str) -> None:
-    """Recovery: check symbol spelling and use shorter period."""
-    assert "shorter" in skill_text.lower() or "period" in skill_text.lower() or "3mo" in skill_text
+def test_recovery_empty_data(wf: Workflow) -> None:
+    """Empty history is recovered by checking the symbol and re-calling with a shorter period."""
+    wf.check_recovery("returns empty", "Check the symbol spelling", "shorter `period`", "`3mo`")
 
 
 @pytest.mark.spec("US-ALPHA-DISCOVERY-R003.2")
-def test_recovery_fusion_inputs(skill_text: str) -> None:
-    """Recovery: re-run steps 2 and 3 for affected ticker."""
-    assert "re-run" in skill_text.lower() or "re-run" in skill_text.lower() or "step 2" in skill_text.lower()
+def test_recovery_fusion_inputs(wf: Workflow) -> None:
+    """Too few fusion inputs are recovered by re-running steps 2 and 3 for the ticker."""
+    wf.check_recovery("too few inputs", "Re-run steps 2 and 3", "that ticker", "before calling `emerald_signals_fuse`")
 
 
 @pytest.mark.spec("US-ALPHA-DISCOVERY-R003.3")
-def test_recovery_graph_write(skill_text: str) -> None:
-    """Recovery: confirm arbora MCP responds and use correct node types."""
-    assert "arbora" in skill_text.lower() or "mcp" in skill_text.lower()
+def test_recovery_graph_write(wf: Workflow) -> None:
+    """A rejected graph_write is recovered by confirming arbora responds and using the exact node types."""
+    wf.check_recovery("is rejected", "Confirm the arbora MCP server responds", "`AlphaFactor`", "`TradingSignal`")
+    assert len(wf.recovery()) == 3
 
 
 @pytest.mark.spec("US-ALPHA-DISCOVERY-R004")
-def test_declares_dag_and_offload(skill_text: str) -> None:
-    """Workflow declares DAG execution and arbora offload."""
-    assert "dag" in skill_text.lower() or "dependency" in skill_text.lower()
-    assert "graph_orchestrate" in skill_text
+def test_declares_dag_and_offload(wf: Workflow) -> None:
+    """The steps form a dependency DAG ordered fetch, (alpha, regime), fusion, persist, with arbora offload."""
+    edges = dict(wf.check_depends_chain())
+    assert edges == {
+        1: [],
+        2: [slug("data-ingest")],
+        3: [slug("data-ingest")],
+        4: ["feature-engineering", "regime-detection"],
+        5: ["signal-fusion"],
+    }
+    execution = wf.section("Execution")
+    assert "dependency-ordered DAG" in execution
+    assert "`graph_orchestrate action=execute_workflow`" in execution
+    assert "After level 1:** Step 4 — signal-fusion" in execution
