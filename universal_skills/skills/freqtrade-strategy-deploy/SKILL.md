@@ -79,8 +79,8 @@ Create appropriate typed nodes with metadata and link to existing domain entitie
 | Failure | Cause | Recovery |
 |---------|-------|----------|
 | Strategy fails to import | Syntax error or missing base class | Run `python3 -m py_compile` on the file, fix the error and regenerate. |
-| Hyperopt finds no result | Too few epochs or no data | Download data with `freqtrade download-data` and increase epochs before rerunning. |
-| Dry run disconnects | Bad exchange keys or network | Re-check the exchange configuration and do not elevate to live until the dry run is stable. |
+| Hyperopt finds no result | Too few epochs or no data | Download data with `freqtrade download-data` and increase epochs or relax the search space before rerunning. |
+| Dry run disconnects | Bad exchange keys or network | Re-check the exchange configuration, fix the strategy logic if the dry run reports errors, re-run the dry run, and do not elevate to live until the dry run is stable. |
 
 ## Output
 - Freqtrade Strategy Deploy results persisted in KG
