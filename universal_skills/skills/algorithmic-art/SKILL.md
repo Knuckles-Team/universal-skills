@@ -9,7 +9,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '70c44fad49713025c90b781a96ad2a0af164606f347ff6c9da82a1c3fa58e503'
-  version: '1.7.0'
+  version: '1.7.1'
   author: Knuckles-Team
   domain: creative
   skill_type: skill

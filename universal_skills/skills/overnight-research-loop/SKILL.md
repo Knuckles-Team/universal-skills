@@ -4,7 +4,7 @@ description: >-
   Runs overnight crawling of news/publications to generate factor hypotheses, runs backtests in parallel, debates findings, and generates a morning briefing.
 metadata:
   spec_digest: 'e32040c8399139898fb5be44b6bdb218cc06a3336f588951183cca03ead0674f'
-  version: '1.7.0'
+  version: '1.7.1'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

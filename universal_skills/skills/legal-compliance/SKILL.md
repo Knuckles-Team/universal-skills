@@ -5,7 +5,7 @@ description: 'Review legal and regulatory compliance: research applicable regula
   review tasks.'
 metadata:
   spec_digest: 'e988ec22f48bccddb46aaa9e032401c247056bc7caeb7e120e275e794ced415c'
-  version: '1.7.0'
+  version: '1.7.1'
   skill_type: workflow
   domain: ops-workflows
   agent: legal_compliance_coordinator

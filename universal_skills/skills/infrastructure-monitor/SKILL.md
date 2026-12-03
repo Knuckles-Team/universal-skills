@@ -5,7 +5,7 @@ description: >-
   Discovers new metrics and alerts proactively.
 metadata:
   spec_digest: '0ed47ddf19df6e0bd740f958dede8995841945945f130947c89b633353e5fa40'
-  version: '1.7.0'
+  version: '1.7.1'
   author: Knuckles-Team
   concept: 'CONCEPT:ECO-4.7'
   domain: finance-workflows

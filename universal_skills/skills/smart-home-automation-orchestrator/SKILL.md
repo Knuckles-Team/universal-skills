@@ -4,7 +4,7 @@ description: >-
   Interacts with Home Assistant using home-assistant-agent to read device states, query calendar schedules, and trigger specific smart home services, scenes, scripts, or events.
 metadata:
   spec_digest: '1c9334c291dc0728ce59dd0e246218768d289afaa06ead475ca2294bc88025af'
-  version: '1.7.0'
+  version: '1.7.1'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

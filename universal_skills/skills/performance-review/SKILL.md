@@ -5,7 +5,7 @@ description: 'Run an employee performance review: gather OKRs and metrics, analy
   evaluations and OKR tracking.'
 metadata:
   spec_digest: '3c4efae84605a448bdc323f318880aaa7e604d7af100659baf343c74ea283962'
-  version: '1.7.0'
+  version: '1.7.1'
   skill_type: workflow
   domain: ops-workflows
   agent: hr_operations_coordinator

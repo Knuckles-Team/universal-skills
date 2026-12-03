@@ -4,7 +4,7 @@ description: >-
   Fetch active ServiceNow incidents ordered with higher priority showing first
 metadata:
   spec_digest: 'eec07deea121b1773590f3283176fe76c6646c106048360ec075ce42cb53ca78'
-  version: '1.7.0'
+  version: '1.7.1'
   skill_type: workflow
   domain: ops-workflows
   agent: operations_coordinator

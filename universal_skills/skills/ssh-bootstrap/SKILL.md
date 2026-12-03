@@ -8,7 +8,7 @@ description: >-
   credentials, or hosts outside the configured inventory.
 metadata:
   spec_digest: '32eab61151f8a66845e3ba066623932114ce54dcb455180f72c6db2a4c1202e1'
-  version: '1.7.0'
+  version: '1.7.1'
   domain: infrastructure
   skill_type: skill
   requires:

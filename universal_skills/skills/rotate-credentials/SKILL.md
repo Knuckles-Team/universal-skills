@@ -9,7 +9,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '6ffe00527d7cc11dfac4de126bfb2085ab4081c9514a09094b4cdfb6c20eec6d'
-  version: '1.7.0'
+  version: '1.7.1'
   domain: infrastructure
   skill_type: skill
   tags: [infra, security, credentials, password, bmc, fleet, rotation]

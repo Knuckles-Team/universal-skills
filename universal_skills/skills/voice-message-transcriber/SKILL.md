@@ -4,7 +4,7 @@ description: >-
   Detects new local voice notes or audio files, triggers Whisper transcriptions, and prepares structured text outputs for conversational agent consumption.
 metadata:
   spec_digest: 'f3b69ebc4066fa56a18ef4c9208ef94019528782cd3dbfa961202dd500e4dfaf'
-  version: '1.7.0'
+  version: '1.7.1'
   skill_type: workflow
   domain: ops-workflows
   agent: operations_coordinator

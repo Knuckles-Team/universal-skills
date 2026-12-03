@@ -4,7 +4,7 @@ description: >-
   Performs concurrent backtests across 10 distinct algorithmic strategies, evaluates risk-adjusted metrics, ranks return profiles, and selects the top models.
 metadata:
   spec_digest: 'ae7a7e3cf7300e64b68654e105f731deb2e01aee1ccc5e7ecc3a6d1a0e80f63e'
-  version: '1.7.0'
+  version: '1.7.1'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

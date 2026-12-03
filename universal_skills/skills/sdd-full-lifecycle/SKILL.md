@@ -6,7 +6,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '624995e9a5f883c672c8a4c0a1d378f1fe27cf6e0840a82fa6396d4c13c62ee9'
-  version: '1.7.0'
+  version: '1.7.1'
   author: Knuckles-Team
   domain: development-workflows
   skill_type: workflow

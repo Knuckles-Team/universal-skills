@@ -7,7 +7,7 @@ description: Convert an audited quantitative-finance paper or evidence packet in
 license: MIT
 metadata:
   spec_digest: 'aef78e031319420ab3ac8419f63ddcbba9bc14fcce3ef39fd7b5d3c9cbe8b701'
-  version: '1.7.0'
+  version: '1.7.1'
   author: Knuckles-Team
   domain: finance
   skill_type: skill

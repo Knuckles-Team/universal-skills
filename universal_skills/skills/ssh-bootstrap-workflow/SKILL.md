@@ -4,7 +4,7 @@ description: >-
   Interactive SSH key bootstrap for new infrastructure hosts. Checks existing connectivity, generates RSA keys if missing, and distributes them via tunnel-manager to establish passwordless SSH access for future discovery scans.
 metadata:
   spec_digest: '83d7aebe15fddd0792f952305b5ec0353dfe25642a1a140f9ac5ae80228e6544'
-  version: '1.7.0'
+  version: '1.7.1'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

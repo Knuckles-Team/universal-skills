@@ -4,7 +4,7 @@ description: >-
   Audits cash dividend payouts, fits target weight deficits, sizes reinvestment lots, and executes trades.
 metadata:
   spec_digest: 'a8c9bc1b45d2615822c0f0260bf8fccab665456f91030195f5c5807bdb259b67'
-  version: '1.7.0'
+  version: '1.7.1'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

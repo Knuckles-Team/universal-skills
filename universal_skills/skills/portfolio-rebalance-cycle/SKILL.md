@@ -4,7 +4,7 @@ description: >-
   Audits current portfolio position ledger weights, calculates MVO targets, sizers trades, and routes rebalances.
 metadata:
   spec_digest: 'fa65240cc17880092ff0f0ea499cf04a5f3acc69ac981ba5bd9904dfbb0d1e64'
-  version: '1.7.0'
+  version: '1.7.1'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

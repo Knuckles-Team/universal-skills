@@ -4,7 +4,7 @@ description: >-
   Maps the full service dependency chain from MCP server to agent package to container to stack to host, creating a queryable dependency graph in the Knowledge Graph.
 metadata:
   spec_digest: '277af56674aa7cb1e43d5a70bc888cee961429a2695fb967359204234e88b0d3'
-  version: '1.7.0'
+  version: '1.7.1'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

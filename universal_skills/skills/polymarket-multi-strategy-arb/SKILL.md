@@ -4,7 +4,7 @@ description: Execute multiple Polymarket prediction strategies covering arbitrag
   news sentiment, and traditional odds differences
 metadata:
   spec_digest: '1f38fe4419758b2195a0383861bddc6e5bd0056fc85bb8b0f4850e1beea2d3d7'
-  version: '1.7.0'
+  version: '1.7.1'
   skill_type: workflow
   domain: finance-workflows
   tags:

@@ -4,7 +4,7 @@ description: >-
   Comprehensive AI research survey combining paper search with data science capabilities for analysis.
 metadata:
   spec_digest: 'ab2164d71fae89f4f5f5b720d63f97e01b52794cf263946765a00db08a88707d'
-  version: '1.7.0'
+  version: '1.7.1'
   skill_type: workflow
   domain: research-workflows
   agent: research_coordinator

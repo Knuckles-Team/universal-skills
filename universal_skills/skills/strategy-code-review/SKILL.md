@@ -4,7 +4,7 @@ description: >-
   Loads strategy script files, audits logic for lookahead bias, checks index variables leaks, and generates quality reviews.
 metadata:
   spec_digest: '82f97609cf14e4f35dd792c6788ba8a3730cd05dd3be3d7c314e8ca75f1e18ea'
-  version: '1.7.0'
+  version: '1.7.1'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

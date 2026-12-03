@@ -3,7 +3,7 @@ name: uptime-self-healer
 description: Detect down services in Uptime Kuma and automatically restore them using Container Manager or Portainer
 metadata:
   spec_digest: '863b3f2ffc87f5c00d01bc4adcde349f65c3671c1b787959313083feb48c3e99'
-  version: '1.7.0'
+  version: '1.7.1'
   domain: infrastructure-workflows
   skill_type: workflow
   tags:
