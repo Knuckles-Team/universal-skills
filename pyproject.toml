@@ -205,6 +205,7 @@ namespaces = true
 # The catalog is content only: it serves skills, not tools, so the connector conformance plugin has nothing to check.
 addopts = "-p no:scion_sdk"
 markers = ["spec(id): requirement the test is bound to"]
+pythonpath = ["tests"]
 asyncio_default_fixture_loop_scope = "function"
 asyncio_mode = "auto"
 

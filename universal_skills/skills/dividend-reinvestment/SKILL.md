@@ -78,9 +78,10 @@ Create appropriate typed nodes with metadata and link to existing domain entitie
 
 | Failure | Cause | Recovery |
 |---------|-------|----------|
-| No dividend receipts found | Ledger events missing for the period or wrong account queried | Re-run `graph_query` with the correct account and date range, and stop the workflow if no payout exists. |
+| No dividend receipts found | Ledger events missing for the period or wrong account queried | Widen the dividend date range, re-run `graph_query` with the correct account and re-invoke the auditor (Step 1), and stop the workflow if no payout exists. |
+| Target allocation solver fails | Target weights are infeasible or holdings data is incomplete | Adjust the target weights or use a fallback allocation, then re-run Step 2. |
 | Sized orders exceed available cash | Lot sizing used stale prices | Re-run the order lot sizing step with fresh quotes from `sx_search` before any trade is executed. |
-| Trade execution fails | Broker or exchange endpoint rejected the order | Read the error in `dividend-reinvestment-logs`, correct the order parameters and re-submit only the failed lots. |
+| Trade execution fails | Broker or exchange endpoint rejected the order | Read the error in `dividend-reinvestment-logs`, retry with a corrected order size or switch to a limit order, and re-submit only the failed lots. |
 
 ## Output
 - Dividend Reinvestment results persisted in KG

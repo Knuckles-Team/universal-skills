@@ -22,6 +22,10 @@ The skill reads from the business profile: `period` (date range), `erp_system`,
 `ledger_system`, `money_gate` (bool — whether posting a closing entry needs the
 money gate).
 
+Read the profile first: call `ask` with `op="eg.storage.KvGet"` and
+`params={"namespace": "business.profile", "key": "profile", "shared": true}`.
+Stop and ask the owner when a field listed above is absent.
+
 ## Composes
 
 `erpnext-accounting`, `firefly-iii-transaction-ledger`
@@ -30,6 +34,11 @@ money gate).
 
 Posting a closing entry waits for the **money** gate. The skill lists unmatched
 items and prepares the checklist but never posts.
+
+Reach the gate through the served approval operations. A gated `act` call
+without `execute` opens the approval item. Call `ask` with `op="approvals.get"` for
+that item and proceed only when its state is `approved`. A pending or denied item
+ends the run at the gate.
 
 ## Steps
 
@@ -61,3 +70,9 @@ items and prepares the checklist but never posts.
 | Mismatch exceeds threshold | Amount difference above tolerance | Queue the discrepancy for manual review and stop. |
 | Ledger read times out | Large period or slow response | Retry once; if still failing, report and stop. |
 | Money gate denied | Closing entry blocked | Report the denial and end with `blocked` state. |
+
+## Run record
+
+End every run with one record with three fields: `done` (the items finished),
+`exceptions` (the items that need a person) and `next_gate` (the gate the run
+waits at, or `none`).

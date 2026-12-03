@@ -55,8 +55,8 @@ Expected: `factor_exposure_report`
 
 | Failure | Cause | Recovery |
 |---------|-------|----------|
-| Dataset has gaps | Ticker missing from the source | Re-invoke `$quant-data-ingest` with the corrected universe list. |
-| A factor is missing from the report | Factor definition not supplied | Add the factor to the factor set input and rerun `$qlib-backtester`. |
+| Dataset has gaps | Ticker missing from the source | Correct the ticker list, then re-invoke `$quant-data-ingest` with the corrected universe list and re-run Step 0. |
+| A factor is missing from the report | Factor definition not supplied | Verify the factor definitions are valid, add the missing factor to the factor set input and re-run Step 1 with `$qlib-backtester`. |
 | Request to find new factors | Out of scope | Decline, as this workflow only measures supplied factors. |
 
 ## Output

@@ -22,6 +22,10 @@ The skill reads from the business profile: `period` (week start/end),
 `publish_gate` (bool — whether posting outside the owner channel needs the
 publish gate).
 
+Read the profile first: call `ask` with `op="eg.storage.KvGet"` and
+`params={"namespace": "business.profile", "key": "profile", "shared": true}`.
+Stop and ask the owner when a field listed above is absent.
+
 ## Composes
 
 `lgtm-grafana-dashboards`, `plane-my-priority-queue`,
@@ -30,6 +34,11 @@ publish gate).
 ## Gate
 
 Posting outside the owner channel waits for the **publish** gate.
+
+Reach the gate through the served approval operations. A gated `act` call
+without `execute` opens the approval item. Call `ask` with `op="approvals.get"` for
+that item and proceed only when its state is `approved`. A pending or denied item
+ends the run at the gate.
 
 ## Steps
 
@@ -68,3 +77,9 @@ Posting outside the owner channel waits for the **publish** gate.
 | Queue read fails | Priority queue error | Report the queue section as missing and continue. |
 | Channel not found | Invalid channel id | Report and stop with `waiting` state. |
 | Publish gate denied | Gate request rejected | Queue the digest for manual posting and report `blocked`. |
+
+## Run record
+
+End every run with one record with three fields: `done` (the items finished),
+`exceptions` (the items that need a person) and `next_gate` (the gate the run
+waits at, or `none`).

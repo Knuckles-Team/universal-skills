@@ -22,6 +22,10 @@ The skill reads from the business profile: `severity_threshold` (minimum
 severity to report), `production_gate` (bool — whether rotating credentials
 needs the production gate).
 
+Read the profile first: call `ask` with `op="eg.storage.KvGet"` and
+`params={"namespace": "business.profile", "key": "profile", "shared": true}`.
+Stop and ask the owner when a field listed above is absent.
+
 ## Composes
 
 `github-dependabot-review`, `gitlab-vulnerabilities`,
@@ -31,6 +35,11 @@ needs the production gate).
 
 Rotating a credential waits for the **production** gate. The skill proposes fixes
 but applies none.
+
+Reach the gate through the served approval operations. A gated `act` call
+without `execute` opens the approval item. Call `ask` with `op="approvals.get"` for
+that item and proceed only when its state is `approved`. A pending or denied item
+ends the run at the gate.
 
 ## Steps
 
@@ -69,3 +78,9 @@ but applies none.
 | Secret scan returns false positive | Benign pattern matched | Log the finding as suspected false positive and continue. |
 | Access management timeout | Slow response | Retry once; if failing, report from cached data only. |
 | Production gate denied | Credential rotation blocked | Report the proposed fix and end with `blocked`. |
+
+## Run record
+
+End every run with one record with three fields: `done` (the items finished),
+`exceptions` (the items that need a person) and `next_gate` (the gate the run
+waits at, or `none`).

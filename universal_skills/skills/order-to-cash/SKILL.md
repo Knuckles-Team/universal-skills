@@ -21,6 +21,10 @@ Follows a paid order from receipt through fulfillment to reconciliation.
 The skill reads from the business profile: `payment_processor`, `erp_system`,
 `fulfillment_system`, `outbound_mail` (bool — whether mail needs publish gate).
 
+Read the profile first: call `ask` with `op="eg.storage.KvGet"` and
+`params={"namespace": "business.profile", "key": "profile", "shared": true}`.
+Stop and ask the owner when a field listed above is absent.
+
 ## Composes
 
 `erpnext-accounting`, `erpnext-inventory`,
@@ -31,6 +35,11 @@ The skill reads from the business profile: `payment_processor`, `erp_system`,
 The customer notification step waits for the **publish** gate when the profile
 marks `outbound_mail` as gated. Submitting a sales order for a new customer
 waits for the **money** gate.
+
+Reach the gate through the served approval operations. A gated `act` call
+without `execute` opens the approval item. Call `ask` with `op="approvals.get"` for
+that item and proceed only when its state is `approved`. A pending or denied item
+ends the run at the gate.
 
 ## Steps
 
@@ -64,3 +73,9 @@ waits for the **money** gate.
 | Inventory reservation fails | Stock unavailable | Flag the order as low-stock and notify the customer. |
 | Publish gate denied | Gate request rejected | Log the denial and report the order as pending notification. |
 | Reconciliation mismatch | Amount or currency differs | Queue the exception for manual review; do not auto-correct. |
+
+## Run record
+
+End every run with one record with three fields: `done` (the items finished),
+`exceptions` (the items that need a person) and `next_gate` (the gate the run
+waits at, or `none`).
