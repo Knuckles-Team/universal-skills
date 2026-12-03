@@ -1,7 +1,5 @@
 ---
 name: algorithmic-art
-domain: creative
-skill_type: skill
 description: >-
   Creates generative algorithmic art using p5.js with seeded randomness and
   interactive HTML artifacts. Use when the user requests generative art,
@@ -9,10 +7,12 @@ description: >-
   creative coding. Output is self-contained interactive HTML. Do NOT use for UI
   design, data visualization charts, or photo editing.
 license: MIT
-tags: [generative-art, p5js, creative-coding, algorithmic, canvas, interactive]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: creative
+  skill_type: skill
+  tags: [generative-art, p5js, creative-coding, algorithmic, canvas, interactive]
 ---
 # Algorithmic Art Creation
 

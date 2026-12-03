@@ -64,12 +64,23 @@ def _split_frontmatter(text: str) -> tuple[str, str]:
     return "", text
 
 
+def _lift_metadata(data: object) -> dict:
+    """Portable frontmatter keeps every non-standard key under ``metadata``; read them as one mapping."""
+    if not isinstance(data, dict):
+        return {}
+    metadata = data.get("metadata")
+    if isinstance(metadata, dict):
+        for key, value in metadata.items():
+            data.setdefault(key, value)
+    return data
+
+
 def _parse_frontmatter(fm_text: str) -> dict:
     if not fm_text.strip():
         return {}
     if yaml:
         try:
-            return yaml.safe_load(fm_text) or {}
+            return _lift_metadata(yaml.safe_load(fm_text) or {})
         except Exception:
             return {}
     fm: dict = {}

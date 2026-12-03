@@ -1,32 +1,32 @@
 ---
 name: autonomous-content-pipeline
-skill_type: workflow
 description: >-
   Research, outline, draft, verify, edit, and preflight a batch of sourced
   content pieces by composing the catalog's atomic research and content skills,
   unattended. Use when a user has supplied a topic list, audience, objective, and
   publication requirements and wants review-ready drafts produced without manual
   handoffs between steps; this workflow never publishes.
-domain: social-workflows
 license: MIT
-requires: []
-agent: content-orchestrator
-team_config:
-  name: autonomous-content-pipeline-team
-  task_pattern: unattended batch content drafting and readiness review
-  execution_mode: sequential
-  specialist_ids:
-    - web-search
-    - content-outline-builder
-    - content-draft-writer
-    - citation-auditor
-    - copy-editor
-    - publication-preflight
-tags: [social, content, automation, editorial]
-concept: CONCEPT:SOCIAL-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: social-workflows
+  requires: []
+  agent: content-orchestrator
+  team_config:
+    name: autonomous-content-pipeline-team
+    task_pattern: unattended batch content drafting and readiness review
+    execution_mode: sequential
+    specialist_ids:
+      - web-search
+      - content-outline-builder
+      - content-draft-writer
+      - citation-auditor
+      - copy-editor
+      - publication-preflight
+  tags: [social, content, automation, editorial]
+  concept: CONCEPT:SOCIAL-001
 ---
 
 # Autonomous Content Pipeline Workflow

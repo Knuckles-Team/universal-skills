@@ -1,14 +1,14 @@
 ---
 name: speckit-plan
-domain: development
-skill_type: skill
 description: "Execute the implementation planning workflow using the plan template to generate design artifacts. Use when a clarified spec needs plan.md and its design artifacts."
 license: MIT
-tags: [spec-kit, sdd, upstream]
 metadata:
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
+  domain: development
+  skill_type: skill
+  tags: [spec-kit, sdd, upstream]
 ---
 
 # speckit-plan

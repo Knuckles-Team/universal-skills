@@ -1,21 +1,21 @@
 ---
 name: polymarket-whale-copy-trading
-skill_type: workflow
 description: Mirror leaderboard whale wallet trades in real-time syncing activity
   to a local database ledger
-domain: finance-workflows
-tags:
-- polymarket
-- copy-trading
-- whale-tracking
-- supabase
-requires:
-- database-tools
-- mcp_signals
-- mcp_risk
-- mcp_orders
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: finance-workflows
+  tags:
+  - polymarket
+  - copy-trading
+  - whale-tracking
+  - supabase
+  requires:
+  - database-tools
+  - mcp_signals
+  - mcp_risk
+  - mcp_orders
 ---
 
 # polymarket-whale-copy-trading Workflow

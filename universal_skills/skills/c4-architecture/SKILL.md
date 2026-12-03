@@ -1,14 +1,14 @@
 ---
 name: c4-architecture
-domain: development
-skill_type: skill
 description: >-
   Model AND decide software architecture. (1) Generate C4 documentation with Mermaid (Context/Container/Component/Deployment) — triggers "architecture diagram", "C4 diagram", "system context", "container/component/deployment diagram", "document architecture". Do NOT use for general flowcharts or ERD (use mermaid-diagrams), code-level refactoring, or framework picks (React vs Vue).
 license: MIT
-tags: [c4, architecture, mermaid, diagrams, system-design, documentation]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: development
+  skill_type: skill
+  tags: [c4, architecture, mermaid, diagrams, system-design, documentation]
 ---
 # C4 Architecture Documentation
 

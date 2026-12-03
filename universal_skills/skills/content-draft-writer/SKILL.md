@@ -1,7 +1,5 @@
 ---
 name: content-draft-writer
-domain: content
-skill_type: skill
 description: >-
   Write a complete first draft from an approved outline, source packet, audience,
   and voice constraints while preserving claim-to-source traceability. Use when the
@@ -9,10 +7,12 @@ description: >-
   review. Do not use for source research, substantive fact verification, final copy
   editing, or publication.
 license: MIT
-tags: [content, drafting, writing, editorial, citations]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: content
+  skill_type: skill
+  tags: [content, drafting, writing, editorial, citations]
 ---
 
 # Content Draft Writer

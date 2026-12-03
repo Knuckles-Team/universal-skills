@@ -24,6 +24,21 @@ def _body() -> str:
     return _frontmatter(SKILL)[1]
 
 
+def _served_resources() -> set[str]:
+    import asyncio
+
+    from fastmcp import Client
+    from scion_sdk.connector import build_server
+
+    server = build_server("universal_skills", command_args=["--transport", "stdio"])[1]
+
+    async def listed() -> set[str]:
+        async with Client(server) as client:
+            return {str(resource.uri) for resource in await client.list_resources()}
+
+    return asyncio.run(listed())
+
+
 def _version() -> str:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
     return project["version"]
@@ -44,12 +59,16 @@ def test_skill_states_the_full_delivery_procedure() -> None:
 
     # Extract numbered steps
     step_lines = re.findall(r"^\s*(\d+)\.\s+(.*)", steps_text, re.M)
+    assert [int(number) for number, _ in step_lines] == list(range(1, len(step_lines) + 1))
     assert len(step_lines) >= 7, f"Expected >= 7 steps, found {len(step_lines)}"
 
-    # Check all 6 report states appear in the Steps section or Forbidden section
+    # All six report states are named by the step that ends the run, in the order the row gives them.
     report_states = ["progress", "waiting", "ready", "blocked", "failed", "dropped"]
-    for state in report_states:
-        assert state in body, f"Missing report state: {state}"
+    whole_steps = [" ".join(chunk.split()) for chunk in re.split(r"(?m)^\s*\d+\.\s+", steps_text)[1:]]
+    report_step = next(text for text in whole_steps if text.startswith("End with one report state"))
+    state_positions = [report_step.find(f"`{state}`") for state in report_states]
+    assert all(pos >= 0 for pos in state_positions), f"report states missing from the report step: {state_positions}"
+    assert state_positions == sorted(state_positions), "report states are not in the order of the row"
 
     # Verify order of key operations within the Steps section
     # Step 1: read row/plan/contracts
@@ -121,6 +140,10 @@ def test_frontmatter_is_portable_and_the_catalog_lists_the_skill() -> None:
 
     # Verify the skill passes frontmatter portability: name matches folder
     assert re.fullmatch(r"[a-z0-9-]{1,64}", meta["name"])
+    assert SKILL.parent.name == meta["name"]
+
+    # The catalog the SDK serves lists the skill as a resource.
+    assert "skill://spec-row-delivery/SKILL.md" in _served_resources()
 
 
 # -- R004.3: Neutral text, prohibitions --
@@ -132,15 +155,14 @@ def test_skill_text_is_neutral_and_forbids_merge_and_skips() -> None:
     contain no host, private domain or local path."""
     body = _body()
 
-    # Four prohibitions
-    assert "never merge" in body.lower() or "merge" in body.lower(), \
-        "Missing 'merge' prohibition"
-    assert "auto-merge" in body.lower(), \
-        "Missing 'auto-merge' prohibition"
-    assert "spec edit" in body.lower() or "spec.md" in body.lower(), \
-        "Missing 'spec edit' prohibition"
-    assert "skip" in body.lower() and ("gate" in body.lower() or "check" in body.lower()), \
-        "Missing 'skipped gate' prohibition"
+    # Four prohibitions, each read from the section that forbids actions
+    forbidden = re.search(r"## Forbidden actions\n(.*?)(?=\n## )", body, re.S)
+    assert forbidden, "No Forbidden actions section"
+    section = " ".join(forbidden.group(1).lower().split())
+    assert "never merge the change" in section, "Missing 'merge' prohibition"
+    assert "never configure the repository or pull request to auto-merge" in section, "Missing 'auto-merge' prohibition"
+    assert "never edit the tracked" in section and "spec.md" in section, "Missing 'spec edit' prohibition"
+    assert "never run a gate with" in section and "required check" in section, "Missing 'skipped gate' prohibition"
 
     # No private domains or local paths
     forbidden_patterns = [

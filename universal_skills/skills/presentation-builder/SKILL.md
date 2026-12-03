@@ -1,29 +1,29 @@
 ---
 name: presentation-builder
-skill_type: workflow
 description: >-
   Outline and draft the talk track, render it as Marp presentation slides, and
   run a final readiness check. Use when a user has supplied a topic, audience,
   and voice constraints and wants review-ready slides; this workflow never
   publishes or presents it.
-domain: social-workflows
 license: MIT
-requires: []
-agent: content-orchestrator
-team_config:
-  name: presentation-builder-team
-  task_pattern: sourced slide-deck drafting and readiness review
-  execution_mode: sequential
-  specialist_ids:
-    - content-outline-builder
-    - content-draft-writer
-    - marp-presentations
-    - publication-preflight
-tags: [social, content, presentation, editorial]
-concept: CONCEPT:SOCIAL-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: social-workflows
+  requires: []
+  agent: content-orchestrator
+  team_config:
+    name: presentation-builder-team
+    task_pattern: sourced slide-deck drafting and readiness review
+    execution_mode: sequential
+    specialist_ids:
+      - content-outline-builder
+      - content-draft-writer
+      - marp-presentations
+      - publication-preflight
+  tags: [social, content, presentation, editorial]
+  concept: CONCEPT:SOCIAL-001
 ---
 
 # Presentation Builder Workflow

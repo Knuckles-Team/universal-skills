@@ -1,14 +1,14 @@
 ---
 name: mermaid-diagrams
-domain: docs
-skill_type: skill
 description: >-
   Comprehensive guide for creating software diagrams using Mermaid syntax. Use when users need to create, visualize, or document software through diagrams including class diagrams, sequence diagrams, flowcharts, entity relationship diagrams (ERD), C4 architecture diagrams, state diagrams, git graphs, gantt charts, or pie charts. Do NOT use for general image creation or UI mockups.
 license: MIT
-tags: [mermaid, diagrams, architecture, flowcharts, erd, sequence-diagrams, documentation]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: docs
+  skill_type: skill
+  tags: [mermaid, diagrams, architecture, flowcharts, erd, sequence-diagrams, documentation]
 ---
 # Mermaid Diagramming
 

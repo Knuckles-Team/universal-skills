@@ -1,26 +1,26 @@
 ---
 name: portainer-stack-troubleshooter
-skill_type: workflow
 description: >-
   Identifies stopped or unhealthy containers inside Portainer stacks, aggregates logs, and creates a step-by-step resolution plan using portainer-agent and tunnel-manager.
-domain: infrastructure-workflows
-agent: infrastructure_operator
-team_config:
-  name: infrastructure_ops_team
-  task_pattern: infrastructure deployment and operations
-  execution_mode: parallel
-  specialist_ids:
-    - discovery-agent
-    - deployer-agent
-    - verifier-agent
-  tool_assignments:
-    discovery-agent: [tun_tm_system, tun_tm_hosts]
-    deployer-agent: [pt_stack, cnt_cm_compose_operations]
-    verifier-agent: [pt_docker, cnt_cm_container_operations]
-tags: ['portainer', 'stacks', 'docker', 'troubleshooting', 'portainer-agent', 'tunnel-manager']
-concept: CONCEPT:INFRA-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: infrastructure-workflows
+  agent: infrastructure_operator
+  team_config:
+    name: infrastructure_ops_team
+    task_pattern: infrastructure deployment and operations
+    execution_mode: parallel
+    specialist_ids:
+      - discovery-agent
+      - deployer-agent
+      - verifier-agent
+    tool_assignments:
+      discovery-agent: [tun_tm_system, tun_tm_hosts]
+      deployer-agent: [pt_stack, cnt_cm_compose_operations]
+      verifier-agent: [pt_docker, cnt_cm_container_operations]
+  tags: ['portainer', 'stacks', 'docker', 'troubleshooting', 'portainer-agent', 'tunnel-manager']
+  concept: CONCEPT:INFRA-001
 ---
 
 # Portainer Stack Troubleshooter Workflow

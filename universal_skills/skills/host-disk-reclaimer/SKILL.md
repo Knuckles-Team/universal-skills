@@ -1,14 +1,14 @@
 ---
 name: host-disk-reclaimer
-domain: system
-skill_type: skill
 description: >-
   Find what consumes disk on a host and safely reclaim space: read-only df/du discovery, then gated cleanup of caches, merged git worktrees, registry GC, docker prune, and duplicate venvs. Use when a filesystem is full or the user asks to free space. Do NOT use to delete application data, dump databases, or migrate live services.
 license: MIT
-tags: [system, disk, cleanup, docker, registry, git-worktree, cache, venv, ops]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: system
+  skill_type: skill
+  tags: [system, disk, cleanup, docker, registry, git-worktree, cache, venv, ops]
 ---
 
 # Host Disk Reclaimer

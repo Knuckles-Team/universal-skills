@@ -1,29 +1,29 @@
 ---
 name: max-drawdown-recovery
-skill_type: workflow
 description: >-
   Ingest market data, backtest a supplied strategy to surface its maximum-drawdown
   episodes, and run the TradingAgents swarm debate to vet a candidate recovery
   hypothesis for the observed drawdown. Use when a researcher wants
   evidence-linked drawdown analysis and a vetted recovery hypothesis; this
   workflow does not place trades or guarantee recovery.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: max-drawdown-recovery-team
-  task_pattern: drawdown backtest and vetted recovery-hypothesis debate
-  execution_mode: sequential
-  specialist_ids:
-    - quant-data-ingest
-    - qlib-backtester
-    - trading-debate
-tags: [finance, risk, drawdown]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: max-drawdown-recovery-team
+    task_pattern: drawdown backtest and vetted recovery-hypothesis debate
+    execution_mode: sequential
+    specialist_ids:
+      - quant-data-ingest
+      - qlib-backtester
+      - trading-debate
+  tags: [finance, risk, drawdown]
+  concept: CONCEPT:EE-011
 ---
 
 # Max Drawdown Recovery Workflow

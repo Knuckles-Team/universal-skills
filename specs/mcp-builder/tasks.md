@@ -30,8 +30,14 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T026 US-MCP-BUILDER-R011.17 Complete an existing connector.
 - [ ] T027 US-MCP-BUILDER-R011.18 Generated prompts are complete agent definitions.
 - [ ] T028 US-MCP-BUILDER-R011.19 The connector gate refuses what the engine refuses at onboarding.
-- [ ] T028 US-MCP-BUILDER-R014 Planned connectors are generated from a recorded operation surface (rollup).
-- [ ] T029 US-MCP-BUILDER-R014.1 Payments connector for Stripe.
-- [ ] T030 US-MCP-BUILDER-R014.2 VPS provider connector for DigitalOcean.
-- [ ] T031 US-MCP-BUILDER-R014.3 Shipping-label connector for a multi-carrier label API.
-- [ ] T032 US-MCP-BUILDER-R014.4 Proposal rows drive a generator proof.
+- [ ] T029 US-MCP-BUILDER-R014 Planned connectors are generated from a recorded operation surface (rollup).
+- [ ] T030 US-MCP-BUILDER-R014.1 Payments connector.
+- [ ] T031 US-MCP-BUILDER-R014.2 Cloud-hosting connector.
+- [ ] T032 US-MCP-BUILDER-R014.3 Shipping-label connector for a multi-carrier label API.
+- [ ] T033 US-MCP-BUILDER-R014.4 Proposal rows drive a generator proof.
+- [ ] T034 US-MCP-BUILDER-R015 Connector tools are generated from an API description (rollup).
+- [ ] T035 US-MCP-BUILDER-R015.1 Extract one operation per path and method.
+- [ ] T036 US-MCP-BUILDER-R015.2 The verb and the name set the risk class, and bad input refuses.
+- [ ] T037 US-MCP-BUILDER-R015.3 The generated Api class is one method per operation.
+- [ ] T038 US-MCP-BUILDER-R015.4 The whole connector follows the operation list.
+- [ ] T039 US-MCP-BUILDER-R015.5 The provider MCP server is an optional upstream, off by default.

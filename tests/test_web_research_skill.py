@@ -63,8 +63,7 @@ def _env(monkeypatch: pytest.MonkeyPatch, url: str) -> None:
 
 
 @pytest.mark.spec("US-WEB-RESEARCH-R001.1")
-@pytest.mark.usefixtures("arbora_client")
-def test_crawl_calls_research_web(monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+def test_crawl_calls_research_web(arbora_client, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
     """One run sends one research.web call with the mapped arguments and prints the citations."""
     crawl = _load(CRAWL, "crawl_under_test")
     with FixtureArbora(_handlers()) as arbora:
@@ -111,8 +110,7 @@ def test_skill_has_no_http_client() -> None:
 
 
 @pytest.mark.spec("US-WEB-RESEARCH-R001.3")
-@pytest.mark.usefixtures("arbora_client")
-def test_web_fetch_forwards(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_web_fetch_forwards(arbora_client, monkeypatch: pytest.MonkeyPatch) -> None:
     """A web-fetch run sends one research.web call with one URL and max_pages 1."""
     fetch = _load(FETCH, "fetch_under_test")
     with FixtureArbora(_handlers()) as arbora:
@@ -127,9 +125,8 @@ def test_web_fetch_forwards(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.spec("US-WEB-RESEARCH-R001.4")
-@pytest.mark.usefixtures("arbora_client")
 def test_refusal_exits_without_fallback(
-    monkeypatch: pytest.MonkeyPatch, capsys, tmp_path: Path
+    arbora_client, monkeypatch: pytest.MonkeyPatch, capsys, tmp_path: Path
 ) -> None:
     """A refused call prints the code, exits 2 and makes no other call."""
     crawl = _load(CRAWL, "crawl_refusal")
@@ -144,9 +141,8 @@ def test_refusal_exits_without_fallback(
 
 
 @pytest.mark.spec("US-WEB-RESEARCH-R001.1")
-@pytest.mark.usefixtures("arbora_client")
 def test_crawl_writes_one_file_per_cited_page(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    arbora_client, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """The output directory holds one file per page, named by the URL digest, with chunk text."""
     crawl = _load(CRAWL, "crawl_output")

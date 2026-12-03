@@ -1,30 +1,30 @@
 ---
 name: ebook-compiler
-skill_type: workflow
 description: >-
   Outline, draft, and edit a multi-chapter manuscript, then merge the chapters
   into one compiled document and run a final readiness check. Use when a user has
   an approved chapter list, audience, and voice constraints and wants a
   review-ready compiled ebook; this workflow never publishes or uploads it.
-domain: social-workflows
 license: MIT
-requires: []
-agent: content-orchestrator
-team_config:
-  name: ebook-compiler-team
-  task_pattern: multi-chapter manuscript drafting and compilation
-  execution_mode: sequential
-  specialist_ids:
-    - content-outline-builder
-    - content-draft-writer
-    - copy-editor
-    - document-tools
-    - publication-preflight
-tags: [social, content, ebook, editorial]
-concept: CONCEPT:SOCIAL-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: social-workflows
+  requires: []
+  agent: content-orchestrator
+  team_config:
+    name: ebook-compiler-team
+    task_pattern: multi-chapter manuscript drafting and compilation
+    execution_mode: sequential
+    specialist_ids:
+      - content-outline-builder
+      - content-draft-writer
+      - copy-editor
+      - document-tools
+      - publication-preflight
+  tags: [social, content, ebook, editorial]
+  concept: CONCEPT:SOCIAL-001
 ---
 
 # Ebook Compiler Workflow

@@ -1,7 +1,5 @@
 ---
 name: gates-and-code-placement
-domain: development
-skill_type: skill
 description: >-
   What each shared pipelines quality gate actually enforces (complexity, KISS,
   clone, privacy, secret-history) as the hook source implements it, and the
@@ -9,9 +7,11 @@ description: >-
   writing code anywhere in the fleet, or when a gate fails and the fix isn't
   obvious from its one-line message.
 license: MIT
-tags: [pipelines, gates, complexity, kiss, clones, privacy, code-placement]
 metadata:
   version: '1.7.0'
+  domain: development
+  skill_type: skill
+  tags: [pipelines, gates, complexity, kiss, clones, privacy, code-placement]
 ---
 
 # Gates and code placement

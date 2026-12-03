@@ -1,16 +1,16 @@
 ---
 name: agent-spawner
-domain: agent-tools
-skill_type: skill
 description: >-
   Run one isolated delegated agent from the AgentConfig model, MCP, TLS, and
   skills catalogs. Use when a bounded task needs a temporary specialist without
   mutating the parent agent; prefer Arbora delegation for graph-governed work.
-tags: [agent, delegation, arbora, pydantic-ai, orchestration]
 license: MIT
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: agent-tools
+  skill_type: skill
+  tags: [agent, delegation, arbora, pydantic-ai, orchestration]
 ---
 
 # Agent Spawner

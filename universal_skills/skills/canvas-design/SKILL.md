@@ -1,7 +1,5 @@
 ---
 name: canvas-design
-domain: creative
-skill_type: skill
 description: >-
   Creates visual designs using HTML Canvas or SVG APIs for banners, social media
   assets, posters, or UI components. Use when the user requests programmatic
@@ -9,10 +7,12 @@ description: >-
   photo editor. Do NOT use for photo realistic image generation or general web UI
   layouts unless it specifically requires canvas/SVG.
 license: MIT
-tags: [canvas, svg, graphic-design, programmatic-design, composition]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: creative
+  skill_type: skill
+  tags: [canvas, svg, graphic-design, programmatic-design, composition]
 ---
 # Canvas & SVG Design
 

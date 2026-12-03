@@ -9,10 +9,12 @@ scion-sdk>=0.13.0, `uv` and the pipelines hooks.
 from __future__ import annotations
 
 import ast
+import getpass
 import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import sysconfig
@@ -26,6 +28,11 @@ SCRIPT = (
     Path(__file__).resolve().parents[1]
     / "universal_skills/skills/mcp-builder/scripts/scaffold_connector.py"
 )
+sys.path.insert(0, str(SCRIPT.parent))
+import api_surface  # noqa: E402
+import mcp_builder_support  # noqa: E402
+import proposed_surfaces  # noqa: E402
+
 FLEET = "demo-mcp"
 EXPECTED = {
     ".github/spec-dashboard.json",
@@ -713,6 +720,12 @@ def wrapped(tmp_path_factory) -> Path:
 def test_wrap_project_is_deterministic(wrapped, tmp_path):
     again = _project(tmp_path, "--wrap-mcp", WRAP_URL, "--scope-arg", "zone_id")
     assert _files(again) == _files(wrapped)
+    # The repository and the deployment bundle hold no date, user name, host name or home path.
+    ambient = [t for t in (getpass.getuser(), socket.gethostname(), str(Path.home())) if len(t) > 3]
+    for path, body in _files(wrapped).items():
+        text = body.decode("utf-8", errors="replace")
+        assert not re.search(r"\b(?:19|20)\d\d-\d\d-\d\d\b", text), path
+        assert not [t for t in ambient if t in text], path
 
 
 # spec: US-MCP-BUILDER-R012.2
@@ -748,6 +761,9 @@ def test_wrapped_repo_passes_its_own_gates(wrapped, tmp_path):
     )
     assert tests.returncode == 0, tests.stdout[-3000:] + tests.stderr[-2000:]
     assert " passed" in tests.stdout and "skipped" not in tests.stdout
+    # The coverage test compares the served tools with the upstream tools and types every schema.
+    coverage = (repo / "tests/test_coverage.py").read_text(encoding="utf-8")
+    assert "len(served) >= upstream_count" in coverage and "all(_typed(tool.inputSchema) for tool in served)" in coverage
     run = _hooks("connector-name", "--root", str(repo), "--strict", cwd=repo)
     assert run.returncode == 0, run.stdout + run.stderr
     for module in ("files", "codespell", "standard"):
@@ -771,6 +787,9 @@ def test_deploy_bundle_is_emitted_beside_the_repo(wrapped):
         "onboarding/demo-mcp/arbora-connector.yml",
     ):
         assert name in files, name
+    bundle = {path for path in files if not path.startswith("demo-mcp/")}
+    assert {path.split("/", 2)[0] for path in bundle} == {"images", "onboarding", "services"}
+    assert all(path.split("/")[1] == "demo-mcp" for path in bundle)
 
 
 # spec: US-MCP-BUILDER-R013.2
@@ -796,12 +815,133 @@ def test_deploy_bundle_holds_no_secret_value_and_installs_the_release(wrapped):
 # spec: US-MCP-BUILDER-R013.3
 def test_deploy_profile_supplies_site_values(tmp_path):
     profile = tmp_path / "profile.yml"
-    profile.write_text("registry: reg.test\ndomain: site.test\n")
+    profile.write_text(
+        "registry: reg.test\ndomain: site.test\nnamespace: shop\nsecret_store: vault-store\n"
+        "ci_include_project: ci/shared\nci_include_file: build.yml\n"
+    )
     out = _project(tmp_path / "out", "--deploy-profile", str(profile))
     text = (out / "services/demo-mcp/k8s/manifests.yaml").read_text()
     assert "image: reg.test/demo-mcp:0.1.0" in text and "demo-mcp.site.test" in text
+    assert "namespace: shop" in text and "name: vault-store" in text
+    ci = (out / "images/demo-mcp/.gitlab-ci.yml").read_text()
+    assert "DOCKER_REGISTRY: 'reg.test'" in ci and "project: 'ci/shared'" in ci and "- 'build.yml'" in ci
+    # The neutral default names no real host: every default site value is a reserved name.
+    default = _project(tmp_path / "default")
+    blob = (default / "services/demo-mcp/k8s/manifests.yaml").read_text() + (default / "images/demo-mcp/.gitlab-ci.yml").read_text()
+    hosts = re.findall(r"(?:host: |image: |DOCKER_REGISTRY: ')([\w.-]+)", blob)
+    assert hosts and all(h.split("/")[0].removeprefix("demo-mcp.").endswith(".invalid") for h in hosts), hosts
     bad = tmp_path / "bad.yml"
     bad.write_text("password: x\n")
     run = subprocess.run([sys.executable, str(SCRIPT), FLEET, "--output-dir", str(tmp_path / "b"), "--deploy-profile", str(bad)],
                          capture_output=True, text=True)
     assert run.returncode != 0 and "unknown deploy profile keys" in run.stderr
+
+
+# --- Planned connectors are generated from a recorded operation surface (US-MCP-BUILDER-R014) ---
+
+REQUIREMENTS = Path(__file__).resolve().parents[1] / "specs/mcp-builder/requirements.md"
+# What each child row lists as read operations: a list operation of every named record type.
+READ_TERMS = {
+    "payments-mcp": ("products", "prices", "customers", "payment_links", "checkout_sessions", "payment_intents",
+                   "charges", "refunds", "balance_transactions", "payouts", "disputes", "tax_rates", "events"),
+    "cloud-hosting-mcp": ("servers", "snapshots", "images", "ssh_keys", "regions", "sizes", "firewalls",
+                         "reserved_ips", "alert_policies", "server_actions", "server_backups"),
+    "shipping-labels-mcp": ("carrier_accounts", "parcel_presets", "labels", "manifests", "tracking_events"),
+}
+
+
+def _row_text(row_id: str) -> str:
+    line = next(l for l in REQUIREMENTS.read_text(encoding="utf-8").splitlines() if l.startswith(f"| `{row_id}` |"))
+    return line
+
+
+def _proposal(fleet: str, base: Path) -> Path:
+    """Generate one proposed connector from its recorded surface, through the command line."""
+    listing = base / f"{fleet}.json"
+    listing.write_text(proposed_surfaces.surface_document(fleet), encoding="utf-8")
+    out = base / "out"
+    subprocess.run(
+        [sys.executable, str(SCRIPT), fleet, "--spec-surface", str(listing), "--output-dir", str(out)],
+        check=True, capture_output=True,
+    )
+    return out / fleet
+
+
+def _methods(connector: Path, package: str) -> list[ast.FunctionDef]:
+    tree = ast.parse((connector / package / "api_client.py").read_text(encoding="utf-8"))
+    (api,) = [n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Api"]
+    return [f for f in api.body if isinstance(f, ast.FunctionDef) and not f.name.startswith("_")]
+
+
+def _surface_diff(listed: list[str], methods: list[str]) -> tuple[set[str], set[str]]:
+    """(listed operations without a method, methods without a listed operation)."""
+    return set(listed) - set(methods), set(methods) - set(listed)
+
+
+def _check_proposal(row_id: str, fleet: str, base: Path) -> None:
+    text = _row_text(row_id)
+    assert f"Fleet name `{fleet}`" in text
+    listed = [row["name"] for row in proposed_surfaces.PROPOSED_SURFACES[fleet]]
+    assert len(listed) == len(set(listed))
+    for term in READ_TERMS[fleet]:
+        assert any(name.endswith(term) or term in name for name in listed if name.startswith(("list_", "get_"))), term
+    # Every operation the row names as approval-gated is listed as destructive, and no other is.
+    destructive = {o.name for o in api_surface.extract_recorded(proposed_surfaces.PROPOSED_SURFACES[fleet]) if o.risk == "destructive"}
+    phrases = proposed_surfaces.APPROVAL_PHRASES[fleet]
+    assert set(phrases) <= destructive
+    for name, phrase in phrases.items():
+        assert phrase.lower() in text.lower(), (name, phrase)
+    connector = _proposal(fleet, base)
+    package = fleet.replace("-", "_")
+    methods = _methods(connector, package)
+    assert _surface_diff(listed, [m.name for m in methods]) == (set(), set())
+    for method in methods:
+        assert not {"action", "params_json"} & {a.arg for a in method.args.args}, method.name
+        marked = any(isinstance(d, ast.Name) and d.id == "destructive_operation" for d in method.decorator_list)
+        docstring = ast.get_docstring(method) or ""
+        assert marked == (method.name in destructive), method.name
+        assert docstring.split(" ", 1)[0] in {"GET", "POST", "PUT", "PATCH", "DELETE"}, method.name
+    # A credential is a reference, and the repository holds no host.
+    for path, body in _files(connector).items():
+        if path.endswith((".py", ".md", ".yml", ".json")):
+            assert not re.search(r"https?://(?!github\.com/Knuckles-Team|knuckles-team\.github\.io|pypi\.org)", body.decode()), path
+
+
+def test_surface_diff_names_a_missing_and_an_extra_operation():
+    assert _surface_diff(["a", "b"], ["a", "c"]) == ({"b"}, {"c"})
+    assert _surface_diff(["a"], ["a"]) == (set(), set())
+
+
+# spec: US-MCP-BUILDER-R014.1
+def test_payments_proposal_generates_one_tool_per_listed_operation(tmp_path):
+    _check_proposal("US-MCP-BUILDER-R014.1", "payments-mcp", tmp_path)
+
+
+# spec: US-MCP-BUILDER-R014.2
+def test_cloud_hosting_proposal_generates_one_tool_per_listed_operation(tmp_path):
+    _check_proposal("US-MCP-BUILDER-R014.2", "cloud-hosting-mcp", tmp_path)
+
+
+# spec: US-MCP-BUILDER-R014.3
+def test_shipping_labels_proposal_generates_one_tool_per_listed_operation(tmp_path):
+    _check_proposal("US-MCP-BUILDER-R014.3", "shipping-labels-mcp", tmp_path)
+
+
+# spec: US-MCP-BUILDER-R014.4
+def test_every_proposed_operation_is_one_method_and_one_tool(tmp_path):
+    named = re.findall(r"Fleet name `([a-z-]+)`", "\n".join(_row_text(f"US-MCP-BUILDER-R014.{i}") for i in (1, 2, 3)))
+    assert sorted(named) == sorted(proposed_surfaces.PROPOSED_SURFACES)
+    for fleet, rows in proposed_surfaces.PROPOSED_SURFACES.items():
+        base = tmp_path / fleet
+        base.mkdir()
+        connector = _proposal(fleet, base)
+        package = fleet.replace("-", "_")
+        prefix = fleet.removesuffix("-mcp").replace("-", "_")
+        python = mcp_builder_support.install_connector(connector, base)
+        tools = mcp_builder_support.served_tools(python, package, connector)
+        assert _surface_diff([f"{prefix}_{row['name']}" for row in rows], list(tools)) == (set(), set()), fleet
+        for operation in api_surface.extract_recorded(rows):
+            tool = tools[f"{prefix}_{operation.name}"]
+            assert tool["destructive"] == (operation.risk == "destructive"), operation.name
+            assert tool["read"] == (operation.risk == "read"), operation.name
+        mcp_builder_support.assert_passes_gates(python, connector, base)

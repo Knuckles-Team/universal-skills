@@ -1,27 +1,27 @@
 ---
 name: qlib-factor-backtest
-skill_type: workflow
 description: >-
   Ingest market data for a supplied universe and backtest a supplied alpha-factor
   definition with Qlib. Use when a researcher wants a direct, evidence-linked
   backtest of one or more already-defined factors; this workflow does not
   discover new factors or place trades.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: qlib-factor-backtest-team
-  task_pattern: direct alpha-factor backtest
-  execution_mode: sequential
-  specialist_ids:
-    - quant-data-ingest
-    - qlib-backtester
-tags: [finance, backtesting, factors]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: qlib-factor-backtest-team
+    task_pattern: direct alpha-factor backtest
+    execution_mode: sequential
+    specialist_ids:
+      - quant-data-ingest
+      - qlib-backtester
+  tags: [finance, backtesting, factors]
+  concept: CONCEPT:EE-011
 ---
 
 # Qlib Factor Backtest Workflow

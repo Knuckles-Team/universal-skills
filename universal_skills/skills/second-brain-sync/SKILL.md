@@ -1,11 +1,8 @@
 ---
 name: second-brain-sync
-skill_type: workflow
 description: >-
   Turn a notes, PDF, git and web corpus into a queryable second brain: ingest sources into the Knowledge Graph with provenance, extract facts and claims with evidence and confidence, run contradiction and gap analysis, then query with citations. Use to sync an Obsidian vault or PDFs into the KG or ask what you know and why. Do NOT use for push-based research content (knowledge-assimilation).
-domain: research-workflows
 license: MIT
-tags: [research, second-brain, personal-kb, knowledge-graph, provenance, fact-extraction, epistemic]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
@@ -16,7 +13,10 @@ metadata:
     - CONCEPT:MERISTEM-KG.research.explicit-node-node-contradiction
     - CONCEPT:MERISTEM-KG.evolution.mining-flywheel
     - CONCEPT:MERISTEM-KG.retrieval.synthesized-cited-answer
-requires: ['arbora', 'meristem']
+  skill_type: workflow
+  domain: research-workflows
+  tags: [research, second-brain, personal-kb, knowledge-graph, provenance, fact-extraction, epistemic]
+  requires: ['arbora', 'meristem']
 ---
 
 # Second Brain Sync Workflow

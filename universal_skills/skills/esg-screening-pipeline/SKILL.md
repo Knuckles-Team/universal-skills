@@ -1,29 +1,29 @@
 ---
 name: esg-screening-pipeline
-skill_type: workflow
 description: >-
   Gather publicly disclosed ESG (environmental, social, governance) signals for a
   supplied company universe and structure them into a normalized, validated
   dataset. Use when a researcher needs raw ESG disclosure data assembled for
   downstream screening; this workflow does not compute a proprietary ESG score
   or rating.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: esg-screening-pipeline-team
-  task_pattern: public ESG disclosure gathering and validated normalization
-  execution_mode: sequential
-  specialist_ids:
-    - web-search
-    - quant-data-ingest
-    - data-quality-auditor
-tags: [finance, esg, screening, ingestion]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: esg-screening-pipeline-team
+    task_pattern: public ESG disclosure gathering and validated normalization
+    execution_mode: sequential
+    specialist_ids:
+      - web-search
+      - quant-data-ingest
+      - data-quality-auditor
+  tags: [finance, esg, screening, ingestion]
+  concept: CONCEPT:EE-011
 ---
 
 # ESG Screening Pipeline Workflow

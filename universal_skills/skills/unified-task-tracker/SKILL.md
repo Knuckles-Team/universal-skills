@@ -1,28 +1,28 @@
 ---
 name: unified-task-tracker
-skill_type: workflow
 description: >-
   Automatically discovers and queries configured trackers (Jira/atlassian-agent, Plane/plane-agent, or both) to retrieve assigned and stale issues, present a unified schedule dashboard, and push synced updates.
-domain: ops-workflows
-agent: operations_coordinator
-team_config:
-  name: operations_team
-  task_pattern: operational process coordination
-  execution_mode: sequential
-  specialist_ids:
-    - intake-agent
-    - processor-agent
-    - validator-agent
-    - report-agent
-  tool_assignments:
-    intake-agent: [graph_query, nc_files]
-    processor-agent: [graph_analyze, document_tools]
-    validator-agent: [graph_query]
-    report-agent: [graph_write, document_tools]
-tags: ['atlassian', 'jira', 'plane', 'tasks', 'agile', 'atlassian-agent', 'plane-agent']
-concept: CONCEPT:KG-2.12
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: ops-workflows
+  agent: operations_coordinator
+  team_config:
+    name: operations_team
+    task_pattern: operational process coordination
+    execution_mode: sequential
+    specialist_ids:
+      - intake-agent
+      - processor-agent
+      - validator-agent
+      - report-agent
+    tool_assignments:
+      intake-agent: [graph_query, nc_files]
+      processor-agent: [graph_analyze, document_tools]
+      validator-agent: [graph_query]
+      report-agent: [graph_write, document_tools]
+  tags: ['atlassian', 'jira', 'plane', 'tasks', 'agile', 'atlassian-agent', 'plane-agent']
+  concept: CONCEPT:KG-2.12
 ---
 
 # Unified Task Tracker Workflow

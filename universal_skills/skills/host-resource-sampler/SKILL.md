@@ -1,18 +1,18 @@
 ---
 name: host-resource-sampler
-skill_type: skill
 description: >
   System resource sampling atomic skill. Gathers CPU, memory, disk, and load
   average utilization metrics across multiple remote hosts via SSH.
-domain: system
 license: MIT
-tags: [metrics, host, monitoring, system, telemetry]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
-requires:
-  - systems-manager-mcp
-  - tunnel-manager-mcp
+  skill_type: skill
+  domain: system
+  tags: [metrics, host, monitoring, system, telemetry]
+  requires:
+    - systems-manager-mcp
+    - tunnel-manager-mcp
 ---
 
 # Host Resource Sampler Skill

@@ -1,30 +1,30 @@
 ---
 name: alternative-data-pipeline
-skill_type: workflow
 description: >-
   Discover, fetch, and normalize non-traditional (web/news-sourced) market-data
   signals by composing the catalog's research and finance atomic skills. Use when
   a quant researcher needs alternative data ingested and quality-checked before
   using it in a factor or backtest pipeline; this workflow does not place trades
   or score signal predictiveness.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: alternative-data-pipeline-team
-  task_pattern: alternative-data discovery and quality-checked ingestion
-  execution_mode: sequential
-  specialist_ids:
-    - web-search
-    - web-crawler
-    - quant-data-ingest
-    - data-quality-auditor
-tags: [finance, research, alt-data, ingestion]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: alternative-data-pipeline-team
+    task_pattern: alternative-data discovery and quality-checked ingestion
+    execution_mode: sequential
+    specialist_ids:
+      - web-search
+      - web-crawler
+      - quant-data-ingest
+      - data-quality-auditor
+  tags: [finance, research, alt-data, ingestion]
+  concept: CONCEPT:EE-011
 ---
 
 # Alternative Data Pipeline Workflow

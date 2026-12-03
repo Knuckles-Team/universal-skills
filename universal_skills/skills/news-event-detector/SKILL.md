@@ -1,28 +1,28 @@
 ---
 name: news-event-detector
-skill_type: workflow
 description: >-
   Search and crawl the web for market-relevant news events for a supplied
   universe, then audit the citations for reachability and sourcing. Use when a
   researcher wants a sourced feed of detected news events; this workflow does
   not classify sentiment or place trades.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: news-event-detector-team
-  task_pattern: sourced news-event discovery and citation audit
-  execution_mode: sequential
-  specialist_ids:
-    - web-search
-    - web-crawler
-    - citation-auditor
-tags: [finance, news, research]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: news-event-detector-team
+    task_pattern: sourced news-event discovery and citation audit
+    execution_mode: sequential
+    specialist_ids:
+      - web-search
+      - web-crawler
+      - citation-auditor
+  tags: [finance, news, research]
+  concept: CONCEPT:EE-011
 ---
 
 # News Event Detector Workflow

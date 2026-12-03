@@ -1,14 +1,14 @@
 ---
 name: speckit-checklist
-domain: development
-skill_type: skill
 description: "Generate a custom checklist for the current feature based on user requirements. Use when a feature needs a quality checklist that tests the requirements, not the code."
 license: MIT
-tags: [spec-kit, sdd, upstream]
 metadata:
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
+  domain: development
+  skill_type: skill
+  tags: [spec-kit, sdd, upstream]
 ---
 
 # speckit-checklist

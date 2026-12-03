@@ -61,7 +61,9 @@ class Workflow:
         self.name = name
         raw = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
         _, head, self.body = raw.split("---", 2)
-        self.meta: dict = yaml.safe_load(head)
+        loaded: dict = yaml.safe_load(head)
+        # Portable frontmatter keeps every key beyond the standard ones under `metadata`.
+        self.meta: dict = {**loaded.get("metadata", {}), **loaded}
 
     def section(self, heading: str) -> str:
         """Text of ``## heading`` up to the next level-2 heading."""

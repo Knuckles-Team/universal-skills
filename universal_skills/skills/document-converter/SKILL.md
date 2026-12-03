@@ -1,17 +1,17 @@
 ---
 name: document-converter
-domain: docs
-skill_type: skill
 description: >-
   Bulk convert office documents (.doc, .docx, .pdf) to Markdown format with high-
   fidelity formatting preservation. Use when preparing documents for LLM
   processing, building knowledge bases, or converting legacy document archives. Do
   NOT use for creating new documents — use document-tools instead.
 license: MIT
-tags: [pdf, docx, markdown, conversion, document-processing]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: docs
+  skill_type: skill
+  tags: [pdf, docx, markdown, conversion, document-processing]
 ---
 # Document Converter Skill
 

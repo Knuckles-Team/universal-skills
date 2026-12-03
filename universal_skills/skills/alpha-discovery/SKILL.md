@@ -1,16 +1,16 @@
 ---
 name: alpha-discovery
-domain: finance-workflows
-skill_type: workflow
 description: >-
   Automated alpha mining: Scan market data → Generate factors → Score → Fuse signals.
-tags: [finance, alpha, signals, research]
-team_config: trading_department
-agent: quant_research_analyst
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
+  domain: finance-workflows
+  skill_type: workflow
+  tags: [finance, alpha, signals, research]
+  team_config: trading_department
+  agent: quant_research_analyst
 ---
 # Alpha Discovery Workflow
 

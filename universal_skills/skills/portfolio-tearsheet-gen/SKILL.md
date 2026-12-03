@@ -1,29 +1,29 @@
 ---
 name: portfolio-tearsheet-gen
-skill_type: workflow
 description: >-
   Ingest market data for a supplied existing portfolio's holdings, backtest that
   portfolio with Qlib, and render the resulting performance metrics as a
   formatted tearsheet document. Use when a researcher wants a repeatable report
   for an already-held multi-position portfolio, as distinct from a single
   strategy definition; this workflow never places or recommends live trades.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: portfolio-tearsheet-gen-team
-  task_pattern: existing-portfolio backtest and tearsheet generation
-  execution_mode: sequential
-  specialist_ids:
-    - quant-data-ingest
-    - qlib-backtester
-    - document-converter
-tags: [finance, portfolio, reporting]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: portfolio-tearsheet-gen-team
+    task_pattern: existing-portfolio backtest and tearsheet generation
+    execution_mode: sequential
+    specialist_ids:
+      - quant-data-ingest
+      - qlib-backtester
+      - document-converter
+  tags: [finance, portfolio, reporting]
+  concept: CONCEPT:EE-011
 ---
 
 # Portfolio Tearsheet Generator Workflow

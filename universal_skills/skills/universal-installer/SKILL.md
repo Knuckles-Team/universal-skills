@@ -1,15 +1,15 @@
 ---
 name: universal-installer
-domain: core
-skill_type: skill
 description: >-
   Install and wire the fleet contribution surface into an agent tool in one step: skills, skill-graphs, workflows, ontologies, prompts, plus MCP config for arbora. Use when you need to install skills or ontologies into Claude Code, Windsurf, OpenCode, Codex, Cursor, or a custom path. Do NOT use to create skill content (skill-builder, skill-workflow-builder, skill-graph-builder).
 license: MIT
-tags: [skills, ontologies, prompts, mcp, installer, deployment, agent-tools]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
   supersedes: skill-installer
+  domain: core
+  skill_type: skill
+  tags: [skills, ontologies, prompts, mcp, installer, deployment, agent-tools]
 ---
 # Universal Installer Skill
 

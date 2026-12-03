@@ -1,27 +1,27 @@
 ---
 name: factor-exposure-monitor
-skill_type: workflow
 description: >-
   Ingest current market data and backtest a supplied, already-defined factor set
   with Qlib to surface the portfolio's present exposure to those factors. Use
   when a researcher wants an evidence-linked factor-exposure snapshot; this
   workflow does not discover new factors or place trades.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: factor-exposure-monitor-team
-  task_pattern: defined-factor exposure snapshot via backtest
-  execution_mode: sequential
-  specialist_ids:
-    - quant-data-ingest
-    - qlib-backtester
-tags: [finance, factors, risk, monitoring]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: factor-exposure-monitor-team
+    task_pattern: defined-factor exposure snapshot via backtest
+    execution_mode: sequential
+    specialist_ids:
+      - quant-data-ingest
+      - qlib-backtester
+  tags: [finance, factors, risk, monitoring]
+  concept: CONCEPT:EE-011
 ---
 
 # Factor Exposure Monitor Workflow

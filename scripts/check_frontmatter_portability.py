@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Fleet-wide cross-agent SKILL.md frontmatter portability gate.
+"""Fleet-wide cross-agent SKILL.md frontmatter portability gate (US-CONTENT-R007.1).
 
-Simulates the CODEX per-agent frontmatter transform (``adapters.py``,
-``AGENT_CONTRACTS["codex"]`` — the strictest target) against every ``SKILL.md``
-under the given roots and asserts the transformed result is actually valid for
-that target: only allowed top-level keys, a sane ``description``, a kebab-case
-``name`` matching its directory, and (if present) a recognized ``skill_type``.
+Every ``SKILL.md`` under the given roots must pass the strictest agent contract
+(``AGENT_CONTRACTS["codex"]``) exactly as written, not only after the installer's
+per-agent transform: the ``name`` equals the folder name and holds at most 64
+lowercase letters, digits and hyphens; the ``description`` is one string of at most
+1024 characters with its trigger; any key the contract does not allow at the top
+level sits under ``metadata``. A failing skill is fixed in its own file; the gate
+keeps no ceiling.
+
+The Codex transform check (``_check_skill_md``) stays as a second view: it asserts
+the transformed result is valid too, and recognizes a ``skill_type`` of the catalog.
 
 Also scans skill bodies/scripts for hardcoded agent skill-root paths
 (``~/.config/devin/skills``, ``~/.codex/skills``, ``~/.claude/skills``) — a skill
@@ -14,10 +19,7 @@ the installer's job. ``install.py`` (both ``universal-installer`` and
 ``mcp-installer``, which legitimately define the per-tool path maps) is
 allow-listed.
 
-Ratchet CLI (mirrors ``check_path_portability.py``): positional ``roots``
-(nargs="+"), ``--json``, ``--max-violations`` (default 0) — exits non-zero when
-the violation count exceeds the ceiling, so a one-time sweep can land
-incrementally and the count only ever goes down.
+CLI: positional ``roots`` (nargs="+") and ``--json``; exits non-zero on any violation.
 """
 
 from __future__ import annotations
@@ -52,6 +54,8 @@ except ImportError:  # pragma: no cover - yaml is a dev dependency
 _CONTRACT = AGENT_CONTRACTS.get("codex")
 _SKILL_TYPES = ("skill", "workflow", "graph")
 _KEBAB_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+_NAME_RE = re.compile(r"[a-z0-9-]{1,64}")
+_DESCRIPTION_MAX = 1024
 
 # A skill hardcoding where it (or any skill) installs to is the installer's job,
 # not the skill's — flag it, except in the installers that legitimately own the
@@ -133,7 +137,10 @@ def _check_skill_md(skill_md: Path, root: Path) -> list[str]:
         orig_data = yaml.safe_load(orig_fm_text) or {}
     except Exception:  # noqa: BLE001
         orig_data = {}
-    skill_type = orig_data.get("skill_type") if isinstance(orig_data, dict) else None
+    skill_type = None
+    if isinstance(orig_data, dict):
+        nested = orig_data.get("metadata")
+        skill_type = orig_data.get("skill_type") or (nested.get("skill_type") if isinstance(nested, dict) else None)
     if skill_type is not None and skill_type not in _SKILL_TYPES:
         violations.append(
             f"{rel}: `skill_type` ({skill_type!r}) not one of {_SKILL_TYPES}"
@@ -151,6 +158,41 @@ def _check_skill_md(skill_md: Path, root: Path) -> list[str]:
         # workflow skills that agents route on, so name==dir is not required for them.
         violations.append(f"{rel}: `name` ({name!r}) != directory ({dir_name!r})")
 
+    return violations
+
+
+def check_untransformed(skill_md: Path, root: Path) -> list[str]:
+    """Validate ``skill_md`` as written against the strictest contract, with no transform applied."""
+    rel = skill_md.relative_to(root.parent) if root.parent in skill_md.parents else skill_md
+    if yaml is None or _CONTRACT is None:
+        return []
+    text = skill_md.read_text(encoding="utf-8", errors="replace")
+    fm_text, _ = _split_frontmatter(text)
+    if not fm_text.strip():
+        return [f"{rel}: no frontmatter block"]
+    try:
+        data = yaml.safe_load(fm_text) or {}
+    except Exception as e:  # noqa: BLE001
+        return [f"{rel}: frontmatter fails to parse: {type(e).__name__}"]
+    if not isinstance(data, dict):
+        return [f"{rel}: frontmatter is not a mapping"]
+
+    violations: list[str] = []
+    name = data.get("name")
+    if not isinstance(name, str) or not _NAME_RE.fullmatch(name):
+        violations.append(f"{rel}: `name` ({name!r}) is not 1-64 lowercase letters, digits and hyphens")
+    elif name != skill_md.parent.name:
+        violations.append(f"{rel}: `name` ({name!r}) != directory ({skill_md.parent.name!r})")
+    description = data.get("description")
+    if not isinstance(description, str) or not description.strip():
+        violations.append(f"{rel}: `description` is not a non-empty string as written")
+    elif len(description) > _DESCRIPTION_MAX:
+        violations.append(f"{rel}: `description` is {len(description)} chars (> {_DESCRIPTION_MAX} max)")
+    extra = sorted(set(data) - _CONTRACT.allowed_top_level)
+    if extra:
+        violations.append(f"{rel}: top-level key(s) {extra} belong under `metadata`")
+    if "metadata" in data and not isinstance(data["metadata"], dict):
+        violations.append(f"{rel}: `metadata` is not a mapping")
     return violations
 
 
@@ -179,6 +221,7 @@ def scan(root: str) -> dict[str, list[str]]:
     for skill_md in sorted(root_path.rglob("SKILL.md")):
         if any(part in _SKIP_DIRS for part in skill_md.parts):
             continue
+        out["frontmatter"].extend(check_untransformed(skill_md, root_path))
         out["frontmatter"].extend(_check_skill_md(skill_md, root_path))
 
     # Scoped to scripts, not docs: a doc legitimately DOCUMENTS these paths (e.g.
@@ -200,12 +243,6 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("roots", nargs="+", help="directories to scan for SKILL.md files")
     ap.add_argument("--json", action="store_true", help="emit a JSON report")
-    ap.add_argument(
-        "--max-violations",
-        type=int,
-        default=0,
-        help="ratchet ceiling; exit non-zero when total exceeds this",
-    )
     args = ap.parse_args(argv)
 
     totals: dict[str, list[str]] = {}
@@ -234,14 +271,10 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"  {item}")
                 if len(items) > 20:
                     print(f"  … (+{len(items) - 20} more)")
-        print(f"\nTOTAL violations: {count}  (ceiling: {args.max_violations})")
+        print(f"\nTOTAL violations: {count}")
 
-    if count > args.max_violations:
-        print(
-            f"\nFAIL: {count} frontmatter-portability violations exceed the ratchet "
-            f"ceiling of {args.max_violations}.",
-            file=sys.stderr,
-        )
+    if count:
+        print(f"\nFAIL: {count} frontmatter-portability violation(s).", file=sys.stderr)
         return 1
     return 0
 

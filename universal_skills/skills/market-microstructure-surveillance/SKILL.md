@@ -1,21 +1,21 @@
 ---
 name: market-microstructure-surveillance
-skill_type: workflow
 description: >-
   Defensive market-surveillance pipeline: pull a trailing order-flow/book window for a symbol, compute Kyle insider/stealth-trading scores (informed-flow share, detection hazard, legal-risk) via the engine surveillance_risk kernel, register and backtest the signal so it self-weights, evaluate the adverse-selection quoting posture, and persist a SurveillanceSignal report into the knowledge graph.
-domain: finance-workflows
-agent: quant_analyst
-team_config:
-  name: market-microstructure-surveillance-team
-  task_pattern: defensive market microstructure surveillance
-  execution_mode: sequential
-  specialist_ids:
-    - quant-analyst
-tags: [microstructure, surveillance, adverse-selection, knowledge-graph, defensive]
-concept: CONCEPT:EE-042
-requires: ['meristem']
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: finance-workflows
+  agent: quant_analyst
+  team_config:
+    name: market-microstructure-surveillance-team
+    task_pattern: defensive market microstructure surveillance
+    execution_mode: sequential
+    specialist_ids:
+      - quant-analyst
+  tags: [microstructure, surveillance, adverse-selection, knowledge-graph, defensive]
+  concept: CONCEPT:EE-042
+  requires: ['meristem']
 ---
 
 # Market Microstructure Surveillance

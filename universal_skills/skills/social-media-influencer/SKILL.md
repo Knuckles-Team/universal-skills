@@ -1,24 +1,24 @@
 ---
 name: social-media-influencer
-skill_type: workflow
 description: >-
   Prepares a live stream broadcast title, updates style details, announces the live stream, and engages the audience using owncast-agent tools.
-domain: social-workflows
-agent: content_strategist
-team_config:
-  name: content_creation_team
-  task_pattern: content creation and social media management
-  execution_mode: sequential
-  specialist_ids:
-    - content-creator
-    - media-processor
-  tool_assignments:
-    content-creator: [graph_query, document_tools]
-    media-processor: [graph_analyze]
-tags: ['social', 'streaming', 'broadcast', 'owncast-agent']
-concept: CONCEPT:SOCIAL-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: social-workflows
+  agent: content_strategist
+  team_config:
+    name: content_creation_team
+    task_pattern: content creation and social media management
+    execution_mode: sequential
+    specialist_ids:
+      - content-creator
+      - media-processor
+    tool_assignments:
+      content-creator: [graph_query, document_tools]
+      media-processor: [graph_analyze]
+  tags: ['social', 'streaming', 'broadcast', 'owncast-agent']
+  concept: CONCEPT:SOCIAL-001
 ---
 
 # Social Media Influencer Workflow

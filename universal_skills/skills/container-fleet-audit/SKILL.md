@@ -1,27 +1,27 @@
 ---
 name: container-fleet-audit
-skill_type: workflow
 description: >-
   Detect drift between the fleet's running Docker Compose/Swarm state and its
   git configuration across all registered stacks, then render the findings as a
   formatted audit report. Use when a fleet operator needs a point-in-time
   fleet-wide drift audit; this workflow is read-only and does not redeploy.
-domain: health-workflows
 license: MIT
-requires: []
-agent: infra-health-orchestrator
-team_config:
-  name: container-fleet-audit-team
-  task_pattern: fleet-wide compose drift audit and report
-  execution_mode: sequential
-  specialist_ids:
-    - docker-compose-drift-detector
-    - document-converter
-tags: [health, infrastructure, docker, fleet, audit]
-concept: CONCEPT:HEALTH-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: health-workflows
+  requires: []
+  agent: infra-health-orchestrator
+  team_config:
+    name: container-fleet-audit-team
+    task_pattern: fleet-wide compose drift audit and report
+    execution_mode: sequential
+    specialist_ids:
+      - docker-compose-drift-detector
+      - document-converter
+  tags: [health, infrastructure, docker, fleet, audit]
+  concept: CONCEPT:HEALTH-001
 ---
 
 # Container Fleet Audit Workflow

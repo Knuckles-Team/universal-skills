@@ -1,14 +1,14 @@
 ---
 name: eunomia-policy-manager
-domain: infrastructure
-skill_type: skill
 description: >-
   Manage Eunomia authorization policies for the MCP server fleet. Use when the user says "list policies", "show eunomia policies", "push policies", "create mcp policy", "delete policy", "audit authorization", "eunomia status", or needs to inspect or modify the authorization rules governing MCP tool execution. Do NOT use for Eunomia server deployment — use infrastructure-orchestrator for that.
 license: MIT
-tags: [eunomia, authorization, policies, mcp, security, governance]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: infrastructure
+  skill_type: skill
+  tags: [eunomia, authorization, policies, mcp, security, governance]
 ---
 
 # Eunomia Policy Manager Skill

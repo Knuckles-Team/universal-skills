@@ -1,16 +1,16 @@
 ---
 name: cloudflare-deploy
-domain: infrastructure
-skill_type: skill
 description: >-
   Deploy applications and infrastructure to Cloudflare using Workers, Pages, and
   related platform services. Use when the user asks to deploy, host, publish, or
   set up a project on Cloudflare.
 license: MIT
-tags: [cloudflare, deployment, edge, infrastructure]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: infrastructure
+  skill_type: skill
+  tags: [cloudflare, deployment, edge, infrastructure]
 ---
 # Cloudflare Deploy
 

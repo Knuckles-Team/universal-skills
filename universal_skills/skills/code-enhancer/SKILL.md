@@ -1,14 +1,14 @@
 ---
 name: code-enhancer
-domain: core
-skill_type: skill
 description: >-
   Comprehensive code analysis and enhancement skill that performs 31-domain deep- dive reviews of any codebase. Language-agnostic: supports Python, Go, Node, Rust, Java. Use when tasked with "auditing", "optimizing", "updating", "improving", "reviewing", "grading", or "enhancing" an agent, repository, or codebase. Replaces self-improver.
 license: MIT
-tags: [analysis, optimization, security, audit, grading, architecture, testing, documentation, traceability, linting, dependencies, sdd, pre-commit, ui-ux, multi-project, integration, changelog, pytest, env-vars, profiling]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: core
+  skill_type: skill
+  tags: [analysis, optimization, security, audit, grading, architecture, testing, documentation, traceability, linting, dependencies, sdd, pre-commit, ui-ux, multi-project, integration, changelog, pytest, env-vars, profiling]
 ---
 
 # Code Enhancer

@@ -1,19 +1,19 @@
 ---
 name: uptime-self-healer
-domain: infrastructure-workflows
-skill_type: workflow
 description: Detect down services in Uptime Kuma and automatically restore them using Container Manager or Portainer
-tags:
-  - infra
-  - self-healing
-  - uptime-kuma
-requires:
-  - uptime-kuma-agent
-  - container-manager-mcp
-  - portainer-agent
-  - tunnel-manager
 metadata:
   version: '1.7.0'
+  domain: infrastructure-workflows
+  skill_type: workflow
+  tags:
+    - infra
+    - self-healing
+    - uptime-kuma
+  requires:
+    - uptime-kuma-agent
+    - container-manager-mcp
+    - portainer-agent
+    - tunnel-manager
 ---
 
 # Uptime Kuma Self-Healer Workflow

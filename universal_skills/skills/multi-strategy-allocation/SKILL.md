@@ -1,29 +1,29 @@
 ---
 name: multi-strategy-allocation
-skill_type: workflow
 description: >-
   Ingest market data, backtest a supplied set of candidate strategies with Qlib,
   and run the TradingAgents swarm debate to vet the backtested evidence as input
   to an allocation decision. Use when a researcher wants evidence-linked support
   for weighting multiple strategies; this workflow does not execute the
   allocation or place trades.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: multi-strategy-allocation-team
-  task_pattern: multi-strategy backtest and vetted allocation evidence
-  execution_mode: sequential
-  specialist_ids:
-    - quant-data-ingest
-    - qlib-backtester
-    - trading-debate
-tags: [finance, allocation, backtesting]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: multi-strategy-allocation-team
+    task_pattern: multi-strategy backtest and vetted allocation evidence
+    execution_mode: sequential
+    specialist_ids:
+      - quant-data-ingest
+      - qlib-backtester
+      - trading-debate
+  tags: [finance, allocation, backtesting]
+  concept: CONCEPT:EE-011
 ---
 
 # Multi-Strategy Allocation Workflow

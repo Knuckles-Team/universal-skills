@@ -1,29 +1,29 @@
 ---
 name: feature-store-builder
-skill_type: workflow
 description: >-
   Ingest market data, validate it, document it as a data dictionary, and profile
   it, producing a curated, documented feature dataset. Use when a researcher
   needs a reusable, documented feature store built from raw market data; this
   workflow does not train or select a model.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: feature-store-builder-team
-  task_pattern: curated, documented feature dataset assembly
-  execution_mode: sequential
-  specialist_ids:
-    - quant-data-ingest
-    - data-quality-auditor
-    - data-dictionary-builder
-    - dataset-profiler
-tags: [finance, data, feature-store]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: feature-store-builder-team
+    task_pattern: curated, documented feature dataset assembly
+    execution_mode: sequential
+    specialist_ids:
+      - quant-data-ingest
+      - data-quality-auditor
+      - data-dictionary-builder
+      - dataset-profiler
+  tags: [finance, data, feature-store]
+  concept: CONCEPT:EE-011
 ---
 
 # Feature Store Builder Workflow

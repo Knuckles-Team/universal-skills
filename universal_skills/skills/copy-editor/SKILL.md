@@ -1,7 +1,5 @@
 ---
 name: copy-editor
-domain: content
-skill_type: skill
 description: >-
   Edit an existing draft for clarity, coherence, concision, grammar, terminology,
   and adherence to a supplied voice or style guide without changing its supported
@@ -9,10 +7,12 @@ description: >-
   use to perform research, verify citations, add new factual claims, or publish the
   result.
 license: MIT
-tags: [content, editing, clarity, style, grammar]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: content
+  skill_type: skill
+  tags: [content, editing, clarity, style, grammar]
 ---
 
 # Copy Editor

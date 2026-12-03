@@ -1,11 +1,11 @@
 ---
 name: rustdesk-client
-domain: infrastructure
-skill_type: skill
 description: >-
   Installs and configures the self-hosted RustDesk client on Debian/Ubuntu hosts. Triggers on "install rustdesk client", "setup remote desktop", "configure rustdesk", "deploy rustdesk client", "install remote access". Do NOT use for Windows or non-Debian environments.
 metadata:
   version: '1.7.0'
+  domain: infrastructure
+  skill_type: skill
 ---
 
 # RustDesk Client Installation Skill

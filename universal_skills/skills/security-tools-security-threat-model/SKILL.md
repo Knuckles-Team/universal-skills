@@ -1,14 +1,14 @@
 ---
 name: security-tools-security-threat-model
-domain: infrastructure
-skill_type: skill
 description: >-
   Repository-grounded threat modeling that enumerates trust boundaries, assets, attacker capabilities, abuse paths, and mitigations, and writes a concise Markdown threat model. Trigger only when the user explicitly asks to threat model a codebase or path, enumerate threats/abuse paths, or perform AppSec threat modeling.
 license: MIT
-tags: [security, threat-modeling, guidelines, docs]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: infrastructure
+  skill_type: skill
+  tags: [security, threat-modeling, guidelines, docs]
 ---
 # Threat Model Source Code Repo
 

@@ -1,31 +1,31 @@
 ---
 name: newsletter-automation
-skill_type: workflow
 description: >-
   Research, outline, draft, verify, and edit a sourced newsletter issue, then run
   a final readiness check. Use when a user has supplied a topic, audience, and
   publication requirements and wants a review-ready issue; this workflow never
   sends or schedules it.
-domain: social-workflows
 license: MIT
-requires: []
-agent: content-orchestrator
-team_config:
-  name: newsletter-automation-team
-  task_pattern: sourced newsletter issue drafting and readiness review
-  execution_mode: sequential
-  specialist_ids:
-    - web-search
-    - content-outline-builder
-    - content-draft-writer
-    - citation-auditor
-    - copy-editor
-    - publication-preflight
-tags: [social, content, newsletter, editorial]
-concept: CONCEPT:SOCIAL-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: social-workflows
+  requires: []
+  agent: content-orchestrator
+  team_config:
+    name: newsletter-automation-team
+    task_pattern: sourced newsletter issue drafting and readiness review
+    execution_mode: sequential
+    specialist_ids:
+      - web-search
+      - content-outline-builder
+      - content-draft-writer
+      - citation-auditor
+      - copy-editor
+      - publication-preflight
+  tags: [social, content, newsletter, editorial]
+  concept: CONCEPT:SOCIAL-001
 ---
 
 # Newsletter Automation Workflow

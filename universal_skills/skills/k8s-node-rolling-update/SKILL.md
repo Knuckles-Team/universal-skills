@@ -1,24 +1,24 @@
 ---
 name: k8s-node-rolling-update
-skill_type: workflow
 description: >-
   Roll operating-system updates across a Kubernetes cluster one node at a time: discover healthy targets, process workers before control-plane nodes, cordon, drain, patch through an AgentConfig-resolved remote connection, reboot only when required, verify readiness, and uncordon. Use for governed node OS or kernel maintenance where workload availability must be preserved.
-domain: infrastructure-workflows
-agent: infrastructure_operator
-team_config:
-  name: infrastructure_ops_team
-  task_pattern: rolling OS maintenance across a live Kubernetes cluster, one node at a time
-  execution_mode: sequential
-  specialist_ids:
-    - systems-manager
-    - devops-engineer
-  tool_assignments:
-    systems-manager: [tun_tm_remote]
-    devops-engineer: [cnt_cm_k8s_cluster, graph_write]
-tags: [infra, kubernetes, rolling-update, patching, drain, cordon, node-maintenance]
-concept: CONCEPT:INFRA-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: infrastructure-workflows
+  agent: infrastructure_operator
+  team_config:
+    name: infrastructure_ops_team
+    task_pattern: rolling OS maintenance across a live Kubernetes cluster, one node at a time
+    execution_mode: sequential
+    specialist_ids:
+      - systems-manager
+      - devops-engineer
+    tool_assignments:
+      systems-manager: [tun_tm_remote]
+      devops-engineer: [cnt_cm_k8s_cluster, graph_write]
+  tags: [infra, kubernetes, rolling-update, patching, drain, cordon, node-maintenance]
+  concept: CONCEPT:INFRA-001
 ---
 
 # Kubernetes node rolling update

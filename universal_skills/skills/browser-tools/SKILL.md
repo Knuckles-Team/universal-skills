@@ -1,14 +1,14 @@
 ---
 name: browser-tools
-domain: web-development
-skill_type: skill
 description: >-
   Use when interacting with web pages: automate browser actions, run E2E web tests, fill forms, click, take screenshots, scrape dynamic content, log in to a site, or start a local dev server to test against. Do NOT use for static API JSON or simple HTTP requests; use web-search or web-crawler for those.
 license: MIT
-tags: [browser, playwright, testing, web, automation, e2e, agent-browser]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: web-development
+  skill_type: skill
+  tags: [browser, playwright, testing, web, automation, e2e, agent-browser]
 ---
 # Browser Tools
 

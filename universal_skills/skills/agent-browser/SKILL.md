@@ -1,14 +1,14 @@
 ---
 name: agent-browser
-domain: agent-tools
-skill_type: skill
 description: >-
   Browser automation CLI for AI agents using the agent-browser tool. Use when the user needs to interact with websites including navigating pages, filling forms, clicking buttons, taking screenshots, extracting data, testing web apps, or automating any browser task.
 license: MIT
-tags: [browser, automation, playwright, web-scraping, testing, screenshots]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: agent-tools
+  skill_type: skill
+  tags: [browser, automation, playwright, web-scraping, testing, screenshots]
 ---
 # Browser Automation with agent-browser
 

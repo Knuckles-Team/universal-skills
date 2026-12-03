@@ -1,14 +1,14 @@
 ---
 name: speckit-clarify
-domain: development
-skill_type: skill
 description: "Identify underspecified areas in the current feature spec by asking up to 5 highly targeted clarification questions and encoding answers back into the spec. Use when a spec holds ambiguities or [NEEDS CLARIFICATION] markers to resolve before planning."
 license: MIT
-tags: [spec-kit, sdd, upstream]
 metadata:
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
+  domain: development
+  skill_type: skill
+  tags: [spec-kit, sdd, upstream]
 ---
 
 # speckit-clarify

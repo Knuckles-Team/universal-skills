@@ -1,21 +1,21 @@
 ---
 name: polymarket-clob-order-routing
-skill_type: workflow
 description: Automated Polymarket CLOB v2 order creation, signature signing, and REST
   API routing
-domain: finance-workflows
-tags:
-- polymarket
-- orders
-- clob
-- execution
-requires:
-- emerald-exchange
-- mcp_market_data
-- mcp_orders
-- mcp_portfolio
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: finance-workflows
+  tags:
+  - polymarket
+  - orders
+  - clob
+  - execution
+  requires:
+  - emerald-exchange
+  - mcp_market_data
+  - mcp_orders
+  - mcp_portfolio
 ---
 
 # polymarket-clob-order-routing Workflow

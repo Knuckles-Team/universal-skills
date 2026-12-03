@@ -1,29 +1,29 @@
 ---
 name: email-campaign-builder
-skill_type: workflow
 description: >-
   Outline, draft, and edit sourced email campaign copy, then run a final
   readiness check. Use when a user has supplied a campaign objective, audience,
   and voice constraints and wants review-ready campaign copy; this workflow
   never sends or schedules the campaign.
-domain: social-workflows
 license: MIT
-requires: []
-agent: content-orchestrator
-team_config:
-  name: email-campaign-builder-team
-  task_pattern: sourced email campaign copy drafting and readiness review
-  execution_mode: sequential
-  specialist_ids:
-    - content-outline-builder
-    - content-draft-writer
-    - copy-editor
-    - publication-preflight
-tags: [social, content, email, editorial]
-concept: CONCEPT:SOCIAL-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: social-workflows
+  requires: []
+  agent: content-orchestrator
+  team_config:
+    name: email-campaign-builder-team
+    task_pattern: sourced email campaign copy drafting and readiness review
+    execution_mode: sequential
+    specialist_ids:
+      - content-outline-builder
+      - content-draft-writer
+      - copy-editor
+      - publication-preflight
+  tags: [social, content, email, editorial]
+  concept: CONCEPT:SOCIAL-001
 ---
 
 # Email Campaign Builder Workflow

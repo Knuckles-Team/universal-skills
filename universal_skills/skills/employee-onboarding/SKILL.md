@@ -1,29 +1,29 @@
 ---
 name: employee-onboarding
-skill_type: workflow
 description: 'Onboard a new employee: generate onboarding documents, set up payroll and benefits,
   and provision systems access. Use when onboarding or provisioning a new hire.'
-domain: ops-workflows
-agent: hr_operations_coordinator
-team_config:
-  name: hr_onboarding_team
-  task_pattern: employee onboarding and provisioning
-  execution_mode: sequential
-  specialist_ids:
-    - hr-coordinator
-    - document-generator
-    - payroll-agent
-    - benefits-agent
-    - systems-provisioner
-  tool_assignments:
-    hr-coordinator: [graph_query, graph_write]
-    document-generator: [document_tools]
-    payroll-agent: [graph_query, graph_write]
-    benefits-agent: [graph_query, graph_write]
-    systems-provisioner: [systems_manager]
-concept: KG-2.12
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: ops-workflows
+  agent: hr_operations_coordinator
+  team_config:
+    name: hr_onboarding_team
+    task_pattern: employee onboarding and provisioning
+    execution_mode: sequential
+    specialist_ids:
+      - hr-coordinator
+      - document-generator
+      - payroll-agent
+      - benefits-agent
+      - systems-provisioner
+    tool_assignments:
+      hr-coordinator: [graph_query, graph_write]
+      document-generator: [document_tools]
+      payroll-agent: [graph_query, graph_write]
+      benefits-agent: [graph_query, graph_write]
+      systems-provisioner: [systems_manager]
+  concept: KG-2.12
 ---
 
 # Employee Onboarding Workflow

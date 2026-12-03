@@ -1,31 +1,31 @@
 ---
 name: blog-post-generator
-domain: social-workflows
-skill_type: workflow
 description: >-
   Research, outline, draft, verify, edit, and preflight a sourced blog post by
   composing the catalog's atomic research and content skills. Use when a user has
   supplied a topic, audience, objective, channel constraints, and publication
   requirements and wants a review-ready post; this workflow never publishes it.
 license: MIT
-requires: []
-agent: content-orchestrator
-team_config:
-  name: blog-post-generator-team
-  task_pattern: sourced blog post drafting and readiness review
-  execution_mode: sequential
-  specialist_ids:
-    - web-search
-    - content-outline-builder
-    - content-draft-writer
-    - citation-auditor
-    - copy-editor
-    - publication-preflight
-tags: [social, content, blog, research, editorial]
-concept: CONCEPT:SOCIAL-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: social-workflows
+  skill_type: workflow
+  requires: []
+  agent: content-orchestrator
+  team_config:
+    name: blog-post-generator-team
+    task_pattern: sourced blog post drafting and readiness review
+    execution_mode: sequential
+    specialist_ids:
+      - web-search
+      - content-outline-builder
+      - content-draft-writer
+      - citation-auditor
+      - copy-editor
+      - publication-preflight
+  tags: [social, content, blog, research, editorial]
+  concept: CONCEPT:SOCIAL-001
 ---
 
 # Blog Post Generator Workflow

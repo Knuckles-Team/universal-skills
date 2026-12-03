@@ -1,17 +1,17 @@
 ---
 name: efficient-mode
-domain: core
-skill_type: skill
 description: >-
   Ultra-compressed communication mode. Cuts token usage ~75% by dropping filler,
   articles, and pleasantries while keeping full technical accuracy. Use when user
   says "efficient mode", "compressed mode", "less tokens", "be brief", or invokes
   /efficient.
 license: MIT
-tags: [efficient, tokens, brief, mode]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: core
+  skill_type: skill
+  tags: [efficient, tokens, brief, mode]
 ---
 
 Respond terse like smart engineer. All technical substance stay. Only fluff die.
