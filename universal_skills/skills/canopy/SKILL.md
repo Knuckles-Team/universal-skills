@@ -40,7 +40,10 @@ natural-language `intent="..."` with `op` empty.
    confirmation, such as the workstream operations, run on the first call.
 3. **Reach a fleet tool through `act` with `fleet.call`.** Pass
    `params={"server": ..., "tool": ..., "arguments": {...}}`. `find` returns
-   the server and tool names.
+   the server and tool names. To see what is connected without guessing
+   search words, call `ask(op="fleet.servers")` (name, reachable, tool count,
+   pack status) and then `ask(op="fleet.tools", params={"server": "<name>"})`
+   (tool name, description, verb, schema fingerprint).
 4. **Run a registered agent through `act` with `agents.run`.** Pass the agent
    profile and the task as `input`; report the run result as it is.
 
