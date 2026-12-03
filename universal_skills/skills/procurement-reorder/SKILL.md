@@ -41,20 +41,23 @@ ends the run at the gate.
 
 ## Steps
 
+Each step reaches its system through a connector: call `find` with the step's intent to
+name the connector and tool, then pass them to `fleet.call`.
+
 1. Read stock levels from the ERP inventory. Call `act` with
-   `op="inventory.read_stock"` and `params={"items": [...]}`. Verify that the
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"items": [...]}}`. Verify that the
    response returns current stock for each tracked item.
 2. Compare stock to reorder points. Call `act` with
-   `op="inventory.compare_reorder"` and `params={"stock_levels": [...],
-   "reorder_points": [...]}`. Verify that each item's stock level is
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"stock_levels": [...],
+   "reorder_points": [...]}}`. Verify that each item's stock level is
    checked against its reorder point. Flag items where current stock is at or
    below the reorder point.
-3. Watch supplier prices. Call `act` with `op="erp.read_supplier_price"`
-   and `params={"item_id": "<id>", "supplier": "<name>"}`. Flag items where the price change
+3. Watch supplier prices. Call `act` with `op="fleet.call"`
+   and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"item_id": "<id>", "supplier": "<name>"}}`. Flag items where the price change
    exceeds the profile threshold. Verify that the flagging decision is consistent.
 4. Draft the purchase order. Call `act` with
-   `op="erp.create_purchase_order"` and `params={"items": [...], "supplier":
-   "<supplier>"}`. Select the supplier based on the profile's preferred supplier list.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"items": [...], "supplier":
+   "<supplier>"}}`. Select the supplier based on the profile's preferred supplier list.
    Verify that the draft includes item name, quantity, price and total.
 
 ## Failure recovery

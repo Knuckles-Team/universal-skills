@@ -43,24 +43,27 @@ ends the run at the gate.
 
 ## Steps
 
+Each step reaches its system through a connector: call `find` with the step's intent to
+name the connector and tool, then pass them to `fleet.call`.
+
 1. Receive the paid order from the payment processor. Call `act` with
-   `op="processor.read"` and `params={"order_id": "<id>"}`. Verify that the
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"order_id": "<id>"}}`. Verify that the
    response confirms payment status and the order is paid.
 2. Create the sales order and payment entry in the ERP. Call `act` with
-   `op="erp.create_sales_order"` and `params={"order_id": "<id>",
-   "customer_id": "<cid>", "items": [...]}`. Verify that the ERP returns a
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"order_id": "<id>",
+   "customer_id": "<cid>", "items": [...]}}`. Verify that the ERP returns a
    sales order number and the payment entry is recorded.
 3. Queue fulfillment by writing to the inventory system. Call `act` with
-   `op="inventory.reserve"` and `params={"sales_order_id": "<number>",
-   "stock_items": [...]}`. Verify that the reservation is confirmed with
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"sales_order_id": "<number>",
+   "stock_items": [...]}}`. Verify that the reservation is confirmed with
    quantities.
 4. Notify the customer. Compose the notification from the profile template.
-   Call `act` with `op="messaging.send"` and `params={"template": "order",
-   "recipient": "<email>"}`. If the profile marks outbound mail as gated,
+   Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"template": "order",
+   "recipient": "<email>"}}`. If the profile marks outbound mail as gated,
    request the publish gate and wait for a grant before sending.
    Verify that the message was sent or is queued for delivery.
 5. Reconcile the order against its payment. Call `act` with
-   `op="erp.reconcile"` and `params={"sales_order_id": "<number>"}`. Verify
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"sales_order_id": "<number>"}}`. Verify
    that the ERP payment entry matches the processor receipt by amount and
    currency. Report a mismatch as an exception.
 

@@ -42,21 +42,24 @@ ends the run at the gate.
 
 ## Steps
 
+Each step reaches its system through a connector: call `find` with the step's intent to
+name the connector and tool, then pass them to `fleet.call`.
+
 1. Read the obligations from the profile. Call `act` with
-   `op="compliance.tracker_read"` and `params={"names": [...], "recurrence":
-   {...}}`. Verify that the response returns each obligation with its current
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"names": [...], "recurrence":
+   {...}}}`. Verify that the response returns each obligation with its current
    status.
 2. Check upcoming due dates. Call `act` with
-   `op="compliance.check_due"` and `params={"obligation_id": "<id>",
-   "period": "<period>"}`. For each obligation with a due date within the next
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"obligation_id": "<id>",
+   "period": "<period>"}}`. For each obligation with a due date within the next
    period, verify that a reminder has been raised and the owner field is
    populated.
 3. Review completed obligations. Call `act` with
-   `op="compliance.get_completed"` and `params={"obligation_id": "<id>"}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"obligation_id": "<id>"}}`.
    For each marked complete, verify that evidence has been attached.
    Flag obligations without evidence as incomplete.
 4. List overdue obligations. Call `act` with
-   `op="compliance.overdue_list"` and `params={"period": "<period>"}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"period": "<period>"}}`.
    Collect each overdue obligation with its age and owner. Verify that all
    overdue items are reported.
 

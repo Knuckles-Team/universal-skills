@@ -41,21 +41,24 @@ ends the run at the gate.
 
 ## Steps
 
-1. Record the batch. Call `act` with `op="inventory.create_batch"`
-   and `params={"lot_id": "<id>", "inputs": [...], "steps": [...],
-   "operator": "<name>"}`. Verify that the response returns the batch id and
+Each step reaches its system through a connector: call `find` with the step's intent to
+name the connector and tool, then pass them to `fleet.call`.
+
+1. Record the batch. Call `act` with `op="fleet.call"`
+   and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lot_id": "<id>", "inputs": [...], "steps": [...],
+   "operator": "<name>"}}`. Verify that the response returns the batch id and
    all inputs are recorded.
 2. Link finished lots to input lots. Call `act` with
-   `op="inventory.link_lots"` and `params={"input_lots": [...], "output_lot":
-   "<lot_id>", "batch_id": "<id>", "quantities": [...]}`. Verify that the
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"input_lots": [...], "output_lot":
+   "<lot_id>", "batch_id": "<id>", "quantities": [...]}}`. Verify that the
    linkage is stored.
 3. Answer a trace query in both directions. Call `act` with
-   `op="inventory.trace_forward"` and `params={"lot_id": "<lot>"}` for forward
-   trace. Then call `act` with `op="inventory.trace_backward"` and
-   `params={"lot_id": "<lot>"}` for backward trace. Verify that each direction
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lot_id": "<lot>"}}` for forward
+   trace. Then call `act` with `op="fleet.call"` and
+   `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lot_id": "<lot>"}}` for backward trace. Verify that each direction
    returns a linked lot list.
-4. Stop before releasing. Call `act` with `op="inventory.check_release_status"`
-   and `params={"lot_id": "<lot>"}`. Do not release any lot for sale without
+4. Stop before releasing. Call `act` with `op="fleet.call"`
+   and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lot_id": "<lot>"}}`. Do not release any lot for sale without
    the production quality gate grant. Verify that no release action was taken.
 
 ## Failure recovery
