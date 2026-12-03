@@ -1,13 +1,13 @@
 ---
 name: codebase-untangle
-domain: development
-skill_type: skill
 description: >-
   Redesign a tangled repository so that a change lands in one place. Use when a repository resists change, when gates keep finding the same kind of problem, or when asked to refactor, untangle, simplify or restructure.
 license: MIT
-tags: [refactor, architecture, simplification, coupling, gates, spec-kit]
 metadata:
   version: '1.7.0'
+  domain: development
+  skill_type: skill
+  tags: [refactor, architecture, simplification, coupling, gates, spec-kit]
 ---
 
 # Codebase untangle

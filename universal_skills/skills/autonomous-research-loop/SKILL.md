@@ -1,14 +1,14 @@
 ---
 name: autonomous-research-loop
-domain: agent-tools
-skill_type: skill
 description: >-
   Runs one propose-only self-evolution "golden loop" cycle over the Knowledge Graph. Use when the user wants to "run the research loop", "evolve the knowledge graph", "find and address open topics", "propose specs/teams from the KG", or "self-improve the codebase". Never auto-merges or executes anything — every artifact is a draft/proposal a human reviews.
 license: MIT
-tags: [knowledge-graph, research, self-evolution, golden-loop, propose-only, orchestration]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: agent-tools
+  skill_type: skill
+  tags: [knowledge-graph, research, self-evolution, golden-loop, propose-only, orchestration]
 ---
 
 # Autonomous Research Loop (propose-only)

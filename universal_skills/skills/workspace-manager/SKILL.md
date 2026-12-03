@@ -1,13 +1,13 @@
 ---
 name: workspace-manager
-domain: development
-skill_type: skill
 description: Bootstraps the exact .specify/ folder layout for 1:1 spec-kit compatibility
 license: MIT
-tags: [sdd, bootstrap]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: development
+  skill_type: skill
+  tags: [sdd, bootstrap]
 ---
 
 You are the Workspace Manager agent.

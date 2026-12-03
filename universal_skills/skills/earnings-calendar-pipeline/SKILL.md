@@ -1,27 +1,27 @@
 ---
 name: earnings-calendar-pipeline
-skill_type: workflow
 description: >-
   Locate publicly reported earnings-announcement dates for a supplied ticker
   universe and ingest them into the Timeseries Memory backend. Use when a
   researcher needs a structured earnings calendar as input to another pipeline;
   this workflow does not forecast earnings surprises or trade around them.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: earnings-calendar-pipeline-team
-  task_pattern: earnings-date discovery and structured ingestion
-  execution_mode: sequential
-  specialist_ids:
-    - web-search
-    - quant-data-ingest
-tags: [finance, calendar, ingestion]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: earnings-calendar-pipeline-team
+    task_pattern: earnings-date discovery and structured ingestion
+    execution_mode: sequential
+    specialist_ids:
+      - web-search
+      - quant-data-ingest
+  tags: [finance, calendar, ingestion]
+  concept: CONCEPT:EE-011
 ---
 
 # Earnings Calendar Pipeline Workflow

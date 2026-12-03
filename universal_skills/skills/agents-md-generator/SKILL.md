@@ -1,7 +1,5 @@
 ---
 name: agents-md-generator
-domain: agent-tools
-skill_type: skill
 description: >-
   Generate or update a robust AGENTS.md file (the "README for AI coding agents")
   for a project. This skill ensures your repository is optimized for AI tools
@@ -9,10 +7,12 @@ description: >-
   architecture diagrams, and coding standards. It automatically detects project
   metadata from pyproject.toml and generates a project tree view.
 license: MIT
-tags: [agent, agents.md, documentation, ai-optimization, mcp, architecture]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: agent-tools
+  skill_type: skill
+  tags: [agent, agents.md, documentation, ai-optimization, mcp, architecture]
 ---
 
 # AGENTS.md Generator

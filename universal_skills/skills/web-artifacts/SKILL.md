@@ -1,16 +1,16 @@
 ---
 name: web-artifacts
-domain: web-development
-skill_type: skill
 description: >-
   Consolidated skill for frontend design, UI building, and artifact generation.
   Use when building React/Tailwind/shadcn web applications, creating Figma-based
   implementations, or adhering to brand guidelines.
 license: MIT
-tags: [frontend, ui, react, tailwind, figma, brand, design, web-builder]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: web-development
+  skill_type: skill
+  tags: [frontend, ui, react, tailwind, figma, brand, design, web-builder]
 ---
 # Web & UI Artifacts
 

@@ -1,30 +1,30 @@
 ---
 name: contract-review
-skill_type: workflow
 description: 'Review a contract for risk and compliance: parse the document, extract and assess
   clauses, research legal context, check compliance, and produce a risk report. Use
   when reviewing contracts or assessing contractual risk.'
-domain: ops-workflows
-agent: legal_compliance_coordinator
-team_config:
-  name: contract_review_team
-  task_pattern: contract analysis and risk assessment
-  execution_mode: sequential
-  specialist_ids:
-    - document-parser
-    - clause-extractor
-    - legal-research-agent
-    - compliance-checker
-    - report-generator
-  tool_assignments:
-    document-parser: [document_tools]
-    clause-extractor: [graph_analyze]
-    legal-research-agent: [graph_query, sx_search]
-    compliance-checker: [graph_query]
-    report-generator: [graph_write, document_tools]
-concept: KG-2.12
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: ops-workflows
+  agent: legal_compliance_coordinator
+  team_config:
+    name: contract_review_team
+    task_pattern: contract analysis and risk assessment
+    execution_mode: sequential
+    specialist_ids:
+      - document-parser
+      - clause-extractor
+      - legal-research-agent
+      - compliance-checker
+      - report-generator
+    tool_assignments:
+      document-parser: [document_tools]
+      clause-extractor: [graph_analyze]
+      legal-research-agent: [graph_query, sx_search]
+      compliance-checker: [graph_query]
+      report-generator: [graph_write, document_tools]
+  concept: KG-2.12
 ---
 
 # Contract Review Workflow

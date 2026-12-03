@@ -1,16 +1,16 @@
 ---
 name: web-search
-domain: research
-skill_type: skill
 description: >-
   Search the web using various providers (DuckDuckGo, Google, Bing, Searxng) to
   find current information, news, and links. Use when the agent needs up-to-date
   context from the internet.
 license: MIT
-tags: [web, search, duckduckgo, google, bing, searxng]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: research
+  skill_type: skill
+  tags: [web, search, duckduckgo, google, bing, searxng]
 ---
 # Web Search
 

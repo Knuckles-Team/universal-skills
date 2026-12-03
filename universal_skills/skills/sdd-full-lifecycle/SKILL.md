@@ -1,29 +1,29 @@
 ---
 name: sdd-full-lifecycle
-domain: development-workflows
-skill_type: workflow
 description: >-
   Compose intake, tracked Spec Kit specification, task planning, verification,
   implementation, and testing for an approved change with a supplied design plan.
 license: MIT
-requires: []
-agent: sdd-lifecycle-orchestrator
-team_config:
-  name: sdd-full-lifecycle-team
-  task_pattern: spec-driven development from intake through automated verification
-  execution_mode: sequential
-  specialist_ids:
-    - speckit-specify
-    - speckit-plan
-    - speckit-tasks
-    - speckit-analyze
-    - sdd-implementer
-    - automated-test-runner
-tags: [sdd, specification, planning, implementation, testing]
-concept: CONCEPT:DEV-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: development-workflows
+  skill_type: workflow
+  requires: []
+  agent: sdd-lifecycle-orchestrator
+  team_config:
+    name: sdd-full-lifecycle-team
+    task_pattern: spec-driven development from intake through automated verification
+    execution_mode: sequential
+    specialist_ids:
+      - speckit-specify
+      - speckit-plan
+      - speckit-tasks
+      - speckit-analyze
+      - sdd-implementer
+      - automated-test-runner
+  tags: [sdd, specification, planning, implementation, testing]
+  concept: CONCEPT:DEV-001
 ---
 
 # SDD Full Lifecycle Workflow

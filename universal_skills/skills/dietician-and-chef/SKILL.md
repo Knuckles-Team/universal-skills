@@ -1,24 +1,24 @@
 ---
 name: dietician-and-chef
-skill_type: workflow
 description: >-
   Generates a customized healthy meal plan, adds selected recipes, and compiles an organized, scaled household shopping list in Mealie using mealie-mcp tools.
-domain: health-workflows
-agent: health_wellness_coordinator
-team_config:
-  name: health_wellness_team
-  task_pattern: health monitoring and wellness optimization
-  execution_mode: sequential
-  specialist_ids:
-    - data-collector
-    - analyzer-agent
-  tool_assignments:
-    data-collector: [graph_query]
-    analyzer-agent: [graph_analyze]
-tags: ['health', 'diet', 'recipes', 'mealie-mcp']
-concept: CONCEPT:HEALTH-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: health-workflows
+  agent: health_wellness_coordinator
+  team_config:
+    name: health_wellness_team
+    task_pattern: health monitoring and wellness optimization
+    execution_mode: sequential
+    specialist_ids:
+      - data-collector
+      - analyzer-agent
+    tool_assignments:
+      data-collector: [graph_query]
+      analyzer-agent: [graph_analyze]
+  tags: ['health', 'diet', 'recipes', 'mealie-mcp']
+  concept: CONCEPT:HEALTH-001
 ---
 
 # Dietician And Chef Workflow

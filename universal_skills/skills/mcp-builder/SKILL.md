@@ -1,7 +1,5 @@
 ---
 name: mcp-builder
-domain: agent-tools
-skill_type: skill
 description: >-
   Build or update an SDK-only MCP connector package: it depends on
   scion-sdk alone (never the agent control plane) and follows shared
@@ -9,10 +7,12 @@ description: >-
   documentation, exposing a CLI through MCP, or updating connector registration,
   package content, ingestion contracts, and repository scaffolding.
 license: MIT
-tags: [mcp, development, protocol, tools, api, cli]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: agent-tools
+  skill_type: skill
+  tags: [mcp, development, protocol, tools, api, cli]
 ---
 
 # MCP Builder
@@ -39,7 +39,16 @@ arbora entries). Options:
   registry serves its typed tools as `<namespace>_<tool>`; the generated
   `governance.py` adds write approval, a scope allow list (`--scope-arg`),
   typed refusals and audit. The upstream URL goes to the service manifest only.
-- `--openapi <spec>`: record the OpenAPI source of the `Api` operations.
+- `--openapi <spec>`: extract the operations of an OpenAPI 3 document (JSON or
+  YAML) and generate one `Api` method per operation, with the client tests,
+  sources, contracts, prompts and skill that name them. `--spec-surface <list>`
+  does the same from a recorded operation list (`scripts/api_surface.py` states
+  its format). The risk class follows the verb and the SDK name tokens. A document
+  that the extractor refuses (`SURFACE_*` code) writes nothing.
+- `--upstream-proxy`: add the provider's own MCP server as an optional upstream
+  of an API connector. It is off until `<NAME>_UPSTREAM_PROXY` is true and
+  `<NAME>_UPSTREAM_URL` is set; the API tools are always served. The SDK owns the
+  routing.
 - `--deploy-profile <yml>`: site values (registry, domain, namespace, secret
   store, CI include). The default profile names no real host.
 

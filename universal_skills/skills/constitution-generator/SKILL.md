@@ -1,13 +1,13 @@
 ---
 name: constitution-generator
-domain: development
-skill_type: skill
 description: Creates or updates constitution.md with project governance rules and principles.
 license: MIT
-tags: [constitution generator]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: development
+  skill_type: skill
+  tags: [constitution generator]
 ---
 
 # SDD Constitution Generator

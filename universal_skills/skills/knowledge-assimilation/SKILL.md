@@ -1,18 +1,18 @@
 ---
 name: knowledge-assimilation
-skill_type: workflow
 description: >-
   Push-based knowledge assimilation: discover content from X, ScholarX and GitHub, classify it, ingest high-value items into the Knowledge Graph, and trigger comparative-analysis and SDD generation when evolution potential is found. Use when asked to assimilate knowledge, ingest and evolve, or run assimilation. Do NOT use for pull-based evolution alone (meristem-evolution).
-domain: research-workflows
 license: MIT
-tags: [evolution, assimilation, knowledge-graph, x-search, research, self-evolution, pipeline]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
   concepts:
     - CONCEPT:KG-2.7
     - CONCEPT:ECO-4.6
-requires: ['arbora', 'meristem']
+  skill_type: workflow
+  domain: research-workflows
+  tags: [evolution, assimilation, knowledge-graph, x-search, research, self-evolution, pipeline]
+  requires: ['arbora', 'meristem']
 ---
 
 # Universal Knowledge Assimilation Engine

@@ -1,14 +1,14 @@
 ---
 name: agentpay-sdk
-domain: finance
-skill_type: skill
 description: >-
   Install and operate the AgentPay SDK. Use when an agent must install agentpay, set up or reuse a wallet, check funding, route approvals to the admin CLI, or execute transfers and broadcasts with the current CLI behavior. Do NOT use for stale CLI examples or for payments outside the AgentPay SDK.
 license: MIT
-tags: [agentpay sdk]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: finance
+  skill_type: skill
+  tags: [agentpay sdk]
 ---
 
 # AgentPay SDK

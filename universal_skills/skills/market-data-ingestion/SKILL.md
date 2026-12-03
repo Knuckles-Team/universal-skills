@@ -1,28 +1,28 @@
 ---
 name: market-data-ingestion
-skill_type: workflow
 description: >-
   Ingest quantitative market data for a supplied universe, validate it against a
   declared rule set, and profile its structure. Use when a researcher needs a
   clean, validated market dataset staged for downstream research; this workflow
   does not backtest or place trades.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: market-data-ingestion-team
-  task_pattern: validated market-data ingestion and profiling
-  execution_mode: sequential
-  specialist_ids:
-    - quant-data-ingest
-    - data-quality-auditor
-    - dataset-profiler
-tags: [finance, data, ingestion]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: market-data-ingestion-team
+    task_pattern: validated market-data ingestion and profiling
+    execution_mode: sequential
+    specialist_ids:
+      - quant-data-ingest
+      - data-quality-auditor
+      - dataset-profiler
+  tags: [finance, data, ingestion]
+  concept: CONCEPT:EE-011
 ---
 
 # Market Data Ingestion Workflow

@@ -1,27 +1,27 @@
 ---
 name: macro-indicator-tracker
-skill_type: workflow
 description: >-
   Locate publicly reported macroeconomic indicator releases (CPI, GDP, rates, and
   similar) and ingest them into the Timeseries Memory backend. Use when a
   researcher needs a structured macro-indicator time series as input to another
   pipeline; this workflow does not interpret or forecast regime shifts.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: macro-indicator-tracker-team
-  task_pattern: macro-indicator discovery and structured ingestion
-  execution_mode: sequential
-  specialist_ids:
-    - web-search
-    - quant-data-ingest
-tags: [finance, macro, ingestion]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: macro-indicator-tracker-team
+    task_pattern: macro-indicator discovery and structured ingestion
+    execution_mode: sequential
+    specialist_ids:
+      - web-search
+      - quant-data-ingest
+  tags: [finance, macro, ingestion]
+  concept: CONCEPT:EE-011
 ---
 
 # Macro Indicator Tracker Workflow

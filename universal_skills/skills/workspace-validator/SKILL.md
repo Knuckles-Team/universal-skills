@@ -1,14 +1,14 @@
 ---
 name: workspace-validator
-domain: development
-skill_type: skill
 description: >-
   Validate the workspace with repository-manager MCP tools, fix issues concurrently across projects until zero errors remain, optionally bump versions and push, and audit worktree state (merged, in flight, dangling). Use to validate projects, fix all project errors, or check which worktrees are safe to prune. Do NOT use for single-repository changes.
 license: MIT
-tags: [validation, workspace, repository-manager, bugfix, workflow, worktree, git-state]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: development
+  skill_type: skill
+  tags: [validation, workspace, repository-manager, bugfix, workflow, worktree, git-state]
 ---
 # Workspace Validator
 

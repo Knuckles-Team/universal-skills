@@ -1,29 +1,29 @@
 ---
 name: podcast-show-notes
-skill_type: workflow
 description: >-
   Outline, draft, and edit show notes from a supplied episode transcript, then
   run a final readiness check. Use when a user has an approved transcript,
   audience, and voice constraints and wants review-ready show notes; this
   workflow never publishes or uploads them.
-domain: social-workflows
 license: MIT
-requires: []
-agent: content-orchestrator
-team_config:
-  name: podcast-show-notes-team
-  task_pattern: transcript-sourced show-notes drafting and readiness review
-  execution_mode: sequential
-  specialist_ids:
-    - content-outline-builder
-    - content-draft-writer
-    - copy-editor
-    - publication-preflight
-tags: [social, content, podcast, editorial]
-concept: CONCEPT:SOCIAL-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: social-workflows
+  requires: []
+  agent: content-orchestrator
+  team_config:
+    name: podcast-show-notes-team
+    task_pattern: transcript-sourced show-notes drafting and readiness review
+    execution_mode: sequential
+    specialist_ids:
+      - content-outline-builder
+      - content-draft-writer
+      - copy-editor
+      - publication-preflight
+  tags: [social, content, podcast, editorial]
+  concept: CONCEPT:SOCIAL-001
 ---
 
 # Podcast Show Notes Workflow

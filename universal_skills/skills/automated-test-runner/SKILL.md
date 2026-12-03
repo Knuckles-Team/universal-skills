@@ -1,17 +1,17 @@
 ---
 name: automated-test-runner
-skill_type: skill
 description: >
   Universal automated testing atomic skill. Discovers environment, executes
   test suite with timeouts, and compiles execution outcomes.
-domain: development
 license: MIT
-tags: [testing, verification, quality, CI, automation]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
-requires:
-  - rep_rm_projects
+  skill_type: skill
+  domain: development
+  tags: [testing, verification, quality, CI, automation]
+  requires:
+    - rep_rm_projects
 ---
 
 # Automated Test Runner Skill

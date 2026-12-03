@@ -1,16 +1,16 @@
 ---
 name: web-design-guidelines
-domain: web-development
-skill_type: skill
 description: >-
   Review UI code for Web Interface Guidelines compliance. Use when asked to
   "review my UI", "check accessibility", "audit design", "review UX", or "check my
   site against best practices".
 license: MIT
-tags: [ui, design, guidelines, accessibility, audit]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: web-development
+  skill_type: skill
+  tags: [ui, design, guidelines, accessibility, audit]
 ---
 # Web Interface Guidelines
 

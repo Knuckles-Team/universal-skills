@@ -1,26 +1,26 @@
 ---
 name: postiz-scheduler
-skill_type: workflow
 description: >-
   Automatically lists active social integrations, discovers slot availabilities, prompts the user for text/media content, and schedules posts via the Postiz MCP server.
-domain: ops-workflows
-agent: operations_coordinator
-team_config:
-  name: operations_team
-  task_pattern: operational process coordination
-  execution_mode: sequential
-  specialist_ids:
-    - intake-agent
-    - processor-agent
-    - validator-agent
-  tool_assignments:
-    intake-agent: [graph_query, nc_files]
-    processor-agent: [graph_analyze, document_tools]
-    validator-agent: [graph_query]
-tags: ['postiz', 'social-media', 'marketing', 'scheduling', 'postiz-agent']
-concept: CONCEPT:KG-2.12
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: ops-workflows
+  agent: operations_coordinator
+  team_config:
+    name: operations_team
+    task_pattern: operational process coordination
+    execution_mode: sequential
+    specialist_ids:
+      - intake-agent
+      - processor-agent
+      - validator-agent
+    tool_assignments:
+      intake-agent: [graph_query, nc_files]
+      processor-agent: [graph_analyze, document_tools]
+      validator-agent: [graph_query]
+  tags: ['postiz', 'social-media', 'marketing', 'scheduling', 'postiz-agent']
+  concept: CONCEPT:KG-2.12
 ---
 
 # Postiz Scheduler Workflow

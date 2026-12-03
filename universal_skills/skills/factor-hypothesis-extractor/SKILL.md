@@ -1,21 +1,21 @@
 ---
 name: factor-hypothesis-extractor
-domain: finance
-skill_type: skill
 description: Convert an audited quantitative-finance paper or evidence packet into
   explicit, testable factor hypotheses without sourcing data or running a backtest.
   Use when reviewed academic claims must be translated into signal definitions, timing
   assumptions, test parameters, and falsification criteria before market-data ingestion.
 license: MIT
-tags:
-- finance
-- research
-- factors
-- hypothesis
-- backtesting
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: finance
+  skill_type: skill
+  tags:
+  - finance
+  - research
+  - factors
+  - hypothesis
+  - backtesting
 ---
 
 # Factor Hypothesis Extractor

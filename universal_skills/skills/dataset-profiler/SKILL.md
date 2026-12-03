@@ -1,7 +1,5 @@
 ---
 name: dataset-profiler
-domain: data
-skill_type: skill
 description: >-
   Produce a read-only structural and statistical profile of CSV, TSV, JSON, or
   JSON Lines data without emitting raw field values. Use when onboarding an unknown
@@ -9,10 +7,12 @@ description: >-
   types, or creating evidence for downstream quality rules. Do not use to modify,
   clean, validate against business rules, or upload the dataset.
 license: MIT
-tags: [data, profiling, schema, statistics, csv, json]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: data
+  skill_type: skill
+  tags: [data, profiling, schema, statistics, csv, json]
 ---
 
 # Dataset Profiler

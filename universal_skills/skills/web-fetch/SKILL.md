@@ -1,16 +1,16 @@
 ---
 name: web-fetch
-domain: research
-skill_type: skill
 description: >-
   Compatibility alias for the consolidated web-crawler single-page workflow.
   Use when an existing workflow names web-fetch; prefer web-crawler for new
   fetch, crawl, sitemap, rendered-page, or Arbora-ingestion tasks.
-tags: [web, fetch, compatibility, web-crawler]
 license: MIT
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: research
+  skill_type: skill
+  tags: [web, fetch, compatibility, web-crawler]
 ---
 
 # Web Fetch Compatibility Alias

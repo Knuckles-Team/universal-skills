@@ -1,26 +1,26 @@
 ---
 name: legal-compliance
-skill_type: workflow
 description: 'Review legal and regulatory compliance: research applicable regulations, analyze
   contracts and policies, and check compliance. Use for legal compliance and regulatory
   review tasks.'
-domain: ops-workflows
-agent: legal_compliance_coordinator
-team_config:
-  name: legal_compliance_team
-  task_pattern: legal compliance and regulatory review
-  execution_mode: sequential
-  specialist_ids:
-    - legal-research-agent
-    - contract-analyzer
-    - compliance-checker
-  tool_assignments:
-    legal-research-agent: [graph_search, graph_query, sx_search]
-    contract-analyzer: [graph_analyze, document_tools]
-    compliance-checker: [graph_query, graph_write]
-concept: KG-2.12
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: ops-workflows
+  agent: legal_compliance_coordinator
+  team_config:
+    name: legal_compliance_team
+    task_pattern: legal compliance and regulatory review
+    execution_mode: sequential
+    specialist_ids:
+      - legal-research-agent
+      - contract-analyzer
+      - compliance-checker
+    tool_assignments:
+      legal-research-agent: [graph_search, graph_query, sx_search]
+      contract-analyzer: [graph_analyze, document_tools]
+      compliance-checker: [graph_query, graph_write]
+  concept: KG-2.12
 ---
 
 # Legal Compliance Review Workflow

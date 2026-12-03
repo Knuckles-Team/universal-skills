@@ -1,27 +1,27 @@
 ---
 name: payroll-processing
-skill_type: workflow
 description: 'Process a payroll cycle: compute pay and taxes, check compliance, and disburse payments.
   Use when running payroll or computing employee compensation and deductions.'
-domain: ops-workflows
-agent: finance_operations_coordinator
-team_config:
-  name: payroll_processing_team
-  task_pattern: payroll computation and disbursement
-  execution_mode: sequential
-  specialist_ids:
-    - accounting-agent
-    - tax-calculator
-    - compliance-checker
-    - payment-processor
-  tool_assignments:
-    accounting-agent: [graph_query]
-    tax-calculator: [data_science_mcp]
-    compliance-checker: [graph_query]
-    payment-processor: [graph_write]
-concept: KG-2.12
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: ops-workflows
+  agent: finance_operations_coordinator
+  team_config:
+    name: payroll_processing_team
+    task_pattern: payroll computation and disbursement
+    execution_mode: sequential
+    specialist_ids:
+      - accounting-agent
+      - tax-calculator
+      - compliance-checker
+      - payment-processor
+    tool_assignments:
+      accounting-agent: [graph_query]
+      tax-calculator: [data_science_mcp]
+      compliance-checker: [graph_query]
+      payment-processor: [graph_write]
+  concept: KG-2.12
 ---
 
 # Payroll Processing Workflow

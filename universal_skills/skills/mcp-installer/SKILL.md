@@ -1,17 +1,17 @@
 ---
 name: mcp-installer
-domain: agent-tools
-skill_type: skill
 description: >-
   Install and merge a pre-configured MCP JSON file for Windsurf, Claude Code,
   Claude Desktop, OpenCode, Antigravity, Devin, arbora, or an explicit
   JSON target. Use when an MCP client supports the mcpServers JSON convention;
   use the client's native command instead for Codex registration.
 license: MIT
-tags: [mcp, installer, deployment, agent-tools, config]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: agent-tools
+  skill_type: skill
+  tags: [mcp, installer, deployment, agent-tools, config]
 ---
 # MCP Installer Skill
 

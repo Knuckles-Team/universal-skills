@@ -1,24 +1,24 @@
 ---
 name: qbittorrent-download-adder
-skill_type: workflow
 description: >-
   Prompts the user for a torrent/magnet download link and custom save parameters, then schedules and starts the download on qBittorrent.
-domain: infrastructure-workflows
-agent: infrastructure_operator
-team_config:
-  name: infrastructure_ops_team
-  task_pattern: infrastructure deployment and operations
-  execution_mode: parallel
-  specialist_ids:
-    - discovery-agent
-    - deployer-agent
-  tool_assignments:
-    discovery-agent: [tun_tm_system, tun_tm_hosts]
-    deployer-agent: [pt_stack, cnt_cm_compose_operations]
-tags: ['qbittorrent', 'torrents', 'adder', 'downloads', 'qbittorrent-agent']
-concept: CONCEPT:INFRA-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: infrastructure-workflows
+  agent: infrastructure_operator
+  team_config:
+    name: infrastructure_ops_team
+    task_pattern: infrastructure deployment and operations
+    execution_mode: parallel
+    specialist_ids:
+      - discovery-agent
+      - deployer-agent
+    tool_assignments:
+      discovery-agent: [tun_tm_system, tun_tm_hosts]
+      deployer-agent: [pt_stack, cnt_cm_compose_operations]
+  tags: ['qbittorrent', 'torrents', 'adder', 'downloads', 'qbittorrent-agent']
+  concept: CONCEPT:INFRA-001
 ---
 
 # Qbittorrent Download Adder Workflow

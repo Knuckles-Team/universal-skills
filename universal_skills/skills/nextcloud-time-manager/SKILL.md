@@ -1,26 +1,26 @@
 ---
 name: nextcloud-time-manager
-skill_type: workflow
 description: >-
   Connects to Nextcloud using nextcloud-agent, retrieves latest calendar events and task files, interacts with the user to discover scheduling modifications, and applies updates/adds/removes to synchronize their personal schedule.
-domain: ops-workflows
-agent: operations_coordinator
-team_config:
-  name: operations_team
-  task_pattern: operational process coordination
-  execution_mode: sequential
-  specialist_ids:
-    - intake-agent
-    - processor-agent
-    - validator-agent
-  tool_assignments:
-    intake-agent: [graph_query, nc_files]
-    processor-agent: [graph_analyze, document_tools]
-    validator-agent: [graph_query]
-tags: ['nextcloud', 'calendar', 'tasks', 'personal-assistant', 'nextcloud-agent']
-concept: CONCEPT:KG-2.12
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: ops-workflows
+  agent: operations_coordinator
+  team_config:
+    name: operations_team
+    task_pattern: operational process coordination
+    execution_mode: sequential
+    specialist_ids:
+      - intake-agent
+      - processor-agent
+      - validator-agent
+    tool_assignments:
+      intake-agent: [graph_query, nc_files]
+      processor-agent: [graph_analyze, document_tools]
+      validator-agent: [graph_query]
+  tags: ['nextcloud', 'calendar', 'tasks', 'personal-assistant', 'nextcloud-agent']
+  concept: CONCEPT:KG-2.12
 ---
 
 # Nextcloud Time Manager Workflow

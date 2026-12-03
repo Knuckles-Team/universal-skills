@@ -1,10 +1,10 @@
 ---
 name: qlib-backtester
-domain: finance
-skill_type: skill
 description: Execute rigorous backtesting on alpha factors using Qlib.
 metadata:
   version: '1.7.0'
+  domain: finance
+  skill_type: skill
 ---
 
 # Qlib Backtester Skill

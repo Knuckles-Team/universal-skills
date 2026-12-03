@@ -78,6 +78,15 @@ def _find_catalog_root(path: Path) -> Path | None:
     return None
 
 
+def _lift_metadata(frontmatter: dict[str, Any]) -> dict[str, Any]:
+    """Read portable frontmatter as one mapping: keys under ``metadata`` are visible beside the top-level keys."""
+    metadata = frontmatter.get("metadata")
+    if isinstance(metadata, dict):
+        for key, value in metadata.items():
+            frontmatter.setdefault(key, value)
+    return frontmatter
+
+
 def _parse_frontmatter(content: str) -> tuple[dict[str, Any], str, str | None]:
     if not content.startswith("---"):
         return {}, content, "SKILL.md is missing YAML frontmatter"
@@ -92,7 +101,7 @@ def _parse_frontmatter(content: str) -> tuple[dict[str, Any], str, str | None]:
         return {}, parts[2], f"invalid YAML frontmatter: {type(exc).__name__}"
     if not isinstance(frontmatter, dict):
         return {}, parts[2], "YAML frontmatter must be a mapping"
-    return frontmatter, parts[2], None
+    return _lift_metadata(frontmatter), parts[2], None
 
 
 def discover_atomic_skills(catalog_root: Path) -> set[str]:
@@ -587,15 +596,18 @@ def scaffold_workflow_files(
     team_config = _build_team_config(workflow_name, description, prepared_steps)
     frontmatter = {
         "name": workflow_name,
-        "domain": domain,
-        "skill_type": "workflow",
         "description": description,
-        "agent": orchestrator,
-        "team_config": team_config,
         "license": "MIT",
-        "tags": list(tags) or ["workflow"],
-        "requires": list(requires),
-        "metadata": {"version": "1.2.1", "author": "Knuckles-Team"},
+        "metadata": {
+            "version": "1.2.1",
+            "author": "Knuckles-Team",
+            "domain": domain,
+            "skill_type": "workflow",
+            "requires": list(requires),
+            "agent": orchestrator,
+            "team_config": team_config,
+            "tags": list(tags) or ["workflow"],
+        },
     }
     frontmatter_text = yaml.safe_dump(
         frontmatter, sort_keys=False, allow_unicode=True

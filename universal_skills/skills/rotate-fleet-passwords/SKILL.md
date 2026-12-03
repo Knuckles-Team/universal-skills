@@ -1,14 +1,14 @@
 ---
 name: rotate-fleet-passwords
-domain: infrastructure
-skill_type: skill
 description: >-
   Set one unified OS-account password across many hosts over SSH, and optionally the iDRAC/BMC user, verifying each host and reporting a per-host summary. Use to rotate, unify, or change login passwords across a fleet or rotate BMC passwords. Do NOT use for SSH key distribution (ssh-bootstrap), app secrets (secret-vault-manager), or a single-host passwd.
 license: MIT
-tags: [infra, security, credentials, password, ssh, ipmi, idrac, fleet, rotation, openbao, vault, token]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: infrastructure
+  skill_type: skill
+  tags: [infra, security, credentials, password, ssh, ipmi, idrac, fleet, rotation, openbao, vault, token]
 ---
 
 # Rotate Credentials

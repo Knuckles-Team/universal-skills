@@ -1,21 +1,21 @@
 ---
 name: network-topology-sweep
-skill_type: skill
 description: >
   Network Topology Sweep atomic skill. Discovers active subnets, VLANs,
   network interfaces, and connectivity states across all registered hardware nodes
   using tunnel-manager-mcp.
-domain: infrastructure
-tags:
-  - networking
-  - discovery
-  - topology
-  - scan
-requires:
-  - tunnel-manager-mcp
-  - systems-manager-mcp
 metadata:
   version: '1.7.0'
+  skill_type: skill
+  domain: infrastructure
+  tags:
+    - networking
+    - discovery
+    - topology
+    - scan
+  requires:
+    - tunnel-manager-mcp
+    - systems-manager-mcp
 ---
 
 # Network Topology Sweep Skill

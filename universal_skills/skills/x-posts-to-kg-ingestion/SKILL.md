@@ -1,17 +1,17 @@
 ---
 name: x-posts-to-kg-ingestion
-skill_type: workflow
 description: >-
   Search X posts, threads and articles via the xAI Responses API and ingest them into the Knowledge Graph with classification, tiered memory and provenance. Use when asked to search X, ingest X posts, or run an X research pipeline. Do NOT use for other social sources (pulselink-social-research).
-domain: social-workflows
-tags: ['social', 'x', 'ingestion', 'arbora', 'knowledge-graph', 'evolution']
-requires: ['arbora']
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
   concepts:
     - CONCEPT:ECO-4.6
     - CONCEPT:KG-2.7
+  skill_type: workflow
+  domain: social-workflows
+  tags: ['social', 'x', 'ingestion', 'arbora', 'knowledge-graph', 'evolution']
+  requires: ['arbora']
 ---
 
 # X Posts to KG Ingestion Workflow

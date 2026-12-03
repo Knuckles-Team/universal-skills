@@ -1,28 +1,28 @@
 ---
 name: service-deployment-orchestrator
-skill_type: workflow
 description: >-
   Deploy a containerized service through configured source-control, DNS, routing,
   OIDC, registry, orchestrator, observability, and health-monitor providers. Use
   when a new service must be provisioned end-to-end from AgentConfig profile
   references. Do not use for an ad hoc local container or raw endpoint setup.
-domain: infrastructure-workflows
-tags:
-- infra
-- orchestrator
-- provisioning
-- swarm
-- dns
-- caddy
-- sso
-requires:
-  - caddy-mcp
-  - keycloak-agent
-  - portainer-agent
-  - technitium-dns-mcp
-  - uptime-kuma-agent
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: infrastructure-workflows
+  tags:
+  - infra
+  - orchestrator
+  - provisioning
+  - swarm
+  - dns
+  - caddy
+  - sso
+  requires:
+    - caddy-mcp
+    - keycloak-agent
+    - portainer-agent
+    - technitium-dns-mcp
+    - uptime-kuma-agent
 ---
 
 # service-deployment-orchestrator Workflow

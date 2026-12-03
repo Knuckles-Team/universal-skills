@@ -1,17 +1,17 @@
 ---
 name: react-native-skills
-domain: web-development
-skill_type: skill
 description: >-
   React Native and Expo best practices for building performant mobile apps. Use
   when building React Native components, optimizing list performance, implementing
   animations, or working with native modules. Triggers on tasks involving React
   Native, Expo, mobile performance, or native platform APIs.
 license: MIT
-tags: [react-native, mobile, expo, ui, performance]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: web-development
+  skill_type: skill
+  tags: [react-native, mobile, expo, ui, performance]
 ---
 # React Native Skills
 

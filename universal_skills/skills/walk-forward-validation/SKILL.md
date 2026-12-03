@@ -1,28 +1,28 @@
 ---
 name: walk-forward-validation
-skill_type: workflow
 description: >-
   Divides historical feeds into overlapping walk-forward segments, runs parallel window fits, tests out-of-sample stability, and aggregates validation statistics.
-domain: finance-workflows
-agent: quant_analyst
-team_config:
-  name: quantitative_trading_team
-  task_pattern: quantitative analysis and financial computation
-  execution_mode: parallel
-  specialist_ids:
-    - data-fetcher
-    - compute-engine
-    - risk-assessor
-    - report-generator
-  tool_assignments:
-    data-fetcher: [graph_query, sx_search]
-    compute-engine: [graph_analyze]
-    risk-assessor: [graph_query, graph_analyze]
-    report-generator: [graph_write, document_tools]
-tags: [walk-forward, validation, oversitting, backtest]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: finance-workflows
+  agent: quant_analyst
+  team_config:
+    name: quantitative_trading_team
+    task_pattern: quantitative analysis and financial computation
+    execution_mode: parallel
+    specialist_ids:
+      - data-fetcher
+      - compute-engine
+      - risk-assessor
+      - report-generator
+    tool_assignments:
+      data-fetcher: [graph_query, sx_search]
+      compute-engine: [graph_analyze]
+      risk-assessor: [graph_query, graph_analyze]
+      report-generator: [graph_write, document_tools]
+  tags: [walk-forward, validation, oversitting, backtest]
+  concept: CONCEPT:EE-011
 ---
 
 # Walk Forward Validation Workflow

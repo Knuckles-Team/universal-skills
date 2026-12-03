@@ -1,26 +1,26 @@
 ---
 name: ai-research-survey
-skill_type: workflow
 description: >-
   Comprehensive AI research survey combining paper search with data science capabilities for analysis.
-domain: research-workflows
-agent: research_coordinator
-team_config:
-  name: research_discovery_team
-  task_pattern: research discovery and knowledge synthesis
-  execution_mode: parallel
-  specialist_ids:
-    - search-agent
-    - analyzer-agent
-    - synthesizer-agent
-  tool_assignments:
-    search-agent: [sx_search, graph_query]
-    analyzer-agent: [graph_analyze, sx_storage]
-    synthesizer-agent: [graph_analyze, document_tools]
-tags: ['ai', 'survey', 'papers', 'data-science']
-concept: CONCEPT:RESEARCH-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: research-workflows
+  agent: research_coordinator
+  team_config:
+    name: research_discovery_team
+    task_pattern: research discovery and knowledge synthesis
+    execution_mode: parallel
+    specialist_ids:
+      - search-agent
+      - analyzer-agent
+      - synthesizer-agent
+    tool_assignments:
+      search-agent: [sx_search, graph_query]
+      analyzer-agent: [graph_analyze, sx_storage]
+      synthesizer-agent: [graph_analyze, document_tools]
+  tags: ['ai', 'survey', 'papers', 'data-science']
+  concept: CONCEPT:RESEARCH-001
 ---
 
 # Ai Research Survey Workflow

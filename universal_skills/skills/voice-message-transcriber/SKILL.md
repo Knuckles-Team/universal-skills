@@ -1,24 +1,24 @@
 ---
 name: voice-message-transcriber
-skill_type: workflow
 description: >-
   Detects new local voice notes or audio files, triggers Whisper transcriptions, and prepares structured text outputs for conversational agent consumption.
-domain: ops-workflows
-agent: operations_coordinator
-team_config:
-  name: operations_team
-  task_pattern: operational process coordination
-  execution_mode: sequential
-  specialist_ids:
-    - intake-agent
-    - processor-agent
-  tool_assignments:
-    intake-agent: [graph_query, nc_files]
-    processor-agent: [graph_analyze, document_tools]
-tags: ['voice', 'audio', 'transcription', 'whisper', 'speech-to-text', 'audio-transcriber-mcp']
-concept: CONCEPT:KG-2.12
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: ops-workflows
+  agent: operations_coordinator
+  team_config:
+    name: operations_team
+    task_pattern: operational process coordination
+    execution_mode: sequential
+    specialist_ids:
+      - intake-agent
+      - processor-agent
+    tool_assignments:
+      intake-agent: [graph_query, nc_files]
+      processor-agent: [graph_analyze, document_tools]
+  tags: ['voice', 'audio', 'transcription', 'whisper', 'speech-to-text', 'audio-transcriber-mcp']
+  concept: CONCEPT:KG-2.12
 ---
 
 # Voice Message Transcriber Workflow

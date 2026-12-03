@@ -1,26 +1,26 @@
 ---
 name: research-discovery-pipeline
-skill_type: workflow
 description: >-
   Search for papers, explore categories, and download relevant publications for offline analysis.
-domain: research-workflows
-agent: research_coordinator
-team_config:
-  name: research_discovery_team
-  task_pattern: research discovery and knowledge synthesis
-  execution_mode: parallel
-  specialist_ids:
-    - search-agent
-    - analyzer-agent
-    - synthesizer-agent
-  tool_assignments:
-    search-agent: [sx_search, graph_query]
-    analyzer-agent: [graph_analyze, sx_storage]
-    synthesizer-agent: [graph_analyze, document_tools]
-tags: ['arxiv', 'papers', 'discovery', 'summarization']
-concept: CONCEPT:RESEARCH-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: research-workflows
+  agent: research_coordinator
+  team_config:
+    name: research_discovery_team
+    task_pattern: research discovery and knowledge synthesis
+    execution_mode: parallel
+    specialist_ids:
+      - search-agent
+      - analyzer-agent
+      - synthesizer-agent
+    tool_assignments:
+      search-agent: [sx_search, graph_query]
+      analyzer-agent: [graph_analyze, sx_storage]
+      synthesizer-agent: [graph_analyze, document_tools]
+  tags: ['arxiv', 'papers', 'discovery', 'summarization']
+  concept: CONCEPT:RESEARCH-001
 ---
 
 # Research Discovery Pipeline Workflow

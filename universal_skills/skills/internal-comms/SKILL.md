@@ -1,7 +1,5 @@
 ---
 name: internal-comms
-domain: product
-skill_type: skill
 description: >-
   Creates internal communications including all-hands presentations, team
   announcements, project status updates, async memos, meeting agendas, and
@@ -9,10 +7,12 @@ description: >-
   or structured internal documents. Do NOT use for external-facing marketing or
   customer communications.
 license: MIT
-tags: [communications, announcements, memos, all-hands, status-updates, async]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: product
+  skill_type: skill
+  tags: [communications, announcements, memos, all-hands, status-updates, async]
 ---
 # Internal Communications
 

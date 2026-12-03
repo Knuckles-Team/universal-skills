@@ -1,27 +1,27 @@
 ---
 name: trade-journal-analysis
-skill_type: workflow
 description: >-
   Execute a supplied strategy via paper trading with freqtrade to produce a trade
   execution log, then profile that log's structure and statistics. Use when a
   researcher wants a structured trade journal ready for review; this workflow
   only paper-trades and never places live orders.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: trade-journal-analysis-team
-  task_pattern: paper-trade execution log profiling
-  execution_mode: sequential
-  specialist_ids:
-    - freqtrade-executor
-    - dataset-profiler
-tags: [finance, execution, journal]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: trade-journal-analysis-team
+    task_pattern: paper-trade execution log profiling
+    execution_mode: sequential
+    specialist_ids:
+      - freqtrade-executor
+      - dataset-profiler
+  tags: [finance, execution, journal]
+  concept: CONCEPT:EE-011
 ---
 
 # Trade Journal Analysis Workflow

@@ -1,28 +1,28 @@
 ---
 name: options-volatility-surface
-skill_type: workflow
 description: >-
   Fetches multi-expiry options chain price metrics, fits implied volatility surface curves, and identifies skew arbitrage.
-domain: finance-workflows
-agent: quant_analyst
-team_config:
-  name: quantitative_trading_team
-  task_pattern: quantitative analysis and financial computation
-  execution_mode: parallel
-  specialist_ids:
-    - data-fetcher
-    - compute-engine
-    - risk-assessor
-    - report-generator
-  tool_assignments:
-    data-fetcher: [graph_query, sx_search]
-    compute-engine: [graph_analyze]
-    risk-assessor: [graph_query, graph_analyze]
-    report-generator: [graph_write, document_tools]
-tags: [options, volatility, iv, skew]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: finance-workflows
+  agent: quant_analyst
+  team_config:
+    name: quantitative_trading_team
+    task_pattern: quantitative analysis and financial computation
+    execution_mode: parallel
+    specialist_ids:
+      - data-fetcher
+      - compute-engine
+      - risk-assessor
+      - report-generator
+    tool_assignments:
+      data-fetcher: [graph_query, sx_search]
+      compute-engine: [graph_analyze]
+      risk-assessor: [graph_query, graph_analyze]
+      report-generator: [graph_write, document_tools]
+  tags: [options, volatility, iv, skew]
+  concept: CONCEPT:EE-011
 ---
 
 # Options Volatility Surface Workflow

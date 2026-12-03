@@ -1,6 +1,5 @@
 ---
 name: mcp-endpoint-oidc-tls-hardening
-skill_type: workflow
 description: >-
   Enforce OIDC bearer validation and verified TLS on a Kubernetes-hosted MCP
   endpoint using AgentConfig identity, deployment, certificate, trust, and
@@ -8,34 +7,35 @@ description: >-
   wrong-audience calls and serve through a trusted HTTPS endpoint. Do not use to
   create or rotate an OIDC client, store raw credentials, or bypass certificate
   verification.
-domain: infrastructure-workflows
-agent: infrastructure_operator
-team_config:
-  name: infrastructure_ops_team
-  task_pattern: apply profile-driven OIDC resource-server and TLS enforcement to an MCP endpoint
-  execution_mode: sequential
-  specialist_ids:
-    - config-agent
-    - identity-agent
-    - deployer-agent
-    - tls-agent
-    - verify-agent
-    - evidence-agent
-  tool_assignments:
-    config-agent: [graph_configure]
-    identity-agent: [tun_tm_remote]
-    deployer-agent: [cnt_cm_k8s_config]
-    tls-agent: [cnt_cm_k8s_config]
-    verify-agent: [tun_tm_remote]
-    evidence-agent: [graph_write]
-tags: [oidc, jwt, tls, mcp, hardening, bearer-auth, kubernetes]
-concept: CONCEPT:INFRA-001
-requires:
-  - arbora
-  - tunnel-manager-mcp
-  - container-manager-mcp
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: infrastructure-workflows
+  agent: infrastructure_operator
+  team_config:
+    name: infrastructure_ops_team
+    task_pattern: apply profile-driven OIDC resource-server and TLS enforcement to an MCP endpoint
+    execution_mode: sequential
+    specialist_ids:
+      - config-agent
+      - identity-agent
+      - deployer-agent
+      - tls-agent
+      - verify-agent
+      - evidence-agent
+    tool_assignments:
+      config-agent: [graph_configure]
+      identity-agent: [tun_tm_remote]
+      deployer-agent: [cnt_cm_k8s_config]
+      tls-agent: [cnt_cm_k8s_config]
+      verify-agent: [tun_tm_remote]
+      evidence-agent: [graph_write]
+  tags: [oidc, jwt, tls, mcp, hardening, bearer-auth, kubernetes]
+  concept: CONCEPT:INFRA-001
+  requires:
+    - arbora
+    - tunnel-manager-mcp
+    - container-manager-mcp
 ---
 
 # MCP endpoint OIDC and TLS hardening

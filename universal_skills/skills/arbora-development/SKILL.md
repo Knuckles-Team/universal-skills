@@ -1,16 +1,16 @@
 ---
 name: arbora-development
-domain: development
-skill_type: skill
 description: >-
   Develop in any Arbora ecosystem repository from public GitHub sources.
   Route ownership, bootstrap source checkouts, and verify repository-owned
   specs across the Arbora core, public frontends, pipelines, finance and
   infrastructure agents, and the organization hub.
 license: MIT
-tags: [arbora, development, public-contribution]
 metadata:
   version: '1.7.0'
+  domain: development
+  skill_type: skill
+  tags: [arbora, development, public-contribution]
 ---
 
 # Arbora ecosystem development

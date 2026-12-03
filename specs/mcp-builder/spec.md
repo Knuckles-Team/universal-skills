@@ -48,12 +48,23 @@ A maintainer generates or completes a connector and gets tool-use contracts, lin
 2. **Given** an existing connector without prompts, skills or contracts, **When** `complete` runs, **Then** it adds them, and a second run changes nothing.
 3. **Given** a generated prompt, **When** it is read, **Then** it is an operator or business-role agent definition linked to its tools and skills.
 
+### User Story 5 - Generate the tools from an API description (Priority: P1)
+
+A maintainer points the scaffold at an OpenAPI document and gets a connector with one tool per operation, so that nobody hand-writes the client or the contracts.
+
+**Acceptance scenarios**
+
+1. **Given** an OpenAPI 3 document, **When** the maintainer runs the scaffold with `--openapi`, **Then** the `Api` class holds one method per operation and the connector serves one tool each.
+2. **Given** a destructive operation, **When** the connector serves it, **Then** it carries the destructive annotation and asks for confirmation.
+3. **Given** the optional upstream switch is off, **When** the connector starts, **Then** it serves its API tools alone.
+
 ## Edge Cases
 
 - `complete` never overwrites a file; an `owl:imports` of the core ontology yields a printed suggestion only.
 - A wrapped connector declares its contracts over the registry tools it always serves.
 
 - A fleet name with a trailing `-mcp` or mixed case maps to one package and display name.
+- A document with a duplicate operation name, an external `$ref` or an `action` argument refuses with a typed code and writes nothing.
 - An existing output directory with some generated files keeps those files and writes only the missing ones.
 - A generated connector never imports `requests` or `httpx` and never disables TLS verification.
 

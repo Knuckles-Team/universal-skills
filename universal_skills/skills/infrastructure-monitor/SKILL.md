@@ -1,22 +1,22 @@
 ---
 name: infrastructure-monitor
-domain: finance-workflows
-skill_type: workflow
 description: >-
   Continuous infrastructure health monitoring for trading services.
   Discovers new metrics and alerts proactively.
-tags: [finance, infrastructure, monitoring, cron]
-team_config: trading_department
-agent: risk_compliance_officer
-cron:
-  minute: "0,15,30,45"
-  enabled: true
-  timezone: "America/New_York"
-  max_concurrent: 1
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:ECO-4.7'
+  domain: finance-workflows
+  skill_type: workflow
+  tags: [finance, infrastructure, monitoring, cron]
+  team_config: trading_department
+  agent: risk_compliance_officer
+  cron:
+    minute: "0,15,30,45"
+    enabled: true
+    timezone: "America/New_York"
+    max_concurrent: 1
 ---
 # Infrastructure Monitor Workflow (Cron: every 15 minutes)
 

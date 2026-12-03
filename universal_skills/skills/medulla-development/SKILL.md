@@ -1,14 +1,14 @@
 ---
 name: medulla-development
-domain: development
-skill_type: skill
 description: >-
   Develop inside the medulla Rust engine without creating sprawl. Load BEFORE adding a crate, constant, predicate, table list, helper, gate, or second route to an existing capability in the medulla repository. References/ holds the deep material. Use when the agent must write, refactor, review, or plan work in the EG Rust workspace. Not for the Python meristem side or deploying the engine.
 license: MIT
-tags: [medulla, rust, architecture, authorization, anti-sprawl, mutation-batch, gates, cargo]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: development
+  skill_type: skill
+  tags: [medulla, rust, architecture, authorization, anti-sprawl, mutation-batch, gates, cargo]
 ---
 # Medulla Development
 

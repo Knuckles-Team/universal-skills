@@ -1,28 +1,28 @@
 ---
 name: portfolio-stress-test
-skill_type: workflow
 description: >-
   Aggregates return curves, runs historical crash scenarios, computes rate shock exposures, and compiles risk audits.
-domain: finance-workflows
-agent: quant_analyst
-team_config:
-  name: quantitative_trading_team
-  task_pattern: quantitative analysis and financial computation
-  execution_mode: parallel
-  specialist_ids:
-    - data-fetcher
-    - compute-engine
-    - risk-assessor
-    - report-generator
-  tool_assignments:
-    data-fetcher: [graph_query, sx_search]
-    compute-engine: [graph_analyze]
-    risk-assessor: [graph_query, graph_analyze]
-    report-generator: [graph_write, document_tools]
-tags: [stress-test, crash, scenario-analysis, risk]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: finance-workflows
+  agent: quant_analyst
+  team_config:
+    name: quantitative_trading_team
+    task_pattern: quantitative analysis and financial computation
+    execution_mode: parallel
+    specialist_ids:
+      - data-fetcher
+      - compute-engine
+      - risk-assessor
+      - report-generator
+    tool_assignments:
+      data-fetcher: [graph_query, sx_search]
+      compute-engine: [graph_analyze]
+      risk-assessor: [graph_query, graph_analyze]
+      report-generator: [graph_write, document_tools]
+  tags: [stress-test, crash, scenario-analysis, risk]
+  concept: CONCEPT:EE-011
 ---
 
 # Portfolio Stress Test Workflow

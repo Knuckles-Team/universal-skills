@@ -1,39 +1,39 @@
 ---
 name: dataset-readiness-assessment
-domain: data-workflows
-skill_type: workflow
 description: Profile a dataset, validate it against reviewed quality rules, and produce
   an owner-confirmed data dictionary. Use when a local CSV, TSV, JSON, or JSON Lines
   dataset must be assessed before analysis, ingestion, governance review, or handoff.
-agent: workflow-orchestrator
-team_config:
-  name: dataset_readiness_assessment_team
-  task_pattern: Profile a dataset, validate it against reviewed quality rules, and
-    produce an owner-confirmed data dictionary. Use when a local CSV, TSV, JSON, or
-    JSON Lines dataset must be assessed before analysis, ingestion, governance review,
-    or handoff.
-  execution_mode: parallel
-  specialist_ids:
-  - profiling-specialist
-  - quality-specialist
-  - documentation-specialist
-  tool_assignments:
-    profiling-specialist:
-    - dataset-profiler
-    quality-specialist:
-    - data-quality-auditor
-    documentation-specialist:
-    - data-dictionary-builder
 license: MIT
-tags:
-- data
-- readiness
-- quality
-- documentation
-requires: []
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: data-workflows
+  skill_type: workflow
+  agent: workflow-orchestrator
+  team_config:
+    name: dataset_readiness_assessment_team
+    task_pattern: Profile a dataset, validate it against reviewed quality rules, and
+      produce an owner-confirmed data dictionary. Use when a local CSV, TSV, JSON, or
+      JSON Lines dataset must be assessed before analysis, ingestion, governance review,
+      or handoff.
+    execution_mode: parallel
+    specialist_ids:
+    - profiling-specialist
+    - quality-specialist
+    - documentation-specialist
+    tool_assignments:
+      profiling-specialist:
+      - dataset-profiler
+      quality-specialist:
+      - data-quality-auditor
+      documentation-specialist:
+      - data-dictionary-builder
+  tags:
+  - data
+  - readiness
+  - quality
+  - documentation
+  requires: []
 ---
 
 # Dataset Readiness Assessment Workflow

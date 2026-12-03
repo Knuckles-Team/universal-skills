@@ -1,22 +1,22 @@
 ---
 name: polymarket-multi-strategy-arb
-skill_type: workflow
 description: Execute multiple Polymarket prediction strategies covering arbitrage,
   news sentiment, and traditional odds differences
-domain: finance-workflows
-tags:
-- polymarket
-- arbitrage
-- sentiment
-- odds-tracking
-requires:
-- web-search
-- mcp_market_data
-- mcp_signals
-- mcp_strategy
-- mcp_orders
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: finance-workflows
+  tags:
+  - polymarket
+  - arbitrage
+  - sentiment
+  - odds-tracking
+  requires:
+  - web-search
+  - mcp_market_data
+  - mcp_signals
+  - mcp_strategy
+  - mcp_orders
 ---
 
 # polymarket-multi-strategy-arb Workflow

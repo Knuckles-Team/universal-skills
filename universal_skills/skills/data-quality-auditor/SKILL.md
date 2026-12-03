@@ -1,7 +1,5 @@
 ---
 name: data-quality-auditor
-domain: data
-skill_type: skill
 description: >-
   Validate CSV, TSV, JSON, or JSON Lines data against an explicit JSON rule set and
   emit a redacted, machine-readable pass/fail report. Use when checking required
@@ -9,10 +7,12 @@ description: >-
   expectations before analysis or ingestion. Do not use to repair data or infer
   unstated business rules.
 license: MIT
-tags: [data, quality, validation, schema, rules, csv, json]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: data
+  skill_type: skill
+  tags: [data, quality, validation, schema, rules, csv, json]
 ---
 
 # Data Quality Auditor

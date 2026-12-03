@@ -1,7 +1,5 @@
 ---
 name: tdd-methodology
-domain: development
-skill_type: skill
 description: >-
   Strict Test-Driven Development (TDD) methodology guide using the Red-Green-
   Refactor cycle. Use when implementing features or fixing bugs with TDD, or when
@@ -9,10 +7,12 @@ description: >-
   requirements. Do NOT use for pure design discussions, documentation tasks, or
   research-only work.
 license: MIT
-tags: [tdd, testing, red-green-refactor, quality, python]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: development
+  skill_type: skill
+  tags: [tdd, testing, red-green-refactor, quality, python]
 ---
 # TDD Methodology Expert
 

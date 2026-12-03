@@ -1,14 +1,14 @@
 ---
 name: speckit-analyze
-domain: development
-skill_type: skill
 description: "Perform a non-destructive cross-artifact consistency and quality analysis across spec.md, plan.md, and tasks.md after task generation. Use after tasks.md exists to check spec, plan and tasks for consistency and gaps before implementing."
 license: MIT
-tags: [spec-kit, sdd, upstream]
 metadata:
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
+  domain: development
+  skill_type: skill
+  tags: [spec-kit, sdd, upstream]
 ---
 
 # speckit-analyze

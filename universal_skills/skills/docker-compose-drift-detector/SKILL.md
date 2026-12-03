@@ -1,17 +1,17 @@
 ---
 name: docker-compose-drift-detector
-skill_type: skill
 description: >
   Docker Compose and Swarm configuration drift detection atomic skill.
   Compares running state against git configuration.
-domain: system
 license: MIT
-tags: [docker, swarm, infrastructure, drift]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
-requires:
-  - container-manager-mcp
+  skill_type: skill
+  domain: system
+  tags: [docker, swarm, infrastructure, drift]
+  requires:
+    - container-manager-mcp
 ---
 
 # Docker Compose Drift Detector Skill

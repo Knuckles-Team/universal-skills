@@ -1,13 +1,13 @@
 ---
 name: sdd-implementer
-domain: development
-skill_type: skill
 description: Implements verified Spec Kit tasks from tracked specs/<stable-id>/tasks.md and records test-backed completion.
 license: MIT
-tags: [sdd implementer]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: development
+  skill_type: skill
+  tags: [sdd implementer]
 ---
 
 # SDD Implementer

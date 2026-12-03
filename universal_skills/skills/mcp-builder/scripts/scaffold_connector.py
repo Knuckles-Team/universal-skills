@@ -27,6 +27,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the scaffold_* helper modules
 
+from api_surface import SurfaceError  # noqa: E402
+
 SDK_FLOOR = "0.13.0"
 SDK_CAP = "0.14"
 CORE_CLASS = "Concept"  # a class of the parent ontology (core-foundation)
@@ -759,11 +761,41 @@ def _wrap_spec(n: dict[str, str]) -> dict[str, str]:
     }
 
 
+def _apply_surface(n: dict[str, str], out: dict[str, str], operations: list, source: str) -> None:
+    """Replace the sample operations with the extracted ones in every file that names them (R015.4)."""
+    import scaffold_surface
+
+    rendered = scaffold_surface.render(n, operations, source)
+    agent = rendered.pop("agent")
+    out.update(rendered)
+    for name in ("operator", "steward"):
+        key = f"{n['pkg']}/prompts/{n['short']}-{name}.json"
+        doc = json.loads(out[key])
+        doc["agent"].update(tools=agent["tools"], data=agent["data"])
+        doc["agent"]["guardrails"].update(approval_required=agent["approval_required"], never=agent["never"])
+        out[key] = json.dumps(doc, indent=2) + "\n"
+
+
+def _proxy_files(n: dict[str, str], out: dict[str, str]) -> None:
+    """The optional first-party upstream: declared only while its switch is on (R015.5)."""
+    import scaffold_proxy
+
+    pkg = n["pkg"]
+    out[f"{pkg}/upstreams.py"] = scaffold_proxy.UPSTREAMS.format(**n)
+    out[f"{pkg}/__init__.py"] = scaffold_proxy.connector_init(out[f"{pkg}/__init__.py"])
+    out["README.md"] = out["README.md"].replace(
+        f"Settings: `{n['upper']}_BASE_URL`, `{n['upper']}_TOKEN`.",
+        f"Settings: `{n['upper']}_BASE_URL`, `{n['upper']}_TOKEN`. The provider's own MCP server is off by default; "
+        f"set `{n['upper']}_UPSTREAM_PROXY=true` and `{n['upper']}_UPSTREAM_URL` to serve it beside the API tools.",
+    )
+
+
 def tree(
     fleet: str,
     wrap_mcp: str | None = None,
-    openapi: str | None = None,
+    surface: Path | None = None,
     scope_args: tuple[str, ...] = (),
+    upstream_proxy: bool = False,
 ) -> dict[str, str]:
     """Return every generated file as relative path -> text."""
     n = _names(fleet)
@@ -836,6 +868,16 @@ def tree(
         out[f"{pkg}/prompts/{n['short']}-operator.json"] = out[f"{pkg}/prompts/{n['short']}-operator.json"].replace(
             f"{n['Class']}Item", f"{n['Class']}Operation"
         )
+    if surface:
+        import api_surface
+
+        source = Path(surface)
+        _apply_surface(n, out, api_surface.load_surface(source), source.name)
+        out[f"{spec}/plan.md"] += (
+            f"\n## Operations source\n\nThe operations come from `{source.name}`, extracted with the mcp-builder "
+            "`api_surface.py`: one `Api` method and one served tool per operation. The generated methods are reviewed "
+            "source, not a build artifact.\n"
+        )
     import scaffold_complete
 
     for key in [k for k in out if k.startswith(f"{pkg}/prompts/")]:
@@ -843,25 +885,25 @@ def tree(
         agent = doc.pop("agent")
         directive = scaffold_complete.agent_directive(doc["identity"]["role"], doc["identity"]["goal"], agent)
         out[key] = json.dumps({**doc, "instructions": {"core_directive": directive}, "agent": agent}, indent=2) + "\n"
-    if openapi:
-        out[f"{spec}/plan.md"] += (
-            f"\n## Operations source\n\nOpenAPI document: `{openapi}`. Generate one `Api` method per operation "
-            "with the mcp-builder `openapi_converter.py`; the generated methods are reviewed source, not a build artifact.\n"
-        )
+    if upstream_proxy:
+        if wrap_mcp:
+            raise SystemExit("--upstream-proxy adds an optional upstream to an API connector; --wrap-mcp already wraps one")
+        _proxy_files(n, out)
     return dict(sorted(out.items()))
 
 
 def project(
     fleet: str,
     wrap_mcp: str | None = None,
-    openapi: str | None = None,
+    surface: Path | None = None,
     scope_args: tuple[str, ...] = (),
     profile: Path | None = None,
+    upstream_proxy: bool = False,
 ) -> dict[str, str]:
     """The whole project: the repository under `<fleet>/` and the deployment bundle (R013)."""
     import scaffold_deploy
 
-    out = {f"{fleet}/{rel}": text for rel, text in tree(fleet, wrap_mcp, openapi, scope_args).items()}
+    out = {f"{fleet}/{rel}": text for rel, text in tree(fleet, wrap_mcp, surface, scope_args, upstream_proxy).items()}
     upstream_url = wrap_mcp if wrap_mcp and wrap_mcp.startswith(("http://", "https://")) else None
     out.update(scaffold_deploy.bundle(_names(fleet), scaffold_deploy.load_profile(profile), upstream_url))
     return dict(sorted(out.items()))
@@ -871,13 +913,14 @@ def scaffold(
     fleet: str,
     output_dir: Path,
     wrap_mcp: str | None = None,
-    openapi: str | None = None,
+    surface: Path | None = None,
     scope_args: tuple[str, ...] = (),
     profile: Path | None = None,
+    upstream_proxy: bool = False,
 ) -> list[Path]:
     """Write the project under `output_dir`; never overwrite an existing file."""
     written: list[Path] = []
-    for rel, text in project(fleet, wrap_mcp, openapi, scope_args, profile).items():
+    for rel, text in project(fleet, wrap_mcp, surface, scope_args, profile, upstream_proxy).items():
         path = output_dir / rel
         if path.exists():
             continue
@@ -908,15 +951,24 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("fleet_name", help="fleet name, for example example-mcp")
     parser.add_argument("--output-dir", type=Path, default=Path.cwd())
     parser.add_argument("--wrap-mcp", metavar="URL_OR_COMMAND", help="wrap an existing MCP server (http URL or stdio command)")
-    parser.add_argument("--openapi", metavar="SPEC", help="OpenAPI document the operations come from")
+    parser.add_argument("--openapi", metavar="SPEC", type=Path, help="OpenAPI 3 document (JSON or YAML) the operations are extracted from")
+    parser.add_argument("--spec-surface", metavar="LIST", type=Path, help="recorded operation list (JSON) the operations come from")
+    parser.add_argument("--upstream-proxy", action="store_true", help="add the optional provider MCP server, off until its setting is on")
     parser.add_argument("--scope-arg", action="append", default=[], help="argument name checked against the scope allow list")
     parser.add_argument("--deploy-profile", type=Path, help="YAML site values for the deployment bundle")
     args = parser.parse_args(argv)
-    if args.wrap_mcp and args.openapi:
-        parser.error("--wrap-mcp and --openapi are exclusive")
-    written = scaffold(
-        args.fleet_name, args.output_dir, args.wrap_mcp, args.openapi, tuple(args.scope_arg), args.deploy_profile
-    )
+    if args.wrap_mcp and (args.openapi or args.spec_surface):
+        parser.error("--wrap-mcp and --openapi/--spec-surface are exclusive")
+    if args.openapi and args.spec_surface:
+        parser.error("--openapi and --spec-surface are exclusive")
+    try:
+        written = scaffold(
+            args.fleet_name, args.output_dir, args.wrap_mcp, args.openapi or args.spec_surface,
+            tuple(args.scope_arg), args.deploy_profile, args.upstream_proxy,
+        )
+    except SurfaceError as error:
+        print(f"refused: {error}", file=sys.stderr)
+        return 2
     print(f"{args.fleet_name}: wrote {len(written)} files under {args.output_dir}")
     print(f"  repository: {args.fleet_name}/  images/{args.fleet_name}/  services/{args.fleet_name}/k8s/  onboarding/{args.fleet_name}/")
     print("Before the first push run: pipelines-hook connector-name --strict")

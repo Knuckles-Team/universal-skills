@@ -1,17 +1,17 @@
 ---
 name: mcp-client
-domain: agent-tools
-skill_type: skill
 description: >-
   Universal MCP client for connecting to any MCP server directly from a skill.
   This replaces the old multi-agent pattern where the parent agent held all MCP
   tools — instead, each skill spawns its own MCP connection with only the tools it
   needs.
 license: MIT
-tags: [mcp, client, fastmcp, tools, stdio, http, config]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: agent-tools
+  skill_type: skill
+  tags: [mcp, client, fastmcp, tools, stdio, http, config]
 ---
 # MCP Client Skill
 

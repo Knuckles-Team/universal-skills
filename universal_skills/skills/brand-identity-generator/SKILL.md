@@ -1,27 +1,27 @@
 ---
 name: brand-identity-generator
-skill_type: workflow
 description: >-
   Generate a comprehensive brand identity system (logo concepts, color palette,
   typography scale, imagery direction, voice/tone) and render matching visual
   asset mockups. Use when establishing a new brand or evolving an existing one;
   this workflow does not publish or register any trademark.
-domain: social-workflows
 license: MIT
-requires: []
-agent: content-orchestrator
-team_config:
-  name: brand-identity-generator-team
-  task_pattern: brand identity system and visual mockup generation
-  execution_mode: sequential
-  specialist_ids:
-    - brand-guidelines
-    - canvas-design
-tags: [social, branding, design]
-concept: CONCEPT:SOCIAL-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: social-workflows
+  requires: []
+  agent: content-orchestrator
+  team_config:
+    name: brand-identity-generator-team
+    task_pattern: brand identity system and visual mockup generation
+    execution_mode: sequential
+    specialist_ids:
+      - brand-guidelines
+      - canvas-design
+  tags: [social, branding, design]
+  concept: CONCEPT:SOCIAL-001
 ---
 
 # Brand Identity Generator Workflow

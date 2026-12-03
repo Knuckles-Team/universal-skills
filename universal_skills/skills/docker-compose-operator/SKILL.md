@@ -1,17 +1,17 @@
 ---
 name: docker-compose-operator
-skill_type: skill
 description: >
   Universal Docker Compose and Swarm operation and deployment atomic skill.
   Compiles environment templates, triggers service deploys, and monitors operational health.
-domain: system
 license: MIT
-tags: [docker, compose, swarm, deployment, system]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
-requires:
-  - container-manager-mcp
+  skill_type: skill
+  domain: system
+  tags: [docker, compose, swarm, deployment, system]
+  requires:
+    - container-manager-mcp
 ---
 
 # Docker Compose Operator Skill

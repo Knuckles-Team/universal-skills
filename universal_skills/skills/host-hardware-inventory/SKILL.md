@@ -1,27 +1,27 @@
 ---
 name: host-hardware-inventory
-skill_type: workflow
 description: >-
   Collect hardware profile details (CPU, memory, disk, OS, GPU/accelerator) and
   current resource utilization across reachable hardware nodes. Use when a fleet
   operator needs a consolidated hardware and current-utilization inventory; this
   workflow is read-only.
-domain: health-workflows
 license: MIT
-requires: []
-agent: infra-health-orchestrator
-team_config:
-  name: host-hardware-inventory-team
-  task_pattern: fleet hardware profile and utilization inventory
-  execution_mode: sequential
-  specialist_ids:
-    - hardware-profile-sweep
-    - host-resource-sampler
-tags: [health, infrastructure, hardware, inventory]
-concept: CONCEPT:HEALTH-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: health-workflows
+  requires: []
+  agent: infra-health-orchestrator
+  team_config:
+    name: host-hardware-inventory-team
+    task_pattern: fleet hardware profile and utilization inventory
+    execution_mode: sequential
+    specialist_ids:
+      - hardware-profile-sweep
+      - host-resource-sampler
+  tags: [health, infrastructure, hardware, inventory]
+  concept: CONCEPT:HEALTH-001
 ---
 
 # Host Hardware Inventory Workflow

@@ -1,7 +1,5 @@
 ---
 name: git-in-shared-repos
-domain: development
-skill_type: skill
 description: >-
   Git operations that are safe in a personal checkout but corrupt or leak work
   in a repository shared by multiple concurrent worktrees or sessions —
@@ -9,9 +7,11 @@ description: >-
   before running any of those three, or before touching a checkout you did
   not create yourself, in any repository with more than one active worktree.
 license: MIT
-tags: [git, worktree, shared-repository, hygiene]
 metadata:
   version: '1.7.0'
+  domain: development
+  skill_type: skill
+  tags: [git, worktree, shared-repository, hygiene]
 ---
 
 # Git in shared, multi-worktree repositories
