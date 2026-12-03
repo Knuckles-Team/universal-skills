@@ -13,6 +13,6 @@ Governing spec: [spec.md](spec.md).
 | T-007 | `US-FACTOR-MODEL-PROJECT-R001.6` | `tests/test_factor_model_project.py::test_step6_persist` | The skill persists to KG via graph_write. The test verifies graph_query returns project node. |
 | T-008 | `US-FACTOR-MODEL-PROJECT-R002` | `tests/test_factor_model_project.py::test_verifications` | The skill text contains a verify clause for each of the six steps. |
 | T-009 | `US-FACTOR-MODEL-PROJECT-R003` | Every child row. | See each child. |
-| T-010 | `US-FACTOR-MODEL-PROJECT-R003.1` | `tests/test_factor_model_project.py::test_recovery_french_download` | The failure recovery table has a row for low R-squared with concrete recovery (check ticker and sample window). |
-| T-011 | `US-FACTOR-MODEL-PROJECT-R003.2` | `tests/test_factor_model_project.py::test_recovery_ols` | The failure recovery table has a row for low R-squared with concrete recovery (report honestly). |
+| T-010 | `US-FACTOR-MODEL-PROJECT-R003.1` | `tests/test_factor_model_project.py::test_recovery_date_alignment` | The failure recovery table has a row for misaligned date indices with concrete recovery (resample the returns to monthly frequency). |
+| T-011 | `US-FACTOR-MODEL-PROJECT-R003.2` | `tests/test_factor_model_project.py::test_recovery_ols` | The failure recovery table has a row for low R-squared with concrete recovery (check ticker and sample window, report the result honestly). |
 | T-012 | `US-FACTOR-MODEL-PROJECT-R003.3` | `tests/test_factor_model_project.py::test_recovery_github` | The failure recovery table has a row for GitHub failure with concrete recovery (correct repo name). |
