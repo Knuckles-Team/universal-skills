@@ -1,27 +1,15 @@
 #!/usr/bin/env python3
-"""Thin CLI over the unified skill-graph pipeline.
+"""Thin CLI over the skill-graph pipeline of this repository.
 
-CONCEPT:KG-2.7 — Every skill-graph is now built ONE way. This script is a thin
-front-end that:
-
-* translates the familiar CLI arg surface into :class:`SourceSpec` inputs, and
-* keeps this repo's crawl4ai ``web-crawler`` for JS-heavy sites by injecting it as
-  the pipeline's ``crawler_fn`` (so web acquisition quality is preserved),
-
-then delegates *all* standardization — markdown normalization, the standardized
-``SKILL.md`` + ``sources.json`` provenance/freshness manifest, hybrid-auto KG
-ingestion, large-file splitting and the hierarchical TOC — to the meristem
-core (``meristem.knowledge_graph.distillation.skill_graph_pipeline``).
-
-This keeps a single source of truth for the skill-graph format while letting the
-skill own the richer crawler. The builder runs in the agent-packages workspace
-where meristem is importable; if it is not, it tells you how to install it.
+It translates the command line into :class:`SourceSpec` inputs, hands them to
+:class:`SkillGraphPipeline`, then flattens the written ``reference/`` tree into
+hash-named files. Web pages come from the ``web-crawler`` skill, which calls the
+served ``research.web`` operation; the builder holds no HTTP client. It writes
+the offline corpus only: the engine imports a finished graph as a pack.
 """
 
 import argparse
-import hashlib
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -29,87 +17,22 @@ import tempfile
 from pathlib import Path
 
 try:
-    from meristem.knowledge_graph.distillation import (
+    from universal_skills.skill_graph_pipeline import (
         AcquiredDoc,
         SkillGraphPipeline,
         SourceSpec,
     )
-except ImportError:
-    sys.stderr.write(
-        "skill-graph-builder requires meristem to be importable.\n"
-        "Install it in this environment: pip install meristem\n"
+    from universal_skills.skill_graph_pipeline.render import hashed_name
+except ImportError:  # standalone run from a checkout
+    sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+    from universal_skills.skill_graph_pipeline import (
+        AcquiredDoc,
+        SkillGraphPipeline,
+        SourceSpec,
     )
-    sys.exit(1)
-
-try:
-    from universal_skills.skill_utilities import portable_name as _portable_name
-    from universal_skills.skill_utilities import portable_relpath as _portable_relpath
-except Exception:  # pragma: no cover - standalone execution
-
-    def _portable_name(name: str, max_len: int = 80) -> str:
-        if max_len < 1:
-            raise ValueError("path component budget must be positive")
-        cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "-", name or "").rstrip(". ").lstrip(" ") or "_"
-        cleaned = cleaned.replace("~", "-") or "_"
-        stem, dot, ext = cleaned.rpartition(".")
-        base, suffix = (stem, dot + ext) if dot and stem else (cleaned, "")
-        if base.upper() in {
-            "CON",
-            "PRN",
-            "AUX",
-            "NUL",
-            *(f"COM{i}" for i in range(1, 10)),
-            *(f"LPT{i}" for i in range(1, 10)),
-        }:
-            base = f"{base}_"
-        full = f"{base}{suffix}"
-        if len(full) <= max_len:
-            return full
-        if max_len < len(suffix) + 34:
-            raise ValueError("path component budget is too small for a safe digest")
-        digest = hashlib.sha256(name.encode("utf-8")).hexdigest()[:32]
-        keep = max(1, max_len - len(suffix) - 33)
-        return f"{base[:keep]}-{digest}{suffix}"
-
-    def _portable_relpath(
-        parts, max_total: int = 140, max_name: int = 80
-    ) -> str:
-        if max_name < 1 or max_total < 1:
-            raise ValueError("path budgets must be positive")
-        original = [p for p in parts if p not in ("", ".")]
-        safe = [_portable_name(p, max_len=max_name) for p in original]
-        if not safe:
-            return "_"
-        joined = "/".join(safe)
-        if len(joined) <= max_total:
-            return joined
-        minimums = []
-        for component in safe:
-            stem, dot, ext = component.rpartition(".")
-            suffix_length = len(dot + ext) if dot and stem else 0
-            minimums.append(min(len(component), suffix_length + 34))
-        separator_count = len(safe) - 1
-        minimum_total = sum(minimums) + separator_count
-        if minimum_total > max_total:
-            raise ValueError("relative path budget is too small for a safe digest")
-        targets = [len(component) for component in safe]
-        excess = sum(targets) + separator_count - max_total
-        for index in range(len(targets) - 1, -1, -1):
-            reduction = min(excess, targets[index] - minimums[index])
-            targets[index] -= reduction
-            excess -= reduction
-            if excess == 0:
-                break
-        if excess:
-            raise ValueError("relative path budget cannot encode a safe unique path")
-        safe = [
-            _portable_name(name, max_len=target)
-            for name, target in zip(original, targets, strict=True)
-        ]
-        result = "/".join(safe)
-        if len(result) > max_total or any(len(part) > max_name for part in safe):
-            raise ValueError("portable relative path exceeded the caller's budget")
-        return result
+    from universal_skills.skill_graph_pipeline.render import hashed_name
+from universal_skills.skill_utilities import portable_name as _portable_name
+from universal_skills.skill_utilities import portable_relpath as _portable_relpath
 
 
 def _flatten_reference_tree(skill_dir: Path) -> None:
@@ -118,9 +41,8 @@ def _flatten_reference_tree(skill_dir: Path) -> None:
     Windows/macOS-safe for FUTURE crawls (existing skill-graphs are migrated
     separately, not by this function).
 
-    The pipeline (``SkillGraphPipeline.build``) lays ``reference/`` out in
-    nested, title-derived directories. This runs immediately after ``build()``
-    and:
+    The pipeline writes hash-named files already; this runs immediately after
+    ``build()`` and also normalizes any nested layout, so it is safe to repeat:
     * moves every ``reference/**/*.md`` to ``reference/<hash>.md`` where
       ``hash = sha256(seed)[:8]`` (extended to ``[:12]``/``[:16]`` on collision),
       seeded on the section's source URL when known, else its title/path;
@@ -146,16 +68,7 @@ def _flatten_reference_tree(skill_dir: Path) -> None:
         if not old_file.is_file():
             continue
         seed = section.get("url") or section.get("title") or old_rel
-        digest = hashlib.sha256(seed.encode("utf-8")).hexdigest()
-        chosen = digest[:8]
-        for length in (8, 12, 16):
-            candidate = digest[:length]
-            if candidate not in used_hashes:
-                chosen = candidate
-                break
-        else:
-            chosen = digest[:16]
-        used_hashes.add(chosen)
+        chosen = hashed_name(seed, used_hashes)
         new_rel = _portable_relpath(["reference", f"{chosen}.md"], max_total=140)
         new_file = skill_dir / new_rel
         new_file.parent.mkdir(parents=True, exist_ok=True)
@@ -201,14 +114,14 @@ _DOC_EXTS = (".pdf", ".docx", ".pptx", ".xlsx", ".csv")
 
 
 def _crawl_script() -> Path:
-    """Resolve this repo's crawl4ai web-crawler script path."""
+    """Resolve the web-crawler skill's script."""
     # .../universal_skills/skills/skill-graph-builder/scripts/generate_skill.py
     pkg_root = Path(__file__).resolve().parents[3]  # universal_skills/
     return pkg_root / "skills" / "web-crawler" / "scripts" / "crawl.py"
 
 
-def _make_crawler_fn(crawl_opts: dict):
-    """Build a pipeline ``crawler_fn`` backed by the crawl4ai web-crawler subprocess."""
+def _make_crawler_fn():
+    """Build a pipeline ``crawler_fn`` that runs the web-crawler skill script."""
     crawl_script = _crawl_script()
 
     def crawler_fn(spec: SourceSpec) -> list[AcquiredDoc]:
@@ -221,32 +134,20 @@ def _make_crawler_fn(crawl_opts: dict):
                 str(crawl_script),
                 "--urls",
                 spec.uri,
-                "--strategy",
-                "recursive",
-                "--output-dir",
-                str(tmp),
-                "--max-depth",
-                str(int(spec.options.get("max_depth", 2))),
                 "--max-pages",
                 str(int(spec.options.get("max_pages", 1000))),
+                "--output-dir",
+                str(tmp),
             ]
-            if crawl_opts.get("disable_magic_js"):
-                cmd.append("--disable-magic-js")
-            if crawl_opts.get("no_sitemap"):
-                cmd.append("--no-sitemap")
-            if crawl_opts.get("wait_for"):
-                cmd.extend(["--wait-for", crawl_opts["wait_for"]])
             subprocess.run(cmd, check=True)
-            docs: list[AcquiredDoc] = []
-            for p in sorted(tmp.rglob("*.md")):
-                docs.append(
-                    AcquiredDoc(
-                        rel_path=p.relative_to(tmp).as_posix(),
-                        text=p.read_text(encoding="utf-8", errors="replace"),
-                        source_uri=spec.uri,
-                    )
+            return [
+                AcquiredDoc(
+                    rel_path=p.relative_to(tmp).as_posix(),
+                    text=p.read_text(encoding="utf-8", errors="replace"),
+                    source_uri=spec.uri,
                 )
-            return docs
+                for p in sorted(tmp.rglob("*.md"))
+            ]
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
@@ -276,16 +177,17 @@ def _classify_sources(source_input: str, max_depth: int) -> list[SourceSpec]:
     return specs
 
 
-def _resolve_out_dir(target_type: str, output_dir: str | None) -> Path:
+def _resolve_out_dir(
+    target_type: str, output_dir: str | None, root: Path | None = None
+) -> Path:
     """Compute the PARENT directory the skill-graph <name>/ folder is written under."""
     if output_dir:
         return Path(output_dir)
-    pkg_root = Path(__file__).resolve().parents[3]  # universal_skills/
+    pkg_root = root or Path(__file__).resolve().parents[3]  # universal_skills/
     if target_type == "skills":
         return pkg_root
-    # pkg_root.parent.parent → .../agent-packages/skills ; its sibling skill-graphs repo.
-    workspace_root = pkg_root.parent.parent
-    repo = workspace_root / "skill-graphs" / "skill_graphs" / "skills"
+    # pkg_root.parent.parent holds the sibling skill-graphs checkout.
+    repo = pkg_root.parent.parent / "skill-graphs" / "skill_graphs" / "skills"
     if repo.is_dir():
         return repo
     cache = Path.home() / ".cache" / "universal-skills" / "skill-graphs"
@@ -302,170 +204,76 @@ def generate_skill(
     max_file_kb: int = 50,
     output_dir: str | None = None,
     max_pages: int = 1000,
-    disable_magic_js: bool = False,
-    wait_for: str | None = None,
-    no_sitemap: bool = False,
-    append: bool = False,
-    no_kg: bool = False,
-    from_kg: str | None = None,
+    concepts: bool = False,
     distill: bool = False,
 ):
     if not skill_name.endswith("-docs"):
         skill_name = f"{skill_name}-docs"
-        print(f"🏷️  Enforcing naming convention: renamed skill to **{skill_name}**")
+        print(f"Enforcing naming convention: renamed skill to {skill_name}")
     skill_name = _portable_name(skill_name)
 
     specs = _classify_sources(source_input, max_depth)
-    if from_kg:
-        specs.append(SourceSpec("kg_query", from_kg, {"max_depth": max_depth}))
     if not specs:
-        raise SystemExit("provide a source (URL/dir/file) or --from-kg <seed-or-query>")
-    if append:
-        print(
-            "⚠️  --append is deprecated; the unified pipeline always does a full, "
-            "provenance-tracked rebuild. Use the `rebuild` action for incremental refresh."
-        )
-
+        raise SystemExit("provide a source (URL, directory or file)")
     for s in specs:
         if s.kind == "web":
             s.options["max_pages"] = max_pages
 
-    crawl_opts = {
-        "disable_magic_js": disable_magic_js,
-        "no_sitemap": no_sitemap,
-        "wait_for": wait_for,
-    }
-    pipe = SkillGraphPipeline(
-        crawler_fn=_make_crawler_fn(crawl_opts), kg_enrich=not no_kg
-    )
+    pipe = SkillGraphPipeline(crawler_fn=_make_crawler_fn())
     out_dir = _resolve_out_dir(target_type, output_dir)
-    print(f"🛠️  Building a skill graph from {len(specs)} configured source(s)")
+    print(f"Building a skill graph from {len(specs)} configured source(s)")
     result = pipe.build(
-        name=skill_name,
-        specs=specs,
-        out_dir=out_dir,
+        skill_name,
+        specs,
+        out_dir,
         description=description,
         max_file_kb=max_file_kb,
+        concepts=concepts,
     )
     _flatten_reference_tree(Path(result["skill_dir"]))
-    kg = "yes" if result["kg_ingested"] else "no (offline)"
-    print(
-        f"✅ Built skill graph: {result['file_count']} files • "
-        f"KG-ingested: {kg} • v{result['version']}"
-    )
+    print(f"Built skill graph: {result['file_count']} files, v{result['version']}")
     if result["validation_errors"]:
         print(
-            f"⚠️  {len(result['validation_errors'])} validation issue(s); details omitted"
+            f"{len(result['validation_errors'])} validation issue(s); details omitted"
         )
-
     if distill:
-        print("📖 Distilling an OVERVIEW.md (essence + cheatsheet)…")
-        d = pipe.distill_one(out_dir / skill_name)
-        print(
-            "   ✅ distilled"
-            if d.get("status") == "distilled"
-            else "   ⚠️ distillation failed"
-        )
+        pipe.distill(out_dir / skill_name)
+        print("Wrote OVERVIEW.md")
     return result
 
 
-def main() -> None:
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Build a standardized agent skill-graph from any source "
-        "(website, PDF/Office, local dir, or a Knowledge-Graph distillation)."
+        description="Build a standardized agent skill-graph from a website, "
+        "PDF/Office file or a local directory of markdown."
     )
-    parser.add_argument(
-        "source",
-        nargs="?",
-        default="",
-        help="Comma-separated markdown dirs / files / starting URLs. "
-        "Optional when --from-kg is given.",
-    )
+    parser.add_argument("source", help="Comma-separated URLs, files or directories.")
     parser.add_argument("skill_name", help="Name of the skill (kebab-case).")
     parser.add_argument("--description", help="Optional description for the skill.")
     parser.add_argument(
-        "--max-depth",
-        type=int,
-        default=2,
-        help="Max depth for recursive web crawl / KG distillation.",
+        "--max-depth", type=int, default=2, help="Recorded crawl depth."
     )
     parser.add_argument(
-        "--target-type",
-        choices=["skills", "skill-graphs"],
-        default="skill-graphs",
-        help="Output directory type.",
+        "--target-type", choices=["skills", "skill-graphs"], default="skill-graphs"
+    )
+    parser.add_argument("--max-file-kb", type=int, default=50, help="Split threshold.")
+    parser.add_argument("--output-dir", default=None, help="Output parent directory.")
+    parser.add_argument(
+        "--max-pages", type=int, default=1000, help="Pages per web source."
     )
     parser.add_argument(
-        "--max-file-kb",
-        type=int,
-        default=50,
-        help="Max file size in KB before splitting (default: 50).",
-    )
-    parser.add_argument(
-        "--output-dir",
-        default=None,
-        help="Custom output parent dir (<output-dir>/<skill-name>/).",
-    )
-    parser.add_argument(
-        "--no-sitemap",
+        "--concepts",
         action="store_true",
-        help="Disable sitemap auto-discovery in the crawler.",
+        help="Also write the concept layer as an ontology module.",
     )
     parser.add_argument(
-        "--max-pages",
-        type=int,
-        default=1000,
-        help="Limit total pages crawled in recursive mode.",
+        "--distill", action="store_true", help="Also write an OVERVIEW.md."
     )
-    parser.add_argument(
-        "--disable-magic-js",
-        action="store_true",
-        help="Disable the complex MAGIC_JS payload in web-crawler.",
-    )
-    parser.add_argument(
-        "--wait-for",
-        type=str,
-        help="CSS selector / JS expression to wait for in web-crawler.",
-    )
-    parser.add_argument(
-        "--append",
-        action="store_true",
-        help="Deprecated (no-op): the pipeline always full-rebuilds.",
-    )
-    parser.add_argument(
-        "--no-kg",
-        action="store_true",
-        help="Skip the hybrid-auto Knowledge-Graph ingestion (offline corpus only). "
-        "By default the corpus is ALSO ingested into the KG when the daemon is "
-        "reachable, degrading cleanly to offline-only when it is not.",
-    )
-    parser.add_argument(
-        "--ingest-kg",
-        "--ingest_kg",
-        action="store_true",
-        dest="ingest_kg",
-        help="Deprecated: KG ingestion is now hybrid-auto by default (use --no-kg to "
-        "disable). Accepted for backward compatibility.",
-    )
-    parser.add_argument(
-        "--from-kg",
-        "--from_kg",
-        type=str,
-        default=None,
-        metavar="SEED_OR_QUERY",
-        help="Distill the skill-graph FROM the Knowledge Graph: a seed node id "
-        "(e.g. 'concept:servicenow') or a natural-language query.",
-    )
-    parser.add_argument(
-        "--distill",
-        action="store_true",
-        help="After building, LLM-distill an OVERVIEW.md (essence + cheatsheet) so the "
-        "agent reads the distilled knowledge first and drills into reference/ for detail.",
-    )
+    return parser
 
-    args = parser.parse_args()
-    if not args.source and not args.from_kg:
-        parser.error("provide a source (URL/dir/file) or --from-kg <seed-or-query>")
+
+def main() -> None:
+    args = _parser().parse_args()
     generate_skill(
         args.source,
         args.skill_name,
@@ -475,12 +283,7 @@ def main() -> None:
         args.max_file_kb,
         args.output_dir,
         args.max_pages,
-        args.disable_magic_js,
-        args.wait_for,
-        args.no_sitemap,
-        args.append,
-        args.no_kg,
-        args.from_kg,
+        args.concepts,
         args.distill,
     )
 

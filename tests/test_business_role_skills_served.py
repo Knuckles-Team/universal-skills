@@ -82,7 +82,8 @@ def arbora_client(monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.mark.spec("US-BUSINESS-ROLES-R014")
-def test_order_to_cash_reaches_gate(arbora_client) -> None:
+@pytest.mark.usefixtures("arbora_client")
+def test_order_to_cash_reaches_gate() -> None:
     """Profile read, then the ERP calls, then one approval read; nothing runs without a grant."""
     with FixtureArbora(_handlers("pending")) as arbora:
         outcome = asyncio.run(_run_role_loop(arbora.url))
@@ -100,7 +101,8 @@ def test_order_to_cash_reaches_gate(arbora_client) -> None:
 
 
 @pytest.mark.spec("US-BUSINESS-ROLES-R014")
-def test_order_to_cash_continues_after_a_grant(arbora_client) -> None:
+@pytest.mark.usefixtures("arbora_client")
+def test_order_to_cash_continues_after_a_grant() -> None:
     """With a grant the same loop sends the message and reconciles."""
     with FixtureArbora(_handlers("approved")) as arbora:
         outcome = asyncio.run(_run_role_loop(arbora.url))
