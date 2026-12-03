@@ -5,7 +5,7 @@ Consumer: universal-skills US-SKILL-GRAPH-BUILDER-R002.2
 
 ## Wire shape
 
-Request: `crawl.py --urls <url> --strategy recursive --output-dir <dir> --max-depth <n> --max-pages <n>`. Response: one markdown file per cited page, named `<sha256(url)[:8]>.md`, in the output directory. The served operation is `research.web` (`ARBORA-OPS-R067.1`).
+Request: `crawl.py --urls <url> --max-pages <n> --output-dir <dir>`. Response: one markdown file per cited page, named `<sha256(url)[:8]>.md`, in the output directory. The served operation is `research.web` (`ARBORA-OPS-R067.1`).
 
 ## Refusal codes
 
