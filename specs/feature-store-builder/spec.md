@@ -16,7 +16,7 @@ A researcher needs a reusable, documented feature store built from raw market da
 
 **Acceptance Scenarios**:.
 
-1. **Given** an asset universe, date range, and desired feature fields, **When** the quant-workflow-orchestrator loads feature-store-builder, **Then** it calls quant-data-ingest, data-quality-auditor, data-dictionary-builder, and dataset-profiler in sequential order, and returns normalized_market_dataset, quality_report, data_dictionary, and dataset_profile.
+1. **Given** an asset universe, date range, and desired feature fields, **When** the quant-workflow-orchestrator loads feature-store-builder, **Then** it calls quant-data-ingest, data-quality-auditor, data-dictionary-builder, and dataset-profiler in sequential order, and returns normalized_market_dataset, quality_report, feature_data_dictionary, and feature_profile.
 
 2. **Given** the workflow output, **When** the test reads the output section, **Then** it finds all four output fields and the prohibition "does not train or select a model."
 
@@ -27,7 +27,7 @@ This workflow only prepares documented data. It does not train or select a model
 **Acceptance Scenarios**:.
 
 1. **Given** a request to train a model, **When** the workflow encounters this, **Then** it declines the extra scope.
-2. **Given** any input configuration, **When** the workflow runs, **Then** the output contains only normalized_market_dataset, quality_report, data_dictionary, and dataset_profile.
+2. **Given** any input configuration, **When** the workflow runs, **Then** the output contains only normalized_market_dataset, quality_report, feature_data_dictionary, and feature_profile.
 
 ### User Story 3 - Recover from data pipeline failures (Priority: P2)
 
