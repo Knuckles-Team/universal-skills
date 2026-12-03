@@ -75,14 +75,14 @@ PAYMENTS = [
     op("archive_price", "POST", "/v1/prices/{id}", fixed={"active": False}, destructive=True),
 ]
 
-_SERVER_ACTION = "/v2/servers/{server_id}/actions"
+_SERVER_ACTION = "/v2/droplets/{droplet_id}/actions"
 CLOUD_HOSTING = [
-    op("list_servers", "GET", "/v2/servers", ("page:integer", "per_page:integer", "tag_name")),
-    op("get_server", "GET", "/v2/servers/{server_id}"),
+    op("list_servers", "GET", "/v2/droplets", ("page:integer", "per_page:integer", "tag_name")),
+    op("get_server", "GET", "/v2/droplets/{droplet_id}"),
     op("list_server_actions", "GET", _SERVER_ACTION, ("page:integer", "per_page:integer")),
     op("get_server_action", "GET", _SERVER_ACTION + "/{action_id}"),
-    op("list_server_backups", "GET", "/v2/servers/{server_id}/backups", ("page:integer", "per_page:integer")),
-    op("list_server_snapshots", "GET", "/v2/servers/{server_id}/snapshots", ("page:integer", "per_page:integer")),
+    op("list_server_backups", "GET", "/v2/droplets/{droplet_id}/backups", ("page:integer", "per_page:integer")),
+    op("list_server_snapshots", "GET", "/v2/droplets/{droplet_id}/snapshots", ("page:integer", "per_page:integer")),
     op("list_snapshots", "GET", "/v2/snapshots", ("page:integer", "per_page:integer", "resource_type")),
     op("get_snapshot", "GET", "/v2/snapshots/{snapshot_id}"),
     op("list_images", "GET", "/v2/images", ("page:integer", "per_page:integer", "type", "private:boolean")),
@@ -98,14 +98,14 @@ CLOUD_HOSTING = [
     op("list_alert_policies", "GET", "/v2/monitoring/alerts", ("page:integer", "per_page:integer")),
     op("get_alert_policy", "GET", "/v2/monitoring/alerts/{alert_uuid}"),
     *[
-        op(f"get_server_{metric}_metrics", "GET", f"/v2/monitoring/metrics/server/{path}", ("host_id", "start", "end"))
+        op(f"get_server_{metric}_metrics", "GET", f"/v2/monitoring/metrics/droplet/{path}", ("host_id", "start", "end"))
         for metric, path in (("cpu", "cpu"), ("memory", "memory_available"), ("disk", "filesystem_free"), ("bandwidth", "bandwidth"))
     ],
-    op("create_server", "POST", "/v2/servers", body=("name", "region", "size", "image", "ssh_keys?:array", "tags?:array")),
-    op("create_firewall", "POST", "/v2/firewalls", body=("name", "inbound_rules?:array", "outbound_rules?:array", "server_ids?:array", "tags?:array")),
-    op("update_firewall", "PUT", "/v2/firewalls/{firewall_id}", body=("name", "inbound_rules?:array", "outbound_rules?:array", "server_ids?:array", "tags?:array")),
-    op("assign_firewall_servers", "POST", "/v2/firewalls/{firewall_id}/servers", body=("server_ids:array",)),
-    op("unassign_firewall_servers", "DELETE", "/v2/firewalls/{firewall_id}/servers", body=("server_ids:array",)),
+    op("create_server", "POST", "/v2/droplets", body=("name", "region", "size", "image", "ssh_keys?:array", "tags?:array")),
+    op("create_firewall", "POST", "/v2/firewalls", body=("name", "inbound_rules?:array", "outbound_rules?:array", "droplet_ids?:array", "tags?:array")),
+    op("update_firewall", "PUT", "/v2/firewalls/{firewall_id}", body=("name", "inbound_rules?:array", "outbound_rules?:array", "droplet_ids?:array", "tags?:array")),
+    op("assign_firewall_servers", "POST", "/v2/firewalls/{firewall_id}/droplets", body=("droplet_ids:array",)),
+    op("unassign_firewall_servers", "DELETE", "/v2/firewalls/{firewall_id}/droplets", body=("droplet_ids:array",)),
     op("assign_firewall_tags", "POST", "/v2/firewalls/{firewall_id}/tags", body=("tags:array",)),
     op("unassign_firewall_tags", "DELETE", "/v2/firewalls/{firewall_id}/tags", body=("tags:array",)),
     op("add_firewall_rules", "POST", "/v2/firewalls/{firewall_id}/rules", body=("inbound_rules?:array", "outbound_rules?:array")),
@@ -113,12 +113,12 @@ CLOUD_HOSTING = [
     op("enable_server_backups", "POST", _SERVER_ACTION, fixed={"type": "enable_backups"}),
     op("disable_server_backups", "POST", _SERVER_ACTION, fixed={"type": "disable_backups"}),
     op("snapshot_server", "POST", _SERVER_ACTION, body=("name?",), fixed={"type": "snapshot"}),
-    op("create_reserved_ip", "POST", "/v2/reserved_ips", body=("region?", "server_id?:integer")),
-    op("assign_reserved_ip", "POST", "/v2/reserved_ips/{reserved_ip}/actions", body=("server_id:integer",), fixed={"type": "assign"}),
+    op("create_reserved_ip", "POST", "/v2/reserved_ips", body=("region?", "droplet_id?:integer")),
+    op("assign_reserved_ip", "POST", "/v2/reserved_ips/{reserved_ip}/actions", body=("droplet_id:integer",), fixed={"type": "assign"}),
     op("unassign_reserved_ip", "POST", "/v2/reserved_ips/{reserved_ip}/actions", fixed={"type": "unassign"}),
     op("create_alert_policy", "POST", "/v2/monitoring/alerts", body=("type", "description", "compare", "value:number", "window", "entities?:array", "tags?:array", "alerts:object", "enabled:boolean")),
     op("update_alert_policy", "PUT", "/v2/monitoring/alerts/{alert_uuid}", body=("type", "description", "compare", "value:number", "window", "entities?:array", "tags?:array", "alerts:object", "enabled:boolean")),
-    op("delete_server", "DELETE", "/v2/servers/{server_id}"),
+    op("delete_server", "DELETE", "/v2/droplets/{droplet_id}"),
     op("power_off_server", "POST", _SERVER_ACTION, fixed={"type": "power_off"}, destructive=True),
     op("rebuild_server", "POST", _SERVER_ACTION, body=("image",), fixed={"type": "rebuild"}, destructive=True),
     op("resize_server", "POST", _SERVER_ACTION, body=("size", "disk?:boolean"), fixed={"type": "resize"}, destructive=True),
