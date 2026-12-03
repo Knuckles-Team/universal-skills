@@ -43,7 +43,7 @@ A maintainer builds a graph and gets its concept layer as an ontology module who
 
 ## Requirements
 
-- **FR-001**: The builder names, classifies, places and flattens a graph. Rows: `US-SKILL-GRAPH-BUILDER-R001`, `US-SKILL-GRAPH-BUILDER-R001.1`, `US-SKILL-GRAPH-BUILDER-R001.2`, `US-SKILL-GRAPH-BUILDER-R001.3`, `US-SKILL-GRAPH-BUILDER-R001.4`.
+- **FR-001**: The builder names, classifies, places and flattens a graph. Rows: `US-SKILL-GRAPH-BUILDER-R001`, `US-SKILL-GRAPH-BUILDER-R001.1`, `US-SKILL-GRAPH-BUILDER-R001.2`, `US-SKILL-GRAPH-BUILDER-R001.3`, `US-SKILL-GRAPH-BUILDER-R001.4`, `US-SKILL-GRAPH-BUILDER-R001.5`.
 - **FR-002**: Web sources come from the web-crawler skill only. Rows: `US-SKILL-GRAPH-BUILDER-R002`, `US-SKILL-GRAPH-BUILDER-R002.1`, `US-SKILL-GRAPH-BUILDER-R002.2`.
 - **FR-003**: The builder writes provenance and the ontology layer. Rows: `US-SKILL-GRAPH-BUILDER-R003`, `US-SKILL-GRAPH-BUILDER-R003.1`, `US-SKILL-GRAPH-BUILDER-R003.2`.
 - **FR-004**: The builder runs without the retired package. Rows: `US-SKILL-GRAPH-BUILDER-R004`, `US-SKILL-GRAPH-BUILDER-R004.1`, `US-SKILL-GRAPH-BUILDER-R004.2`.

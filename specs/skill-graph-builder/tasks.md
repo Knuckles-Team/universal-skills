@@ -9,6 +9,7 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. The task nu
 - [ ] T003 [P] [US1] US-SKILL-GRAPH-BUILDER-R001.2 Classify the sources.
 - [ ] T004 [P] [US1] US-SKILL-GRAPH-BUILDER-R001.3 Flatten the corpus.
 - [ ] T005 [P] [US1] US-SKILL-GRAPH-BUILDER-R001.4 Place the output in the graph collection.
+- [ ] T005a [US1] US-SKILL-GRAPH-BUILDER-R001.5 Take an explicit graph name with no forced suffix.
 - [ ] T006 [US1] US-SKILL-GRAPH-BUILDER-R002 Fetch web sources through the web-crawler skill (rollup).
 - [ ] T007 [P] [US1] US-SKILL-GRAPH-BUILDER-R002.1 Run the crawler script.
 - [ ] T008 [US1] US-SKILL-GRAPH-BUILDER-R002.2 Follow the served web operation.

@@ -206,8 +206,11 @@ def generate_skill(
     max_pages: int = 1000,
     concepts: bool = False,
     distill: bool = False,
+    graph_name: str | None = None,
 ):
-    if not skill_name.endswith("-docs"):
+    if graph_name:
+        skill_name = graph_name
+    elif not skill_name.endswith("-docs"):
         skill_name = f"{skill_name}-docs"
         print(f"Enforcing naming convention: renamed skill to {skill_name}")
     skill_name = _portable_name(skill_name)
@@ -248,7 +251,12 @@ def _parser() -> argparse.ArgumentParser:
         "PDF/Office file or a local directory of markdown."
     )
     parser.add_argument("source", help="Comma-separated URLs, files or directories.")
-    parser.add_argument("skill_name", help="Name of the skill (kebab-case).")
+    parser.add_argument("skill_name", nargs="?", default="", help="Name of the skill (kebab-case).")
+    parser.add_argument(
+        "--graph-name",
+        default=None,
+        help="Exact graph name, used as given with no -docs suffix.",
+    )
     parser.add_argument("--description", help="Optional description for the skill.")
     parser.add_argument(
         "--max-depth", type=int, default=2, help="Recorded crawl depth."
@@ -273,7 +281,10 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
-    args = _parser().parse_args()
+    parser = _parser()
+    args = parser.parse_args()
+    if not (args.skill_name or args.graph_name):
+        parser.error("give a skill name or --graph-name")
     generate_skill(
         args.source,
         args.skill_name,
@@ -285,6 +296,7 @@ def main() -> None:
         args.max_pages,
         args.concepts,
         args.distill,
+        args.graph_name,
     )
 
 

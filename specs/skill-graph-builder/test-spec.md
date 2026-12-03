@@ -9,6 +9,7 @@ Governing spec: [spec.md](spec.md).
 | T-003 | `US-SKILL-GRAPH-BUILDER-R001.2` | Unit | `tests/test_skill_graph_builder.py::test_sources_are_classified_by_kind` | Kinds are `web`, `pdf`, `office`, `pdf`, `dir`. | |
 | T-004 | `US-SKILL-GRAPH-BUILDER-R001.3` | Unit | `tests/test_skill_graph_builder.py::test_flatten_hashes_names_and_repoints_the_manifests` | One hash-named file; index, sources and links follow. | |
 | T-005 | `US-SKILL-GRAPH-BUILDER-R001.4` | Unit | `tests/test_skill_graph_builder.py::test_output_goes_to_the_graph_collection_or_the_cache` | The target is the explicit directory, the cache, or `skill_graphs/skills`. | |
+| T-005a | `US-SKILL-GRAPH-BUILDER-R001.5` | Unit | `tests/test_skill_graph_builder.py::test_explicit_graph_name_is_used_without_the_docs_suffix` | `--graph-name` yields the name unchanged, with no suffix. | |
 | T-006 | FR-002 | Integration | Every child row. | See each child. | |
 | T-007 | `US-SKILL-GRAPH-BUILDER-R002.1` | Unit | `tests/test_skill_graph_builder.py::test_web_sources_are_fetched_by_the_web_crawler_skill` | One crawler run with the mapped flags; one `AcquiredDoc` per file. | |
 | T-008 | `US-SKILL-GRAPH-BUILDER-R002.2` | Integration | `tests/test_skill_graph_builder_served.py::test_web_source_is_built_from_research_web_documents` (planned). A fixture arbora server serves `research.web`. | The graph holds one page per cited Document and the builder makes no other request. | |

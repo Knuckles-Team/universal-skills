@@ -135,3 +135,17 @@ def test_web_sources_are_fetched_by_the_web_crawler_skill(builder, monkeypatch) 
     assert cmd[cmd.index("--max-pages") + 1] == "7"
     assert [d.rel_path for d in docs] == ["a1b2c3d4.md", "e5f6a7b8.md"]
     assert {d.source_uri for d in docs} == {"https://docs.example.org/"}
+
+
+@pytest.mark.spec("US-SKILL-GRAPH-BUILDER-R001.5")
+def test_explicit_graph_name_is_used_without_the_docs_suffix(builder, monkeypatch, tmp_path) -> None:
+    """--graph-name keeps the name exactly, so existing graph names stay stable."""
+    monkeypatch.setattr(builder, "SkillGraphPipeline", _RecordingPipeline)
+    source = tmp_path / "src"
+    source.mkdir()
+    builder.generate_skill(str(source), "", output_dir=str(tmp_path / "out"), graph_name="trading-strategies")
+    assert _RecordingPipeline.built["name"] == "trading-strategies"
+    builder.generate_skill(str(source), "pandas", output_dir=str(tmp_path / "out"))
+    assert _RecordingPipeline.built["name"] == "pandas-docs"
+    parsed = builder._parser().parse_args([str(source), "--graph-name", "trading-risk-management"])
+    assert parsed.graph_name == "trading-risk-management" and parsed.skill_name == ""
