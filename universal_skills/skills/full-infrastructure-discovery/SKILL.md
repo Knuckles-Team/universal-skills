@@ -1,12 +1,12 @@
 ---
 name: full-infrastructure-discovery
-skill_type: workflow
 description: Full self-hosted or enterprise infrastructure discovery pipeline. Scans an AgentConfig-managed inventory via tunnel-manager, discovers containers via configured runtime providers, maps networking and DNS, and ingests a privacy-safe topology snapshot into the Knowledge Graph. Use for a governed fleet topology refresh; do not use for ad hoc host probing.
-domain: infrastructure-workflows
-tags: ['discovery', 'topology', 'inventory', 'self-hosted', 'enterprise']
-requires: ['tunnel-manager-mcp', 'container-manager-mcp', 'portainer-mcp', 'technitium-dns-mcp']
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: infrastructure-workflows
+  tags: ['discovery', 'topology', 'inventory', 'self-hosted', 'enterprise']
+  requires: ['tunnel-manager-mcp', 'container-manager-mcp', 'portainer-mcp', 'technitium-dns-mcp']
 ---
 
 # full-infrastructure-discovery Workflow

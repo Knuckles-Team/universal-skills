@@ -1,28 +1,28 @@
 ---
 name: trading-signal-fusion
-skill_type: workflow
 description: >-
   Ingest market data and run the TradingAgents swarm debate to vet and fuse a
   supplied set of candidate trading signals, then backtest the fused signal with
   Qlib. Use when a researcher wants evidence-linked fusion of multiple candidate
   signals into one backtested view; this workflow does not place trades.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: trading-signal-fusion-team
-  task_pattern: swarm-debated signal fusion and backtest
-  execution_mode: sequential
-  specialist_ids:
-    - quant-data-ingest
-    - trading-debate
-    - qlib-backtester
-tags: [finance, signals, backtesting]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: trading-signal-fusion-team
+    task_pattern: swarm-debated signal fusion and backtest
+    execution_mode: sequential
+    specialist_ids:
+      - quant-data-ingest
+      - trading-debate
+      - qlib-backtester
+  tags: [finance, signals, backtesting]
+  concept: CONCEPT:EE-011
 ---
 
 # Trading Signal Fusion Workflow

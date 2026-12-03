@@ -1,14 +1,14 @@
 ---
 name: speckit-implement
-domain: development
-skill_type: skill
 description: "Execute the implementation plan by processing and executing all tasks defined in tasks.md. Use when tasks.md is ready and the work is to build the feature and its bound tests."
 license: MIT
-tags: [spec-kit, sdd, upstream]
 metadata:
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
+  domain: development
+  skill_type: skill
+  tags: [spec-kit, sdd, upstream]
 ---
 
 # speckit-implement

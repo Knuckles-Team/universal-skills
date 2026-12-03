@@ -1,14 +1,14 @@
 ---
 name: document-tools
-domain: docs
-skill_type: skill
 description: >-
   Use this skill whenever the user wants to read, edit, analyze, or create document files. This includes PDFs (reading, merging, splitting, OCR, forms, watermarks), Spreadsheets (.xlsx, .csv, DataFrames, formulas with zero errors), Word Documents (.docx), PowerPoint Presentations (.pptx), and Markdown to EPUB conversion.
 license: MIT
-tags: [documents, pdf, excel, word, powerpoint, csv, epub, ocr, formatting, automation]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: docs
+  skill_type: skill
+  tags: [documents, pdf, excel, word, powerpoint, csv, epub, ocr, formatting, automation]
 ---
 # Document Tools
 

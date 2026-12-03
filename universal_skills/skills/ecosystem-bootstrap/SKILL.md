@@ -1,29 +1,29 @@
 ---
 name: ecosystem-bootstrap
-skill_type: workflow
 description: >-
   Self-deploying bootstrap workflow that unfolds the complete meristem ecosystem on a fresh machine. Transitions from container-manager-mcp to Portainer once deployed. Registers the full deployment topology in the Knowledge Graph.
-domain: infrastructure-workflows
-tags:
-  - bootstrap
-  - deployment
-  - self-deploy
-  - self-hosted
-  - enterprise
-  - docker
-  - portainer
-  - container-manager-mcp
-  - systems-manager-mcp
-  - arbora
-requires:
-  - systems-manager-mcp
-  - container-manager-mcp
-  - portainer-mcp
-  - technitium-dns-mcp
-  - tunnel-manager-mcp
-  - arbora
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: infrastructure-workflows
+  tags:
+    - bootstrap
+    - deployment
+    - self-deploy
+    - self-hosted
+    - enterprise
+    - docker
+    - portainer
+    - container-manager-mcp
+    - systems-manager-mcp
+    - arbora
+  requires:
+    - systems-manager-mcp
+    - container-manager-mcp
+    - portainer-mcp
+    - technitium-dns-mcp
+    - tunnel-manager-mcp
+    - arbora
 ---
 
 # Ecosystem Bootstrap Workflow

@@ -122,3 +122,17 @@ def test_the_scaffold_skills_are_inside_the_budget():
         collections.defaultdict(lambda: "x", fleet="x-mcp", Display="X")
     )
     assert contract.skill_front_matter_problem(rendered, "x-mcp-development") is None
+
+
+@pytest.mark.spec("US-MCP-BUILDER-R011.19")
+def test_a_skill_generated_from_an_operation_list_passes_the_onboarding_rule():
+    import api_surface
+    import scaffold_connector as scaffold
+    import scaffold_surface
+
+    rows = [{"name": "get_item", "method": "GET", "path": "/items/{id}", "summary": "Read S&P *items* now! {raw}"}]
+    names = scaffold._names("x-mcp") | {"short_snake": "x"}
+    text = scaffold_surface.skill(names, api_surface.extract_recorded(rows))
+    assert contract.skill_front_matter_problem(text, "x-operations") is None
+    assert "S&P" not in text.split("\n---\n")[0]
+    assert "{raw}" not in text and "(raw)" in text  # the summary reaches the body, braces made safe

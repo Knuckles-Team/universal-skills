@@ -1,20 +1,20 @@
 ---
 name: quant-career-roadmap
-skill_type: workflow
 description: >-
   Zero-to-hired quant career roadmap as an executable DAG. Sequences the seven
   phases — math + Python foundations, finance fundamentals, first backtested
   strategy, ML for finance, the five-project GitHub portfolio, certifications,
   and the remote job search — with the month-overlap dependencies from the
   roadmap. Use to onboard and mentor a learner toward a quant role with no PhD.
-domain: finance-workflows
-agent: quant_career_mentor
-team_config: quantitative_trading_team
-tags: [quant, career, roadmap, finance, mentoring, workflow]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
+  skill_type: workflow
+  domain: finance-workflows
+  agent: quant_career_mentor
+  team_config: quantitative_trading_team
+  tags: [quant, career, roadmap, finance, mentoring, workflow]
 ---
 
 # Quant Career Roadmap Workflow

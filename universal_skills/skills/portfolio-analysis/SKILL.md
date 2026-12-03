@@ -1,26 +1,26 @@
 ---
 name: portfolio-analysis
-skill_type: workflow
 description: >-
   Parallel execution workflow for portfolio analysis using the Unified Parallel Engine
-domain: finance-workflows
-agent: quant_analyst
-team_config:
-  name: quantitative_trading_team
-  task_pattern: quantitative analysis and financial computation
-  execution_mode: parallel
-  specialist_ids:
-    - data-fetcher
-    - compute-engine
-    - risk-assessor
-  tool_assignments:
-    data-fetcher: [graph_query, sx_search]
-    compute-engine: [graph_analyze]
-    risk-assessor: [graph_query, graph_analyze]
-tags: [finance, analysis, portfolio]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: finance-workflows
+  agent: quant_analyst
+  team_config:
+    name: quantitative_trading_team
+    task_pattern: quantitative analysis and financial computation
+    execution_mode: parallel
+    specialist_ids:
+      - data-fetcher
+      - compute-engine
+      - risk-assessor
+    tool_assignments:
+      data-fetcher: [graph_query, sx_search]
+      compute-engine: [graph_analyze]
+      risk-assessor: [graph_query, graph_analyze]
+  tags: [finance, analysis, portfolio]
+  concept: CONCEPT:EE-011
 ---
 
 # Portfolio Analysis Workflow

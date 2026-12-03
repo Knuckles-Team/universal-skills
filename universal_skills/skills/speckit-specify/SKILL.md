@@ -1,14 +1,14 @@
 ---
 name: speckit-specify
-domain: development
-skill_type: skill
 description: "Create or update the feature specification from a natural language feature description. Use when the user describes a feature and needs specs/<id>/spec.md and its requirement rows."
 license: MIT
-tags: [spec-kit, sdd, upstream]
 metadata:
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
+  domain: development
+  skill_type: skill
+  tags: [spec-kit, sdd, upstream]
 ---
 
 # speckit-specify

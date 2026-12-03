@@ -1,16 +1,16 @@
 ---
 name: security-tools
-domain: infrastructure
-skill_type: skill
 description: >-
   Security analysis tools including checking Sentry error logs, conducting threat
   models, analyzing source code git repositories for security ownership and bus
   factors, and applying security best practices.
 license: MIT
-tags: [security, appsec, threat-model, ownership, sentry, errors, analysis]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: infrastructure
+  skill_type: skill
+  tags: [security, appsec, threat-model, ownership, sentry, errors, analysis]
 ---
 # Security Tools
 

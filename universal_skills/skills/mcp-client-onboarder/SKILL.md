@@ -1,14 +1,14 @@
 ---
 name: mcp-client-onboarder
-domain: infrastructure
-skill_type: skill
 description: >-
   Onboard, scope, and revoke clients of the MCP multiplexer: create a Keycloak client_credentials identity, generate an Eunomia policy from a profile, merge it into the zero-trust policy, support TTL clients with a reaper. Use to onboard an MCP client or scope or revoke access. Do NOT use for per-service Eunomia policies (eunomia-policy-manager) or general SSO.
 license: MIT
-tags: [mcp, multiplexer, authorization, eunomia, keycloak, zero-trust, onboarding, security]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: infrastructure
+  skill_type: skill
+  tags: [mcp, multiplexer, authorization, eunomia, keycloak, zero-trust, onboarding, security]
 ---
 
 # MCP Client Onboarder

@@ -1,16 +1,16 @@
 ---
 name: web-fetch
-domain: research
-skill_type: skill
 description: >-
   Compatibility alias that forwards one URL to the web-crawler skill with a
   page limit of one. Use when an existing workflow names web-fetch; prefer
   web-crawler for new work.
-tags: [web, fetch, compatibility, web-crawler]
 license: MIT
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: research
+  skill_type: skill
+  tags: [web, fetch, compatibility, web-crawler]
 ---
 
 # Web Fetch Compatibility Alias

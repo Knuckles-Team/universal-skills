@@ -1,7 +1,5 @@
 ---
 name: brainstorming
-domain: research
-skill_type: skill
 description: >-
   Structured ideation and design workflow for clarifying requirements before
   implementation. Use when starting any new feature, component, or significant
@@ -9,10 +7,12 @@ description: >-
   on a design before writing code. Do NOT use for pure documentation tasks, minor
   bug fixes, or when the user explicitly wants immediate implementation.
 license: MIT
-tags: [planning, design, ideation, requirements, architecture]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: research
+  skill_type: skill
+  tags: [planning, design, ideation, requirements, architecture]
 ---
 # Brainstorming & Design Workflow
 

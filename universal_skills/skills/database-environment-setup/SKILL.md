@@ -1,22 +1,22 @@
 ---
 name: database-environment-setup
-skill_type: skill
 description: >-
   Provision the database environment from credentials: push the ontology to Stardog or a local SPARQL endpoint, stand up Postgres with AGE, pgvector and pg_search, wire the durable backend, backfill AGE. Use to set up Stardog, host an ontology over SPARQL, or connect Postgres. Do NOT use for OpenBao unseal alone (secret-vault-manager) or generic container deploys (docker-compose-operator).
-domain: infrastructure
-tags:
-  - stardog
-  - sparql
-  - postgres
-  - apache-age
-  - pgvector
-  - paradedb
-  - ontology
-  - knowledge-graph
-requires:
-  - arbora
 metadata:
   version: '1.7.0'
+  skill_type: skill
+  domain: infrastructure
+  tags:
+    - stardog
+    - sparql
+    - postgres
+    - apache-age
+    - pgvector
+    - paradedb
+    - ontology
+    - knowledge-graph
+  requires:
+    - arbora
 ---
 
 # Database Environment Setup (Stardog + pg-age)

@@ -1,26 +1,26 @@
 ---
 name: workspace-health-check
-skill_type: workflow
 description: >-
   Combined workspace + system health validation. Checks repository state alongside system resources.
-domain: development-workflows
-agent: dev_ops_engineer
-team_config:
-  name: development_operations_team
-  task_pattern: development workflow automation
-  execution_mode: parallel
-  specialist_ids:
-    - scanner-agent
-    - builder-agent
-    - validator-agent
-  tool_assignments:
-    scanner-agent: [rep_rm_workspace, rep_rm_git]
-    builder-agent: [rep_rm_projects]
-    validator-agent: [rep_rm_projects, gl_pipelines]
-tags: ['workspace', 'health', 'systems', 'cross-domain']
-concept: CONCEPT:DEV-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: development-workflows
+  agent: dev_ops_engineer
+  team_config:
+    name: development_operations_team
+    task_pattern: development workflow automation
+    execution_mode: parallel
+    specialist_ids:
+      - scanner-agent
+      - builder-agent
+      - validator-agent
+    tool_assignments:
+      scanner-agent: [rep_rm_workspace, rep_rm_git]
+      builder-agent: [rep_rm_projects]
+      validator-agent: [rep_rm_projects, gl_pipelines]
+  tags: ['workspace', 'health', 'systems', 'cross-domain']
+  concept: CONCEPT:DEV-001
 ---
 
 # Workspace Health Check Workflow

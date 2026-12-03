@@ -1,16 +1,16 @@
 ---
 name: jupyter-notebook
-domain: system
-skill_type: skill
 description: >-
   Use when the user asks to create, scaffold, or edit Jupyter notebooks (`.ipynb`)
   for experiments, explorations, or tutorials; prefer the bundled templates and
   run the helper script `new_notebook.py` to generate a clean starting notebook.
 license: MIT
-tags: [jupyter, notebook, python, data-science, research]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: system
+  skill_type: skill
+  tags: [jupyter, notebook, python, data-science, research]
 ---
 # Jupyter Notebook
 

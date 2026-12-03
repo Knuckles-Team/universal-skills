@@ -1,21 +1,21 @@
 ---
 name: polymarket-liquidity-mm
-skill_type: workflow
 description: Dual-sided market making with automated inventory skew balancing and
   capital recycling via position merging
-domain: finance-workflows
-tags:
-- polymarket
-- market-making
-- inventory-skew
-- merger
-requires:
-- mcp_market_data
-- mcp_portfolio
-- mcp_risk
-- mcp_orders
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: finance-workflows
+  tags:
+  - polymarket
+  - market-making
+  - inventory-skew
+  - merger
+  requires:
+  - mcp_market_data
+  - mcp_portfolio
+  - mcp_risk
+  - mcp_orders
 ---
 
 # polymarket-liquidity-mm Workflow

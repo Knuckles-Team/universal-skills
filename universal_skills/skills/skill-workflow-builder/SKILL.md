@@ -1,7 +1,5 @@
 ---
 name: skill-workflow-builder
-domain: agent-tools
-skill_type: skill
 description: >-
   Scaffold and validate a dependency-ordered workflow that only groups existing
   atomic skills or explicitly named MCP tools. Use when creating or repairing a
@@ -9,10 +7,12 @@ description: >-
   matching DAG, team configuration, native execution waves, and arbora delegation.
   Do not use to author an atomic skill or to embed business logic in workflow steps.
 license: MIT
-tags: [workflow, scaffolding, dag, validation, atomicity]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: agent-tools
+  skill_type: skill
+  tags: [workflow, scaffolding, dag, validation, atomicity]
 ---
 
 # Skill Workflow Builder

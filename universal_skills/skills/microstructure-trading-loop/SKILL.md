@@ -1,36 +1,36 @@
 ---
 name: microstructure-trading-loop
-skill_type: workflow
 description: >-
   Orchestrates the KG-driven microstructure trading loop end-to-end: curate
   trading books/research into the knowledge graph, backtest microstructure
   signals and write priors back, seed Bayesian signal fusion from those priors,
   run paper-first trading decisions via the curated trading team, journal each
   decision, and evaluate (human-gated) stage graduation.
-domain: finance-workflows
-agent: quant_analyst
-team_config:
-  name: trading_paper_v1
-  task_pattern: >-
-    multi-asset paper-first trade research, validation, sizing and staged
-    execution across equities, crypto, prediction markets, and derivatives
-  execution_mode: parallel
-  specialist_ids:
-    - market-analyst
-    - alpha-strategist
-    - risk-manager
-    - execution-specialist
-    - attribution-analyst
-  tool_assignments:
-    market-analyst: [graph_search, document_process, emerald_exchange_get_quote, emerald_exchange_get_historical]
-    alpha-strategist: [graph_query, ontology_query, emerald_signals, emerald_strategy]
-    risk-manager: [graph_query, graph_analyze, emerald_risk]
-    execution-specialist: [emerald_orders_submit, emerald_orders_cancel, emerald_orders_status, emerald_market_making]
-    attribution-analyst: [graph_write, emerald_exchange_get_positions, emerald_exchange_get_account]
-tags: [microstructure, knowledge-graph, signal-fusion, paper-first, lifecycle]
-concept: CONCEPT:EE-040
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: finance-workflows
+  agent: quant_analyst
+  team_config:
+    name: trading_paper_v1
+    task_pattern: >-
+      multi-asset paper-first trade research, validation, sizing and staged
+      execution across equities, crypto, prediction markets, and derivatives
+    execution_mode: parallel
+    specialist_ids:
+      - market-analyst
+      - alpha-strategist
+      - risk-manager
+      - execution-specialist
+      - attribution-analyst
+    tool_assignments:
+      market-analyst: [graph_search, document_process, emerald_exchange_get_quote, emerald_exchange_get_historical]
+      alpha-strategist: [graph_query, ontology_query, emerald_signals, emerald_strategy]
+      risk-manager: [graph_query, graph_analyze, emerald_risk]
+      execution-specialist: [emerald_orders_submit, emerald_orders_cancel, emerald_orders_status, emerald_market_making]
+      attribution-analyst: [graph_write, emerald_exchange_get_positions, emerald_exchange_get_account]
+  tags: [microstructure, knowledge-graph, signal-fusion, paper-first, lifecycle]
+  concept: CONCEPT:EE-040
 ---
 
 # Microstructure Trading Loop

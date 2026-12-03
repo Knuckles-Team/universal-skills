@@ -1,26 +1,26 @@
 ---
 name: capability-discovery
-skill_type: workflow
 description: >-
   Discovery workflow that probes available capabilities across MCP servers. Tests tool introspection, not execution — useful for building capability maps.
-domain: system-workflows
-agent: systems_engineer
-team_config:
-  name: systems_operations_team
-  task_pattern: system administration and management
-  execution_mode: parallel
-  specialist_ids:
-    - scanner-agent
-    - analyzer-agent
-    - remediator-agent
-  tool_assignments:
-    scanner-agent: [tun_tm_system, tun_tm_remote]
-    analyzer-agent: [graph_analyze, tun_tm_security]
-    remediator-agent: [tun_tm_remote, tun_tm_inventory]
-tags: ['discovery', 'capabilities', 'introspection', 'meta']
-concept: CONCEPT:SYS-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: system-workflows
+  agent: systems_engineer
+  team_config:
+    name: systems_operations_team
+    task_pattern: system administration and management
+    execution_mode: parallel
+    specialist_ids:
+      - scanner-agent
+      - analyzer-agent
+      - remediator-agent
+    tool_assignments:
+      scanner-agent: [tun_tm_system, tun_tm_remote]
+      analyzer-agent: [graph_analyze, tun_tm_security]
+      remediator-agent: [tun_tm_remote, tun_tm_inventory]
+  tags: ['discovery', 'capabilities', 'introspection', 'meta']
+  concept: CONCEPT:SYS-001
 ---
 
 # Capability Discovery Workflow

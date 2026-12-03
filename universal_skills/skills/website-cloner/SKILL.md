@@ -1,7 +1,5 @@
 ---
 name: website-cloner
-domain: web-development
-skill_type: skill
 description: >-
   High-fidelity website reverse-engineering and cloning into a Next.js/Tailwind
   v4/shadcn codebase. Extracts assets, CSS, and behavior section-by-section and
@@ -9,10 +7,12 @@ description: >-
   rebuild, or copy any website. Triggers on "make a copy of this site", "rebuild
   this page", "pixel-perfect clone". Provide one or more target URLs as arguments.
 license: MIT
-tags: [frontend, website, cloner, nextjs, tailwind, shadcn, reverse-engineering]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: web-development
+  skill_type: skill
+  tags: [frontend, website, cloner, nextjs, tailwind, shadcn, reverse-engineering]
 ---
 
 # Website Cloner

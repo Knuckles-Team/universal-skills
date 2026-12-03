@@ -116,6 +116,7 @@ Entry point: an operator or agent follows universal_skills/skills/mcp-builder/SK
 - The SDK completer (`SCION-CONNECTOR-CONTROL-R916.7`) feeds `US-MCP-BUILDER-R011.17`. Contract: [contracts/surface-complete.md](contracts/surface-complete.md).
 - The SDK prompt-agent rules (`SCION-CONNECTOR-CONTROL-R916.8`) govern `US-MCP-BUILDER-R011.18`. Contract: [contracts/prompt-agents.md](contracts/prompt-agents.md).
 - The pipelines surface gate (`PIPE-GATES-R014`) checks the generated repository (`US-MCP-BUILDER-R011.16`). Contract: [contracts/surface-gate.md](contracts/surface-gate.md).
+- The SDK upstream registry (`SCION-CONNECTOR-CONTROL-R914`) mounts the optional upstream of `US-MCP-BUILDER-R015.5` and the wrapped mode of `US-MCP-BUILDER-R012`. Contract: [contracts/upstream-registry.md](contracts/upstream-registry.md).
 - The SDK and pipelines own their other contracts (SCION-CONNECTOR-CONTROL-R019.1, SCION-CONNECTOR-CONTROL-R028.4 and SCION-QUALITY-RELEASE-R005.1); the scaffold only emits calls to them.
 
 ## Connector surface contracts (US-MCP-BUILDER-R011.15 to R011.18)
@@ -131,3 +132,9 @@ scope, typed refusals and audit, and `probe.py` reports upstream drift. `scaffol
 `images/<fleet>/`, `services/<fleet>/k8s/manifests.yaml` and the `onboarding/<fleet>/` workspace and arbora
 entries from a deploy profile. The container files of the repository stay rendered by the shared pipelines at
 release; the scaffold commits none.
+
+## Tools from an API description (US-MCP-BUILDER-R015)
+
+`api_surface.py` extracts one `Operation` per path and method from an OpenAPI 3 document or from a recorded list (`--openapi`, `--spec-surface`). `scaffold_surface.py` renders the `Api` class and every file that names the operations: the client tests, `connector_sources.py`, `connector_contracts.py`, the operations skill and the prompt agents. `tree` applies it before it derives the prompt directives, so one operation list drives the whole connector. The risk class follows the verb and the SDK name tokens, so the served annotations equal `Operation.risk`. `PROPOSED_SURFACES` in `proposed_surfaces.py` feeds the same path for the planned connectors of `US-MCP-BUILDER-R014`.
+
+API-based tools are the default. `--upstream-proxy` adds `upstreams.py`, which declares the provider's own MCP server as one SDK upstream while `<NAME>_UPSTREAM_PROXY` is true and `<NAME>_UPSTREAM_URL` is set. The SDK owns the routing, so the scaffold writes data only. The wrapped mode of `US-MCP-BUILDER-R012` stays the way to serve an upstream with no REST client at all.

@@ -1,27 +1,27 @@
 ---
 name: disk-space-remediation
-skill_type: workflow
 description: >-
   Sample a host's current resource utilization and then discover and safely
   reclaim disk space where it is under pressure. Use when a filesystem is full
   or nearly full and a host needs a governed reclamation pass; this workflow
   never deletes anything outside the reclaimer's own safety checks.
-domain: health-workflows
 license: MIT
-requires: []
-agent: infra-health-orchestrator
-team_config:
-  name: disk-space-remediation-team
-  task_pattern: host disk-pressure sampling and safe reclamation
-  execution_mode: sequential
-  specialist_ids:
-    - host-resource-sampler
-    - host-disk-reclaimer
-tags: [health, infrastructure, disk]
-concept: CONCEPT:HEALTH-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: health-workflows
+  requires: []
+  agent: infra-health-orchestrator
+  team_config:
+    name: disk-space-remediation-team
+    task_pattern: host disk-pressure sampling and safe reclamation
+    execution_mode: sequential
+    specialist_ids:
+      - host-resource-sampler
+      - host-disk-reclaimer
+  tags: [health, infrastructure, disk]
+  concept: CONCEPT:HEALTH-001
 ---
 
 # Disk Space Remediation Workflow

@@ -1,7 +1,5 @@
 ---
 name: data-dictionary-builder
-domain: data
-skill_type: skill
 description: >-
   Convert a dataset profile, declared schema, and domain-owner notes into a concise
   data dictionary with field meanings, types, units, null semantics, sensitivity,
@@ -9,10 +7,12 @@ description: >-
   for analysts, engineers, governance, or handoff. Do not use to infer business
   meaning from column names alone or to alter the dataset.
 license: MIT
-tags: [data, documentation, schema, governance, lineage]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: data
+  skill_type: skill
+  tags: [data, documentation, schema, governance, lineage]
 ---
 
 # Data Dictionary Builder

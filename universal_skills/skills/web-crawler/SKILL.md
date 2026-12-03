@@ -1,16 +1,16 @@
 ---
 name: web-crawler
-domain: research
-skill_type: skill
 description: >-
   Search the web or fetch named pages through the served research.web
   operation, which stores each page as a cited Document. Use when a task needs
   page content, a documentation site or search results brought into Arbora.
-tags: [web, crawler, research, documents, arbora]
 license: MIT
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: research
+  skill_type: skill
+  tags: [web, crawler, research, documents, arbora]
 ---
 # Web Crawler Skill
 

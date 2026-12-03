@@ -1,14 +1,14 @@
 ---
 name: speckit-tasks
-domain: development
-skill_type: skill
 description: "Generate an actionable, dependency-ordered tasks.md for the feature based on available design artifacts. Use when a plan needs a dependency-ordered tasks.md."
 license: MIT
-tags: [spec-kit, sdd, upstream]
 metadata:
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
+  domain: development
+  skill_type: skill
+  tags: [spec-kit, sdd, upstream]
 ---
 
 # speckit-tasks

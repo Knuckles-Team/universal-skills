@@ -1,19 +1,19 @@
 ---
 name: ca-trust-provisioner
-skill_type: skill
 description: >-
   Bake an enterprise or self-signed root-CA bundle into every touched host trust store and emit the CA env contract (REQUESTS_CA_BUNDLE, SSL_CERT_FILE, NODE_EXTRA_CA_CERTS, GIT_SSL_CAINFO) for deployed services. Use when you see self-signed cert errors, need to trust an internal CA, or a corporate proxy cert breaks TLS. Do NOT use to issue certificates.
-domain: infrastructure
-tags:
-  - tls
-  - ca-bundle
-  - enterprise
-  - certificates
-  - trust
-requires:
-  - tunnel-manager-mcp
 metadata:
   version: '1.7.0'
+  skill_type: skill
+  domain: infrastructure
+  tags:
+    - tls
+    - ca-bundle
+    - enterprise
+    - certificates
+    - trust
+  requires:
+    - tunnel-manager-mcp
 ---
 
 # CA Trust Provisioner Skill

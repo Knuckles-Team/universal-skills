@@ -1,7 +1,5 @@
 ---
 name: skill-builder
-domain: core
-skill_type: skill
 description: >-
   Scaffold and package one atomic skill in the universal-skills catalog with
   valid routing metadata and only the resource directories it needs. Use when
@@ -9,10 +7,12 @@ description: >-
   atomic skill. Do not use for ordered or parallel compositions of multiple
   capabilities; use skill-workflow-builder instead.
 license: MIT
-tags: [skills, scaffolding, validation, atomicity]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: core
+  skill_type: skill
+  tags: [skills, scaffolding, validation, atomicity]
 ---
 
 # Skill Builder

@@ -1,7 +1,5 @@
 ---
 name: citation-auditor
-domain: research
-skill_type: skill
 description: >-
   Audit whether each citation is reachable, authoritative enough, correctly
   attributed, and actually supports the nearby claim, including qualifiers and
@@ -9,10 +7,12 @@ description: >-
   or evidence table before relying on or publishing its claims. Do not use to invent
   replacement evidence or rewrite the document.
 license: MIT
-tags: [research, citations, evidence, fact-checking, provenance]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: research
+  skill_type: skill
+  tags: [research, citations, evidence, fact-checking, provenance]
 ---
 
 # Citation Auditor

@@ -1,17 +1,17 @@
 ---
 name: theme-factory
-domain: web-development
-skill_type: skill
 description: >-
   Creates design themes and token systems for applications, websites, and UI
   components. Use when the user requests a new visual theme, dark/light mode
   variants, color scheme expansion, or design token definitions. Do NOT use for
   general branding or individual component styling.
 license: MIT
-tags: [theming, design-tokens, design-system, css-variables, color-schemes, dark-mode]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: web-development
+  skill_type: skill
+  tags: [theming, design-tokens, design-system, css-variables, color-schemes, dark-mode]
 ---
 # Theme Factory
 

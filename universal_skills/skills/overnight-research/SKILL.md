@@ -1,22 +1,22 @@
 ---
 name: overnight-research
-domain: finance-workflows
-skill_type: workflow
 description: >-
   Unattended overnight research loop: Generate → Backtest → Debate → Report.
-tags: [finance, research, overnight, automation]
-team_config: trading_department
-agent: quant_research_analyst
-cron:
-  minute: "0"
-  hour: "22"
-  enabled: true
-  timezone: "America/New_York"
-  max_concurrent: 1
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
+  domain: finance-workflows
+  skill_type: workflow
+  tags: [finance, research, overnight, automation]
+  team_config: trading_department
+  agent: quant_research_analyst
+  cron:
+    minute: "0"
+    hour: "22"
+    enabled: true
+    timezone: "America/New_York"
+    max_concurrent: 1
 ---
 # Overnight Research Workflow (Cron: 10PM ET daily)
 

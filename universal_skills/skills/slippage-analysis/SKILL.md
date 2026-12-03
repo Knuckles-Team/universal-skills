@@ -1,27 +1,27 @@
 ---
 name: slippage-analysis
-skill_type: workflow
 description: >-
   Ingest reference market data and execute a supplied strategy via paper trading
   with freqtrade to capture its own fill/slippage report. Use when a researcher
   wants evidence of execution slippage against reference prices for a candidate
   strategy; this workflow only paper-trades and never places live orders.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: slippage-analysis-team
-  task_pattern: reference-priced paper execution for slippage evidence
-  execution_mode: sequential
-  specialist_ids:
-    - quant-data-ingest
-    - freqtrade-executor
-tags: [finance, execution, slippage]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: slippage-analysis-team
+    task_pattern: reference-priced paper execution for slippage evidence
+    execution_mode: sequential
+    specialist_ids:
+      - quant-data-ingest
+      - freqtrade-executor
+  tags: [finance, execution, slippage]
+  concept: CONCEPT:EE-011
 ---
 
 # Slippage Analysis Workflow

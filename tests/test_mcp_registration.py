@@ -67,8 +67,8 @@ def test_touched_installer_skills_keep_canonical_catalog_metadata() -> None:
         skill = ROOT / "universal_skills" / "skills" / name / "SKILL.md"
         metadata = _frontmatter(skill)
         assert metadata["name"] == name
-        assert metadata["domain"] == domain
-        assert metadata["skill_type"] == "skill"
+        assert metadata["metadata"]["domain"] == domain
+        assert metadata["metadata"]["skill_type"] == "skill"
         assert "Use when" in str(metadata["description"])
 
     mcp_skill = (

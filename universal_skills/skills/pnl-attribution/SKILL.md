@@ -1,28 +1,28 @@
 ---
 name: pnl-attribution
-skill_type: workflow
 description: >-
   Ingest market data, backtest a supplied multi-factor strategy with Qlib, and
   render the per-factor performance breakdown in `backtest_report` as a
   formatted attribution document. Use when a researcher wants an evidence-linked
   PnL attribution report; this workflow does not place trades.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: pnl-attribution-team
-  task_pattern: multi-factor backtest and PnL attribution report
-  execution_mode: sequential
-  specialist_ids:
-    - quant-data-ingest
-    - qlib-backtester
-    - document-converter
-tags: [finance, pnl, attribution, reporting]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: pnl-attribution-team
+    task_pattern: multi-factor backtest and PnL attribution report
+    execution_mode: sequential
+    specialist_ids:
+      - quant-data-ingest
+      - qlib-backtester
+      - document-converter
+  tags: [finance, pnl, attribution, reporting]
+  concept: CONCEPT:EE-011
 ---
 
 # PnL Attribution Workflow

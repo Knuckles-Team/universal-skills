@@ -1,30 +1,30 @@
 ---
 name: mcp-service-secret-onboarding
-skill_type: workflow
 description: >-
   Onboard or rotate a fleet MCP service auth secret end to end: provision a Keycloak service-account client, store the secret in OpenBao, inject it into the Portainer stack and redeploy, then verify the served call. Use when an MCP service returns 401 on missing or stale admin credentials, when rotating a client secret, or when wiring a new service account. Do NOT use for human logins.
-domain: infrastructure-workflows
-agent: infrastructure_operator
-team_config:
-  name: infrastructure_ops_team
-  task_pattern: service-account onboarding and secret rotation for the MCP fleet
-  execution_mode: sequential
-  specialist_ids:
-    - identity-agent
-    - vault-agent
-    - deployer-agent
-  tool_assignments:
-    identity-agent: [kc_realms, kc_clients, kc_users]
-    vault-agent: [open_kv]
-    deployer-agent: [pt_stack, pt_docker]
-tags: ['keycloak', 'openbao', 'portainer', 'secret-rotation', 'service-account', 'mcp']
-concept: CONCEPT:INFRA-002
-requires:
-  - keycloak-agent
-  - openbao-mcp
-  - portainer-agent
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: infrastructure-workflows
+  agent: infrastructure_operator
+  team_config:
+    name: infrastructure_ops_team
+    task_pattern: service-account onboarding and secret rotation for the MCP fleet
+    execution_mode: sequential
+    specialist_ids:
+      - identity-agent
+      - vault-agent
+      - deployer-agent
+    tool_assignments:
+      identity-agent: [kc_realms, kc_clients, kc_users]
+      vault-agent: [open_kv]
+      deployer-agent: [pt_stack, pt_docker]
+  tags: ['keycloak', 'openbao', 'portainer', 'secret-rotation', 'service-account', 'mcp']
+  concept: CONCEPT:INFRA-002
+  requires:
+    - keycloak-agent
+    - openbao-mcp
+    - portainer-agent
 ---
 
 # MCP Service Secret Onboarding Workflow

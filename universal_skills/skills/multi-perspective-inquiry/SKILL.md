@@ -1,23 +1,23 @@
 ---
 name: multi-perspective-inquiry
-skill_type: workflow
 description: >-
   On-demand multi-perspective (STORM) research inquiry — derive expert lenses, fan KG
   probes across their questions, map agreements/contradictions/blind-spots, and self-critique.
   Delegates to the native engine (research_artifact action=inquire) so the prompts never drift.
-domain: research-workflows
-agent: research_coordinator
-team_config:
-  name: perspectival_inquiry_team
-  task_pattern: multi-perspective research inquiry and synthesis
-  execution_mode: sequential
-  specialist_ids:
-    - inquiry-agent
-  tool_assignments:
-    inquiry-agent: [research_artifact, graph_query]
-tags: [research, storm, multi-perspective, contradiction-map]
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: research-workflows
+  agent: research_coordinator
+  team_config:
+    name: perspectival_inquiry_team
+    task_pattern: multi-perspective research inquiry and synthesis
+    execution_mode: sequential
+    specialist_ids:
+      - inquiry-agent
+    tool_assignments:
+      inquiry-agent: [research_artifact, graph_query]
+  tags: [research, storm, multi-perspective, contradiction-map]
 ---
 
 # Multi-Perspective Inquiry Workflow (STORM, native)

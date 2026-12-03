@@ -1,29 +1,29 @@
 ---
 name: video-content-pipeline
-skill_type: workflow
 description: >-
   Outline and draft a video script, produce the edited video asset, and run a
   final readiness check. Use when a user has supplied a topic, audience, and
   voice constraints and wants a review-ready video; this workflow never
   publishes or uploads it.
-domain: social-workflows
 license: MIT
-requires: []
-agent: content-orchestrator
-team_config:
-  name: video-content-pipeline-team
-  task_pattern: sourced video script drafting and asset production
-  execution_mode: sequential
-  specialist_ids:
-    - content-outline-builder
-    - content-draft-writer
-    - creative-media
-    - publication-preflight
-tags: [social, content, video, editorial]
-concept: CONCEPT:SOCIAL-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: social-workflows
+  requires: []
+  agent: content-orchestrator
+  team_config:
+    name: video-content-pipeline-team
+    task_pattern: sourced video script drafting and asset production
+    execution_mode: sequential
+    specialist_ids:
+      - content-outline-builder
+      - content-draft-writer
+      - creative-media
+      - publication-preflight
+  tags: [social, content, video, editorial]
+  concept: CONCEPT:SOCIAL-001
 ---
 
 # Video Content Pipeline Workflow

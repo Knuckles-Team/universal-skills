@@ -1,7 +1,5 @@
 ---
 name: brand-guidelines
-domain: creative
-skill_type: skill
 description: >-
   Creates comprehensive brand identity systems including logo concepts, color
   palettes, typography scales, imagery direction, and voice/tone guidelines. Use
@@ -9,10 +7,12 @@ description: >-
   brand standards documentation. Do NOT use for general graphic design without a
   brand strategy context.
 license: MIT
-tags: [branding, identity, design-system, typography, color, voice-tone]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: creative
+  skill_type: skill
+  tags: [branding, identity, design-system, typography, color, voice-tone]
 ---
 # Brand Guidelines Creation
 

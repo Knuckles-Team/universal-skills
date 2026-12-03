@@ -1,28 +1,28 @@
 ---
 name: docker-compose-drift
-skill_type: workflow
 description: >-
   Detect drift between a host's running Docker Compose/Swarm state and its git
   configuration, then compile and redeploy the declared configuration where the
   operator confirms remediation. Use when a stack's live state may have diverged
   from its source of truth; this workflow never redeploys without the drift
   report as evidence.
-domain: health-workflows
 license: MIT
-requires: []
-agent: infra-health-orchestrator
-team_config:
-  name: docker-compose-drift-team
-  task_pattern: compose drift detection and confirmed remediation
-  execution_mode: sequential
-  specialist_ids:
-    - docker-compose-drift-detector
-    - docker-compose-operator
-tags: [health, infrastructure, docker, drift]
-concept: CONCEPT:HEALTH-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: health-workflows
+  requires: []
+  agent: infra-health-orchestrator
+  team_config:
+    name: docker-compose-drift-team
+    task_pattern: compose drift detection and confirmed remediation
+    execution_mode: sequential
+    specialist_ids:
+      - docker-compose-drift-detector
+      - docker-compose-operator
+  tags: [health, infrastructure, docker, drift]
+  concept: CONCEPT:HEALTH-001
 ---
 
 # Docker Compose Drift Workflow

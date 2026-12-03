@@ -1,27 +1,27 @@
 ---
 name: ssl-certificate-sweep
-skill_type: workflow
 description: >-
   Connect to a supplied set of targets, parse their TLS certificates for
   expiration and grade, and render the results as a formatted sweep report. Use
   when a fleet operator needs a recurring certificate-expiry report; this
   workflow is read-only and does not rotate or reissue certificates.
-domain: health-workflows
 license: MIT
-requires: []
-agent: infra-health-orchestrator
-team_config:
-  name: ssl-certificate-sweep-team
-  task_pattern: TLS expiry sweep and report generation
-  execution_mode: sequential
-  specialist_ids:
-    - ssl-expiry-checker
-    - document-converter
-tags: [health, infrastructure, ssl, security]
-concept: CONCEPT:HEALTH-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: health-workflows
+  requires: []
+  agent: infra-health-orchestrator
+  team_config:
+    name: ssl-certificate-sweep-team
+    task_pattern: TLS expiry sweep and report generation
+    execution_mode: sequential
+    specialist_ids:
+      - ssl-expiry-checker
+      - document-converter
+  tags: [health, infrastructure, ssl, security]
+  concept: CONCEPT:HEALTH-001
 ---
 
 # SSL Certificate Sweep Workflow

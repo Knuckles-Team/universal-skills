@@ -1,14 +1,14 @@
 ---
 name: react-development
-domain: web-development
-skill_type: skill
 description: >-
   Type-safe React development with TypeScript covering components, hooks, events, Server Components, routing, performance optimization, and architectural best practices. Use when building React applications, optimizing rendering/bundle size, refactoring component APIs, or working with React 18/19 features. Do NOT use for non-React TypeScript or vanilla JavaScript projects.
 license: MIT
-tags: [react, typescript, hooks, components, server-components, frontend, react-19, performance, architecture, nextjs]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: web-development
+  skill_type: skill
+  tags: [react, typescript, hooks, components, server-components, frontend, react-19, performance, architecture, nextjs]
 ---
 # React Development (TypeScript)
 

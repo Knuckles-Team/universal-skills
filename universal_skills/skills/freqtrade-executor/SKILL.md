@@ -1,10 +1,10 @@
 ---
 name: freqtrade-executor
-domain: finance
-skill_type: skill
 description: Execute paper-trading algorithms via freqtrader.
 metadata:
   version: '1.7.0'
+  domain: finance
+  skill_type: skill
 ---
 
 # Freqtrade Executor Skill

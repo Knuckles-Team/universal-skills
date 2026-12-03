@@ -1,30 +1,30 @@
 ---
 name: social-media-campaign
-skill_type: workflow
 description: >-
   Outline, draft, and edit sourced social post copy, render matching visual
   assets, and run a final readiness check. Use when a user has supplied a
   campaign objective, audience, and voice constraints and wants review-ready
   posts; this workflow never posts or schedules the campaign.
-domain: social-workflows
 license: MIT
-requires: []
-agent: content-orchestrator
-team_config:
-  name: social-media-campaign-team
-  task_pattern: sourced social post copy and visual-asset drafting
-  execution_mode: sequential
-  specialist_ids:
-    - content-outline-builder
-    - content-draft-writer
-    - copy-editor
-    - canvas-design
-    - publication-preflight
-tags: [social, content, campaign, design]
-concept: CONCEPT:SOCIAL-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: social-workflows
+  requires: []
+  agent: content-orchestrator
+  team_config:
+    name: social-media-campaign-team
+    task_pattern: sourced social post copy and visual-asset drafting
+    execution_mode: sequential
+    specialist_ids:
+      - content-outline-builder
+      - content-draft-writer
+      - copy-editor
+      - canvas-design
+      - publication-preflight
+  tags: [social, content, campaign, design]
+  concept: CONCEPT:SOCIAL-001
 ---
 
 # Social Media Campaign Workflow

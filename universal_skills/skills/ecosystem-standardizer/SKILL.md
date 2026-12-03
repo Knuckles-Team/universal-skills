@@ -1,14 +1,14 @@
 ---
 name: ecosystem-standardizer
-skill_type: workflow
 description: >-
   Unified ecosystem standardization workflow for the agent-packages repository. Produces a comprehensive drift report with per-project scorecards. Use when onboarding a new agent, auditing ecosystem compliance, running "standardize the ecosystem", "check for drift", "onboard new agent", or "ecosystem audit".
-domain: development-workflows
-tags: ['standardization', 'drift', 'audit', 'ecosystem', 'onboarding', 'dev-workflows']
-requires: ['repository-manager-mcp']
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: development-workflows
+  tags: ['standardization', 'drift', 'audit', 'ecosystem', 'onboarding', 'dev-workflows']
+  requires: ['repository-manager-mcp']
 ---
 
 # ecosystem-standardizer Workflow

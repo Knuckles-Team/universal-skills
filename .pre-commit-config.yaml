@@ -160,7 +160,7 @@ repos:
     name: cross-agent frontmatter portability (Codex + fleet)
     # Checks this repository's skills only, so the verdict does not depend on
     # which sibling checkouts happen to exist; each sibling gates its own.
-    entry: python3 scripts/check_frontmatter_portability.py universal_skills --max-violations 0
+    entry: python3 scripts/check_frontmatter_portability.py universal_skills
     language: system
     pass_filenames: false
     always_run: true

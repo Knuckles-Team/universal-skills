@@ -1,17 +1,17 @@
 ---
 name: ssh-bootstrap
-domain: infrastructure
-skill_type: skill
 description: >-
   Establish governed passwordless SSH trust for hosts selected by an
   AgentConfig inventory and remote-access profile. Use when onboarding servers,
   repairing missing SSH trust, or preparing managed hosts for infrastructure
   discovery. Do not use for ongoing remote command execution, application
   credentials, or hosts outside the configured inventory.
-requires:
-  - tunnel-manager-mcp
 metadata:
   version: '1.7.0'
+  domain: infrastructure
+  skill_type: skill
+  requires:
+    - tunnel-manager-mcp
 ---
 
 # SSH bootstrap

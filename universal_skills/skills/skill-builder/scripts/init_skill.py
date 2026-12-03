@@ -87,6 +87,15 @@ def parse_resources(value: str | Sequence[str] | None) -> tuple[str, ...]:
     return tuple(resources)
 
 
+def _lift_metadata(frontmatter: dict[str, Any]) -> dict[str, Any]:
+    """Read portable frontmatter as one mapping: keys under ``metadata`` are visible beside the top-level keys."""
+    metadata = frontmatter.get("metadata")
+    if isinstance(metadata, dict):
+        for key, value in metadata.items():
+            frontmatter.setdefault(key, value)
+    return frontmatter
+
+
 def _split_frontmatter(text: str) -> tuple[dict[str, Any], str, str | None]:
     if not text.startswith("---"):
         return {}, text, "SKILL.md is missing YAML frontmatter"
@@ -101,7 +110,7 @@ def _split_frontmatter(text: str) -> tuple[dict[str, Any], str, str | None]:
         return {}, parts[2], f"invalid YAML frontmatter: {type(exc).__name__}"
     if not isinstance(frontmatter, dict):
         return {}, parts[2], "YAML frontmatter must be a mapping"
-    return frontmatter, parts[2], None
+    return _lift_metadata(frontmatter), parts[2], None
 
 
 def validate_atomic_skill(skill_path: Path) -> list[str]:
@@ -170,12 +179,15 @@ def _render_skill(
         raise RuntimeError("PyYAML is required to initialize a skill")
     frontmatter = {
         "name": skill_name,
-        "domain": domain,
-        "skill_type": "skill",
         "description": description,
         "license": "MIT",
-        "tags": list(tags) or [skill_name],
-        "metadata": {"version": version, "author": author},
+        "metadata": {
+            "version": version,
+            "author": author,
+            "domain": domain,
+            "skill_type": "skill",
+            "tags": list(tags) or [skill_name],
+        },
     }
     title = title_case_skill_name(skill_name)
     body = [

@@ -1,14 +1,14 @@
 ---
 name: dependency-modernizer
-domain: development
-skill_type: skill
 description: >-
   Bump every PyPI-resolvable dependency in pyproject.toml files to its newest version, preserving formatting via a tomlkit round trip and leaving workspace members, CVE-pinned floors, and URL/VCS/marker specs untouched. Use when asked to modernize, refresh, or bump dependencies across one repository or a fleet. Do NOT use for non-PyPI ecosystems.
 license: MIT
-tags: [dependencies, pyproject, pypi, modernization, fleet, tomlkit]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: development
+  skill_type: skill
+  tags: [dependencies, pyproject, pypi, modernization, fleet, tomlkit]
 ---
 
 # Dependency Modernizer

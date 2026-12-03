@@ -1,16 +1,16 @@
 ---
 name: agent-workflows
-domain: agent-tools
-skill_type: skill
 description: >-
   Consolidated skill for managing, dispatching, and orchestrating other agents via
   the agent-manager CLI, as well as workflows for A2A communication,
   orchestration, and parallel subagent dispatch.
 license: MIT
-tags: [agents, a2a, subagents, multi-agent, parallel, orchestration, manager, protocol, network]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: agent-tools
+  skill_type: skill
+  tags: [agents, a2a, subagents, multi-agent, parallel, orchestration, manager, protocol, network]
 ---
 # Agent Workflows & Orchestration
 
