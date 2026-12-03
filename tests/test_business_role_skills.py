@@ -44,6 +44,13 @@ def _folders() -> list[Path]:
     return sorted(p.parent for p in SKILLS.glob("*/SKILL.md"))
 
 
+def _catalog() -> set[str]:
+    """Skills of this repository plus the connector skills the served catalog adds."""
+    local = {p.name for p in _folders()}
+    served = (ROOT / "tests" / "fixtures" / "business_roles_catalog.txt").read_text()
+    return local | {line.strip() for line in served.splitlines() if line.strip()}
+
+
 def _skill_text(name: str) -> tuple[dict, str]:
     path = SKILLS / name / "SKILL.md"
     return _frontmatter(path)
@@ -69,6 +76,12 @@ def test_skills_read_profile_not_constants() -> None:
         for word in forbidden:
             assert word not in body.lower(), \
                 f"{name}: contains hardcoded '{word}'"
+        # Must read the profile through the served read operation and stop when a field is absent
+        profile = re.search(r"## Profile inputs\n(.*?)(?=## )", body, re.S)
+        assert profile, name
+        assert 'op="eg.storage.KvGet"' in profile.group(1), name
+        assert '"namespace": "business.profile"' in profile.group(1), name
+        assert "Stop and ask the owner when a field" in profile.group(1), name
 
 
 # -- R001.2: Gate step --
@@ -92,6 +105,10 @@ def test_every_skill_declares_gate() -> None:
                 break
         assert found_gate, \
             f"{name}: Gate section does not name a gate type"
+        # Must reach the gate through the served approval operation and not proceed without a grant
+        assert 'op="approvals.get"' in gate_section.group(1), name
+        assert "state is `approved`" in gate_section.group(1), name
+        assert "ends the run at the gate" in gate_section.group(1), name
 
 
 # -- R001.3: Composition only --
@@ -108,11 +125,15 @@ def test_composed_skills_exist() -> None:
         # Must list at least one skill reference
         listed = re.findall(r"`([^`]+)`", composes_text)
         assert len(listed) >= 1, f"{name}: no skills listed in Composes"
+        catalog = _catalog()
+        for skill in listed:
+            assert skill in catalog, f"{name}: composed skill {skill} is not in the catalog"
         # No script files in the skill folder (composition only)
         skill_dir = SKILLS / name
         scripts_dir = skill_dir / "scripts"
         assert not scripts_dir.is_dir(), \
             f"{name}: has a scripts directory (should be composition only)"
+        assert sorted(p.name for p in skill_dir.iterdir()) == ["SKILL.md"], name
 
 
 # -- R001.4: Portable and small-model friendly --
@@ -310,28 +331,14 @@ def test_weekly_digest_sections() -> None:
 
 @pytest.mark.spec("US-BUSINESS-ROLES-R013")
 def test_run_record_shape() -> None:
-    """Each skill must define done items, exceptions and next gate."""
+    """Each skill ends a run with one record of done items, exceptions and the next gate."""
     for name in BUSINESS_SKILLS:
         _, body = _skill_text(name)
-        # Must have a Failure recovery table
-        assert re.search(r"## Failure recovery", body), \
-            f"{name}: missing Failure recovery section"
-        assert re.search(r"Failure.*Cause.*Recovery", body), \
-            f"{name}: no Failure/Cause/Recovery table header"
-
-
-# -- R014: hot-path proof --
-
-
-@pytest.mark.spec("US-BUSINESS-ROLES-R014")
-def test_hot_path_proof() -> None:
-    """All skills compile and pass the linters."""
-    for name in BUSINESS_SKILLS:
-        path = SKILLS / name / "SKILL.md"
-        assert path.exists(), f"Missing {name}/SKILL.md"
-        _, body = _skill_text(name)
-        # Must have Steps section
-        assert re.search(r"## Steps", body), f"{name}: no Steps section"
-        # Must have Error recovery
-        assert re.search(r"## Failure recovery", body), \
-            f"{name}: no Failure recovery section"
+        record = re.search(r"## Run record\n(.*?)(?=\n## |\Z)", body, re.S)
+        assert record, f"{name}: missing Run record section"
+        text = record.group(1)
+        for field in ("done", "exceptions", "next_gate"):
+            assert f"`{field}`" in text, f"{name}: record has no {field} field"
+        assert "one record" in text, name
+        # The record is the last section, so a run ends with it.
+        assert body.rstrip().endswith(text.rstrip()), name

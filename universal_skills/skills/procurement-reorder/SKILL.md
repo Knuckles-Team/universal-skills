@@ -21,6 +21,10 @@ Compares stock to reorder points and drafts purchase orders at the money gate.
 The skill reads from the business profile: `erp_system`, `supplier_threshold`
 (percent change above which to flag), `money_gate` (bool).
 
+Read the profile first: call `ask` with `op="eg.storage.KvGet"` and
+`params={"namespace": "business.profile", "key": "profile", "shared": true}`.
+Stop and ask the owner when a field listed above is absent.
+
 ## Composes
 
 `erpnext-inventory`, `erpnext-accounting`
@@ -29,6 +33,11 @@ The skill reads from the business profile: `erp_system`, `supplier_threshold`
 
 Submitting a purchase order waits for the **money** gate. The skill drafts the
 order but does not submit without a grant.
+
+Reach the gate through the served approval operations. A gated `act` call
+without `execute` opens the approval item. Call `ask` with `op="approvals.get"` for
+that item and proceed only when its state is `approved`. A pending or denied item
+ends the run at the gate.
 
 ## Steps
 
@@ -55,3 +64,9 @@ order but does not submit without a grant.
 | Stock data not available | Inventory system offline | Report and stop with `waiting` state. |
 | Supplier price unavailable | No price on file | Use the last known price and flag for review. |
 | Money gate denied | Purchase blocked | Queue the draft for manual approval and report `blocked`. |
+
+## Run record
+
+End every run with one record with three fields: `done` (the items finished),
+`exceptions` (the items that need a person) and `next_gate` (the gate the run
+waits at, or `none`).

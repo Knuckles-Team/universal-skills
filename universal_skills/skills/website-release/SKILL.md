@@ -21,6 +21,10 @@ Opens merge requests, promotes builds and verifies live sites.
 The skill reads from the business profile: `git_host`, `build_system`,
 `deploy_target`, `publish_gate` (bool — whether promotion needs the publish gate).
 
+Read the profile first: call `ask` with `op="eg.storage.KvGet"` and
+`params={"namespace": "business.profile", "key": "profile", "shared": true}`.
+Stop and ask the owner when a field listed above is absent.
+
 ## Composes
 
 `gitlab-merge-request-create`, `gitlab-pipelines`,
@@ -29,6 +33,11 @@ The skill reads from the business profile: `git_host`, `build_system`,
 ## Gate
 
 Promotion waits for the **publish** gate. The skill refuses a tag-only reference.
+
+Reach the gate through the served approval operations. A gated `act` call
+without `execute` opens the approval item. Call `ask` with `op="approvals.get"` for
+that item and proceed only when its state is `approved`. A pending or denied item
+ends the run at the gate.
 
 ## Steps
 
@@ -60,3 +69,9 @@ Promotion waits for the **publish** gate. The skill refuses a tag-only reference
 | Promotion rejected | Invalid digest or permission | Report the rejection and end with `blocked`. |
 | Uptime check fails | Site not responding | Report and retry once; if still failing, stop. |
 | Tag-only reference | No content change, only tag | Refuse to proceed with a tag-only reference. |
+
+## Run record
+
+End every run with one record with three fields: `done` (the items finished),
+`exceptions` (the items that need a person) and `next_gate` (the gate the run
+waits at, or `none`).

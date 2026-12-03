@@ -21,6 +21,10 @@ Tracks patch cadence, backups, certificates and incidents.
 The skill reads from the business profile: `hosts` (list of host ids),
 `patch_cadence` (days between patches), `production_gate` (bool).
 
+Read the profile first: call `ask` with `op="eg.storage.KvGet"` and
+`params={"namespace": "business.profile", "key": "profile", "shared": true}`.
+Stop and ask the owner when a field listed above is absent.
+
 ## Composes
 
 `tunnel-manager-remote-execution`, `tunnel-manager-host-inventory`,
@@ -30,6 +34,11 @@ The skill reads from the business profile: `hosts` (list of host ids),
 ## Gate
 
 Applying a patch or restoring over live data waits for the **production** gate.
+
+Reach the gate through the served approval operations. A gated `act` call
+without `execute` opens the approval item. Call `ask` with `op="approvals.get"` for
+that item and proceed only when its state is `approved`. A pending or denied item
+ends the run at the gate.
 
 ## Steps
 
@@ -60,3 +69,9 @@ Applying a patch or restoring over live data waits for the **production** gate.
 | Backup verification failed | Corrupt or missing backup | Report the backup as unverified and escalate. |
 | Alert manager unavailable | Service down | Report and stop with `waiting` state. |
 | Production gate denied | Patch blocked | Report and end with `blocked` state. |
+
+## Run record
+
+End every run with one record with three fields: `done` (the items finished),
+`exceptions` (the items that need a person) and `next_gate` (the gate the run
+waits at, or `none`).

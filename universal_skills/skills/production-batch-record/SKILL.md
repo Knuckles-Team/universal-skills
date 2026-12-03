@@ -21,6 +21,10 @@ Records production batches and provides bidirectional lot traceability.
 The skill reads from the business profile: `erp_system`, `lot_prefix`,
 `production_gate` (bool — whether releasing a lot needs the production gate).
 
+Read the profile first: call `ask` with `op="eg.storage.KvGet"` and
+`params={"namespace": "business.profile", "key": "profile", "shared": true}`.
+Stop and ask the owner when a field listed above is absent.
+
 ## Composes
 
 `erpnext-inventory`, `paperless-ngx-document-management`
@@ -29,6 +33,11 @@ The skill reads from the business profile: `erp_system`, `lot_prefix`,
 
 Releasing a lot for sale waits for the **production quality** gate. The skill
 records the batch but does not release without a grant.
+
+Reach the gate through the served approval operations. A gated `act` call
+without `execute` opens the approval item. Call `ask` with `op="approvals.get"` for
+that item and proceed only when its state is `approved`. A pending or denied item
+ends the run at the gate.
 
 ## Steps
 
@@ -56,3 +65,9 @@ records the batch but does not release without a grant.
 | Lot not found | Invalid lot id | Report and stop with `waiting` state. |
 | Batch linkage missing | Lot created without batch record | Report the orphan lot and stop. |
 | Production gate denied | Quality gate rejected | Report the lot as unreleased and end with `blocked`. |
+
+## Run record
+
+End every run with one record with three fields: `done` (the items finished),
+`exceptions` (the items that need a person) and `next_gate` (the gate the run
+waits at, or `none`).
