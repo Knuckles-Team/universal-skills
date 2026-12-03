@@ -63,6 +63,53 @@ def build(checkout):
     )
 
 
+# The navigation hierarchy every site of the fleet shares: tabbed top level with
+# sections, a Home entry first, and these theme navigation features.
+SHARED_NAVIGATION_FEATURES = {
+    "navigation.tabs",
+    "navigation.tabs.sticky",
+    "navigation.sections",
+    "navigation.top",
+    "navigation.tracking",
+    "navigation.instant",
+    "navigation.footer",
+}
+
+
+def _leaf_pages(nav):
+    for entry in nav:
+        for value in entry.values():
+            if isinstance(value, list):
+                yield from _leaf_pages(value)
+            else:
+                yield value
+
+
+def _depth(nav):
+    nested = [
+        _depth(value) for entry in nav for value in entry.values() if isinstance(value, list)
+    ]
+    return 1 + max(nested, default=0)
+
+
+@pytest.mark.spec("US-PAGES-R001")
+def test_navigation_matches_shared_template(checkout):
+    """The nav tree has the shared shape and every entry becomes a built page."""
+    config = yaml.safe_load(
+        (ROOT / "mkdocs.yml").read_text(encoding="utf-8").replace("!!python/name:", "")
+    )
+    nav = config["nav"]
+    assert nav[0] == {"Home": "index.md"}
+    assert _depth(nav) <= 2
+    assert SHARED_NAVIGATION_FEATURES <= set(config["theme"]["features"])
+    assert "specs/pages/spec.md" in list(_leaf_pages(nav))
+    result = build(checkout)
+    assert result.returncode == 0, result.stderr
+    for page in _leaf_pages(nav):
+        built = checkout / "site" / page.removesuffix(".md")
+        assert (built / "index.html").is_file() or built.with_suffix(".html").is_file(), page
+
+
 def test_shared_pages_workflow_contract():
     workflow = yaml.safe_load(
         (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
@@ -119,6 +166,7 @@ def test_shared_pages_triggers_and_generated_theme_assets_contract():
         assert generated.stat().st_size > 0, relative_path
 
 
+@pytest.mark.spec("US-PAGES-R002")
 def test_canonical_sources_and_existing_urls(checkout):
     result = build(checkout)
     assert result.returncode == 0, result.stderr
@@ -175,6 +223,7 @@ def test_canonical_sources_and_existing_urls(checkout):
         "private-receipt",
     ],
 )
+@pytest.mark.spec("US-PAGES-R002")
 def test_invalid_sources_fail_closed(checkout, failure):
     package = checkout / "specs/pages"
     spec = package / "spec.md"

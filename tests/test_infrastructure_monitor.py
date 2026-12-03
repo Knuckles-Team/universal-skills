@@ -26,8 +26,8 @@ def skill_text() -> str:
 
 @pytest.fixture()
 def frontmatter(skill_text: str) -> dict:
-    """The parsed frontmatter block."""
-    return yaml.safe_load(skill_text.split("---", 2)[1])
+    """The skill's metadata block: cron, type and tags live under ``metadata``."""
+    return yaml.safe_load(skill_text.split("---", 2)[1])["metadata"]
 
 
 def _section(text: str, heading: str) -> str:
