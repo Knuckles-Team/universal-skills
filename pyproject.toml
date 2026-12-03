@@ -31,7 +31,7 @@ test = [
     # test builds and imports a generated package.
     "rfc3986-validator>=0.1.1",
     "rfc3339-validator>=0.1.4",
-    "regex>=2024.11.6",
+    "regex==2026.9.29",
 ]
 agent-browser = []
 agent-spawner = []
