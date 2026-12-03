@@ -3,6 +3,7 @@ name: alpha-discovery
 description: >-
   Automated alpha mining: Scan market data → Generate factors → Score → Fuse signals.
 metadata:
+  spec_digest: 'e0511354603054131f677eb4f97acc2ac1dd48329f80c82c97721934b3c4d071'
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
@@ -36,13 +37,51 @@ Tool: `emerald_signals_fuse(ticker=...)`
 Store AlphaFactor and TradingSignal nodes in KG.
 Tool: `graph_write(action="add_node", node_type="AlphaFactor", ...)`
 
+<!-- spec:begin -->
+## Goal
+
+Automated alpha mining: Scan market data → Generate factors → Score → Fuse signals.
+
 ## Steps
 
-1. Fetch the universe data with `emerald_exchange_get_historical(symbol=..., period="1y")`. Verify that the response contains rows for every symbol requested.
-2. Score alpha factors with `emerald_signals_alpha(ticker=...)`. Verify that each factor carries IC and IR values.
-3. Classify the regime with `emerald_signals_regime(ticker=...)`. Verify that the result is one of Bull, Bear, Sideways or Crisis.
-4. Fuse the signals with `emerald_signals_fuse(ticker=...)`. Verify that the output has one fused signal per ticker.
-5. Persist results with `graph_write(action="add_node", node_type="AlphaFactor", ...)`. Verify that a read-back such as `graph_query` returns the new `AlphaFactor` and `TradingSignal` nodes.
+1. Fetch the universe data with `emerald_exchange_get_historical(symbol=..., period="1y")`.
+   - Run: `emerald_exchange_get_historical(symbol=..., period="1y")`
+   - Verify: Verify that the response contains rows for every symbol requested.
+2. Score alpha factors with `emerald_signals_alpha(ticker=...)`.
+   - Run: `emerald_signals_alpha(ticker=...)`
+   - Verify: Verify that each factor carries IC and IR values.
+3. Classify the regime with `emerald_signals_regime(ticker=...)`.
+   - Run: `emerald_signals_regime(ticker=...)`
+   - Verify: Verify that the result is one of Bull, Bear, Sideways or Crisis.
+4. Fuse the signals with `emerald_signals_fuse(ticker=...)`.
+   - Run: `emerald_signals_fuse(ticker=...)`
+   - Verify: Verify that the output has one fused signal per ticker.
+5. Persist results with `graph_write(action="add_node", node_type="AlphaFactor", ...)`.
+   - Run: `graph_write(action="add_node", node_type="AlphaFactor", ...)`
+   - Verify: Verify that a read-back such as `graph_query` returns the new `AlphaFactor` and `TradingSignal` nodes.
+
+## Outputs
+
+- Verify that a read-back such as `graph_query` returns the new `AlphaFactor` and `TradingSignal` nodes.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the response contains rows for every symbol requested | Check the symbol spelling and re-call `emerald_exchange_get_historical` with a shorter `period` such as `3mo`. |
+| Step 2 fails | The check did not hold: Verify that each factor carries IC and IR values | Re-run steps 2 and 3 for that ticker before calling `emerald_signals_fuse`. |
+| Step 3 fails | The check did not hold: Verify that the result is one of Bull, Bear, Sideways or Crisis | Re-run steps 2 and 3 for that ticker before calling `emerald_signals_fuse`. |
+| Step 4 fails | The check did not hold: Verify that the output has one fused signal per ticker | Stop, read the output of `emerald_signals_fuse(ticker=...)`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that a read-back such as `graph_query` returns the new `AlphaFactor` and `TradingSignal` nodes | Confirm the arbora MCP server responds, and use the exact `AlphaFactor` / `TradingSignal` node types. |
+<!-- spec:end -->
 
 ## Failure recovery
 

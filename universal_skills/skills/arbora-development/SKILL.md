@@ -7,6 +7,7 @@ description: >-
   infrastructure agents, and the organization hub.
 license: MIT
 metadata:
+  spec_digest: '6a9658b43b5e1d1a9c285c9385671992d9e1687dd86e07c55f59d7681db26d18'
   version: '1.7.0'
   domain: development
   skill_type: skill
@@ -56,14 +57,55 @@ Never write code for a row that is not SPECIFIED. Feature directories use the st
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Develop in any Arbora ecosystem repository from public GitHub sources.
+
 ## Steps
 
-1. Read the owning repository's constitution with `cat .specify/memory/constitution.md`. Verify that the file exists, otherwise create it with `speckit-constitution`.
-2. Locate the feature's spec with `ls specs/`. Verify that a `specs/<stable-id>/spec.md` and `requirements.md` exist for the row, otherwise run the flow below starting at `speckit-specify`.
-3. Create an isolated worktree with `git worktree add <path> -b <branch> origin/main`. Verify that `git -C <path> branch --show-current` prints the new branch.
-4. Run the repo pre-commit on your implementation of the row with `uvx --from pre-commit==4.6.0 pre-commit run --files $(git diff --name-only origin/main...HEAD)`. Verify that every hook passes.
-5. Commit with a `Spec:` trailer and open the PR with `gh pr create`. Verify that `gh pr view --json url,state` shows the PR open.
-6. Enable landing with `gh pr merge --auto --merge`. Verify that `gh pr checks` shows the fast PR subset passing.
+1. Read the owning repository's constitution with `cat .specify/memory/constitution.md`.
+   - Run: `cat .specify/memory/constitution.md`
+   - Verify: Verify that the file exists, otherwise create it with `speckit-constitution`.
+2. Locate the feature's spec with `ls specs/`.
+   - Run: `ls specs/`
+   - Verify: Verify that a `specs/<stable-id>/spec.md` and `requirements.md` exist for the row, otherwise run the flow below starting at `speckit-specify`.
+3. Create an isolated worktree with `git worktree add <path> -b <branch> origin/main`.
+   - Run: `git worktree add <path> -b <branch> origin/main`
+   - Verify: Verify that `git -C <path> branch --show-current` prints the new branch.
+4. Run the repo pre-commit on your implementation of the row with `uvx --from pre-commit==4.6.0 pre-commit run --files $(git diff --name-only origin/main...HEAD)`.
+   - Run: `uvx --from pre-commit==4.6.0 pre-commit run --files $(git diff --name-only origin/main...HEAD)`
+   - Verify: Verify that every hook passes.
+5. Commit with a `Spec:` trailer and open the PR with `gh pr create`.
+   - Run: `Spec:`
+   - Verify: Verify that `gh pr view --json url,state` shows the PR open.
+6. Enable landing with `gh pr merge --auto --merge`.
+   - Run: `gh pr merge --auto --merge`
+   - Verify: Verify that `gh pr checks` shows the fast PR subset passing.
+
+## Outputs
+
+- Verify that `gh pr checks` shows the fast PR subset passing.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the file exists, otherwise create it with `speckit-constitution` | Stop, read the output of `cat .specify/memory/constitution.md`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Verify that a `specs/<stable-id>/spec.md` and `requirements.md` exist for the row, otherwise run the flow below starting at `speckit-specify` | Stop coding and run `speckit-specify` then `speckit-plan` and `speckit-tasks` so the row exists in `specs/`. |
+| Step 3 fails | The check did not hold: Verify that `git -C <path> branch --show-current` prints the new branch | Run `git merge origin/main` in the worktree, resolve conflicts additively and push. |
+| Step 4 fails | The check did not hold: Verify that every hook passes | Run `git merge origin/main` in the worktree, resolve conflicts additively and push. |
+| Step 5 fails | The check did not hold: Verify that `gh pr view --json url,state` shows the PR open | Stop, read the output of `Spec:`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: Verify that `gh pr checks` shows the fast PR subset passing | Stop, read the output of `gh pr merge --auto --merge`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

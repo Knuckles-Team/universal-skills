@@ -4,6 +4,7 @@ description: >-
   Browser automation CLI for AI agents using the agent-browser tool. Use when the user needs to interact with websites including navigating pages, filling forms, clicking buttons, taking screenshots, extracting data, testing web apps, or automating any browser task.
 license: MIT
 metadata:
+  spec_digest: 'dba36036d5f9257ac680d44c1baf8375ddee2f6326170e6eb90a0e8fa5638420'
   version: '1.7.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -68,14 +69,55 @@ If you only need the binary on PATH (no env persistence), run it as a subprocess
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Browser automation CLI for AI agents using the agent-browser tool.
+
 ## Steps
 
-1. Bootstrap the CLI with `bash <skill-dir>/bootstrap.sh`. Verify that `agent-browser --help` prints usage and exits 0.
-2. Reset any stale daemon with `agent-browser close --all`. Verify that the next `agent-browser open <url>` starts without a "Multiple targets" error.
-3. Navigate with `agent-browser open <url>` and `agent-browser wait --load networkidle`. Verify that `agent-browser get url` returns the expected URL.
-4. Capture interactive refs with `agent-browser snapshot -i`. Verify that the output lists `@e` refs for the elements you need.
-5. Interact using the refs, for example `agent-browser fill @e1 "text"` and `agent-browser click @e3`. Verify that a fresh `agent-browser snapshot -i` shows the changed page state.
-6. Extract or capture results with `agent-browser screenshot` or `agent-browser get text @e1`. Verify that the output file exists or the text matches what the page shows.
+1. Bootstrap the CLI with `bash <skill-dir>/bootstrap.sh`.
+   - Run: `bash <skill-dir>/bootstrap.sh`
+   - Verify: Verify that `agent-browser --help` prints usage and exits 0.
+2. Reset any stale daemon with `agent-browser close --all`.
+   - Run: `agent-browser close --all`
+   - Verify: Verify that the next `agent-browser open <url>` starts without a "Multiple targets" error.
+3. Navigate with `agent-browser open <url>` and `agent-browser wait --load networkidle`.
+   - Run: `agent-browser open <url>`
+   - Verify: Verify that `agent-browser get url` returns the expected URL.
+4. Capture interactive refs with `agent-browser snapshot -i`.
+   - Run: `agent-browser snapshot -i`
+   - Verify: Verify that the output lists `@e` refs for the elements you need.
+5. Interact using the refs, for example `agent-browser fill @e1 "text"` and `agent-browser click @e3`.
+   - Run: `agent-browser fill @e1 "text"`
+   - Verify: Verify that a fresh `agent-browser snapshot -i` shows the changed page state.
+6. Extract or capture results with `agent-browser screenshot` or `agent-browser get text @e1`.
+   - Run: `agent-browser screenshot`
+   - Verify: Verify that the output file exists or the text matches what the page shows.
+
+## Outputs
+
+- Verify that the output file exists or the text matches what the page shows.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `agent-browser --help` prints usage and exits 0 | Never use that pattern. Use `agent-browser close --all` instead. |
+| Step 2 fails | The check did not hold: Verify that the next `agent-browser open <url>` starts without a "Multiple targets" error | Run `agent-browser close --all`, and if it persists kill the Chromium by its unique `--user-data-dir` path. |
+| Step 3 fails | The check did not hold: Verify that `agent-browser get url` returns the expected URL | Never use that pattern. Use `agent-browser close --all` instead. |
+| Step 4 fails | The check did not hold: Verify that the output lists `@e` refs for the elements you need | Never use that pattern. Use `agent-browser close --all` instead. |
+| Step 5 fails | The check did not hold: Verify that a fresh `agent-browser snapshot -i` shows the changed page state | Run `agent-browser snapshot -i` again and use the new `@e` refs. |
+| Step 6 fails | The check did not hold: Verify that the output file exists or the text matches what the page shows | Never use that pattern. Use `agent-browser close --all` instead. |
+<!-- spec:end -->
 
 ## Failure recovery
 

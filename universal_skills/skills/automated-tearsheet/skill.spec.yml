@@ -1,0 +1,19 @@
+goal: Ingest market data, backtest a supplied strategy definition with Qlib, and render the resulting
+  performance metrics as a formatted tearsheet document.
+outputs:
+- Verify that `tearsheet_document` exists as Markdown or PDF and shows the same metrics as the report.
+steps:
+- objective: Ingest market data by invoking `$quant-data-ingest` with the universe and date range.
+  command: $quant-data-ingest
+  verify: Verify that `normalized_market_dataset` covers every instrument and the benchmark.
+  on_failure: Correct the ticker list in the inputs and re-run Step 0 for the missing names
+- objective: Backtest the strategy by invoking `$qlib-backtester` with `normalized_market_dataset` and
+    the strategy definition.
+  command: $qlib-backtester
+  verify: Verify that `backtest_report` includes return, drawdown and benchmark-relative metrics.
+  on_failure: Add the required fields to the ingest request or fix the definition, then re-run Step 1
+- objective: Render the tearsheet by invoking `$document-converter` with `backtest_report`.
+  command: $document-converter
+  verify: Verify that `tearsheet_document` exists as Markdown or PDF and shows the same metrics as the
+    report.
+  on_failure: Re-run `$document-converter` with Markdown output and compare against `backtest_report`

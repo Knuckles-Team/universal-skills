@@ -7,6 +7,7 @@ description: >-
   strategy backtest; this workflow never places or recommends live trades.
 license: MIT
 metadata:
+  spec_digest: '15511f5d8fcb38e4ddfbfd5e1c62b4d7cbf1421ac7b41e3b920e282d8e2b70ae'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -33,12 +34,43 @@ Compose the named atomic skills without adding presentation logic here.
 
 Provide the strategy definition, asset universe, date range, and benchmark.
 
+<!-- spec:begin -->
+## Goal
+
+Ingest market data, backtest a supplied strategy definition with Qlib, and render the resulting performance metrics as a formatted tearsheet document.
+
 ## Steps
 
-1. Ingest market data by invoking `$quant-data-ingest` with the universe and date range. Verify that `normalized_market_dataset` covers every instrument and the benchmark.
-2. Backtest the strategy by invoking `$qlib-backtester` with `normalized_market_dataset` and the strategy definition. Verify that `backtest_report` includes return, drawdown and benchmark-relative metrics.
-3. Render the tearsheet by invoking `$document-converter` with `backtest_report`. Verify that `tearsheet_document` exists as Markdown or PDF and shows the same metrics as the report.
+1. Ingest market data by invoking `$quant-data-ingest` with the universe and date range.
+   - Run: `$quant-data-ingest`
+   - Verify: Verify that `normalized_market_dataset` covers every instrument and the benchmark.
+2. Backtest the strategy by invoking `$qlib-backtester` with `normalized_market_dataset` and the strategy definition.
+   - Run: `$qlib-backtester`
+   - Verify: Verify that `backtest_report` includes return, drawdown and benchmark-relative metrics.
+3. Render the tearsheet by invoking `$document-converter` with `backtest_report`.
+   - Run: `$document-converter`
+   - Verify: Verify that `tearsheet_document` exists as Markdown or PDF and shows the same metrics as the report.
 
+## Outputs
+
+- Verify that `tearsheet_document` exists as Markdown or PDF and shows the same metrics as the report.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `normalized_market_dataset` covers every instrument and the benchmark | Correct the ticker list in the inputs and re-run Step 0 for the missing names |
+| Step 2 fails | The check did not hold: Verify that `backtest_report` includes return, drawdown and benchmark-relative metrics | Add the required fields to the ingest request or fix the definition, then re-run Step 1 |
+| Step 3 fails | The check did not hold: Verify that `tearsheet_document` exists as Markdown or PDF and shows the same metrics as the report | Re-run `$document-converter` with Markdown output and compare against `backtest_report` |
+<!-- spec:end -->
 
 ### Step 0: quant-data-ingest [skill: quant-data-ingest]
 

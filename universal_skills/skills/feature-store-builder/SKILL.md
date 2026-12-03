@@ -7,6 +7,7 @@ description: >-
   workflow does not train or select a model.
 license: MIT
 metadata:
+  spec_digest: '5af4696bc959f7dc134d8cd890d505cf9d53f25a5975e6134458fb3502065d9c'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -34,12 +35,47 @@ Compose the named atomic skills without adding model-training logic here.
 
 Provide the asset universe, date range, and desired feature fields.
 
+<!-- spec:begin -->
+## Goal
+
+Ingest market data, validate it, document it as a data dictionary, and profile it, producing a curated, documented feature dataset.
+
 ## Steps
 
-1. Ingest raw market data by invoking `$quant-data-ingest` with the universe and date range. Verify that `normalized_market_dataset` is returned with the desired feature fields.
-2. Audit quality by invoking `$data-quality-auditor` with the rule set. Verify that `quality_report` lists each rule result.
-3. Document fields by invoking `$data-dictionary-builder`. Verify that `feature_data_dictionary` has an entry for every field.
-4. Profile the dataset by invoking `$dataset-profiler`. Verify that `feature_profile` includes row counts and summary statistics.
+1. Ingest raw market data by invoking `$quant-data-ingest` with the universe and date range.
+   - Run: `$quant-data-ingest`
+   - Verify: Verify that `normalized_market_dataset` is returned with the desired feature fields.
+2. Audit quality by invoking `$data-quality-auditor` with the rule set.
+   - Run: `$data-quality-auditor`
+   - Verify: Verify that `quality_report` lists each rule result.
+3. Document fields by invoking `$data-dictionary-builder`.
+   - Run: `$data-dictionary-builder`
+   - Verify: Verify that `feature_data_dictionary` has an entry for every field.
+4. Profile the dataset by invoking `$dataset-profiler`.
+   - Run: `$dataset-profiler`
+   - Verify: Verify that `feature_profile` includes row counts and summary statistics.
+
+## Outputs
+
+- Verify that `feature_profile` includes row counts and summary statistics.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `normalized_market_dataset` is returned with the desired feature fields | Add the fields to the inputs and re-invoke `$data-dictionary-builder`. |
+| Step 2 fails | The check did not hold: Verify that `quality_report` lists each rule result | Fix them at ingest via `$quant-data-ingest` and rerun the audit. |
+| Step 3 fails | The check did not hold: Verify that `feature_data_dictionary` has an entry for every field | Add the fields to the inputs and re-invoke `$data-dictionary-builder`. |
+| Step 4 fails | The check did not hold: Verify that `feature_profile` includes row counts and summary statistics | Stop, read the output of `$dataset-profiler`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: quant-data-ingest [skill: quant-data-ingest]
 

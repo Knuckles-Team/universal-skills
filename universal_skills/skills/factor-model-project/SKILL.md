@@ -5,6 +5,7 @@ description: >-
   from Kenneth French's website, regress a portfolio's returns against market,
   size, and value factors, interpret the loadings, and publish a GitHub repo.
 metadata:
+  spec_digest: '93ddc5e90f8939d34c4c3b765200c066a4077a56f16d1bce869cbab9138b9536'
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
@@ -20,14 +21,55 @@ metadata:
 Project 2 of the quant portfolio. Replicate the Fama-French 3-factor model (market
 beta, size, value). See `quant-career-docs/reference/strategies.md`.
 
+<!-- spec:begin -->
+## Goal
+
+Build the Fama-French 3-factor portfolio project: download the free factor data from Kenneth French's website, regress a portfolio's returns against market, size, and value factors, interpret the loadings, and publish a GitHub repo.
+
 ## Steps
 
-1. Fetch the factor data with `data-science-mcp` from Kenneth French's library. Verify that `factor-returns` has Mkt-RF, SMB, HML and RF columns with an aligned date index.
-2. Pull asset returns via yfinance with `data-science-mcp`. Verify that `excess-returns` equals returns minus RF and covers the same dates.
-3. Regress excess returns on the factors with OLS in statsmodels. Verify that `factor-loadings` includes coefficients, t-stats and R-squared.
-4. Interpret the loadings. Verify that `factor-interpretation` states the market, size and value tilt and what the model does not explain.
-5. Publish the repository to GitHub with a README and a `what didn't work` section. Verify that `github-repo-url` loads.
-6. Persist the project with `graph_write`. Verify that `graph_query` returns the project node linked to the portfolio.
+1. Fetch the factor data with `data-science-mcp` from Kenneth French's library.
+   - Run: `data-science-mcp`
+   - Verify: Verify that `factor-returns` has Mkt-RF, SMB, HML and RF columns with an aligned date index.
+2. Pull asset returns via yfinance with `data-science-mcp`.
+   - Run: `data-science-mcp`
+   - Verify: Verify that `excess-returns` equals returns minus RF and covers the same dates.
+3. Regress excess returns on the factors with OLS in statsmodels.
+   - Run: `factor-loadings`
+   - Verify: Verify that `factor-loadings` includes coefficients, t-stats and R-squared.
+4. Interpret the loadings.
+   - Run: `factor-interpretation`
+   - Verify: Verify that `factor-interpretation` states the market, size and value tilt and what the model does not explain.
+5. Publish the repository to GitHub with a README and a `what didn't work` section.
+   - Run: `what didn't work`
+   - Verify: Verify that `github-repo-url` loads.
+6. Persist the project with `graph_write`.
+   - Run: `graph_write`
+   - Verify: Verify that `graph_query` returns the project node linked to the portfolio.
+
+## Outputs
+
+- Verify that `graph_query` returns the project node linked to the portfolio.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `factor-returns` has Mkt-RF, SMB, HML and RF columns with an aligned date index | Resample the returns to monthly frequency before regression. |
+| Step 2 fails | The check did not hold: Verify that `excess-returns` equals returns minus RF and covers the same dates | Stop, read the output of `data-science-mcp`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that `factor-loadings` includes coefficients, t-stats and R-squared | Resample the returns to monthly frequency before regression. |
+| Step 4 fails | The check did not hold: Verify that `factor-interpretation` states the market, size and value tilt and what the model does not explain | Stop, read the output of `factor-interpretation`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that `github-repo-url` loads | Run `gh auth status` and choose an unused repo name before pushing again. |
+| Step 6 fails | The check did not hold: Verify that `graph_query` returns the project node linked to the portfolio | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: fetch-french-factors
 **Agent**: `quant_researcher`

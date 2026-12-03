@@ -1,0 +1,27 @@
+goal: 'Canopy is arbora''s front door: the live architecture website and the entry point to the ecosystem
+  through arbora''s MCP door.'
+outputs:
+- 'Verify that `ask(op="workstream.get", params={"workspace_root": "<cwd>"})` returns the checkpoint.'
+steps:
+- objective: Discover the capability with `find(intent="<what you need>")`.
+  command: find(intent="<what you need>")
+  verify: Verify that the result lists at least one matching operation with its params schema.
+  on_failure: Re-run `find(intent="...")` with different wording before concluding it is missing.
+- objective: Read the single operation with `find(op="<operation id>")`.
+  command: find(op="<operation id>")
+  verify: Verify that the params you plan to send match the returned schema.
+  on_failure: Stop, read the output of `find(op="<operation id>")`, fix the input it names and run the
+    step again.
+- objective: 'Send the call through the right tool, for example `act(op="fleet.call", params={"server":
+    ..., "tool": ..., "arguments": {...}})`.'
+  command: 'act(op="fleet.call", params={"server": ..., "tool": ..., "arguments": {...}})'
+  verify: Verify that a write, act or manage call returns a preview with a `plan_ref`.
+  on_failure: Resubmit the identical call with the returned `plan_ref` and `execute=true`.
+- objective: Resubmit the same call with `execute=true` and the returned `plan_ref`.
+  command: execute=true
+  verify: Verify that the response reports the run result rather than another preview.
+  on_failure: Resubmit the identical call with the returned `plan_ref` and `execute=true`.
+- objective: To hand off, record a checkpoint with `write(op="workstream.checkpoint", ...)`.
+  command: write(op="workstream.checkpoint", ...)
+  verify: 'Verify that `ask(op="workstream.get", params={"workspace_root": "<cwd>"})` returns the checkpoint.'
+  on_failure: Resubmit the identical call with the returned `plan_ref` and `execute=true`.

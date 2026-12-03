@@ -1,0 +1,31 @@
+goal: Audits cash dividend payouts, fits target weight deficits, sizes reinvestment lots, and executes
+  trades.
+outputs:
+- Verify that a `graph_query` for the new typed nodes returns the reinvestment records linked to their
+  domain entities.
+steps:
+- objective: Audit dividend receipts with the `data-fetcher` agent using `graph_query` and `sx_search`.
+  command: data-fetcher
+  verify: Verify that `dividend-ledger-receipts` lists at least one cash dividend payout with an amount
+    and date.
+  on_failure: Widen the dividend date range, re-run `graph_query` with the correct account and re-invoke
+    the auditor (Step 1), and stop the workflow if no payout exists.
+- objective: Solve target weights with the `compute-engine` agent using `graph_analyze`.
+  command: compute-engine
+  verify: Verify that `reinvestment-weight-adjustments` names each under-allocated holding with its weight
+    deficit.
+  on_failure: Adjust the target weights or use a fallback allocation, then re-run Step 2.
+- objective: Size buy lots with the `risk-assessor` agent using `graph_query` and `graph_analyze`.
+  command: risk-assessor
+  verify: Verify that the total cost in `sized-dividend-orders` does not exceed the dividend cash balance.
+  on_failure: Re-run the order lot sizing step with fresh quotes from `sx_search` before any trade is
+    executed.
+- objective: Execute the trades with the `report-generator` agent using `graph_write` and `document_tools`.
+  command: report-generator
+  verify: Verify that `dividend-reinvestment-logs` records each order with updated lot holdings.
+  on_failure: Stop, read the output of `report-generator`, fix the input it names and run the step again.
+- objective: Persist results to the Knowledge Graph with `graph_write`.
+  command: graph_write
+  verify: Verify that a `graph_query` for the new typed nodes returns the reinvestment records linked
+    to their domain entities.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

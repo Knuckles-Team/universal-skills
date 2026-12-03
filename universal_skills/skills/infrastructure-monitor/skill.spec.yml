@@ -1,0 +1,34 @@
+goal: Continuous infrastructure health monitoring for trading services.
+outputs:
+- Verify that the output lists each recommended rule, or states that none were found.
+steps:
+- objective: List the trading containers with `portainer_list_containers()`.
+  command: portainer_list_containers()
+  verify: Verify that every trading service appears and none is unhealthy or restarting.
+  on_failure: Confirm the portainer MCP server is reachable, then record the check as failed in the HealthSnapshot
+    and alert instead of skipping it
+- objective: Pull recent error traces with `langfuse_trace_list(tags=["finance"])`.
+  command: langfuse_trace_list(tags=["finance"])
+  verify: Verify that the result is returned and any error traces are noted for the snapshot.
+  on_failure: Query without the tag filter to confirm Langfuse answers, and flag the missing tag as a
+    finding
+- objective: Check disk, memory and CPU on the trading nodes with the `systems_manager` resource checks.
+  command: systems_manager
+  verify: Verify that each node returned a reading for all three resources.
+  on_failure: Stop, read the output of `systems_manager`, fix the input it names and run the step again.
+- objective: Check DNS with `technitium_dns_get_records()`.
+  command: technitium_dns_get_records()
+  verify: Verify that every trading service name resolves to a record.
+  on_failure: Stop, read the output of `technitium_dns_get_records()`, fix the input it names and run
+    the step again.
+- objective: Persist the results with `graph_write(action="add_node", node_type="HealthSnapshot", ...)`.
+  command: graph_write(action="add_node", node_type="HealthSnapshot", ...)
+  verify: Verify that the call returns a node id for the new HealthSnapshot.
+  on_failure: Run the steps natively without delegation and store the snapshot once `graph_write` succeeds;
+    report the rejection text
+- objective: Scan container logs for anomalies with `docker logs --tail 200 <container> 2>&1 | grep -iE
+    "error|warn|timeout"` and recommend new monitoring rules.
+  command: docker logs --tail 200 <container> 2>&1 | grep -iE "error|warn|timeout"
+  verify: Verify that the output lists each recommended rule, or states that none were found.
+  on_failure: Stop, read the output of `docker logs --tail 200 <container> 2>&1 | grep -iE "error|warn|timeout"`,
+    fix the input it names and run the step again.

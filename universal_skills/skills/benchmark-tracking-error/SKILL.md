@@ -3,6 +3,7 @@ name: benchmark-tracking-error
 description: >-
   Pulls daily benchmark indices, calculates active share tracking error, decomposes performance style, and dispatches drift alerts.
 metadata:
+  spec_digest: 'ceefd19b8297df10a3d57d2146e93968ac04385d38b90c5b9139196803087fb8'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,14 +32,51 @@ metadata:
 
 Pulls daily benchmark indices, calculates active share tracking error, decomposes performance style, and dispatches drift alerts.
 
+<!-- spec:begin -->
+## Goal
+
+Pulls daily benchmark indices, calculates active share tracking error, decomposes performance style, and dispatches drift alerts.
+
 ## Steps
 
-1. Fetch benchmark and holdings returns by running Step 1 with `graph_query` and `sx_search`. Verify that `benchmark-price-returns` has aligned daily dates for holdings and the index.
-2. Compute tracking error by running Step 2 with `graph_analyze`. Verify that `rolling-tracking-errors` contains both tracking error and active share values.
-3. Attribute returns by running Step 3 with `graph_analyze`. Verify that `style-returns-attribution` splits asset selection from style effects and the parts sum to the active return.
-4. Dispatch drift alerts by running Step 4 with `document_tools`. Verify that `portfolio-drift-verdicts` lists each bound checked and whether it was breached.
-5. Persist the outputs by running Step 5 with `graph_write`. Verify that a `graph_query` for the new nodes returns the verdicts.
+1. Fetch benchmark and holdings returns by running Step 1 with `graph_query` and `sx_search`.
+   - Run: `graph_query`
+   - Verify: Verify that `benchmark-price-returns` has aligned daily dates for holdings and the index.
+2. Compute tracking error by running Step 2 with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: Verify that `rolling-tracking-errors` contains both tracking error and active share values.
+3. Attribute returns by running Step 3 with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: Verify that `style-returns-attribution` splits asset selection from style effects and the parts sum to the active return.
+4. Dispatch drift alerts by running Step 4 with `document_tools`.
+   - Run: `document_tools`
+   - Verify: Verify that `portfolio-drift-verdicts` lists each bound checked and whether it was breached.
+5. Persist the outputs by running Step 5 with `graph_write`.
+   - Run: `graph_write`
+   - Verify: Verify that a `graph_query` for the new nodes returns the verdicts.
 
+## Outputs
+
+- Verify that a `graph_query` for the new nodes returns the verdicts.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `benchmark-price-returns` has aligned daily dates for holdings and the index | Reindex both series to the shared dates before Step 2 and drop non-overlapping days |
+| Step 2 fails | The check did not hold: Verify that `rolling-tracking-errors` contains both tracking error and active share values | Shorten the window or extend the lookback and re-run Step 2 |
+| Step 3 fails | The check did not hold: Verify that `style-returns-attribution` splits asset selection from style effects and the parts sum to the active return | Add the missing style factor returns and re-run Step 3 |
+| Step 4 fails | The check did not hold: Verify that `portfolio-drift-verdicts` lists each bound checked and whether it was breached | Stop, read the output of `document_tools`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that a `graph_query` for the new nodes returns the verdicts | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Benchmark Returns Collector
 **Agent**: `data-fetcher`

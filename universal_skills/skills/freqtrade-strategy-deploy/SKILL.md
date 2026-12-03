@@ -3,6 +3,7 @@ name: freqtrade-strategy-deploy
 description: >-
   Scaffolds standard-compliant Python strategy files for Freqtrade, runs parallel hyperparameter optimizations, dry-runs them, and elevates to live webhook monitoring.
 metadata:
+  spec_digest: 'cf9117bb821cbec8c0dcb6362144f7ab675efd0ae14620d4095c4afac06d9a8e'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Scaffolds standard-compliant Python strategy files for Freqtrade, runs parallel hyperparameter optimizations, dry-runs them, and elevates to live webhook monitoring.
 
+<!-- spec:begin -->
+## Goal
+
+Scaffolds standard-compliant Python strategy files for Freqtrade, runs parallel hyperparameter optimizations, dry-runs them, and elevates to live webhook monitoring.
+
 ## Steps
 
-1. Code the strategy with the `data-fetcher` agent using `graph_query` and `sx_search`. Verify that `freqtrade-strategy-file` passes `python3 -m py_compile` on the strategy file.
-2. Tune parameters with the `compute-engine` agent running `freqtrade hyperopt`. Verify that `optimized-hyperparameters` lists the best epoch results.
-3. Dry-run with the `risk-assessor` agent using `graph_analyze`. Verify that `dry-run-stability-metrics` shows a connected exchange and no errors.
-4. Enable live trading with the `report-generator` agent using `graph_write`. Verify that `live-deployment-logs` shows the Telegram webhook registered.
-5. Persist results with `graph_write`. Verify that `graph_query` returns the new strategy node.
+1. Code the strategy with the `data-fetcher` agent using `graph_query` and `sx_search`.
+   - Run: `data-fetcher`
+   - Verify: Verify that `freqtrade-strategy-file` passes `python3 -m py_compile` on the strategy file.
+2. Tune parameters with the `compute-engine` agent running `freqtrade hyperopt`.
+   - Run: `compute-engine`
+   - Verify: Verify that `optimized-hyperparameters` lists the best epoch results.
+3. Dry-run with the `risk-assessor` agent using `graph_analyze`.
+   - Run: `risk-assessor`
+   - Verify: Verify that `dry-run-stability-metrics` shows a connected exchange and no errors.
+4. Enable live trading with the `report-generator` agent using `graph_write`.
+   - Run: `report-generator`
+   - Verify: Verify that `live-deployment-logs` shows the Telegram webhook registered.
+5. Persist results with `graph_write`.
+   - Run: `graph_write`
+   - Verify: Verify that `graph_query` returns the new strategy node.
+
+## Outputs
+
+- Verify that `graph_query` returns the new strategy node.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `freqtrade-strategy-file` passes `python3 -m py_compile` on the strategy file | Stop, read the output of `data-fetcher`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Verify that `optimized-hyperparameters` lists the best epoch results | Stop, read the output of `compute-engine`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that `dry-run-stability-metrics` shows a connected exchange and no errors | Stop, read the output of `risk-assessor`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify that `live-deployment-logs` shows the Telegram webhook registered | Stop, read the output of `report-generator`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that `graph_query` returns the new strategy node | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Strategy Coder
 **Agent**: `data-fetcher`

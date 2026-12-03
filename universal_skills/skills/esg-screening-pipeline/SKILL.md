@@ -8,6 +8,7 @@ description: >-
   or rating.
 license: MIT
 metadata:
+  spec_digest: 'e3718ea1d8fa406a4f90dbfc576810be30603e5bf2fc7a9fcdbac83a307ee905'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -34,11 +35,43 @@ Compose the named atomic skills without adding scoring logic here.
 
 Provide the company universe and the ESG disclosure categories of interest.
 
+<!-- spec:begin -->
+## Goal
+
+Gather publicly disclosed ESG (environmental, social, governance) signals for a supplied company universe and structure them into a normalized, validated dataset.
+
 ## Steps
 
-1. Locate ESG disclosures by invoking `$web-search` with the company universe and categories. Verify that `esg_source_packet` has a source link for each company covered.
-2. Normalize the data by invoking `$quant-data-ingest` with `esg_source_packet`. Verify that `normalized_esg_dataset` is stored in Timeseries Memory.
-3. Audit quality by invoking `$data-quality-auditor` with `normalized_esg_dataset` and the rule set. Verify that `quality_report` lists pass or fail for each rule.
+1. Locate ESG disclosures by invoking `$web-search` with the company universe and categories.
+   - Run: `$web-search`
+   - Verify: Verify that `esg_source_packet` has a source link for each company covered.
+2. Normalize the data by invoking `$quant-data-ingest` with `esg_source_packet`.
+   - Run: `$quant-data-ingest`
+   - Verify: Verify that `normalized_esg_dataset` is stored in Timeseries Memory.
+3. Audit quality by invoking `$data-quality-auditor` with `normalized_esg_dataset` and the rule set.
+   - Run: `$data-quality-auditor`
+   - Verify: Verify that `quality_report` lists pass or fail for each rule.
+
+## Outputs
+
+- Verify that `quality_report` lists pass or fail for each rule.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `esg_source_packet` has a source link for each company covered | Stop, read the output of `$web-search`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Verify that `normalized_esg_dataset` is stored in Timeseries Memory | Stop, read the output of `$quant-data-ingest`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that `quality_report` lists pass or fail for each rule | Fix the normalization in `$quant-data-ingest` and rerun the audit. |
+<!-- spec:end -->
 
 ### Step 0: web-search [skill: web-search]
 

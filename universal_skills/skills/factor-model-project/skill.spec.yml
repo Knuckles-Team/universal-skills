@@ -1,0 +1,32 @@
+goal: 'Build the Fama-French 3-factor portfolio project: download the free factor data from Kenneth French''s
+  website, regress a portfolio''s returns against market, size, and value factors, interpret the loadings,
+  and publish a GitHub repo.'
+outputs:
+- Verify that `graph_query` returns the project node linked to the portfolio.
+steps:
+- objective: Fetch the factor data with `data-science-mcp` from Kenneth French's library.
+  command: data-science-mcp
+  verify: Verify that `factor-returns` has Mkt-RF, SMB, HML and RF columns with an aligned date index.
+  on_failure: Resample the returns to monthly frequency before regression.
+- objective: Pull asset returns via yfinance with `data-science-mcp`.
+  command: data-science-mcp
+  verify: Verify that `excess-returns` equals returns minus RF and covers the same dates.
+  on_failure: Stop, read the output of `data-science-mcp`, fix the input it names and run the step again.
+- objective: Regress excess returns on the factors with OLS in statsmodels.
+  command: factor-loadings
+  verify: Verify that `factor-loadings` includes coefficients, t-stats and R-squared.
+  on_failure: Resample the returns to monthly frequency before regression.
+- objective: Interpret the loadings.
+  command: factor-interpretation
+  verify: Verify that `factor-interpretation` states the market, size and value tilt and what the model
+    does not explain.
+  on_failure: Stop, read the output of `factor-interpretation`, fix the input it names and run the step
+    again.
+- objective: Publish the repository to GitHub with a README and a `what didn't work` section.
+  command: what didn't work
+  verify: Verify that `github-repo-url` loads.
+  on_failure: Run `gh auth status` and choose an unused repo name before pushing again.
+- objective: Persist the project with `graph_write`.
+  command: graph_write
+  verify: Verify that `graph_query` returns the project node linked to the portfolio.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

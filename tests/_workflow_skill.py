@@ -75,9 +75,13 @@ class Workflow:
 
     def numbered(self) -> list[str]:
         """The numbered one-line steps of the ``## Steps`` section, in order."""
-        lines = [
-            ln for ln in self.section("Steps").splitlines() if re.match(r"^\d+\. ", ln)
-        ]
+        lines: list[str] = []
+        for ln in self.section("Steps").splitlines():
+            if re.match(r"^\d+\. ", ln):
+                lines.append(ln)
+            elif lines and re.match(r"^\s+- (Run|Verify):", ln):
+                # A compiled step keeps its run and verify lines under the step line.
+                lines[-1] += " " + ln.strip()
         assert lines, f"{self.name}: no numbered steps"
         return lines
 

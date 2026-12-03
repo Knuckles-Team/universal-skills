@@ -8,6 +8,7 @@ description: >-
   or score signal predictiveness.
 license: MIT
 metadata:
+  spec_digest: 'cd21695712f27b9a7de4816ce52b8a52101701a9f83b34d8229b5c3312957311'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -36,13 +37,47 @@ Compose the named atomic skills without adding data-vendor logic here.
 Provide the target instruments/universe, alt-data source categories (news, filings,
 web-published datasets), lookback window, and any excluded sources.
 
+<!-- spec:begin -->
+## Goal
+
+Discover, fetch, and normalize non-traditional (web/news-sourced) market-data signals by composing the catalog's research and finance atomic skills.
+
 ## Steps
 
-1. Locate candidate sources by invoking `$web-search` with the workflow inputs. Verify that `alt_data_source_packet` lists source URLs within the lookback window and none from the excluded sources.
-2. Fetch the full content by invoking `$web-crawler` with `alt_data_source_packet`. Verify that `raw_alt_data_documents` has a non-empty body for each fetched URL.
-3. Normalize records by invoking `$quant-data-ingest` with `raw_alt_data_documents`. Verify that `normalized_alt_dataset` carries timestamps and instrument identifiers for the target universe.
-4. Check data quality by invoking `$data-quality-auditor` with `normalized_alt_dataset` and the declared rule set. Verify that `quality_report` lists a pass or fail result for every rule.
+1. Locate candidate sources by invoking `$web-search` with the workflow inputs.
+   - Run: `$web-search`
+   - Verify: Verify that `alt_data_source_packet` lists source URLs within the lookback window and none from the excluded sources.
+2. Fetch the full content by invoking `$web-crawler` with `alt_data_source_packet`.
+   - Run: `$web-crawler`
+   - Verify: Verify that `raw_alt_data_documents` has a non-empty body for each fetched URL.
+3. Normalize records by invoking `$quant-data-ingest` with `raw_alt_data_documents`.
+   - Run: `$quant-data-ingest`
+   - Verify: Verify that `normalized_alt_dataset` carries timestamps and instrument identifiers for the target universe.
+4. Check data quality by invoking `$data-quality-auditor` with `normalized_alt_dataset` and the declared rule set.
+   - Run: `$data-quality-auditor`
+   - Verify: Verify that `quality_report` lists a pass or fail result for every rule.
 
+## Outputs
+
+- Verify that `quality_report` lists a pass or fail result for every rule.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `alt_data_source_packet` lists source URLs within the lookback window and none from the excluded sources | Broaden the source categories or lookback window and re-invoke `$web-search` |
+| Step 2 fails | The check did not hold: Verify that `raw_alt_data_documents` has a non-empty body for each fetched URL | Broaden the source categories or lookback window and re-invoke `$web-search` |
+| Step 3 fails | The check did not hold: Verify that `normalized_alt_dataset` carries timestamps and instrument identifiers for the target universe | Fix the field mapping given to `$quant-data-ingest` for that source and re-ingest it |
+| Step 4 fails | The check did not hold: Verify that `quality_report` lists a pass or fail result for every rule | Remove duplicates or re-crawl the gap period, then re-run `$data-quality-auditor` |
+<!-- spec:end -->
 
 ### Step 0: web-search [skill: web-search]
 

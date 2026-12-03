@@ -3,6 +3,7 @@ name: alpha-factor-mining
 description: >-
   Compute momentum, fundamental quality, and news sentiment factor signals in parallel to generate a fused target portfolio.
 metadata:
+  spec_digest: '4acf08c686d369b60a2e5d224863f30644f89b86e0d5b583379d80bf78180af3'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,14 +32,51 @@ metadata:
 
 Compute momentum, fundamental quality, and news sentiment factor signals in parallel to generate a fused target portfolio.
 
+<!-- spec:begin -->
+## Goal
+
+Compute momentum, fundamental quality, and news sentiment factor signals in parallel to generate a fused target portfolio.
+
 ## Steps
 
-1. Compute technical factors by running Step 1 with `graph_query` and `sx_search` on the tick logs. Verify that `technical-factors` contains momentum, RSI and mean-reversion columns with no empty series.
-2. Compute fundamental factors by running Step 2 with `graph_analyze` on filing data. Verify that `fundamental-factors` includes PE, debt-to-equity and gross margin for each instrument.
-3. Compute sentiment factors by running Step 3 with `graph_query` and `graph_analyze` on news and transcripts. Verify that `sentiment-factors` has a score per instrument and date.
-4. Fuse the three factor sets by running Step 4 with `graph_write` and `document_tools`. Verify that `optimized-portfolio-weights` sum to the target exposure and that the correlation test removed collinear factors.
-5. Persist the outputs by running Step 5 with `graph_write`. Verify that a `graph_query` for the new nodes returns the optimized portfolio.
+1. Compute technical factors by running Step 1 with `graph_query` and `sx_search` on the tick logs.
+   - Run: `graph_query`
+   - Verify: Verify that `technical-factors` contains momentum, RSI and mean-reversion columns with no empty series.
+2. Compute fundamental factors by running Step 2 with `graph_analyze` on filing data.
+   - Run: `graph_analyze`
+   - Verify: Verify that `fundamental-factors` includes PE, debt-to-equity and gross margin for each instrument.
+3. Compute sentiment factors by running Step 3 with `graph_query` and `graph_analyze` on news and transcripts.
+   - Run: `graph_query`
+   - Verify: Verify that `sentiment-factors` has a score per instrument and date.
+4. Fuse the three factor sets by running Step 4 with `graph_write` and `document_tools`.
+   - Run: `graph_write`
+   - Verify: Verify that `optimized-portfolio-weights` sum to the target exposure and that the correlation test removed collinear factors.
+5. Persist the outputs by running Step 5 with `graph_write`.
+   - Run: `graph_write`
+   - Verify: Verify that a `graph_query` for the new nodes returns the optimized portfolio.
 
+## Outputs
+
+- Verify that a `graph_query` for the new nodes returns the optimized portfolio.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `technical-factors` contains momentum, RSI and mean-reversion columns with no empty series | Narrow the universe to instruments with data and re-run that factor's step |
+| Step 2 fails | The check did not hold: Verify that `fundamental-factors` includes PE, debt-to-equity and gross margin for each instrument | Stop, read the output of `graph_analyze`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that `sentiment-factors` has a score per instrument and date | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify that `optimized-portfolio-weights` sum to the target exposure and that the correlation test removed collinear factors | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that a `graph_query` for the new nodes returns the optimized portfolio | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Technical Alpha
 **Agent**: `data-fetcher`

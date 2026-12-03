@@ -31,7 +31,7 @@ def _section(text: str, heading: str) -> str:
 
 
 def _step(text: str, number: int) -> str:
-    steps = re.findall(r"^(\d+)\. (.*)$", _section(text, "Steps"), re.M)
+    steps = re.findall(r"^(\d+)\. (.*(?:\n {3}- .*)*)$", _section(text, "Steps"), re.M)
     return dict((int(n), body) for n, body in steps)[number]
 
 

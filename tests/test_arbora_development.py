@@ -34,7 +34,7 @@ def _flow(text: str, number: int) -> str:
 
 
 def _step(text: str, number: int) -> str:
-    items = re.findall(r"^(\d+)\. (.*)$", _section(text, "Steps"), re.M)
+    items = re.findall(r"^(\d+)\. (.*(?:\n {3}- .*)*)$", _section(text, "Steps"), re.M)
     return dict((int(n), body) for n, body in items)[number]
 
 

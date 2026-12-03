@@ -1,0 +1,33 @@
+goal: Discover academic market-factor research, audit its evidence, extract comparable hypotheses, obtain
+  the required market data, and backtest the candidates by composing package-owned and universal atomic
+  skills.
+outputs:
+- Verify that `backtest_report` states its assumptions and limitations, and that no live trade is recommended.
+steps:
+- objective: Collect candidate papers by invoking `$scholarx-operations` with the workflow inputs.
+  command: $scholarx-operations
+  verify: Verify that `paper_source_packet` is non-empty and lists at least one paper with a source identifier.
+  on_failure: Widen the date range or drop a source filter, then re-invoke `$scholarx-operations` with
+    the revised inputs
+- objective: Audit the evidence by invoking `$citation-auditor` on `paper_source_packet`.
+  command: $citation-auditor
+  verify: Verify that `evidence_audit` has a supported or unsupported verdict for every cited claim.
+  on_failure: Drop the unsupported papers from the packet and re-invoke `$factor-hypothesis-extractor`
+    on the audited subset
+- objective: Extract comparable factors by invoking `$factor-hypothesis-extractor` with `paper_source_packet`
+    and `evidence_audit`.
+  command: $factor-hypothesis-extractor
+  verify: Verify that each entry in `candidate_factor_hypotheses` cites a paper from the packet.
+  on_failure: Drop the unsupported papers from the packet and re-invoke `$factor-hypothesis-extractor`
+    on the audited subset
+- objective: Obtain market data by invoking `$quant-data-ingest` with `candidate_factor_hypotheses`.
+  command: $quant-data-ingest
+  verify: Verify that `normalized_market_dataset` covers the requested universe and date range.
+  on_failure: Correct the ticker list or data constraints in the inputs and re-run Step 3 for the missing
+    instruments only
+- objective: Backtest the candidates by invoking `$qlib-backtester` with the hypotheses and dataset.
+  command: $qlib-backtester
+  verify: Verify that `backtest_report` states its assumptions and limitations, and that no live trade
+    is recommended.
+  on_failure: Re-ingest with the frequency the factor definition requires, and confirm the report lists
+    the new date coverage

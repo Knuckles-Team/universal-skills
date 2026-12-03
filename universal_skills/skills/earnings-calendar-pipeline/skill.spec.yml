@@ -1,0 +1,17 @@
+goal: Locate publicly reported earnings-announcement dates for a supplied ticker universe and ingest them
+  into the Timeseries Memory backend.
+outputs:
+- Verify that `normalized_earnings_calendar` is stored in Timeseries Memory with one row per ticker and
+  date.
+steps:
+- objective: Locate earnings dates by invoking `$web-search` with the ticker universe and lookahead window.
+  command: $web-search
+  verify: Verify that `earnings_date_source_packet` has a source URL and a date for each ticker found.
+  on_failure: Widen the lookahead input or search the company investor-relations page via `$web-search`,
+    and otherwise leave the ticker out.
+- objective: Normalize the dates by invoking `$quant-data-ingest` with `earnings_date_source_packet`.
+  command: $quant-data-ingest
+  verify: Verify that `normalized_earnings_calendar` is stored in Timeseries Memory with one row per ticker
+    and date.
+  on_failure: Widen the lookahead input or search the company investor-relations page via `$web-search`,
+    and otherwise leave the ticker out.

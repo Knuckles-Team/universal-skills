@@ -1,0 +1,29 @@
+goal: Compute momentum, fundamental quality, and news sentiment factor signals in parallel to generate
+  a fused target portfolio.
+outputs:
+- Verify that a `graph_query` for the new nodes returns the optimized portfolio.
+steps:
+- objective: Compute technical factors by running Step 1 with `graph_query` and `sx_search` on the tick
+    logs.
+  command: graph_query
+  verify: Verify that `technical-factors` contains momentum, RSI and mean-reversion columns with no empty
+    series.
+  on_failure: Narrow the universe to instruments with data and re-run that factor's step
+- objective: Compute fundamental factors by running Step 2 with `graph_analyze` on filing data.
+  command: graph_analyze
+  verify: Verify that `fundamental-factors` includes PE, debt-to-equity and gross margin for each instrument.
+  on_failure: Stop, read the output of `graph_analyze`, fix the input it names and run the step again.
+- objective: Compute sentiment factors by running Step 3 with `graph_query` and `graph_analyze` on news
+    and transcripts.
+  command: graph_query
+  verify: Verify that `sentiment-factors` has a score per instrument and date.
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Fuse the three factor sets by running Step 4 with `graph_write` and `document_tools`.
+  command: graph_write
+  verify: Verify that `optimized-portfolio-weights` sum to the target exposure and that the correlation
+    test removed collinear factors.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.
+- objective: Persist the outputs by running Step 5 with `graph_write`.
+  command: graph_write
+  verify: Verify that a `graph_query` for the new nodes returns the optimized portfolio.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

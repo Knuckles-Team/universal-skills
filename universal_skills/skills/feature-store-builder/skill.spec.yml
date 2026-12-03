@@ -1,0 +1,21 @@
+goal: Ingest market data, validate it, document it as a data dictionary, and profile it, producing a curated,
+  documented feature dataset.
+outputs:
+- Verify that `feature_profile` includes row counts and summary statistics.
+steps:
+- objective: Ingest raw market data by invoking `$quant-data-ingest` with the universe and date range.
+  command: $quant-data-ingest
+  verify: Verify that `normalized_market_dataset` is returned with the desired feature fields.
+  on_failure: Add the fields to the inputs and re-invoke `$data-dictionary-builder`.
+- objective: Audit quality by invoking `$data-quality-auditor` with the rule set.
+  command: $data-quality-auditor
+  verify: Verify that `quality_report` lists each rule result.
+  on_failure: Fix them at ingest via `$quant-data-ingest` and rerun the audit.
+- objective: Document fields by invoking `$data-dictionary-builder`.
+  command: $data-dictionary-builder
+  verify: Verify that `feature_data_dictionary` has an entry for every field.
+  on_failure: Add the fields to the inputs and re-invoke `$data-dictionary-builder`.
+- objective: Profile the dataset by invoking `$dataset-profiler`.
+  command: $dataset-profiler
+  verify: Verify that `feature_profile` includes row counts and summary statistics.
+  on_failure: Stop, read the output of `$dataset-profiler`, fix the input it names and run the step again.

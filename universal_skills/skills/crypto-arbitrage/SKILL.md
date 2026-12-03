@@ -3,6 +3,7 @@ name: crypto-arbitrage
 description: >-
   Parallel execution workflow for crypto arbitrage using the Unified Parallel Engine
 metadata:
+  spec_digest: '7323f41e7e225ccc8341b89142ee2b4b16e80168f33c0bd9c3cb7209a177321a'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,14 +32,55 @@ metadata:
 
 Scan exchanges for cointegrated pairs, validate pre-trade risk, and submit both arbitrage legs only after the risk check passes.
 
+<!-- spec:begin -->
+## Goal
+
+Parallel execution workflow for crypto arbitrage using the Unified Parallel Engine
+
 ## Steps
 
-1. Scan exchanges for cointegrated pairs with the meristem `cross_market_arb.py` CointegrationAnalyzer (Step 1). Verify that the output lists at least one pair with a cointegration statistic.
-2. Estimate Ornstein-Uhlenbeck mean-reversion parameters for each pair with `graph_analyze` (Step 2). Verify that each pair has a finite reversion speed and half-life.
-3. Check whale alerts, funding rates and DEX volumes with the meristem `crypto_connector.py` OnChainAnalytics (Step 3). Verify that the output carries a value for each of the three signals.
-4. Validate pre-trade risk with `emerald_risk_drawdown_check()` (Step 4). Verify that the result is an explicit pass before any order is placed.
-5. Submit both legs with `emerald_orders_submit(...)` only after the risk check passed (Step 5). Verify that both legs return an order ID and a status.
-6. Persist the run with `graph_write` (Step 6). Verify that `graph_query` returns the stored arbitrage node.
+1. Scan exchanges for cointegrated pairs with the meristem `cross_market_arb.py` CointegrationAnalyzer (Step 1).
+   - Run: `cross_market_arb.py`
+   - Verify: Verify that the output lists at least one pair with a cointegration statistic.
+2. Estimate Ornstein-Uhlenbeck mean-reversion parameters for each pair with `graph_analyze` (Step 2).
+   - Run: `graph_analyze`
+   - Verify: Verify that each pair has a finite reversion speed and half-life.
+3. Check whale alerts, funding rates and DEX volumes with the meristem `crypto_connector.py` OnChainAnalytics (Step 3).
+   - Run: `crypto_connector.py`
+   - Verify: Verify that the output carries a value for each of the three signals.
+4. Validate pre-trade risk with `emerald_risk_drawdown_check()` (Step 4).
+   - Run: `emerald_risk_drawdown_check()`
+   - Verify: Verify that the result is an explicit pass before any order is placed.
+5. Submit both legs with `emerald_orders_submit(...)` only after the risk check passed (Step 5).
+   - Run: `emerald_orders_submit(...)`
+   - Verify: Verify that both legs return an order ID and a status.
+6. Persist the run with `graph_write` (Step 6).
+   - Run: `graph_write`
+   - Verify: Verify that `graph_query` returns the stored arbitrage node.
+
+## Outputs
+
+- Verify that `graph_query` returns the stored arbitrage node.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the output lists at least one pair with a cointegration statistic | Extend the lookback window in Step 1 or add exchanges to the scan |
+| Step 2 fails | The check did not hold: Verify that each pair has a finite reversion speed and half-life | Stop, read the output of `graph_analyze`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that the output carries a value for each of the three signals | Stop, read the output of `crypto_connector.py`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify that the result is an explicit pass before any order is placed | Do not submit orders, reduce position size, and rerun `emerald_risk_drawdown_check()` |
+| Step 5 fails | The check did not hold: Verify that both legs return an order ID and a status | Do not submit orders, reduce position size, and rerun `emerald_risk_drawdown_check()` |
+| Step 6 fails | The check did not hold: Verify that `graph_query` returns the stored arbitrage node | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Pair Scan
 **Agent**: `data-fetcher`

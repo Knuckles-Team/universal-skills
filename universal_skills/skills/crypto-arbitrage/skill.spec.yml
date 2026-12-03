@@ -1,0 +1,33 @@
+goal: Parallel execution workflow for crypto arbitrage using the Unified Parallel Engine
+outputs:
+- Verify that `graph_query` returns the stored arbitrage node.
+steps:
+- objective: Scan exchanges for cointegrated pairs with the meristem `cross_market_arb.py` CointegrationAnalyzer
+    (Step 1).
+  command: cross_market_arb.py
+  verify: Verify that the output lists at least one pair with a cointegration statistic.
+  on_failure: Extend the lookback window in Step 1 or add exchanges to the scan
+- objective: Estimate Ornstein-Uhlenbeck mean-reversion parameters for each pair with `graph_analyze`
+    (Step 2).
+  command: graph_analyze
+  verify: Verify that each pair has a finite reversion speed and half-life.
+  on_failure: Stop, read the output of `graph_analyze`, fix the input it names and run the step again.
+- objective: Check whale alerts, funding rates and DEX volumes with the meristem `crypto_connector.py`
+    OnChainAnalytics (Step 3).
+  command: crypto_connector.py
+  verify: Verify that the output carries a value for each of the three signals.
+  on_failure: Stop, read the output of `crypto_connector.py`, fix the input it names and run the step
+    again.
+- objective: Validate pre-trade risk with `emerald_risk_drawdown_check()` (Step 4).
+  command: emerald_risk_drawdown_check()
+  verify: Verify that the result is an explicit pass before any order is placed.
+  on_failure: Do not submit orders, reduce position size, and rerun `emerald_risk_drawdown_check()`
+- objective: Submit both legs with `emerald_orders_submit(...)` only after the risk check passed (Step
+    5).
+  command: emerald_orders_submit(...)
+  verify: Verify that both legs return an order ID and a status.
+  on_failure: Do not submit orders, reduce position size, and rerun `emerald_risk_drawdown_check()`
+- objective: Persist the run with `graph_write` (Step 6).
+  command: graph_write
+  verify: Verify that `graph_query` returns the stored arbitrage node.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

@@ -4,6 +4,7 @@ description: >-
   Canopy is arbora's front door: the live architecture website and the entry point to the ecosystem through arbora's MCP door. Use it to reach every operation, connector tool, skill and agent from this coding harness with the six intent tools find, ask, why, write, act and manage.
 license: MIT
 metadata:
+  spec_digest: 'e0d7781ae6fdaf6ac880b8f24b8db35100bf7b53412c781d6d418c464158323a'
   version: '1.7.0'
   domain: core
   skill_type: skill
@@ -47,13 +48,51 @@ natural-language `intent="..."` with `op` empty.
 4. **Run a registered agent through `act` with `agents.run`.** Pass the agent
    profile and the task as `input`; report the run result as it is.
 
+<!-- spec:begin -->
+## Goal
+
+Canopy is arbora's front door: the live architecture website and the entry point to the ecosystem through arbora's MCP door.
+
 ## Steps
 
-1. Discover the capability with `find(intent="<what you need>")`. Verify that the result lists at least one matching operation with its params schema.
-2. Read the single operation with `find(op="<operation id>")`. Verify that the params you plan to send match the returned schema.
-3. Send the call through the right tool, for example `act(op="fleet.call", params={"server": ..., "tool": ..., "arguments": {...}})`. Verify that a write, act or manage call returns a preview with a `plan_ref`.
-4. Resubmit the same call with `execute=true` and the returned `plan_ref`. Verify that the response reports the run result rather than another preview.
-5. To hand off, record a checkpoint with `write(op="workstream.checkpoint", ...)`. Verify that `ask(op="workstream.get", params={"workspace_root": "<cwd>"})` returns the checkpoint.
+1. Discover the capability with `find(intent="<what you need>")`.
+   - Run: `find(intent="<what you need>")`
+   - Verify: Verify that the result lists at least one matching operation with its params schema.
+2. Read the single operation with `find(op="<operation id>")`.
+   - Run: `find(op="<operation id>")`
+   - Verify: Verify that the params you plan to send match the returned schema.
+3. Send the call through the right tool, for example `act(op="fleet.call", params={"server": ..., "tool": ..., "arguments": {...}})`.
+   - Run: `act(op="fleet.call", params={"server": ..., "tool": ..., "arguments": {...}})`
+   - Verify: Verify that a write, act or manage call returns a preview with a `plan_ref`.
+4. Resubmit the same call with `execute=true` and the returned `plan_ref`.
+   - Run: `execute=true`
+   - Verify: Verify that the response reports the run result rather than another preview.
+5. To hand off, record a checkpoint with `write(op="workstream.checkpoint", ...)`.
+   - Run: `write(op="workstream.checkpoint", ...)`
+   - Verify: Verify that `ask(op="workstream.get", params={"workspace_root": "<cwd>"})` returns the checkpoint.
+
+## Outputs
+
+- Verify that `ask(op="workstream.get", params={"workspace_root": "<cwd>"})` returns the checkpoint.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the result lists at least one matching operation with its params schema | Re-run `find(intent="...")` with different wording before concluding it is missing. |
+| Step 2 fails | The check did not hold: Verify that the params you plan to send match the returned schema | Stop, read the output of `find(op="<operation id>")`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that a write, act or manage call returns a preview with a `plan_ref` | Resubmit the identical call with the returned `plan_ref` and `execute=true`. |
+| Step 4 fails | The check did not hold: Verify that the response reports the run result rather than another preview | Resubmit the identical call with the returned `plan_ref` and `execute=true`. |
+| Step 5 fails | The check did not hold: Verify that `ask(op="workstream.get", params={"workspace_root": "<cwd>"})` returns the checkpoint | Resubmit the identical call with the returned `plan_ref` and `execute=true`. |
+<!-- spec:end -->
 
 ## Failure recovery
 

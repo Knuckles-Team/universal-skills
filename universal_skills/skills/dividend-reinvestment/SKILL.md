@@ -3,6 +3,7 @@ name: dividend-reinvestment
 description: >-
   Audits cash dividend payouts, fits target weight deficits, sizes reinvestment lots, and executes trades.
 metadata:
+  spec_digest: 'a8c9bc1b45d2615822c0f0260bf8fccab665456f91030195f5c5807bdb259b67'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Audits cash dividend payouts, fits target weight deficits, sizes reinvestment lots, and executes trades.
 
+<!-- spec:begin -->
+## Goal
+
+Audits cash dividend payouts, fits target weight deficits, sizes reinvestment lots, and executes trades.
+
 ## Steps
 
-1. Audit dividend receipts with the `data-fetcher` agent using `graph_query` and `sx_search`. Verify that `dividend-ledger-receipts` lists at least one cash dividend payout with an amount and date.
-2. Solve target weights with the `compute-engine` agent using `graph_analyze`. Verify that `reinvestment-weight-adjustments` names each under-allocated holding with its weight deficit.
-3. Size buy lots with the `risk-assessor` agent using `graph_query` and `graph_analyze`. Verify that the total cost in `sized-dividend-orders` does not exceed the dividend cash balance.
-4. Execute the trades with the `report-generator` agent using `graph_write` and `document_tools`. Verify that `dividend-reinvestment-logs` records each order with updated lot holdings.
-5. Persist results to the Knowledge Graph with `graph_write`. Verify that a `graph_query` for the new typed nodes returns the reinvestment records linked to their domain entities.
+1. Audit dividend receipts with the `data-fetcher` agent using `graph_query` and `sx_search`.
+   - Run: `data-fetcher`
+   - Verify: Verify that `dividend-ledger-receipts` lists at least one cash dividend payout with an amount and date.
+2. Solve target weights with the `compute-engine` agent using `graph_analyze`.
+   - Run: `compute-engine`
+   - Verify: Verify that `reinvestment-weight-adjustments` names each under-allocated holding with its weight deficit.
+3. Size buy lots with the `risk-assessor` agent using `graph_query` and `graph_analyze`.
+   - Run: `risk-assessor`
+   - Verify: Verify that the total cost in `sized-dividend-orders` does not exceed the dividend cash balance.
+4. Execute the trades with the `report-generator` agent using `graph_write` and `document_tools`.
+   - Run: `report-generator`
+   - Verify: Verify that `dividend-reinvestment-logs` records each order with updated lot holdings.
+5. Persist results to the Knowledge Graph with `graph_write`.
+   - Run: `graph_write`
+   - Verify: Verify that a `graph_query` for the new typed nodes returns the reinvestment records linked to their domain entities.
+
+## Outputs
+
+- Verify that a `graph_query` for the new typed nodes returns the reinvestment records linked to their domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `dividend-ledger-receipts` lists at least one cash dividend payout with an amount and date | Widen the dividend date range, re-run `graph_query` with the correct account and re-invoke the auditor (Step 1), and stop the workflow if no payout exists. |
+| Step 2 fails | The check did not hold: Verify that `reinvestment-weight-adjustments` names each under-allocated holding with its weight deficit | Adjust the target weights or use a fallback allocation, then re-run Step 2. |
+| Step 3 fails | The check did not hold: Verify that the total cost in `sized-dividend-orders` does not exceed the dividend cash balance | Re-run the order lot sizing step with fresh quotes from `sx_search` before any trade is executed. |
+| Step 4 fails | The check did not hold: Verify that `dividend-reinvestment-logs` records each order with updated lot holdings | Stop, read the output of `report-generator`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that a `graph_query` for the new typed nodes returns the reinvestment records linked to their domain entities | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Dividend Payment Auditor
 **Agent**: `data-fetcher`

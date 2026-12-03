@@ -1,0 +1,30 @@
+goal: Browser automation CLI for AI agents using the agent-browser tool.
+outputs:
+- Verify that the output file exists or the text matches what the page shows.
+steps:
+- objective: Bootstrap the CLI with `bash <skill-dir>/bootstrap.sh`.
+  command: bash <skill-dir>/bootstrap.sh
+  verify: Verify that `agent-browser --help` prints usage and exits 0.
+  on_failure: Never use that pattern. Use `agent-browser close --all` instead.
+- objective: Reset any stale daemon with `agent-browser close --all`.
+  command: agent-browser close --all
+  verify: Verify that the next `agent-browser open <url>` starts without a "Multiple targets" error.
+  on_failure: Run `agent-browser close --all`, and if it persists kill the Chromium by its unique `--user-data-dir`
+    path.
+- objective: Navigate with `agent-browser open <url>` and `agent-browser wait --load networkidle`.
+  command: agent-browser open <url>
+  verify: Verify that `agent-browser get url` returns the expected URL.
+  on_failure: Never use that pattern. Use `agent-browser close --all` instead.
+- objective: Capture interactive refs with `agent-browser snapshot -i`.
+  command: agent-browser snapshot -i
+  verify: Verify that the output lists `@e` refs for the elements you need.
+  on_failure: Never use that pattern. Use `agent-browser close --all` instead.
+- objective: Interact using the refs, for example `agent-browser fill @e1 "text"` and `agent-browser click
+    @e3`.
+  command: agent-browser fill @e1 "text"
+  verify: Verify that a fresh `agent-browser snapshot -i` shows the changed page state.
+  on_failure: Run `agent-browser snapshot -i` again and use the new `@e` refs.
+- objective: Extract or capture results with `agent-browser screenshot` or `agent-browser get text @e1`.
+  command: agent-browser screenshot
+  verify: Verify that the output file exists or the text matches what the page shows.
+  on_failure: Never use that pattern. Use `agent-browser close --all` instead.

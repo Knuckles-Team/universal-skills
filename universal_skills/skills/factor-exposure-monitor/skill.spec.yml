@@ -1,0 +1,15 @@
+goal: Ingest current market data and backtest a supplied, already-defined factor set with Qlib to surface
+  the portfolio's present exposure to those factors.
+outputs:
+- Verify that `factor_exposure_report` contains a loading for each supplied factor.
+steps:
+- objective: Ingest current market data by invoking `$quant-data-ingest` for the portfolio universe.
+  command: $quant-data-ingest
+  verify: Verify that `normalized_market_dataset` covers the requested date range.
+  on_failure: Stop, read the output of `$quant-data-ingest`, fix the input it names and run the step again.
+- objective: Measure exposure by invoking `$qlib-backtester` with `normalized_market_dataset` and the
+    factor set.
+  command: $qlib-backtester
+  verify: Verify that `factor_exposure_report` contains a loading for each supplied factor.
+  on_failure: Verify the factor definitions are valid, add the missing factor to the factor set input
+    and re-run Step 1 with `$qlib-backtester`.

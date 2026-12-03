@@ -8,6 +8,7 @@ description: >-
   not live trading or investment advice.
 license: MIT
 metadata:
+  spec_digest: '945c42a08c1caa3b76d50c430f49354e750a679103ed2ad3f54303eeccd8ce23'
   version: '1.7.0'
   author: Knuckles-Team
   domain: finance-workflows
@@ -41,14 +42,51 @@ live-order execution.
 Provide the research question, markets, asset universe, date range, source filters,
 candidate-selection criteria, data constraints, and backtest assumptions.
 
+<!-- spec:begin -->
+## Goal
+
+Discover academic market-factor research, audit its evidence, extract comparable hypotheses, obtain the required market data, and backtest the candidates by composing package-owned and universal atomic skills.
+
 ## Steps
 
-1. Collect candidate papers by invoking `$scholarx-operations` with the workflow inputs. Verify that `paper_source_packet` is non-empty and lists at least one paper with a source identifier.
-2. Audit the evidence by invoking `$citation-auditor` on `paper_source_packet`. Verify that `evidence_audit` has a supported or unsupported verdict for every cited claim.
-3. Extract comparable factors by invoking `$factor-hypothesis-extractor` with `paper_source_packet` and `evidence_audit`. Verify that each entry in `candidate_factor_hypotheses` cites a paper from the packet.
-4. Obtain market data by invoking `$quant-data-ingest` with `candidate_factor_hypotheses`. Verify that `normalized_market_dataset` covers the requested universe and date range.
-5. Backtest the candidates by invoking `$qlib-backtester` with the hypotheses and dataset. Verify that `backtest_report` states its assumptions and limitations, and that no live trade is recommended.
+1. Collect candidate papers by invoking `$scholarx-operations` with the workflow inputs.
+   - Run: `$scholarx-operations`
+   - Verify: Verify that `paper_source_packet` is non-empty and lists at least one paper with a source identifier.
+2. Audit the evidence by invoking `$citation-auditor` on `paper_source_packet`.
+   - Run: `$citation-auditor`
+   - Verify: Verify that `evidence_audit` has a supported or unsupported verdict for every cited claim.
+3. Extract comparable factors by invoking `$factor-hypothesis-extractor` with `paper_source_packet` and `evidence_audit`.
+   - Run: `$factor-hypothesis-extractor`
+   - Verify: Verify that each entry in `candidate_factor_hypotheses` cites a paper from the packet.
+4. Obtain market data by invoking `$quant-data-ingest` with `candidate_factor_hypotheses`.
+   - Run: `$quant-data-ingest`
+   - Verify: Verify that `normalized_market_dataset` covers the requested universe and date range.
+5. Backtest the candidates by invoking `$qlib-backtester` with the hypotheses and dataset.
+   - Run: `$qlib-backtester`
+   - Verify: Verify that `backtest_report` states its assumptions and limitations, and that no live trade is recommended.
 
+## Outputs
+
+- Verify that `backtest_report` states its assumptions and limitations, and that no live trade is recommended.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `paper_source_packet` is non-empty and lists at least one paper with a source identifier | Widen the date range or drop a source filter, then re-invoke `$scholarx-operations` with the revised inputs |
+| Step 2 fails | The check did not hold: Verify that `evidence_audit` has a supported or unsupported verdict for every cited claim | Drop the unsupported papers from the packet and re-invoke `$factor-hypothesis-extractor` on the audited subset |
+| Step 3 fails | The check did not hold: Verify that each entry in `candidate_factor_hypotheses` cites a paper from the packet | Drop the unsupported papers from the packet and re-invoke `$factor-hypothesis-extractor` on the audited subset |
+| Step 4 fails | The check did not hold: Verify that `normalized_market_dataset` covers the requested universe and date range | Correct the ticker list or data constraints in the inputs and re-run Step 3 for the missing instruments only |
+| Step 5 fails | The check did not hold: Verify that `backtest_report` states its assumptions and limitations, and that no live trade is recommended | Re-ingest with the frequency the factor definition requires, and confirm the report lists the new date coverage |
+<!-- spec:end -->
 
 ### Step 0: scholarx-operations [skill: scholarx-operations]
 

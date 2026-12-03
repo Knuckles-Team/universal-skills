@@ -1,0 +1,25 @@
+goal: Scaffolds standard-compliant Python strategy files for Freqtrade, runs parallel hyperparameter optimizations,
+  dry-runs them, and elevates to live webhook monitoring.
+outputs:
+- Verify that `graph_query` returns the new strategy node.
+steps:
+- objective: Code the strategy with the `data-fetcher` agent using `graph_query` and `sx_search`.
+  command: data-fetcher
+  verify: Verify that `freqtrade-strategy-file` passes `python3 -m py_compile` on the strategy file.
+  on_failure: Stop, read the output of `data-fetcher`, fix the input it names and run the step again.
+- objective: Tune parameters with the `compute-engine` agent running `freqtrade hyperopt`.
+  command: compute-engine
+  verify: Verify that `optimized-hyperparameters` lists the best epoch results.
+  on_failure: Stop, read the output of `compute-engine`, fix the input it names and run the step again.
+- objective: Dry-run with the `risk-assessor` agent using `graph_analyze`.
+  command: risk-assessor
+  verify: Verify that `dry-run-stability-metrics` shows a connected exchange and no errors.
+  on_failure: Stop, read the output of `risk-assessor`, fix the input it names and run the step again.
+- objective: Enable live trading with the `report-generator` agent using `graph_write`.
+  command: report-generator
+  verify: Verify that `live-deployment-logs` shows the Telegram webhook registered.
+  on_failure: Stop, read the output of `report-generator`, fix the input it names and run the step again.
+- objective: Persist results with `graph_write`.
+  command: graph_write
+  verify: Verify that `graph_query` returns the new strategy node.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

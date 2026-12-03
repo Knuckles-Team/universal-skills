@@ -1,0 +1,33 @@
+goal: Develop in any Arbora ecosystem repository from public GitHub sources.
+outputs:
+- Verify that `gh pr checks` shows the fast PR subset passing.
+steps:
+- objective: Read the owning repository's constitution with `cat .specify/memory/constitution.md`.
+  command: cat .specify/memory/constitution.md
+  verify: Verify that the file exists, otherwise create it with `speckit-constitution`.
+  on_failure: Stop, read the output of `cat .specify/memory/constitution.md`, fix the input it names and
+    run the step again.
+- objective: Locate the feature's spec with `ls specs/`.
+  command: ls specs/
+  verify: Verify that a `specs/<stable-id>/spec.md` and `requirements.md` exist for the row, otherwise
+    run the flow below starting at `speckit-specify`.
+  on_failure: Stop coding and run `speckit-specify` then `speckit-plan` and `speckit-tasks` so the row
+    exists in `specs/`.
+- objective: Create an isolated worktree with `git worktree add <path> -b <branch> origin/main`.
+  command: git worktree add <path> -b <branch> origin/main
+  verify: Verify that `git -C <path> branch --show-current` prints the new branch.
+  on_failure: Run `git merge origin/main` in the worktree, resolve conflicts additively and push.
+- objective: Run the repo pre-commit on your implementation of the row with `uvx --from pre-commit==4.6.0
+    pre-commit run --files $(git diff --name-only origin/main...HEAD)`.
+  command: uvx --from pre-commit==4.6.0 pre-commit run --files $(git diff --name-only origin/main...HEAD)
+  verify: Verify that every hook passes.
+  on_failure: Run `git merge origin/main` in the worktree, resolve conflicts additively and push.
+- objective: Commit with a `Spec:` trailer and open the PR with `gh pr create`.
+  command: 'Spec:'
+  verify: Verify that `gh pr view --json url,state` shows the PR open.
+  on_failure: Stop, read the output of `Spec:`, fix the input it names and run the step again.
+- objective: Enable landing with `gh pr merge --auto --merge`.
+  command: gh pr merge --auto --merge
+  verify: Verify that `gh pr checks` shows the fast PR subset passing.
+  on_failure: Stop, read the output of `gh pr merge --auto --merge`, fix the input it names and run the
+    step again.

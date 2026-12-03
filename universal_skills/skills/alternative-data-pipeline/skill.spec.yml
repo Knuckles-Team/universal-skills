@@ -1,0 +1,24 @@
+goal: Discover, fetch, and normalize non-traditional (web/news-sourced) market-data signals by composing
+  the catalog's research and finance atomic skills.
+outputs:
+- Verify that `quality_report` lists a pass or fail result for every rule.
+steps:
+- objective: Locate candidate sources by invoking `$web-search` with the workflow inputs.
+  command: $web-search
+  verify: Verify that `alt_data_source_packet` lists source URLs within the lookback window and none from
+    the excluded sources.
+  on_failure: Broaden the source categories or lookback window and re-invoke `$web-search`
+- objective: Fetch the full content by invoking `$web-crawler` with `alt_data_source_packet`.
+  command: $web-crawler
+  verify: Verify that `raw_alt_data_documents` has a non-empty body for each fetched URL.
+  on_failure: Broaden the source categories or lookback window and re-invoke `$web-search`
+- objective: Normalize records by invoking `$quant-data-ingest` with `raw_alt_data_documents`.
+  command: $quant-data-ingest
+  verify: Verify that `normalized_alt_dataset` carries timestamps and instrument identifiers for the target
+    universe.
+  on_failure: Fix the field mapping given to `$quant-data-ingest` for that source and re-ingest it
+- objective: Check data quality by invoking `$data-quality-auditor` with `normalized_alt_dataset` and
+    the declared rule set.
+  command: $data-quality-auditor
+  verify: Verify that `quality_report` lists a pass or fail result for every rule.
+  on_failure: Remove duplicates or re-crawl the gap period, then re-run `$data-quality-auditor`

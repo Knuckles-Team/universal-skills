@@ -7,6 +7,7 @@ description: >-
   workflow does not discover new factors or place trades.
 license: MIT
 metadata:
+  spec_digest: '9040f89b4ce00a445bc1374f5a7c07ffcd6c3c7630d49aae67aaa525d1868316'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -32,10 +33,39 @@ Compose the named atomic skills without adding factor-discovery logic here.
 
 Provide the factor set definition, portfolio/holdings, and date range.
 
+<!-- spec:begin -->
+## Goal
+
+Ingest current market data and backtest a supplied, already-defined factor set with Qlib to surface the portfolio's present exposure to those factors.
+
 ## Steps
 
-1. Ingest current market data by invoking `$quant-data-ingest` for the portfolio universe. Verify that `normalized_market_dataset` covers the requested date range.
-2. Measure exposure by invoking `$qlib-backtester` with `normalized_market_dataset` and the factor set. Verify that `factor_exposure_report` contains a loading for each supplied factor.
+1. Ingest current market data by invoking `$quant-data-ingest` for the portfolio universe.
+   - Run: `$quant-data-ingest`
+   - Verify: Verify that `normalized_market_dataset` covers the requested date range.
+2. Measure exposure by invoking `$qlib-backtester` with `normalized_market_dataset` and the factor set.
+   - Run: `$qlib-backtester`
+   - Verify: Verify that `factor_exposure_report` contains a loading for each supplied factor.
+
+## Outputs
+
+- Verify that `factor_exposure_report` contains a loading for each supplied factor.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `normalized_market_dataset` covers the requested date range | Stop, read the output of `$quant-data-ingest`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Verify that `factor_exposure_report` contains a loading for each supplied factor | Verify the factor definitions are valid, add the missing factor to the factor set input and re-run Step 1 with `$qlib-backtester`. |
+<!-- spec:end -->
 
 ### Step 0: quant-data-ingest [skill: quant-data-ingest]
 

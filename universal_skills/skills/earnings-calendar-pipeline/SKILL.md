@@ -7,6 +7,7 @@ description: >-
   this workflow does not forecast earnings surprises or trade around them.
 license: MIT
 metadata:
+  spec_digest: 'f893b80d59cfe1f9335335936ceccbc1efbf41326d1f22fe1fa1e7c70e91a289'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -32,10 +33,39 @@ Compose the named atomic skills without adding forecasting logic here.
 
 Provide the ticker universe and the lookahead window.
 
+<!-- spec:begin -->
+## Goal
+
+Locate publicly reported earnings-announcement dates for a supplied ticker universe and ingest them into the Timeseries Memory backend.
+
 ## Steps
 
-1. Locate earnings dates by invoking `$web-search` with the ticker universe and lookahead window. Verify that `earnings_date_source_packet` has a source URL and a date for each ticker found.
-2. Normalize the dates by invoking `$quant-data-ingest` with `earnings_date_source_packet`. Verify that `normalized_earnings_calendar` is stored in Timeseries Memory with one row per ticker and date.
+1. Locate earnings dates by invoking `$web-search` with the ticker universe and lookahead window.
+   - Run: `$web-search`
+   - Verify: Verify that `earnings_date_source_packet` has a source URL and a date for each ticker found.
+2. Normalize the dates by invoking `$quant-data-ingest` with `earnings_date_source_packet`.
+   - Run: `$quant-data-ingest`
+   - Verify: Verify that `normalized_earnings_calendar` is stored in Timeseries Memory with one row per ticker and date.
+
+## Outputs
+
+- Verify that `normalized_earnings_calendar` is stored in Timeseries Memory with one row per ticker and date.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `earnings_date_source_packet` has a source URL and a date for each ticker found | Widen the lookahead input or search the company investor-relations page via `$web-search`, and otherwise leave the ticker out. |
+| Step 2 fails | The check did not hold: Verify that `normalized_earnings_calendar` is stored in Timeseries Memory with one row per ticker and date | Widen the lookahead input or search the company investor-relations page via `$web-search`, and otherwise leave the ticker out. |
+<!-- spec:end -->
 
 ### Step 0: web-search [skill: web-search]
 

@@ -1,0 +1,18 @@
+goal: Gather publicly disclosed ESG (environmental, social, governance) signals for a supplied company
+  universe and structure them into a normalized, validated dataset.
+outputs:
+- Verify that `quality_report` lists pass or fail for each rule.
+steps:
+- objective: Locate ESG disclosures by invoking `$web-search` with the company universe and categories.
+  command: $web-search
+  verify: Verify that `esg_source_packet` has a source link for each company covered.
+  on_failure: Stop, read the output of `$web-search`, fix the input it names and run the step again.
+- objective: Normalize the data by invoking `$quant-data-ingest` with `esg_source_packet`.
+  command: $quant-data-ingest
+  verify: Verify that `normalized_esg_dataset` is stored in Timeseries Memory.
+  on_failure: Stop, read the output of `$quant-data-ingest`, fix the input it names and run the step again.
+- objective: Audit quality by invoking `$data-quality-auditor` with `normalized_esg_dataset` and the rule
+    set.
+  command: $data-quality-auditor
+  verify: Verify that `quality_report` lists pass or fail for each rule.
+  on_failure: Fix the normalization in `$quant-data-ingest` and rerun the audit.

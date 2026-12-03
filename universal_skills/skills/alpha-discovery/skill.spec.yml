@@ -1,0 +1,28 @@
+goal: 'Automated alpha mining: Scan market data → Generate factors → Score → Fuse signals.'
+outputs:
+- Verify that a read-back such as `graph_query` returns the new `AlphaFactor` and `TradingSignal` nodes.
+steps:
+- objective: Fetch the universe data with `emerald_exchange_get_historical(symbol=..., period="1y")`.
+  command: emerald_exchange_get_historical(symbol=..., period="1y")
+  verify: Verify that the response contains rows for every symbol requested.
+  on_failure: Check the symbol spelling and re-call `emerald_exchange_get_historical` with a shorter `period`
+    such as `3mo`.
+- objective: Score alpha factors with `emerald_signals_alpha(ticker=...)`.
+  command: emerald_signals_alpha(ticker=...)
+  verify: Verify that each factor carries IC and IR values.
+  on_failure: Re-run steps 2 and 3 for that ticker before calling `emerald_signals_fuse`.
+- objective: Classify the regime with `emerald_signals_regime(ticker=...)`.
+  command: emerald_signals_regime(ticker=...)
+  verify: Verify that the result is one of Bull, Bear, Sideways or Crisis.
+  on_failure: Re-run steps 2 and 3 for that ticker before calling `emerald_signals_fuse`.
+- objective: Fuse the signals with `emerald_signals_fuse(ticker=...)`.
+  command: emerald_signals_fuse(ticker=...)
+  verify: Verify that the output has one fused signal per ticker.
+  on_failure: Stop, read the output of `emerald_signals_fuse(ticker=...)`, fix the input it names and
+    run the step again.
+- objective: Persist results with `graph_write(action="add_node", node_type="AlphaFactor", ...)`.
+  command: graph_write(action="add_node", node_type="AlphaFactor", ...)
+  verify: Verify that a read-back such as `graph_query` returns the new `AlphaFactor` and `TradingSignal`
+    nodes.
+  on_failure: Confirm the arbora MCP server responds, and use the exact `AlphaFactor` / `TradingSignal`
+    node types.
