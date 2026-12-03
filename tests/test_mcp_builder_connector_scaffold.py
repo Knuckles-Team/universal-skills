@@ -9,10 +9,12 @@ scion-sdk>=0.13.0, `uv` and the pipelines hooks.
 from __future__ import annotations
 
 import ast
+import getpass
 import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import sysconfig
@@ -713,6 +715,12 @@ def wrapped(tmp_path_factory) -> Path:
 def test_wrap_project_is_deterministic(wrapped, tmp_path):
     again = _project(tmp_path, "--wrap-mcp", WRAP_URL, "--scope-arg", "zone_id")
     assert _files(again) == _files(wrapped)
+    # The repository and the deployment bundle hold no date, user name, host name or home path.
+    ambient = [t for t in (getpass.getuser(), socket.gethostname(), str(Path.home())) if len(t) > 3]
+    for path, body in _files(wrapped).items():
+        text = body.decode("utf-8", errors="replace")
+        assert not re.search(r"\b(?:19|20)\d\d-\d\d-\d\d\b", text), path
+        assert not [t for t in ambient if t in text], path
 
 
 # spec: US-MCP-BUILDER-R012.2
@@ -748,6 +756,9 @@ def test_wrapped_repo_passes_its_own_gates(wrapped, tmp_path):
     )
     assert tests.returncode == 0, tests.stdout[-3000:] + tests.stderr[-2000:]
     assert " passed" in tests.stdout and "skipped" not in tests.stdout
+    # The coverage test compares the served tools with the upstream tools and types every schema.
+    coverage = (repo / "tests/test_coverage.py").read_text(encoding="utf-8")
+    assert "len(served) >= upstream_count" in coverage and "all(_typed(tool.inputSchema) for tool in served)" in coverage
     run = _hooks("connector-name", "--root", str(repo), "--strict", cwd=repo)
     assert run.returncode == 0, run.stdout + run.stderr
     for module in ("files", "codespell", "standard"):
