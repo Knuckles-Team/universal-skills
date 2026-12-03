@@ -133,7 +133,9 @@ def test_composed_skills_exist() -> None:
         scripts_dir = skill_dir / "scripts"
         assert not scripts_dir.is_dir(), \
             f"{name}: has a scripts directory (should be composition only)"
-        assert sorted(p.name for p in skill_dir.iterdir()) == ["SKILL.md"], name
+        # The compiled spec adds only its source file and its eval prompts.
+        assert sorted(p.name for p in skill_dir.iterdir()) == ["SKILL.md", "evals", "skill.spec.yml"], name
+        assert sorted(p.name for p in (skill_dir / "evals").iterdir()) == ["prompts.jsonl"], name
 
 
 # -- R001.4: Portable and small-model friendly --

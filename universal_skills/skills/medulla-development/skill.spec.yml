@@ -1,0 +1,27 @@
+goal: Develop inside the medulla Rust engine without creating sprawl.
+outputs:
+- Verify that the command is quoted beside every number.
+steps:
+- objective: Run the anti-sprawl pre-flight (section 6) by finding the symbol's consumers with `grep -rn
+    "<symbol>" crates src tests`.
+  command: grep -rn "<symbol>" crates src tests
+  verify: Verify that every hit, including tests and benches, is listed before you change it.
+  on_failure: Stop, read the output of `grep -rn "<symbol>" crates src tests`, fix the input it names
+    and run the step again.
+- objective: Build the narrowest crate first with `CARGO_INCREMENTAL=0 cargo check -p <crate>`.
+  command: CARGO_INCREMENTAL=0 cargo check -p <crate>
+  verify: Verify that it exits 0 and name the feature set in your report (G3).
+  on_failure: Re-run with `cargo check -p <crate> --features <feature>` for that feature
+- objective: Run the gates on changed files with `uvx --from pre-commit==4.6.0 pre-commit run --files
+    $(git diff --name-only origin/main...HEAD)`.
+  command: uvx --from pre-commit==4.6.0 pre-commit run --files $(git diff --name-only origin/main...HEAD)
+  verify: Verify that every hook passes, with no `noqa`, skip or baseline entry added to make it pass.
+  on_failure: If a gate fails on a moved path or literal, update the gate's path or literal (section 4)
+    and never relax the rule. If the push is refused by the lane guard, redo the work in a `git worktree
+    add` from `origin/main` with `CARGO_TARGET_DIR` unset.
+- objective: Before citing gate coverage, run `arch-lint list-rules` and report each count with the command
+    that produced it (G1, G2).
+  command: arch-lint list-rules
+  verify: Verify that the command is quoted beside every number.
+  on_failure: Stop, read the output of `arch-lint list-rules`, fix the input it names and run the step
+    again.

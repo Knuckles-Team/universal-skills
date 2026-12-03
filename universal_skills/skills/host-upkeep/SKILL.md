@@ -6,6 +6,7 @@ description: >-
   list lapsed duties. Use when checking host health or triaging an incident.
 license: MIT
 metadata:
+  spec_digest: 'e5b39ddc50285827b547c5be9fd388750e7bcb740272559cd2afcd692be9c754'
   version: '1.7.0'
   domain: business-roles
   skill_type: skill
@@ -40,29 +41,54 @@ without `execute` opens the approval item. Call `ask` with `op="approvals.get"` 
 that item and proceed only when its state is `approved`. A pending or denied item
 ends the run at the gate.
 
+<!-- spec:begin -->
+## Goal
+
+Track patch cadence, backup verification, restore tests, certificate and domain expiry, and uptime incidents; triage from monitor and log evidence; list lapsed duties.
+
 ## Steps
+
+1. Track patch cadence. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"hosts": [...]}}`. Compare each host's last patch date to the profile cadence.
+   - Run: `act`
+   - Verify: Verify that all lapsed hosts are listed with their age.
+2. Verify backups. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"hosts": [...], "period": "<period>"}}`. List backups that have not been verified in the last period.
+   - Run: `act`
+   - Verify: Confirm each verification result.
+3. Check certificate and domain expiry. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"hosts": [...]}}`. List certificates expiring within 30 days.
+   - Run: `act`
+   - Verify: Verify each expiry date.
+4. Triage an incident. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"severity": "<sev>", "status": "<status>"}}`. Correlate alerts with log evidence from the remote execution system.
+   - Run: `act`
+   - Verify: Verify each incident has evidence.
+5. List lapsed duties. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lapsed_patches": [...], "unverified_backups": [...], "expiring_certs": [...], "unresolved_incidents": [...]}}`.
+   - Run: `act`
+   - Verify: Verify that each category is represented in the report.
+
+## Outputs
+
+- Verify that each category is represented in the report.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that all lapsed hosts are listed with their age | Stop, read the output of `act`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Confirm each verification result | Stop, read the output of `act`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify each expiry date | Stop, read the output of `act`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify each incident has evidence | Stop, read the output of `act`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that each category is represented in the report | Stop, read the output of `act`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 Each step reaches its system through a connector: call `find` with the step's intent to
 name the connector and tool, then pass them to `fleet.call`.
-
-1. Track patch cadence. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"hosts": [...]}}`.
-   Compare each host's last patch date to the profile cadence. Verify that all
-   lapsed hosts are listed with their age.
-2. Verify backups. Call `act` with `op="fleet.call"`
-   and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"hosts": [...], "period": "<period>"}}`. List backups that have
-   not been verified in the last period. Confirm each verification result.
-3. Check certificate and domain expiry. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"hosts": [...]}}`. List certificates
-   expiring within 30 days. Verify each expiry date.
-4. Triage an incident. Call `act` with `op="fleet.call"`
-   and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"severity": "<sev>", "status": "<status>"}}`. Correlate alerts
-   with log evidence from the remote execution system. Verify each incident
-   has evidence.
-5. List lapsed duties. Call `act` with `op="fleet.call"` and
-   `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lapsed_patches": [...], "unverified_backups": [...],
-   "expiring_certs": [...], "unresolved_incidents": [...]}}`.
-   Verify that each category is represented in the report.
 
 ## Failure recovery
 

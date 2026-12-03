@@ -1,0 +1,32 @@
+goal: Match processor payouts and fees to ledger entries for one period, list unmatched items, and prepare
+  the closing checklist without posting.
+outputs:
+- Verify that the checklist contains all three sections. Do not post any closing entry.
+steps:
+- objective: 'Read the period from the profile. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"start": "<date>", "end": "<date>"}}`.'
+  command: act
+  verify: Verify that the response returns all transactions for the period.
+  on_failure: Retry once; if still failing, report and stop.
+- objective: 'Read the processor payouts for the same period. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"period_start": "<start>", "period_end": "<end>"}}`.'
+  command: act
+  verify: Verify that the payout count matches the processor record count.
+  on_failure: Retry once; if still failing, report and stop.
+- objective: 'Match payouts to ledger entries. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"payouts": [...], "ledger": [...]}}`.'
+  command: act
+  verify: Verify that each matched pair is valid and record any unmatched items with amount and period.
+  on_failure: Retry once; if still failing, report and stop.
+- objective: 'Read the processor fees for the period. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"period_start": "<start>", "period_end": "<end>"}}`.
+    Compare each fee to its ledger entry.'
+  command: act
+  verify: Verify each match and list unmatched fees with amount and reference.
+  on_failure: Retry once; if still failing, report and stop.
+- objective: 'Prepare the closing checklist. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"unmatched_items": [...], "period_summary": {...},
+    "discrepancies": [...]}}`.'
+  command: act
+  verify: Verify that the checklist contains all three sections. Do not post any closing entry.
+  on_failure: Report the denial and end with `blocked` state.

@@ -4,6 +4,7 @@ description: >
   Service Observability Provisioner atomic skill. Integrates new container log targets
   with Promtail and registers dynamic metrics scraping endpoints with Prometheus.
 metadata:
+  spec_digest: '931030d36eca4e863f2c1331c5323b97f8190876feff3853b8ea9e53204c54b2'
   version: '1.7.0'
   skill_type: skill
   domain: infrastructure
@@ -28,12 +29,47 @@ Stateless atomic operation to register and wire newly deployed services into the
 - `systems-manager-mcp` — for direct reading and editing of target collector configs (e.g. Promtail, Prometheus scrape targets).
 - `portainer-mcp` — for validating container configurations, environment labels, and network ports.
 
+<!-- spec:begin -->
+## Goal
+
+Service Observability Provisioner atomic skill.
+
 ## Steps
 
-1. Add a Promtail scrape job for the service logs and reload the collector. Verify that `/var/lib/docker/containers/` contains the service's log path and that Promtail restarted without errors.
-2. Register a Prometheus scrape job for `<container-name>:<internal-metrics-port>` and hot-reload with POST `/sys/reload`. Verify that the target appears in the Prometheus target list.
-3. Surface the service in Grafana through the configured dashboard provider. Verify that the service appears in the `$stack` picker of MCP Per-Service or that its bespoke dashboard loads.
-4. Confirm telemetry flows end to end. Verify that logs are queryable in Loki, the Prometheus target shows `UP` and Grafana panels render live data.
+1. Add a Promtail scrape job for the service logs and reload the collector.
+   - Run: `/var/lib/docker/containers/`
+   - Verify: Verify that `/var/lib/docker/containers/` contains the service's log path and that Promtail restarted without errors.
+2. Register a Prometheus scrape job for `<container-name>:<internal-metrics-port>` and hot-reload with POST `/sys/reload`.
+   - Run: `<container-name>:<internal-metrics-port>`
+   - Verify: Verify that the target appears in the Prometheus target list.
+3. Surface the service in Grafana through the configured dashboard provider.
+   - Run: `$stack`
+   - Verify: Verify that the service appears in the `$stack` picker of MCP Per-Service or that its bespoke dashboard loads.
+4. Confirm telemetry flows end to end.
+   - Run: `UP`
+   - Verify: Verify that logs are queryable in Loki, the Prometheus target shows `UP` and Grafana panels render live data.
+
+## Outputs
+
+- Verify that logs are queryable in Loki, the Prometheus target shows `UP` and Grafana panels render live data.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `/var/lib/docker/containers/` contains the service's log path and that Promtail restarted without errors | Correct the `__path__` in the scrape block and restart the Promtail container. |
+| Step 2 fails | The check did not hold: Verify that the target appears in the Prometheus target list | Fix `<internal-metrics-port>` in the scrape job and confirm the container shares the Prometheus network. |
+| Step 3 fails | The check did not hold: Verify that the service appears in the `$stack` picker of MCP Per-Service or that its bespoke dashboard loads | Add it to the `mcp-fleet` scrape job and reload Prometheus. |
+| Step 4 fails | The check did not hold: Verify that logs are queryable in Loki, the Prometheus target shows `UP` and Grafana panels render live data | Fix `<internal-metrics-port>` in the scrape job and confirm the container shares the Prometheus network. |
+<!-- spec:end -->
 
 ### Step 1: Link Promtail Logging Path
 Configure log capture for the target application:
@@ -85,7 +121,6 @@ Confirm log shipping and metric collection:
 - Confirm metrics show as `UP` in Prometheus target status.
 - Confirm the service's panels render in Grafana (its `$stack` row in MCP Per-Service, or its
   bespoke dashboard) with live data.
-
 
 ## Failure recovery
 

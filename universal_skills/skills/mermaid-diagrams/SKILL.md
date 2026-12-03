@@ -4,6 +4,7 @@ description: >-
   Comprehensive guide for creating software diagrams using Mermaid syntax. Use when users need to create, visualize, or document software through diagrams including class diagrams, sequence diagrams, flowcharts, entity relationship diagrams (ERD), C4 architecture diagrams, state diagrams, git graphs, gantt charts, or pie charts. Do NOT use for general image creation or UI mockups.
 license: MIT
 metadata:
+  spec_digest: 'cf7b999912d260bb46fd848bffd33bb6b2aed4ecef131e3892c30250c3cbadc8'
   version: '1.7.0'
   author: Knuckles-Team
   domain: docs
@@ -53,16 +54,47 @@ diagramType
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Comprehensive guide for creating software diagrams using Mermaid syntax.
+
 ## Steps
 
 1. Choose the diagram type from the Diagram Type Selection Guide above.
-   Verify that the type matches the question being answered (for example `sequenceDiagram` for an API flow).
+   - Run: `sequenceDiagram`
+   - Verify: Verify that the type matches the question being answered (for example `sequenceDiagram` for an API flow).
 2. Write the definition to `diagram.mmd`, starting with the type declaration and a `title:` line.
-   Verify with `head -n 3 diagram.mmd` that the first lines declare the diagram type.
+   - Run: `diagram.mmd`
+   - Verify: Verify with `head -n 3 diagram.mmd` that the first lines declare the diagram type.
 3. Render it with `npx -y @mermaid-js/mermaid-cli -i diagram.mmd -o diagram.svg` (or `mmdc -i diagram.mmd -o diagram.svg`).
-   Verify that the command exits 0 and `ls -l diagram.svg` shows a non-empty file.
+   - Run: `npx -y @mermaid-js/mermaid-cli -i diagram.mmd -o diagram.svg`
+   - Verify: Verify that the command exits 0 and `ls -l diagram.svg` shows a non-empty file.
 4. Embed the same definition in the Markdown document inside a `mermaid` fenced block.
-   Verify with `grep -c '```mermaid' <doc>.md` that the block is present.
+   - Run: `mermaid`
+   - Verify: Verify with `grep -c '```mermaid' <doc>.md` that the block is present.
+
+## Outputs
+
+- Verify with `grep -c '```mermaid' <doc>.md` that the block is present.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the type matches the question being answered (for example `sequenceDiagram` for an API flow) | Redraw the same relationships as a `flowchart` and keep the architecture labels |
+| Step 2 fails | The check did not hold: Verify with `head -n 3 diagram.mmd` that the first lines declare the diagram type | Redraw the same relationships as a `flowchart` and keep the architecture labels |
+| Step 3 fails | The check did not hold: Verify that the command exits 0 and `ls -l diagram.svg` shows a non-empty file | Stop, read the output of `npx -y @mermaid-js/mermaid-cli -i diagram.mmd -o diagram.svg`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify with `grep -c '```mermaid' <doc>.md` that the block is present | Stop, read the output of `mermaid`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

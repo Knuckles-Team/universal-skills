@@ -4,6 +4,7 @@ description: >-
   Comprehensive multi-modal comparative analysis engine for codebases, research papers, and cross-domain innovation extraction. Evaluates governance, architecture, quality, security, testing, docs, and performance. Supports concept-ID-seeded cross-referencing against project concept registries for targeted enhancement discovery.
 license: MIT
 metadata:
+  spec_digest: '9db1502593c9741eb67f6d7e08a3726c0df36ecb84f7b9ed31bcd2c68f60415d'
   version: '1.7.0'
   author: Knuckles-Team
   domain: research
@@ -233,15 +234,59 @@ python scripts/discover_projects.py --kg-query "knowledge graph" /path/to/projec
 KG sources are materialized to `~/.scholarx/analysis/` as markdown files with
 embedded metadata for downstream analysis scripts.
 
+<!-- spec:begin -->
+## Goal
+
+Comprehensive multi-modal comparative analysis engine for codebases, research papers, and cross-domain innovation extraction.
+
 ## Steps
 
-1. Resolve the pre-flight checklist: primary project, mode, KG availability, concept registry, architecture docs and output location (Step 1). Verify that every checklist answer is recorded and that `ls <path>` shows the primary project directory.
-2. Discover and rank the comparison inputs with `python scripts/discover_projects.py <paths>` and `python scripts/rank_relevance.py <target> <items>` (Step 2). Verify that each input has a codebase or research label and a 0-100 relevance score.
-3. Run the per-domain audits with `python scripts/analyze_governance.py`, `python scripts/analyze_architecture.py`, `python scripts/analyze_security.py` and `python scripts/analyze_documentation.py` (Steps 3-6). Verify that each writes a JSON file under `results/`.
-4. Extract innovations and cross-reference concept IDs with `python scripts/extract_innovations.py` and `python scripts/concept_cross_reference.py` (Steps 7-8). Verify that the outputs list findings mapped to concept IDs.
-5. Compute the architecture gap with `python scripts/analyze_architecture_diff.py <source> <target>` (Step 9). Verify that `results/arch_diff.json` exists and lists the gaps.
-6. Build the report with `python scripts/generate_comparison_report.py results/*.json --output report.md` (Step 10). Verify that `report.md` exists and has a section per analyzed domain.
-7. Run the wiring audit, ingest leftovers with `kg_ingest`, and remove the clones (Step 11). Verify that `ls ${MERISTEM_WORKSPACE_ROOT}/.specify/ca_repos/` no longer lists the session directory.
+1. Resolve the pre-flight checklist: primary project, mode, KG availability, concept registry, architecture docs and output location (Step 1).
+   - Run: `ls <path>`
+   - Verify: Verify that every checklist answer is recorded and that `ls <path>` shows the primary project directory.
+2. Discover and rank the comparison inputs with `python scripts/discover_projects.py <paths>` and `python scripts/rank_relevance.py <target> <items>` (Step 2).
+   - Run: `python scripts/discover_projects.py <paths>`
+   - Verify: Verify that each input has a codebase or research label and a 0-100 relevance score.
+3. Run the per-domain audits with `python scripts/analyze_governance.py`, `python scripts/analyze_architecture.py`, `python scripts/analyze_security.py` and `python scripts/analyze_documentation.py` (Steps 3-6).
+   - Run: `python scripts/analyze_governance.py`
+   - Verify: Verify that each writes a JSON file under `results/`.
+4. Extract innovations and cross-reference concept IDs with `python scripts/extract_innovations.py` and `python scripts/concept_cross_reference.py` (Steps 7-8).
+   - Run: `python scripts/extract_innovations.py`
+   - Verify: Verify that the outputs list findings mapped to concept IDs.
+5. Compute the architecture gap with `python scripts/analyze_architecture_diff.py <source> <target>` (Step 9).
+   - Run: `python scripts/analyze_architecture_diff.py <source> <target>`
+   - Verify: Verify that `results/arch_diff.json` exists and lists the gaps.
+6. Build the report with `python scripts/generate_comparison_report.py results/*.json --output report.md` (Step 10).
+   - Run: `python scripts/generate_comparison_report.py results/*.json --output report.md`
+   - Verify: Verify that `report.md` exists and has a section per analyzed domain.
+7. Run the wiring audit, ingest leftovers with `kg_ingest`, and remove the clones (Step 11).
+   - Run: `kg_ingest`
+   - Verify: Verify that `ls ${MERISTEM_WORKSPACE_ROOT}/.specify/ca_repos/` no longer lists the session directory.
+
+## Outputs
+
+- Verify that `ls ${MERISTEM_WORKSPACE_ROOT}/.specify/ca_repos/` no longer lists the session directory.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that every checklist answer is recorded and that `ls <path>` shows the primary project directory | Stop, read the output of `ls <path>`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Verify that each input has a codebase or research label and a 0-100 relevance score | Run `ls <path>` to confirm the directory exists, then re-run with the absolute path of the clone. |
+| Step 3 fails | The check did not hold: Verify that each writes a JSON file under `results/` | Stop, read the output of `python scripts/analyze_governance.py`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify that the outputs list findings mapped to concept IDs | Stop, read the output of `python scripts/extract_innovations.py`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that `results/arch_diff.json` exists and lists the gaps | Stop, read the output of `python scripts/analyze_architecture_diff.py <source> <target>`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: Verify that `report.md` exists and has a section per analyzed domain | Stop, read the output of `python scripts/generate_comparison_report.py results/*.json --output report.md`, fix the input it names and run the step again. |
+| Step 7 fails | The check did not hold: Verify that `ls ${MERISTEM_WORKSPACE_ROOT}/.specify/ca_repos/` no longer lists the session directory | Stop, read the output of `kg_ingest`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: pre_flight_config
 **(ENFORCED — G9)** Before any analysis, resolve this checklist. Use `AskUserQuestion` for anything not stated; do not

@@ -6,6 +6,7 @@ description: >-
   Use when recording a production batch or tracing a lot.
 license: MIT
 metadata:
+  spec_digest: '15e72fa650d6df2e8469b7735e2c6aeceb2864724aab80c443c04a006fdc973b'
   version: '1.7.0'
   domain: business-roles
   skill_type: skill
@@ -39,27 +40,50 @@ without `execute` opens the approval item. Call `ask` with `op="approvals.get"` 
 that item and proceed only when its state is `approved`. A pending or denied item
 ends the run at the gate.
 
+<!-- spec:begin -->
+## Goal
+
+Record one batch with inputs, lot numbers, quantities, steps and operator; link finished lots to input lots; and answer trace queries in both directions.
+
 ## Steps
+
+1. Record the batch. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lot_id": "<id>", "inputs": [...], "steps": [...], "operator": "<name>"}}`.
+   - Run: `act`
+   - Verify: Verify that the response returns the batch id and all inputs are recorded.
+2. Link finished lots to input lots. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"input_lots": [...], "output_lot": "<lot_id>", "batch_id": "<id>", "quantities": [...]}}`.
+   - Run: `act`
+   - Verify: Verify that the linkage is stored.
+3. Answer a trace query in both directions. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lot_id": "<lot>"}}` for forward trace. Next, call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lot_id": "<lot>"}}` for backward trace.
+   - Run: `act`
+   - Verify: Verify that each direction returns a linked lot list.
+4. Stop before releasing. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lot_id": "<lot>"}}`. Do not release any lot for sale without the production quality gate grant.
+   - Run: `act`
+   - Verify: Verify that no release action was taken.
+
+## Outputs
+
+- Verify that no release action was taken.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the response returns the batch id and all inputs are recorded | Report the orphan lot and stop. |
+| Step 2 fails | The check did not hold: Verify that the linkage is stored | Report the orphan lot and stop. |
+| Step 3 fails | The check did not hold: Verify that each direction returns a linked lot list | Stop, read the output of `act`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify that no release action was taken | Report the lot as unreleased and end with `blocked`. |
+<!-- spec:end -->
 
 Each step reaches its system through a connector: call `find` with the step's intent to
 name the connector and tool, then pass them to `fleet.call`.
-
-1. Record the batch. Call `act` with `op="fleet.call"`
-   and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lot_id": "<id>", "inputs": [...], "steps": [...],
-   "operator": "<name>"}}`. Verify that the response returns the batch id and
-   all inputs are recorded.
-2. Link finished lots to input lots. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"input_lots": [...], "output_lot":
-   "<lot_id>", "batch_id": "<id>", "quantities": [...]}}`. Verify that the
-   linkage is stored.
-3. Answer a trace query in both directions. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lot_id": "<lot>"}}` for forward
-   trace. Then call `act` with `op="fleet.call"` and
-   `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lot_id": "<lot>"}}` for backward trace. Verify that each direction
-   returns a linked lot list.
-4. Stop before releasing. Call `act` with `op="fleet.call"`
-   and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lot_id": "<lot>"}}`. Do not release any lot for sale without
-   the production quality gate grant. Verify that no release action was taken.
 
 ## Failure recovery
 

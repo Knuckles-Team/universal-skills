@@ -1,0 +1,39 @@
+goal: Bake an enterprise or self-signed root-CA bundle into every touched host trust store and emit the
+  CA env contract (REQUESTS_CA_BUNDLE, SSL_CERT_FILE, NODE_EXTRA_CA_CERTS, GIT_SSL_CAINFO) for deployed
+  services.
+outputs:
+- Verify that the call returns without a certificate error and that the runtime can pull from the private
+  registry.
+steps:
+- objective: Acquire the root-CA bundle PEM and validate it parses as X.509 (Step 1).
+  command: openssl x509 -in <bundle.pem> -noout -fingerprint -sha256
+  verify: Verify that `openssl x509 -in <bundle.pem> -noout -fingerprint -sha256` prints a SHA-256 fingerprint
+    for the certificate.
+  on_failure: Convert the file with `openssl x509 -inform DER -in <file> -out bundle.pem` or strip non-certificate
+    text, then validate again
+- objective: Install the bundle into each inventory host's trust store through `tunnel-manager-mcp` with
+    `update-ca-certificates` or `update-ca-trust extract` (Step 2).
+  command: tunnel-manager-mcp
+  verify: Verify that `openssl verify -CAfile /etc/ssl/certs/ca-certificates.crt <bundle.pem>` succeeds
+    on every host.
+  on_failure: Rerun `update-ca-certificates` (or `update-ca-trust extract`) on the host and set `SSL_CERT_FILE`
+    to the system bundle path
+- objective: Emit the CA env contract `REQUESTS_CA_BUNDLE`, `SSL_CERT_FILE`, `NODE_EXTRA_CA_CERTS` and
+    `GIT_SSL_CAINFO` for every deployed service (Step 3).
+  command: REQUESTS_CA_BUNDLE
+  verify: Verify that all four variables point at an existing bundle path with `ls -l`.
+  on_failure: Convert the file with `openssl x509 -inform DER -in <file> -out bundle.pem` or strip non-certificate
+    text, then validate again
+- objective: Place the CA at `/etc/docker/certs.d/<registry>/ca.crt` (or the Podman equivalent) on each
+    node (Step 4).
+  command: /etc/docker/certs.d/<registry>/ca.crt
+  verify: Verify that the file exists on each node with `ls`.
+  on_failure: Copy the CA to `/etc/docker/certs.d/<registry>/ca.crt` on that node and restart the container
+    runtime
+- objective: Test an HTTPS call to an internal endpoint with verification on, using `curl https://<internal-endpoint>`
+    (Step 5).
+  command: curl https://<internal-endpoint>
+  verify: Verify that the call returns without a certificate error and that the runtime can pull from
+    the private registry.
+  on_failure: Copy the CA to `/etc/docker/certs.d/<registry>/ca.crt` on that node and restart the container
+    runtime

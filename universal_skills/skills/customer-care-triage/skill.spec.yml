@@ -1,0 +1,36 @@
+goal: Classify inbound messages by intent and urgency, draft replies from the profile tone and policies,
+  and escalate to a person.
+outputs:
+- Verify the gate status is granted.
+steps:
+- objective: 'Read the inbound message from the mail system. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"message_id": "<id>"}}`.'
+  command: act
+  verify: Verify that the response returns the sender, subject and body.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.
+- objective: 'Classify by intent and urgency. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"policy_ids": [...]}}`. Analyse the message content
+    against the policy documents. Assign an intent category and an urgency level.'
+  command: act
+  verify: Verify that both fields are set.
+  on_failure: Report with urgency high and escalate for manual review.
+- objective: 'Draft the reply. Compose a response using the profile tone and relevant policies. Call `act`
+    with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"tone":
+    "<tone>", "content": "<content>", "policies": [...]}}`.'
+  command: act
+  verify: Verify that the draft addresses the sender's intent.
+  on_failure: Report with urgency high and escalate for manual review.
+- objective: 'Check escalation rules. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"intent": "<intent>", "urgency": "<level>"}}`. If an escalation rule
+    matches, verify that the message is escalated to the designated person.'
+  command: act
+  verify: 'Check escalation rules. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"intent": "<intent>", "urgency": "<level>"}}`. If an escalation rule
+    matches, verify that the message is escalated to the designated person.'
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.
+- objective: 'If no escalation is needed, request the publish gate. Call `act` with `op="fleet.call"`
+    and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"gate": "publish", "reason":
+    "send_reply"}}`. Wait for a grant before sending.'
+  command: act
+  verify: Verify the gate status is granted.
+  on_failure: Queue the draft for manual review and report `blocked` state.

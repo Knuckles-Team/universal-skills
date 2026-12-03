@@ -1,0 +1,36 @@
+goal: Create and restore comprehensive context handoff documents for agent session transfers.
+outputs:
+- Verify that `git status` matches the branch and files recorded in the handoff.
+steps:
+- objective: Pick the mode (create or resume) from the user's request.
+  command: generate_scaffold
+  verify: 'Verify that exactly one branch is chosen: `generate_scaffold` for create or `locate_handoffs`
+    for resume.'
+  on_failure: Stop, read the output of `generate_scaffold`, fix the input it names and run the step again.
+- objective: Create the scaffold with `python scripts/create_handoff.py <task-slug>`.
+  command: python scripts/create_handoff.py <task-slug>
+  verify: Verify that a new `.agent/handoffs/YYYY-MM-DD-HHMMSS-<slug>.md` file exists via `ls .agent/handoffs/`.
+  on_failure: Use `kg_memory_recall` with `memory_type` `episodic` to find the handoff by context.
+- objective: Fill every section and validate with `python scripts/validate_handoff.py <handoff-file>`.
+  command: python scripts/validate_handoff.py <handoff-file>
+  verify: Verify that the report shows no secrets and a score of at least 70.
+  on_failure: Remove the value, reference its location instead, and re-run `python scripts/validate_handoff.py
+    <file>`.
+- objective: Persist the handoff to the graph with the `kg_memory_store` tool and `memory_type=episodic`.
+  command: kg_memory_store
+  verify: Verify that `kg_memory_recall` with `memory_type=episodic` returns the handoff.
+  on_failure: Stop, read the output of `kg_memory_store`, fix the input it names and run the step again.
+- objective: In resume mode, list candidates with `python scripts/list_handoffs.py`.
+  command: python scripts/list_handoffs.py
+  verify: Verify that the intended handoff file appears in the output.
+  on_failure: Use `kg_memory_recall` with `memory_type` `episodic` to find the handoff by context.
+- objective: Assess freshness with `python scripts/check_staleness.py <handoff-file>`.
+  command: python scripts/check_staleness.py <handoff-file>
+  verify: Verify that the output states a staleness level (FRESH, SLIGHTLY_STALE, STALE or VERY_STALE).
+  on_failure: Remove the value, reference its location instead, and re-run `python scripts/validate_handoff.py
+    <file>`.
+- objective: Start work from the Immediate Next Steps list using `references/resume-checklist.md`.
+  command: references/resume-checklist.md
+  verify: Verify that `git status` matches the branch and files recorded in the handoff.
+  on_failure: Stop, read the output of `references/resume-checklist.md`, fix the input it names and run
+    the step again.

@@ -6,6 +6,7 @@ description: >-
   payment. Use when processing a new order or reconciling order to cash.
 license: MIT
 metadata:
+  spec_digest: '4f055a9b085ad6a41ffa30a60b6f26ea15fbe468352543e7f635cdb3a5e47b68'
   version: '1.7.0'
   domain: business-roles
   skill_type: skill
@@ -41,31 +42,54 @@ without `execute` opens the approval item. Call `ask` with `op="approvals.get"` 
 that item and proceed only when its state is `approved`. A pending or denied item
 ends the run at the gate.
 
+<!-- spec:begin -->
+## Goal
+
+Follow a paid order from the payment processor to the ERP sales order and payment entry, queue fulfillment, notify the customer, and reconcile against payment.
+
 ## Steps
+
+1. Receive the paid order from the payment processor. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"order_id": "<id>"}}`.
+   - Run: `act`
+   - Verify: Verify that the response confirms payment status and the order is paid.
+2. Create the sales order and payment entry in the ERP. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"order_id": "<id>", "customer_id": "<cid>", "items": [...]}}`.
+   - Run: `act`
+   - Verify: Verify that the ERP returns a sales order number and the payment entry is recorded.
+3. Queue fulfillment by writing to the inventory system. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"sales_order_id": "<number>", "stock_items": [...]}}`.
+   - Run: `act`
+   - Verify: Verify that the reservation is confirmed with quantities.
+4. Notify the customer. Compose the notification from the profile template. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"template": "order", "recipient": "<email>"}}`. If the profile marks outbound mail as gated, request the publish gate and wait for a grant before sending.
+   - Run: `act`
+   - Verify: Verify that the message was sent or is queued for delivery.
+5. Reconcile the order against its payment. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"sales_order_id": "<number>"}}`.
+   - Run: `act`
+   - Verify: Verify that the ERP payment entry matches the processor receipt by amount and currency. Report a mismatch as an exception.
+
+## Outputs
+
+- Verify that the ERP payment entry matches the processor receipt by amount and currency. Report a mismatch as an exception.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the response confirms payment status and the order is paid | Stop the order and alert the finance team. |
+| Step 2 fails | The check did not hold: Verify that the ERP returns a sales order number and the payment entry is recorded | Read the existing sales order and proceed to reconciliation. |
+| Step 3 fails | The check did not hold: Verify that the reservation is confirmed with quantities | Flag the order as low-stock and notify the customer. |
+| Step 4 fails | The check did not hold: Verify that the message was sent or is queued for delivery | Log the denial and report the order as pending notification. |
+| Step 5 fails | The check did not hold: Verify that the ERP payment entry matches the processor receipt by amount and currency. Report a mismatch as an exception | Queue the exception for manual review; do not auto-correct. |
+<!-- spec:end -->
 
 Each step reaches its system through a connector: call `find` with the step's intent to
 name the connector and tool, then pass them to `fleet.call`.
-
-1. Receive the paid order from the payment processor. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"order_id": "<id>"}}`. Verify that the
-   response confirms payment status and the order is paid.
-2. Create the sales order and payment entry in the ERP. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"order_id": "<id>",
-   "customer_id": "<cid>", "items": [...]}}`. Verify that the ERP returns a
-   sales order number and the payment entry is recorded.
-3. Queue fulfillment by writing to the inventory system. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"sales_order_id": "<number>",
-   "stock_items": [...]}}`. Verify that the reservation is confirmed with
-   quantities.
-4. Notify the customer. Compose the notification from the profile template.
-   Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"template": "order",
-   "recipient": "<email>"}}`. If the profile marks outbound mail as gated,
-   request the publish gate and wait for a grant before sending.
-   Verify that the message was sent or is queued for delivery.
-5. Reconcile the order against its payment. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"sales_order_id": "<number>"}}`. Verify
-   that the ERP payment entry matches the processor receipt by amount and
-   currency. Report a mismatch as an exception.
 
 ## Failure recovery
 

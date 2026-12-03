@@ -3,6 +3,7 @@ name: database-environment-setup
 description: >-
   Provision the database environment from credentials: push the ontology to Stardog or a local SPARQL endpoint, stand up Postgres with AGE, pgvector and pg_search, wire the durable backend, backfill AGE. Use to set up Stardog, host an ontology over SPARQL, or connect Postgres. Do NOT use for OpenBao unseal alone (secret-vault-manager) or generic container deploys (docker-compose-operator).
 metadata:
+  spec_digest: 'dbc7c6837550d3e16a1d63d59af56db4b5645b2d9f65f6f27233b2fc9d87cac3'
   version: '1.7.0'
   skill_type: skill
   domain: infrastructure
@@ -40,14 +41,55 @@ is needed.
 - **openbao-mcp** *(optional)* — to resolve Vault/OpenBao secrets. Falls back to `.env`.
 - **container-manager-mcp** *(optional)* — to build/deploy the combined Postgres image.
 
+<!-- spec:begin -->
+## Goal
+
+Provision the database environment from credentials: push the ontology to Stardog or a local SPARQL endpoint, stand up Postgres with AGE, pgvector and pg_search, wire the durable backend, backfill AGE.
+
 ## Steps
 
-1. Resolve the credentials from OpenBao or `.env` (Step 1). Verify that `grep -c '^STARDOG_ENDPOINT=' .env` is non-zero for prod or that the `vault://` path resolves with `secret-vault-manager`.
-2. Choose the environment, prod or dev (Step 2), and the Postgres mode, `managed_image` or `existing` (Step 3). Verify that both answers are recorded before provisioning starts.
-3. Verify the Postgres extensions with `graph_configure(action="verify_databases", config_value='{"dsn":"<DSN>"}')` (Step 4). Verify that `age`, `vector` and `pg_search` are reported present, or that missing ones are listed.
-4. Run the end-to-end setup with `graph_configure(action="setup_databases", config_key="<prod|dev>", ...)` (Step 5). Verify that the step report runs through `verify_postgres`, `configure_backend`, `publish_ontology`, `backfill_to_age` and `verify_sparql` without a failed step.
-5. Confirm consumption by querying the SPARQL URL and checking `reconcile.nodes_missing == 0` (Step 6). Verify that a trivial `SELECT` against the endpoint returns rows.
-6. Optionally push instance data with `graph_configure(action="push_to_stardog")` (Step 7). Verify that `action="stardog_sparql"` returns rows from the `urn:source:<system>` graph.
+1. Resolve the credentials from OpenBao or `.env` (Step 1).
+   - Run: `.env`
+   - Verify: Verify that `grep -c '^STARDOG_ENDPOINT=' .env` is non-zero for prod or that the `vault://` path resolves with `secret-vault-manager`.
+2. Choose the environment, prod or dev (Step 2), and the Postgres mode, `managed_image` or `existing` (Step 3).
+   - Run: `managed_image`
+   - Verify: Verify that both answers are recorded before provisioning starts.
+3. Verify the Postgres extensions with `graph_configure(action="verify_databases", config_value='{"dsn":"<DSN>"}')` (Step 4).
+   - Run: `graph_configure(action="verify_databases", config_value='{"dsn":"<DSN>"}')`
+   - Verify: Verify that `age`, `vector` and `pg_search` are reported present, or that missing ones are listed.
+4. Run the end-to-end setup with `graph_configure(action="setup_databases", config_key="<prod|dev>", ...)` (Step 5).
+   - Run: `graph_configure(action="setup_databases", config_key="<prod|dev>", ...)`
+   - Verify: Verify that the step report runs through `verify_postgres`, `configure_backend`, `publish_ontology`, `backfill_to_age` and `verify_sparql` without a failed step.
+5. Confirm consumption by querying the SPARQL URL and checking `reconcile.nodes_missing == 0` (Step 6).
+   - Run: `reconcile.nodes_missing == 0`
+   - Verify: Verify that a trivial `SELECT` against the endpoint returns rows.
+6. Optionally push instance data with `graph_configure(action="push_to_stardog")` (Step 7).
+   - Run: `graph_configure(action="push_to_stardog")`
+   - Verify: Verify that `action="stardog_sparql"` returns rows from the `urn:source:<system>` graph.
+
+## Outputs
+
+- Verify that `action="stardog_sparql"` returns rows from the `urn:source:<system>` graph.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `grep -c '^STARDOG_ENDPOINT=' .env` is non-zero for prod or that the `vault://` path resolves with `secret-vault-manager` | Correct both values in the credentials, then rerun `setup_databases` |
+| Step 2 fails | The check did not hold: Verify that both answers are recorded before provisioning starts | Use `managed_image` mode with `docker/pg-age-full.compose.yml`, or point AGE and full-text at a second instance with its own DSN |
+| Step 3 fails | The check did not hold: Verify that `age`, `vector` and `pg_search` are reported present, or that missing ones are listed | Use `managed_image` mode with `docker/pg-age-full.compose.yml`, or point AGE and full-text at a second instance with its own DSN |
+| Step 4 fails | The check did not hold: Verify that the step report runs through `verify_postgres`, `configure_backend`, `publish_ontology`, `backfill_to_age` and `verify_sparql` without a failed step | Correct both values in the credentials, then rerun `setup_databases` |
+| Step 5 fails | The check did not hold: Verify that a trivial `SELECT` against the endpoint returns rows | Run `graph_configure(action="reconcile")` and check the count again |
+| Step 6 fails | The check did not hold: Verify that `action="stardog_sparql"` returns rows from the `urn:source:<system>` graph | Correct both values in the credentials, then rerun `setup_databases` |
+<!-- spec:end -->
 
 ### Step 1 — Resolve credentials (OpenBao/Vault, `.env` fallback)
 Prefer OpenBao/Vault. If `SECRETS_BACKEND=vault` is set, reuse **secret-vault-manager**

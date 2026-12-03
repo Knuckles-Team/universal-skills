@@ -6,6 +6,7 @@ description: >-
   return or calculating taxable sales.
 license: MIT
 metadata:
+  spec_digest: '7c0a81885b9492ff849035b679bfb82b33ad33ddc81fa91dc3c0798929e44217'
   version: '1.7.0'
   domain: business-roles
   skill_type: skill
@@ -39,29 +40,50 @@ without `execute` opens the approval item. Call `ask` with `op="approvals.get"` 
 that item and proceed only when its state is `approved`. A pending or denied item
 ends the run at the gate.
 
+<!-- spec:begin -->
+## Goal
+
+Compute taxable sales per period and jurisdiction from the ERP, prepare the return worksheet, and stop before filing or paying.
+
 ## Steps
+
+1. Read the filing period from the profile. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"state": "<state>", "start": "<start>", "end": "<end>"}}`.
+   - Run: `act`
+   - Verify: Verify that the response returns the taxable base per jurisdiction.
+2. Compute the tax per jurisdiction. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"state": "<state>", "taxable_base": {...}}}`. Apply the correct rate for the profile's state. Sum taxable sales by jurisdiction.
+   - Run: `act`
+   - Verify: Verify that the total taxable base matches the ERP summary.
+3. Prepare the return worksheet. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"base": {...}, "rate": "<rate>", "period": "<period>"}}`. Collect the taxable base, computed tax, source documents and the filing period.
+   - Run: `act`
+   - Verify: Verify that the worksheet contains all required fields.
+4. Stop before filing or paying. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"worksheet_id": "<id>"}}`. Do not submit the return or make any payment. Report the worksheet and the filing gate as pending.
+   - Run: `act`
+   - Verify: Verify the state is pending and no filing action was taken.
+
+## Outputs
+
+- Verify the state is pending and no filing action was taken.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the response returns the taxable base per jurisdiction | Report and stop with `waiting` state. |
+| Step 2 fails | The check did not hold: Verify that the total taxable base matches the ERP summary | Report and stop with `waiting` state. |
+| Step 3 fails | The check did not hold: Verify that the worksheet contains all required fields | Review the source data and retry the computation. |
+| Step 4 fails | The check did not hold: Verify the state is pending and no filing action was taken | Stop, read the output of `act`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 Each step reaches its system through a connector: call `find` with the step's intent to
 name the connector and tool, then pass them to `fleet.call`.
-
-1. Read the filing period from the profile. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"state": "<state>", "start":
-   "<start>", "end": "<end>"}}`. Verify that the response returns the taxable
-   base per jurisdiction.
-2. Compute the tax per jurisdiction. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"state": "<state>",
-   "taxable_base": {...}}}`. Apply the correct rate for the profile's
-   state. Sum taxable sales by jurisdiction. Verify that the total taxable base
-   matches the ERP summary.
-3. Prepare the return worksheet. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"base": {...}, "rate": "<rate>",
-   "period": "<period>"}}`. Collect the taxable base, computed tax, source
-   documents and the filing period. Verify that the worksheet contains all
-   required fields.
-4. Stop before filing or paying. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"worksheet_id": "<id>"}}`. Do not
-   submit the return or make any payment. Report the worksheet and the filing
-   gate as pending. Verify the state is pending and no filing action was taken.
 
 ## Failure recovery
 

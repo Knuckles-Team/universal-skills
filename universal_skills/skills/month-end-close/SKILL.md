@@ -6,6 +6,7 @@ description: >-
   preparing a period-end close or reconciliation.
 license: MIT
 metadata:
+  spec_digest: 'a12414b62a5e5693799bc6c38affc2638ac513325ce721a9805098d7fb4f01b3'
   version: '1.7.0'
   domain: business-roles
   skill_type: skill
@@ -40,30 +41,54 @@ without `execute` opens the approval item. Call `ask` with `op="approvals.get"` 
 that item and proceed only when its state is `approved`. A pending or denied item
 ends the run at the gate.
 
+<!-- spec:begin -->
+## Goal
+
+Match processor payouts and fees to ledger entries for one period, list unmatched items, and prepare the closing checklist without posting.
+
 ## Steps
+
+1. Read the period from the profile. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"start": "<date>", "end": "<date>"}}`.
+   - Run: `act`
+   - Verify: Verify that the response returns all transactions for the period.
+2. Read the processor payouts for the same period. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"period_start": "<start>", "period_end": "<end>"}}`.
+   - Run: `act`
+   - Verify: Verify that the payout count matches the processor record count.
+3. Match payouts to ledger entries. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"payouts": [...], "ledger": [...]}}`.
+   - Run: `act`
+   - Verify: Verify that each matched pair is valid and record any unmatched items with amount and period.
+4. Read the processor fees for the period. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"period_start": "<start>", "period_end": "<end>"}}`. Compare each fee to its ledger entry.
+   - Run: `act`
+   - Verify: Verify each match and list unmatched fees with amount and reference.
+5. Prepare the closing checklist. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"unmatched_items": [...], "period_summary": {...}, "discrepancies": [...]}}`.
+   - Run: `act`
+   - Verify: Verify that the checklist contains all three sections. Do not post any closing entry.
+
+## Outputs
+
+- Verify that the checklist contains all three sections. Do not post any closing entry.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the response returns all transactions for the period | Retry once; if still failing, report and stop. |
+| Step 2 fails | The check did not hold: Verify that the payout count matches the processor record count | Retry once; if still failing, report and stop. |
+| Step 3 fails | The check did not hold: Verify that each matched pair is valid and record any unmatched items with amount and period | Retry once; if still failing, report and stop. |
+| Step 4 fails | The check did not hold: Verify each match and list unmatched fees with amount and reference | Retry once; if still failing, report and stop. |
+| Step 5 fails | The check did not hold: Verify that the checklist contains all three sections. Do not post any closing entry | Report the denial and end with `blocked` state. |
+<!-- spec:end -->
 
 Each step reaches its system through a connector: call `find` with the step's intent to
 name the connector and tool, then pass them to `fleet.call`.
-
-1. Read the period from the profile. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"start": "<date>", "end": "<date>"}}`.
-   Verify that the response returns all transactions for the period.
-2. Read the processor payouts for the same period. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"period_start": "<start>",
-   "period_end": "<end>"}}`. Verify that the payout count matches the processor
-   record count.
-3. Match payouts to ledger entries. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"payouts": [...], "ledger": [...]}}`.
-   Verify that each matched pair is valid and record any unmatched items with
-   amount and period.
-4. Read the processor fees for the period. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"period_start": "<start>",
-   "period_end": "<end>"}}`. Compare each fee to its ledger entry. Verify each
-   match and list unmatched fees with amount and reference.
-5. Prepare the closing checklist. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"unmatched_items": [...],
-   "period_summary": {...}, "discrepancies": [...]}}`. Verify that the
-   checklist contains all three sections. Do not post any closing entry.
 
 ## Failure recovery
 

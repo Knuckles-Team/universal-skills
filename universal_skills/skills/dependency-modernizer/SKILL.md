@@ -4,6 +4,7 @@ description: >-
   Bump every PyPI-resolvable dependency in pyproject.toml files to its newest version, preserving formatting via a tomlkit round trip and leaving workspace members, CVE-pinned floors, and URL/VCS/marker specs untouched. Use when asked to modernize, refresh, or bump dependencies across one repository or a fleet. Do NOT use for non-PyPI ecosystems.
 license: MIT
 metadata:
+  spec_digest: '35c7bf9f7126303ee756b9633a595cce1471a54c4181dcdf9587942ac4218cd1'
   version: '1.7.0'
   author: Knuckles-Team
   domain: development
@@ -91,18 +92,51 @@ patterns (e.g. `agent-packages/agents/*`) — any set of repos.
 Exit code is `1` if any `errors` were recorded (path or per-package), `0`
 otherwise — the run itself never aborts partway through the batch.
 
+<!-- spec:begin -->
+## Goal
+
+Bump every PyPI-resolvable dependency in pyproject.toml files to its newest version, preserving formatting via a tomlkit round trip and leaving workspace members, CVE-pinned floors, and URL/VCS/marker specs untouched.
+
 ## Steps
 
-1. Install the requirement and select the repositories.
-   Run `pip install tomlkit` and `ls <repo>/pyproject.toml`. Verify that `python -c "import tomlkit"` exits 0.
-2. Preview the bump.
-   Run `python scripts/bump_dependencies.py <repo> --dry-run`. Verify that the JSON summary lists each `package`, `from`, and `to`, and that nothing is written (`git status --short`).
-3. Review the skipped and error counts.
-   Read the summary. Verify that workspace members, CVE-pinned entries, and complex specs are counted as skipped and that `errors` is empty or understood.
-4. Write the bump.
-   Run `python scripts/bump_dependencies.py <repo> --no-dry-run`. Verify that `git diff -- pyproject.toml` shows only specifier changes with comments intact.
-5. Reconcile separately.
-   Run `uv lock` then the repository's test suite. Verify that both pass, otherwise adjust specifiers.
+1. Install the requirement and select the repositories. Run `pip install tomlkit` and `ls <repo>/pyproject.toml`.
+   - Run: `pip install tomlkit`
+   - Verify: Verify that `python -c "import tomlkit"` exits 0.
+2. Preview the bump. Run `python scripts/bump_dependencies.py <repo> --dry-run`.
+   - Run: `python scripts/bump_dependencies.py <repo> --dry-run`
+   - Verify: Verify that the JSON summary lists each `package`, `from`, and `to`, and that nothing is written (`git status --short`).
+3. Review the skipped and error counts. Read the summary.
+   - Run: `errors`
+   - Verify: Verify that workspace members, CVE-pinned entries, and complex specs are counted as skipped and that `errors` is empty or understood.
+4. Write the bump. Run `python scripts/bump_dependencies.py <repo> --no-dry-run`.
+   - Run: `python scripts/bump_dependencies.py <repo> --no-dry-run`
+   - Verify: Verify that `git diff -- pyproject.toml` shows only specifier changes with comments intact.
+5. Reconcile separately. Run `uv lock` and, after it, the repository's test suite.
+   - Run: `uv lock`
+   - Verify: Verify that both pass, otherwise adjust specifiers.
+
+## Outputs
+
+- Verify that both pass, otherwise adjust specifiers.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `python -c "import tomlkit"` exits 0 | Run `pip install tomlkit` in the environment running the script |
+| Step 2 fails | The check did not hold: Verify that the JSON summary lists each `package`, `from`, and `to`, and that nothing is written (`git status --short`) | Stop, read the output of `python scripts/bump_dependencies.py <repo> --dry-run`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that workspace members, CVE-pinned entries, and complex specs are counted as skipped and that `errors` is empty or understood | Stop, read the output of `errors`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify that `git diff -- pyproject.toml` shows only specifier changes with comments intact | Edit the specifier in `pyproject.toml` or rerun with a different `--keep-caps` choice, then run `uv lock` again |
+| Step 5 fails | The check did not hold: Verify that both pass, otherwise adjust specifiers | Stop, read the output of `uv lock`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -1,0 +1,50 @@
+goal: 'Plan service placement and deployment for Docker Swarm, Kubernetes, or standalone clusters: hardware
+  discovery, tier classification, placement scoring, deployment blueprints, data-aware migration plans.'
+outputs:
+- Verify that `ls k8s/` lists manifests and that `kubectl apply --dry-run=client -f k8s/` reports no errors.
+steps:
+- objective: Collect hardware from every node with `lscpu`, `nproc`, `free -h`, `df -h /`, `nvidia-smi`
+    and `docker node ls` (Step 1).
+  command: lscpu
+  verify: Verify that the resulting JSON has one entry per inventory host with CPU cores, RAM and disk
+    fields.
+  on_failure: Check the entry in `~/.config/arbora/inventory.yaml`, test with `ssh <host> nproc`, and
+    rerun Step 1 for that host
+- objective: Enumerate the running and configured services with `docker service ls` and `docker service
+    inspect` (Step 2).
+  command: docker service ls
+  verify: Verify that each service has an image, current node, volumes and node constraint recorded.
+  on_failure: Scale the service to 0 with `docker service scale SERVICE_NAME=0`, rerun the `rsync` step,
+    and scale it back to 1
+- objective: Classify every service into tiers T0-T6 (Step 3) and assign node roles such as gateway, NAS
+    and AI (Step 4), reading labels with `docker node inspect <node> --format labels`.
+  command: docker node inspect <node> --format labels
+  verify: Verify that each service has exactly one tier and each role has a node.
+  on_failure: Assign the tier by hand from the tier table and note it in the plan
+- objective: Score candidate nodes and select a placement for each service (Step 5), using the `free -h`
+    figures from Step 1.
+  command: free -h
+  verify: Verify that every service has a target node with a recorded reason and no node exceeds 80% RAM.
+  on_failure: Check the entry in `~/.config/arbora/inventory.yaml`, test with `ssh <host> nproc`, and
+    rerun Step 1 for that host
+- objective: Generate migration commands for services that move, using `docker service update --constraint-add`
+    and `rsync` (Step 6).
+  command: docker service update --constraint-add
+  verify: Verify that `docker service ps SERVICE_NAME --format '{{.Node}} {{.CurrentState}}'` shows the
+    service running on the target node.
+  on_failure: Scale the service to 0 with `docker service scale SERVICE_NAME=0`, rerun the `rsync` step,
+    and scale it back to 1
+- objective: Write the golden deployment blueprint `golden-deployment.yaml` (Step 7).
+  command: golden-deployment.yaml
+  verify: Verify that `ls golden-deployment.yaml` succeeds and that every service from Step 5 has a placement
+    entry.
+  on_failure: Stop, read the output of `golden-deployment.yaml`, fix the input it names and run the step
+    again.
+- objective: For Kubernetes targets, emit manifests with `python scripts/emit_manifests.py --blueprint
+    golden-deployment.yaml --target kubernetes --out k8s/` (Step 7b).
+  command: python scripts/emit_manifests.py --blueprint golden-deployment.yaml --target kubernetes --out
+    k8s/
+  verify: Verify that `ls k8s/` lists manifests and that `kubectl apply --dry-run=client -f k8s/` reports
+    no errors.
+  on_failure: 'Add `target: kubernetes` and the `k8s:` block to `golden-deployment.yaml` and rerun the
+    script'

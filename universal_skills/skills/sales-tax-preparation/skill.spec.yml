@@ -1,0 +1,28 @@
+goal: Compute taxable sales per period and jurisdiction from the ERP, prepare the return worksheet, and
+  stop before filing or paying.
+outputs:
+- Verify the state is pending and no filing action was taken.
+steps:
+- objective: 'Read the filing period from the profile. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"state": "<state>", "start": "<start>", "end": "<end>"}}`.'
+  command: act
+  verify: Verify that the response returns the taxable base per jurisdiction.
+  on_failure: Report and stop with `waiting` state.
+- objective: 'Compute the tax per jurisdiction. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"state": "<state>", "taxable_base": {...}}}`. Apply
+    the correct rate for the profile''s state. Sum taxable sales by jurisdiction.'
+  command: act
+  verify: Verify that the total taxable base matches the ERP summary.
+  on_failure: Report and stop with `waiting` state.
+- objective: 'Prepare the return worksheet. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"base": {...}, "rate": "<rate>", "period": "<period>"}}`. Collect
+    the taxable base, computed tax, source documents and the filing period.'
+  command: act
+  verify: Verify that the worksheet contains all required fields.
+  on_failure: Review the source data and retry the computation.
+- objective: 'Stop before filing or paying. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"worksheet_id": "<id>"}}`. Do not submit the return or make any payment.
+    Report the worksheet and the filing gate as pending.'
+  command: act
+  verify: Verify the state is pending and no filing action was taken.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.

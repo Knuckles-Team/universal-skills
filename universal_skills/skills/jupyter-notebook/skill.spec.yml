@@ -1,0 +1,43 @@
+goal: Use when the user asks to create, scaffold, or edit Jupyter notebooks (`.ipynb`) for experiments,
+  explorations, or tutorials; prefer the bundled templates and run the helper script `new_notebook.py`
+  to generate a clean starting notebook.
+outputs:
+- Verify that the command exits 0, or say explicitly that execution was not possible and how to validate
+  locally.
+steps:
+- objective: Lock the intent by choosing the notebook kind, `experiment` or `tutorial`, and writing down
+    the objective, audience and definition of done.
+  command: experiment
+  verify: Verify that the kind matches the Decision tree above.
+  on_failure: Stop, read the output of `experiment`, fix the input it names and run the step again.
+- objective: Scaffold from the template with the helper script instead of hand-authoring raw notebook
+    JSON.
+  command: ls output/jupyter-notebook/
+  verify: Verify that `ls output/jupyter-notebook/` lists the new `.ipynb` file.
+  on_failure: Validate with `python3 -c "import json,sys; json.load(open(sys.argv[1]))" <notebook>.ipynb`,
+    fix the reported line using `references/notebook-structure.md`
+- objective: Fill the notebook with small, runnable cells, each focused on one step and preceded by a
+    short markdown cell.
+  command: python3 -c "import json,sys; json.load(open(sys.argv[1]))" <notebook>.ipynb
+  verify: Verify with `python3 -c "import json,sys; json.load(open(sys.argv[1]))" <notebook>.ipynb` that
+    the file is still valid JSON.
+  on_failure: Validate with `python3 -c "import json,sys; json.load(open(sys.argv[1]))" <notebook>.ipynb`,
+    fix the reported line using `references/notebook-structure.md`
+- objective: Apply the right pattern from `references/experiment-patterns.md` or `references/tutorial-patterns.md`.
+  command: references/experiment-patterns.md
+  verify: Verify that the notebook follows the section order that reference describes.
+  on_failure: Validate with `python3 -c "import json,sys; json.load(open(sys.argv[1]))" <notebook>.ipynb`,
+    fix the reported line using `references/notebook-structure.md`
+- objective: When editing an existing notebook, make targeted edits and preserve the structure (read `references/notebook-structure.md`
+    before touching raw JSON).
+  command: references/notebook-structure.md
+  verify: Verify with `git diff --stat <notebook>.ipynb` that only the intended cells changed.
+  on_failure: Validate with `python3 -c "import json,sys; json.load(open(sys.argv[1]))" <notebook>.ipynb`,
+    fix the reported line using `references/notebook-structure.md`
+- objective: Run the notebook top to bottom with `jupyter nbconvert --to notebook --execute <notebook>.ipynb
+    --output /tmp/check.ipynb` and walk the final pass in `references/quality-checklist.md`.
+  command: jupyter nbconvert --to notebook --execute <notebook>.ipynb --output /tmp/check.ipynb
+  verify: Verify that the command exits 0, or say explicitly that execution was not possible and how to
+    validate locally.
+  on_failure: Stop, read the output of `jupyter nbconvert --to notebook --execute <notebook>.ipynb --output
+    /tmp/check.ipynb`, fix the input it names and run the step again.

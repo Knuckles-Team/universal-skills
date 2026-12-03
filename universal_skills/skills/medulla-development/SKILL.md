@@ -4,6 +4,7 @@ description: >-
   Develop inside the medulla Rust engine without creating sprawl. Load BEFORE adding a crate, constant, predicate, table list, helper, gate, or second route to an existing capability in the medulla repository. References/ holds the deep material. Use when the agent must write, refactor, review, or plan work in the EG Rust workspace. Not for the Python meristem side or deploying the engine.
 license: MIT
 metadata:
+  spec_digest: '7a3993fcb0501723cbab28f438eb204620329496a8f9652f968b3680cf2c65db'
   version: '1.7.0'
   author: Knuckles-Team
   domain: development
@@ -22,8 +23,6 @@ a shared helper extracted across a boundary it should not cross.
 
 **Read this file before writing EG code.** Every claim below was verified against
 the tree; anything unverified is marked. Verify again — the tree moves.
-
----
 
 ## Spec-driven flow
 
@@ -71,24 +70,47 @@ There is no time limit, no size limit per agent or per change, and no rule about
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Develop inside the medulla Rust engine without creating sprawl.
+
 ## Steps
 
 1. Run the anti-sprawl pre-flight (section 6) by finding the symbol's consumers with `grep -rn "<symbol>" crates src tests`.
-   Verify that every hit, including tests and benches, is listed before you change it.
+   - Run: `grep -rn "<symbol>" crates src tests`
+   - Verify: Verify that every hit, including tests and benches, is listed before you change it.
 2. Build the narrowest crate first with `CARGO_INCREMENTAL=0 cargo check -p <crate>`.
-   Verify that it exits 0 and name the feature set in your report (G3).
+   - Run: `CARGO_INCREMENTAL=0 cargo check -p <crate>`
+   - Verify: Verify that it exits 0 and name the feature set in your report (G3).
 3. Run the gates on changed files with `uvx --from pre-commit==4.6.0 pre-commit run --files $(git diff --name-only origin/main...HEAD)`.
-   Verify that every hook passes, with no `noqa`, skip or baseline entry added to make it pass.
+   - Run: `uvx --from pre-commit==4.6.0 pre-commit run --files $(git diff --name-only origin/main...HEAD)`
+   - Verify: Verify that every hook passes, with no `noqa`, skip or baseline entry added to make it pass.
 4. Before citing gate coverage, run `arch-lint list-rules` and report each count with the command that produced it (G1, G2).
-   Verify that the command is quoted beside every number.
+   - Run: `arch-lint list-rules`
+   - Verify: Verify that the command is quoted beside every number.
 
-## Failure recovery
+## Outputs
+
+- Verify that the command is quoted beside every number.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
 
 | Failure | Cause | Recovery |
 | --- | --- | --- |
-| `cargo check` is green but a feature path is unbuilt | The code sits behind a non-default feature | Re-run with `cargo check -p <crate> --features <feature>` for that feature |
-| A gate fails on a moved path or literal | The contract moved and the gate script is stale | Update the gate's path or literal (section 4), never relax the rule |
-| Push is refused by the lane guard | Commit made in the canonical checkout or with `CARGO_TARGET_DIR` exported | Redo the work in a `git worktree add` from `origin/main` with `CARGO_TARGET_DIR` unset |
+| Step 1 fails | The check did not hold: Verify that every hit, including tests and benches, is listed before you change it | Stop, read the output of `grep -rn "<symbol>" crates src tests`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Verify that it exits 0 and name the feature set in your report (G3) | Re-run with `cargo check -p <crate> --features <feature>` for that feature |
+| Step 3 fails | The check did not hold: Verify that every hook passes, with no `noqa`, skip or baseline entry added to make it pass | If a gate fails on a moved path or literal, update the gate's path or literal (section 4) and never relax the rule. If the push is refused by the lane guard, redo the work in a `git worktree add` from `origin/main` with `CARGO_TARGET_DIR` unset. |
+| Step 4 fails | The check did not hold: Verify that the command is quoted beside every number | Stop, read the output of `arch-lint list-rules`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## 0. Mandatory guardrails — read these before §1
 
@@ -227,14 +249,11 @@ Both verified 2026-09-03; neither is gated, so neither will stop you.
   the full request→decision chain, the chokepoint, and the two other measured
   findings; this bullet is only the G12-shaped instance of one of them.**
 
-
 ---
 
 ## 1. The authorization model — who may call what
 
 Four of five security-review findings were authorization defects at the level of the *model*, not coding errors. Before you add a `Method`, a `MethodPolicy` row, a carrier, or a second scope check, read [the full section](references/authorization-model-section.md) (claims to `VerifiedRequestContext` to `allows_method` to the dispatch chokepoint, the RBAC/RLS axis, measured `kg:read` / `RunUdf` / `policy:export` findings). Re-open every `file:line` on the current version (**G6**).
-
-
 
 ## 2. Where code goes — the layer model
 
@@ -355,8 +374,6 @@ there before citing what a gate enforces (G2).** Headlines before you plan work:
 
 A gate must never report coverage it does not have: no pass on an empty universe, no claiming five properties while measuring two, no green after a crash. Before writing or changing a gate, read [the full section](references/gate-authoring-section.md).
 
-
-
 ## 5. The MutationBatch v1 contract — the two-axis rule
 
 **Authority:** `crates/medulla-types/src/mutation_batch/` — `model/request.rs`
@@ -438,7 +455,6 @@ never from memory — a count without a command behind it is inadmissible.
 | A new operation family | a new `handlers/<domain>.rs`, never another arm in an existing file |
 | A store-authoritative capability | its own crate with its own `MutationScopeIdentity`; never a bare `Database` |
 
-
 ---
 
 ## 7. Documented failure patterns — the seven rules
@@ -464,8 +480,6 @@ things that are still open today.** The rules themselves:
 ## 8. Build and test operating rules
 
 Set `CARGO_INCREMENTAL=0`, start with `cargo check -p medulla-types` for the fastest inner loop, and count cargo lanes before launching builds. Read [the full rules](references/build-and-test-rules-section.md) before running the suite.
-
-
 
 ## Resources
 

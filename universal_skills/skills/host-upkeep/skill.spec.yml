@@ -1,0 +1,35 @@
+goal: Track patch cadence, backup verification, restore tests, certificate and domain expiry, and uptime
+  incidents; triage from monitor and log evidence; list lapsed duties.
+outputs:
+- Verify that each category is represented in the report.
+steps:
+- objective: 'Track patch cadence. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"hosts": [...]}}`. Compare each host''s last patch date to the profile
+    cadence.'
+  command: act
+  verify: Verify that all lapsed hosts are listed with their age.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.
+- objective: 'Verify backups. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"hosts": [...], "period": "<period>"}}`. List backups that have not
+    been verified in the last period.'
+  command: act
+  verify: Confirm each verification result.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.
+- objective: 'Check certificate and domain expiry. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"hosts": [...]}}`. List certificates expiring within
+    30 days.'
+  command: act
+  verify: Verify each expiry date.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.
+- objective: 'Triage an incident. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"severity": "<sev>", "status": "<status>"}}`. Correlate alerts with
+    log evidence from the remote execution system.'
+  command: act
+  verify: Verify each incident has evidence.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.
+- objective: 'List lapsed duties. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"lapsed_patches": [...], "unverified_backups": [...], "expiring_certs":
+    [...], "unresolved_incidents": [...]}}`.'
+  command: act
+  verify: Verify that each category is represented in the report.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.

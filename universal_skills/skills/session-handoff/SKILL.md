@@ -4,6 +4,7 @@ description: >-
   Create and restore comprehensive context handoff documents for agent session transfers. Use when context is getting full, a major task milestone is complete, work is pausing, or when resuming from a previous session. Do NOT use for project documentation — this is for agent-to-agent context preservation.
 license: MIT
 metadata:
+  spec_digest: '9c49c04dc79a440a1cec3995fdc65e6783932ec05a95a0bab217523f4530e785'
   version: '1.7.0'
   domain: core
   skill_type: skill
@@ -44,15 +45,59 @@ Use the local handoff file below only when the door is unreachable.
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Create and restore comprehensive context handoff documents for agent session transfers.
+
 ## Steps
 
-1. Pick the mode (create or resume) from the user's request. Verify that exactly one branch is chosen: `generate_scaffold` for create or `locate_handoffs` for resume.
-2. Create the scaffold with `python scripts/create_handoff.py <task-slug>`. Verify that a new `.agent/handoffs/YYYY-MM-DD-HHMMSS-<slug>.md` file exists via `ls .agent/handoffs/`.
-3. Fill every section and validate with `python scripts/validate_handoff.py <handoff-file>`. Verify that the report shows no secrets and a score of at least 70.
-4. Persist the handoff to the graph with the `kg_memory_store` tool and `memory_type=episodic`. Verify that `kg_memory_recall` with `memory_type=episodic` returns the handoff.
-5. In resume mode, list candidates with `python scripts/list_handoffs.py`. Verify that the intended handoff file appears in the output.
-6. Assess freshness with `python scripts/check_staleness.py <handoff-file>`. Verify that the output states a staleness level (FRESH, SLIGHTLY_STALE, STALE or VERY_STALE).
-7. Start work from the Immediate Next Steps list using `references/resume-checklist.md`. Verify that `git status` matches the branch and files recorded in the handoff.
+1. Pick the mode (create or resume) from the user's request.
+   - Run: `generate_scaffold`
+   - Verify: Verify that exactly one branch is chosen: `generate_scaffold` for create or `locate_handoffs` for resume.
+2. Create the scaffold with `python scripts/create_handoff.py <task-slug>`.
+   - Run: `python scripts/create_handoff.py <task-slug>`
+   - Verify: Verify that a new `.agent/handoffs/YYYY-MM-DD-HHMMSS-<slug>.md` file exists via `ls .agent/handoffs/`.
+3. Fill every section and validate with `python scripts/validate_handoff.py <handoff-file>`.
+   - Run: `python scripts/validate_handoff.py <handoff-file>`
+   - Verify: Verify that the report shows no secrets and a score of at least 70.
+4. Persist the handoff to the graph with the `kg_memory_store` tool and `memory_type=episodic`.
+   - Run: `kg_memory_store`
+   - Verify: Verify that `kg_memory_recall` with `memory_type=episodic` returns the handoff.
+5. In resume mode, list candidates with `python scripts/list_handoffs.py`.
+   - Run: `python scripts/list_handoffs.py`
+   - Verify: Verify that the intended handoff file appears in the output.
+6. Assess freshness with `python scripts/check_staleness.py <handoff-file>`.
+   - Run: `python scripts/check_staleness.py <handoff-file>`
+   - Verify: Verify that the output states a staleness level (FRESH, SLIGHTLY_STALE, STALE or VERY_STALE).
+7. Start work from the Immediate Next Steps list using `references/resume-checklist.md`.
+   - Run: `references/resume-checklist.md`
+   - Verify: Verify that `git status` matches the branch and files recorded in the handoff.
+
+## Outputs
+
+- Verify that `git status` matches the branch and files recorded in the handoff.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that exactly one branch is chosen: `generate_scaffold` for create or `locate_handoffs` for resume | Stop, read the output of `generate_scaffold`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Verify that a new `.agent/handoffs/YYYY-MM-DD-HHMMSS-<slug>.md` file exists via `ls .agent/handoffs/` | Use `kg_memory_recall` with `memory_type` `episodic` to find the handoff by context. |
+| Step 3 fails | The check did not hold: Verify that the report shows no secrets and a score of at least 70 | Remove the value, reference its location instead, and re-run `python scripts/validate_handoff.py <file>`. |
+| Step 4 fails | The check did not hold: Verify that `kg_memory_recall` with `memory_type=episodic` returns the handoff | Stop, read the output of `kg_memory_store`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that the intended handoff file appears in the output | Use `kg_memory_recall` with `memory_type` `episodic` to find the handoff by context. |
+| Step 6 fails | The check did not hold: Verify that the output states a staleness level (FRESH, SLIGHTLY_STALE, STALE or VERY_STALE) | Remove the value, reference its location instead, and re-run `python scripts/validate_handoff.py <file>`. |
+| Step 7 fails | The check did not hold: Verify that `git status` matches the branch and files recorded in the handoff | Stop, read the output of `references/resume-checklist.md`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: mode_selection
 Determine which mode applies to the current session:

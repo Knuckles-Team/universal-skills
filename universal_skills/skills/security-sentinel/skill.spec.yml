@@ -1,0 +1,42 @@
+goal: Review dependency and image vulnerabilities, scan for exposed secrets and review access grants;
+  rank findings by severity and propose fixes without applying them.
+outputs:
+- Verify the report is complete with all four sections.
+steps:
+- objective: 'Review dependency vulnerabilities. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"state": "open"}}`. Collect all open vulnerability
+    findings with severity and affected package.'
+  command: act
+  verify: Verify that each finding has a severity level.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.
+- objective: 'Review image vulnerabilities. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"state": "open"}}`. Collect all findings with severity and affected
+    image tag.'
+  command: act
+  verify: Verify that each finding has a severity level.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.
+- objective: 'Scan for exposed secrets. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"state": "new"}}`. Collect each finding with the file path and secret
+    type.'
+  command: act
+  verify: Verify that each finding has a file path.
+  on_failure: Log the finding as suspected false positive and continue.
+- objective: 'Review access grants. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"period": "recent"}}`. Collect all grants created or modified in the
+    period.'
+  command: act
+  verify: Verify that each grant has a user and a scope.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.
+- objective: 'Rank findings by severity. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"findings": [...]}}`. Sort all findings by severity: critical, high,
+    medium, low. Propose a fix for each finding using `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"finding_id": "<id>", "fix": "<fix>"}}`.'
+  command: act
+  verify: Verify that each finding has a proposed fix.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.
+- objective: 'Report the findings. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"ranked_findings": [...], "proposals": [...]}}`. Compile the ranked
+    list with proposed fixes.'
+  command: act
+  verify: Verify the report is complete with all four sections.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.

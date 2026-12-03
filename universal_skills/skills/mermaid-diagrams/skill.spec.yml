@@ -1,0 +1,24 @@
+goal: Comprehensive guide for creating software diagrams using Mermaid syntax.
+outputs:
+- Verify with `grep -c '```mermaid' <doc>.md` that the block is present.
+steps:
+- objective: Choose the diagram type from the Diagram Type Selection Guide above.
+  command: sequenceDiagram
+  verify: Verify that the type matches the question being answered (for example `sequenceDiagram` for
+    an API flow).
+  on_failure: Redraw the same relationships as a `flowchart` and keep the architecture labels
+- objective: Write the definition to `diagram.mmd`, starting with the type declaration and a `title:`
+    line.
+  command: diagram.mmd
+  verify: Verify with `head -n 3 diagram.mmd` that the first lines declare the diagram type.
+  on_failure: Redraw the same relationships as a `flowchart` and keep the architecture labels
+- objective: Render it with `npx -y @mermaid-js/mermaid-cli -i diagram.mmd -o diagram.svg` (or `mmdc -i
+    diagram.mmd -o diagram.svg`).
+  command: npx -y @mermaid-js/mermaid-cli -i diagram.mmd -o diagram.svg
+  verify: Verify that the command exits 0 and `ls -l diagram.svg` shows a non-empty file.
+  on_failure: Stop, read the output of `npx -y @mermaid-js/mermaid-cli -i diagram.mmd -o diagram.svg`,
+    fix the input it names and run the step again.
+- objective: Embed the same definition in the Markdown document inside a `mermaid` fenced block.
+  command: mermaid
+  verify: Verify with `grep -c '```mermaid' <doc>.md` that the block is present.
+  on_failure: Stop, read the output of `mermaid`, fix the input it names and run the step again.

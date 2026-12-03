@@ -1,0 +1,45 @@
+goal: Comprehensive multi-modal comparative analysis engine for codebases, research papers, and cross-domain
+  innovation extraction.
+outputs:
+- Verify that `ls ${MERISTEM_WORKSPACE_ROOT}/.specify/ca_repos/` no longer lists the session directory.
+steps:
+- objective: 'Resolve the pre-flight checklist: primary project, mode, KG availability, concept registry,
+    architecture docs and output location (Step 1).'
+  command: ls <path>
+  verify: Verify that every checklist answer is recorded and that `ls <path>` shows the primary project
+    directory.
+  on_failure: Stop, read the output of `ls <path>`, fix the input it names and run the step again.
+- objective: Discover and rank the comparison inputs with `python scripts/discover_projects.py <paths>`
+    and `python scripts/rank_relevance.py <target> <items>` (Step 2).
+  command: python scripts/discover_projects.py <paths>
+  verify: Verify that each input has a codebase or research label and a 0-100 relevance score.
+  on_failure: Run `ls <path>` to confirm the directory exists, then re-run with the absolute path of the
+    clone.
+- objective: Run the per-domain audits with `python scripts/analyze_governance.py`, `python scripts/analyze_architecture.py`,
+    `python scripts/analyze_security.py` and `python scripts/analyze_documentation.py` (Steps 3-6).
+  command: python scripts/analyze_governance.py
+  verify: Verify that each writes a JSON file under `results/`.
+  on_failure: Stop, read the output of `python scripts/analyze_governance.py`, fix the input it names
+    and run the step again.
+- objective: Extract innovations and cross-reference concept IDs with `python scripts/extract_innovations.py`
+    and `python scripts/concept_cross_reference.py` (Steps 7-8).
+  command: python scripts/extract_innovations.py
+  verify: Verify that the outputs list findings mapped to concept IDs.
+  on_failure: Stop, read the output of `python scripts/extract_innovations.py`, fix the input it names
+    and run the step again.
+- objective: Compute the architecture gap with `python scripts/analyze_architecture_diff.py <source> <target>`
+    (Step 9).
+  command: python scripts/analyze_architecture_diff.py <source> <target>
+  verify: Verify that `results/arch_diff.json` exists and lists the gaps.
+  on_failure: Stop, read the output of `python scripts/analyze_architecture_diff.py <source> <target>`,
+    fix the input it names and run the step again.
+- objective: Build the report with `python scripts/generate_comparison_report.py results/*.json --output
+    report.md` (Step 10).
+  command: python scripts/generate_comparison_report.py results/*.json --output report.md
+  verify: Verify that `report.md` exists and has a section per analyzed domain.
+  on_failure: Stop, read the output of `python scripts/generate_comparison_report.py results/*.json --output
+    report.md`, fix the input it names and run the step again.
+- objective: Run the wiring audit, ingest leftovers with `kg_ingest`, and remove the clones (Step 11).
+  command: kg_ingest
+  verify: Verify that `ls ${MERISTEM_WORKSPACE_ROOT}/.specify/ca_repos/` no longer lists the session directory.
+  on_failure: Stop, read the output of `kg_ingest`, fix the input it names and run the step again.

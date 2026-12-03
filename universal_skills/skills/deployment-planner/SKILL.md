@@ -3,6 +3,7 @@ name: deployment-planner
 description: >-
   Plan service placement and deployment for Docker Swarm, Kubernetes, or standalone clusters: hardware discovery, tier classification, placement scoring, deployment blueprints, data-aware migration plans. Use when deploying to a new cluster, rebalancing, capacity planning, or asking where a service should run. Do NOT use for single-container debugging (container-health-check).
 metadata:
+  spec_digest: '7ed8c20acbbe6d6de1c92f8448171cc4afe11813175b8ed61ee31adae038b888'
   version: '1.7.0'
   skill_type: skill
   domain: infrastructure
@@ -57,15 +58,59 @@ This skill automates the process of determining **which services should run on w
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Plan service placement and deployment for Docker Swarm, Kubernetes, or standalone clusters: hardware discovery, tier classification, placement scoring, deployment blueprints, data-aware migration plans.
+
 ## Steps
 
-1. Collect hardware from every node with `lscpu`, `nproc`, `free -h`, `df -h /`, `nvidia-smi` and `docker node ls` (Step 1). Verify that the resulting JSON has one entry per inventory host with CPU cores, RAM and disk fields.
-2. Enumerate the running and configured services with `docker service ls` and `docker service inspect` (Step 2). Verify that each service has an image, current node, volumes and node constraint recorded.
-3. Classify every service into tiers T0-T6 (Step 3) and assign node roles such as gateway, NAS and AI (Step 4), reading labels with `docker node inspect <node> --format labels`. Verify that each service has exactly one tier and each role has a node.
-4. Score candidate nodes and select a placement for each service (Step 5), using the `free -h` figures from Step 1. Verify that every service has a target node with a recorded reason and no node exceeds 80% RAM.
-5. Generate migration commands for services that move, using `docker service update --constraint-add` and `rsync` (Step 6). Verify that `docker service ps SERVICE_NAME --format '{{.Node}} {{.CurrentState}}'` shows the service running on the target node.
-6. Write the golden deployment blueprint `golden-deployment.yaml` (Step 7). Verify that `ls golden-deployment.yaml` succeeds and that every service from Step 5 has a placement entry.
-7. For Kubernetes targets, emit manifests with `python scripts/emit_manifests.py --blueprint golden-deployment.yaml --target kubernetes --out k8s/` (Step 7b). Verify that `ls k8s/` lists manifests and that `kubectl apply --dry-run=client -f k8s/` reports no errors.
+1. Collect hardware from every node with `lscpu`, `nproc`, `free -h`, `df -h /`, `nvidia-smi` and `docker node ls` (Step 1).
+   - Run: `lscpu`
+   - Verify: Verify that the resulting JSON has one entry per inventory host with CPU cores, RAM and disk fields.
+2. Enumerate the running and configured services with `docker service ls` and `docker service inspect` (Step 2).
+   - Run: `docker service ls`
+   - Verify: Verify that each service has an image, current node, volumes and node constraint recorded.
+3. Classify every service into tiers T0-T6 (Step 3) and assign node roles such as gateway, NAS and AI (Step 4), reading labels with `docker node inspect <node> --format labels`.
+   - Run: `docker node inspect <node> --format labels`
+   - Verify: Verify that each service has exactly one tier and each role has a node.
+4. Score candidate nodes and select a placement for each service (Step 5), using the `free -h` figures from Step 1.
+   - Run: `free -h`
+   - Verify: Verify that every service has a target node with a recorded reason and no node exceeds 80% RAM.
+5. Generate migration commands for services that move, using `docker service update --constraint-add` and `rsync` (Step 6).
+   - Run: `docker service update --constraint-add`
+   - Verify: Verify that `docker service ps SERVICE_NAME --format '{{.Node}} {{.CurrentState}}'` shows the service running on the target node.
+6. Write the golden deployment blueprint `golden-deployment.yaml` (Step 7).
+   - Run: `golden-deployment.yaml`
+   - Verify: Verify that `ls golden-deployment.yaml` succeeds and that every service from Step 5 has a placement entry.
+7. For Kubernetes targets, emit manifests with `python scripts/emit_manifests.py --blueprint golden-deployment.yaml --target kubernetes --out k8s/` (Step 7b).
+   - Run: `python scripts/emit_manifests.py --blueprint golden-deployment.yaml --target kubernetes --out k8s/`
+   - Verify: Verify that `ls k8s/` lists manifests and that `kubectl apply --dry-run=client -f k8s/` reports no errors.
+
+## Outputs
+
+- Verify that `ls k8s/` lists manifests and that `kubectl apply --dry-run=client -f k8s/` reports no errors.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the resulting JSON has one entry per inventory host with CPU cores, RAM and disk fields | Check the entry in `~/.config/arbora/inventory.yaml`, test with `ssh <host> nproc`, and rerun Step 1 for that host |
+| Step 2 fails | The check did not hold: Verify that each service has an image, current node, volumes and node constraint recorded | Scale the service to 0 with `docker service scale SERVICE_NAME=0`, rerun the `rsync` step, and scale it back to 1 |
+| Step 3 fails | The check did not hold: Verify that each service has exactly one tier and each role has a node | Assign the tier by hand from the tier table and note it in the plan |
+| Step 4 fails | The check did not hold: Verify that every service has a target node with a recorded reason and no node exceeds 80% RAM | Check the entry in `~/.config/arbora/inventory.yaml`, test with `ssh <host> nproc`, and rerun Step 1 for that host |
+| Step 5 fails | The check did not hold: Verify that `docker service ps SERVICE_NAME --format '{{.Node}} {{.CurrentState}}'` shows the service running on the target node | Scale the service to 0 with `docker service scale SERVICE_NAME=0`, rerun the `rsync` step, and scale it back to 1 |
+| Step 6 fails | The check did not hold: Verify that `ls golden-deployment.yaml` succeeds and that every service from Step 5 has a placement entry | Stop, read the output of `golden-deployment.yaml`, fix the input it names and run the step again. |
+| Step 7 fails | The check did not hold: Verify that `ls k8s/` lists manifests and that `kubectl apply --dry-run=client -f k8s/` reports no errors | Add `target: kubernetes` and the `k8s:` block to `golden-deployment.yaml` and rerun the script |
+<!-- spec:end -->
 
 ### Step 1: Hardware Discovery
 

@@ -6,6 +6,7 @@ description: >-
   run the helper script `new_notebook.py` to generate a clean starting notebook.
 license: MIT
 metadata:
+  spec_digest: 'c6f985a7c7bf61dff8be6896aed2f5141185b0f952c6b642d975cf5dc00cf0ec'
   version: '1.7.0'
   author: Knuckles-Team
   domain: system
@@ -32,12 +33,55 @@ Prefer the bundled templates and the helper script for consistent structure and 
 - If the request is instructional, step-by-step, or audience-specific, choose `tutorial`.
 - If editing an existing notebook, treat it as a refactor: preserve intent and improve structure.
 
+<!-- spec:begin -->
+## Goal
+
+Use when the user asks to create, scaffold, or edit Jupyter notebooks (`.ipynb`) for experiments, explorations, or tutorials; prefer the bundled templates and run the helper script `new_notebook.py` to generate a clean starting notebook.
+
 ## Steps
 
 1. Lock the intent by choosing the notebook kind, `experiment` or `tutorial`, and writing down the objective, audience and definition of done.
-   Verify that the kind matches the Decision tree above.
+   - Run: `experiment`
+   - Verify: Verify that the kind matches the Decision tree above.
 2. Scaffold from the template with the helper script instead of hand-authoring raw notebook JSON.
-   Verify that `ls output/jupyter-notebook/` lists the new `.ipynb` file.
+   - Run: `ls output/jupyter-notebook/`
+   - Verify: Verify that `ls output/jupyter-notebook/` lists the new `.ipynb` file.
+3. Fill the notebook with small, runnable cells, each focused on one step and preceded by a short markdown cell.
+   - Run: `python3 -c "import json,sys; json.load(open(sys.argv[1]))" <notebook>.ipynb`
+   - Verify: Verify with `python3 -c "import json,sys; json.load(open(sys.argv[1]))" <notebook>.ipynb` that the file is still valid JSON.
+4. Apply the right pattern from `references/experiment-patterns.md` or `references/tutorial-patterns.md`.
+   - Run: `references/experiment-patterns.md`
+   - Verify: Verify that the notebook follows the section order that reference describes.
+5. When editing an existing notebook, make targeted edits and preserve the structure (read `references/notebook-structure.md` before touching raw JSON).
+   - Run: `references/notebook-structure.md`
+   - Verify: Verify with `git diff --stat <notebook>.ipynb` that only the intended cells changed.
+6. Run the notebook top to bottom with `jupyter nbconvert --to notebook --execute <notebook>.ipynb --output /tmp/check.ipynb` and walk the final pass in `references/quality-checklist.md`.
+   - Run: `jupyter nbconvert --to notebook --execute <notebook>.ipynb --output /tmp/check.ipynb`
+   - Verify: Verify that the command exits 0, or say explicitly that execution was not possible and how to validate locally.
+
+## Outputs
+
+- Verify that the command exits 0, or say explicitly that execution was not possible and how to validate locally.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the kind matches the Decision tree above | Stop, read the output of `experiment`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Verify that `ls output/jupyter-notebook/` lists the new `.ipynb` file | Validate with `python3 -c "import json,sys; json.load(open(sys.argv[1]))" <notebook>.ipynb`, fix the reported line using `references/notebook-structure.md` |
+| Step 3 fails | The check did not hold: Verify with `python3 -c "import json,sys; json.load(open(sys.argv[1]))" <notebook>.ipynb` that the file is still valid JSON | Validate with `python3 -c "import json,sys; json.load(open(sys.argv[1]))" <notebook>.ipynb`, fix the reported line using `references/notebook-structure.md` |
+| Step 4 fails | The check did not hold: Verify that the notebook follows the section order that reference describes | Validate with `python3 -c "import json,sys; json.load(open(sys.argv[1]))" <notebook>.ipynb`, fix the reported line using `references/notebook-structure.md` |
+| Step 5 fails | The check did not hold: Verify with `git diff --stat <notebook>.ipynb` that only the intended cells changed | Validate with `python3 -c "import json,sys; json.load(open(sys.argv[1]))" <notebook>.ipynb`, fix the reported line using `references/notebook-structure.md` |
+| Step 6 fails | The check did not hold: Verify that the command exits 0, or say explicitly that execution was not possible and how to validate locally | Stop, read the output of `jupyter nbconvert --to notebook --execute <notebook>.ipynb --output /tmp/check.ipynb`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ```bash
 uv run --python 3.12 python scripts/new_notebook.py \
@@ -52,15 +96,6 @@ uv run --python 3.12 python scripts/new_notebook.py \
   --title "Intro to embeddings" \
   --out output/jupyter-notebook/intro-to-embeddings.ipynb
 ```
-
-3. Fill the notebook with small, runnable cells, each focused on one step and preceded by a short markdown cell.
-   Verify with `python3 -c "import json,sys; json.load(open(sys.argv[1]))" <notebook>.ipynb` that the file is still valid JSON.
-4. Apply the right pattern from `references/experiment-patterns.md` or `references/tutorial-patterns.md`.
-   Verify that the notebook follows the section order that reference describes.
-5. When editing an existing notebook, make targeted edits and preserve the structure (read `references/notebook-structure.md` before touching raw JSON).
-   Verify with `git diff --stat <notebook>.ipynb` that only the intended cells changed.
-6. Run the notebook top to bottom with `jupyter nbconvert --to notebook --execute <notebook>.ipynb --output /tmp/check.ipynb` and walk the final pass in `references/quality-checklist.md`.
-   Verify that the command exits 0, or say explicitly that execution was not possible and how to validate locally.
 
 ## Failure recovery
 

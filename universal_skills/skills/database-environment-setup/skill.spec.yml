@@ -1,0 +1,37 @@
+goal: 'Provision the database environment from credentials: push the ontology to Stardog or a local SPARQL
+  endpoint, stand up Postgres with AGE, pgvector and pg_search, wire the durable backend, backfill AGE.'
+outputs:
+- Verify that `action="stardog_sparql"` returns rows from the `urn:source:<system>` graph.
+steps:
+- objective: Resolve the credentials from OpenBao or `.env` (Step 1).
+  command: .env
+  verify: Verify that `grep -c '^STARDOG_ENDPOINT=' .env` is non-zero for prod or that the `vault://`
+    path resolves with `secret-vault-manager`.
+  on_failure: Correct both values in the credentials, then rerun `setup_databases`
+- objective: Choose the environment, prod or dev (Step 2), and the Postgres mode, `managed_image` or `existing`
+    (Step 3).
+  command: managed_image
+  verify: Verify that both answers are recorded before provisioning starts.
+  on_failure: Use `managed_image` mode with `docker/pg-age-full.compose.yml`, or point AGE and full-text
+    at a second instance with its own DSN
+- objective: Verify the Postgres extensions with `graph_configure(action="verify_databases", config_value='{"dsn":"<DSN>"}')`
+    (Step 4).
+  command: graph_configure(action="verify_databases", config_value='{"dsn":"<DSN>"}')
+  verify: Verify that `age`, `vector` and `pg_search` are reported present, or that missing ones are listed.
+  on_failure: Use `managed_image` mode with `docker/pg-age-full.compose.yml`, or point AGE and full-text
+    at a second instance with its own DSN
+- objective: Run the end-to-end setup with `graph_configure(action="setup_databases", config_key="<prod|dev>",
+    ...)` (Step 5).
+  command: graph_configure(action="setup_databases", config_key="<prod|dev>", ...)
+  verify: Verify that the step report runs through `verify_postgres`, `configure_backend`, `publish_ontology`,
+    `backfill_to_age` and `verify_sparql` without a failed step.
+  on_failure: Correct both values in the credentials, then rerun `setup_databases`
+- objective: Confirm consumption by querying the SPARQL URL and checking `reconcile.nodes_missing == 0`
+    (Step 6).
+  command: reconcile.nodes_missing == 0
+  verify: Verify that a trivial `SELECT` against the endpoint returns rows.
+  on_failure: Run `graph_configure(action="reconcile")` and check the count again
+- objective: Optionally push instance data with `graph_configure(action="push_to_stardog")` (Step 7).
+  command: graph_configure(action="push_to_stardog")
+  verify: Verify that `action="stardog_sparql"` returns rows from the `urn:source:<system>` graph.
+  on_failure: Correct both values in the credentials, then rerun `setup_databases`

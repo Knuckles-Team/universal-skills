@@ -1,0 +1,28 @@
+goal: Compare stock to reorder points, watch supplier prices, draft purchase orders, and stop at the money
+  gate.
+outputs:
+- Verify that the draft includes item name, quantity, price and total.
+steps:
+- objective: 'Read stock levels from the ERP inventory. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"items": [...]}}`.'
+  command: act
+  verify: Verify that the response returns current stock for each tracked item.
+  on_failure: Report and stop with `waiting` state.
+- objective: 'Compare stock to reorder points. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"stock_levels": [...], "reorder_points": [...]}}`.'
+  command: act
+  verify: Verify that each item's stock level is checked against its reorder point. Flag items where current
+    stock is at or below the reorder point.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.
+- objective: 'Watch supplier prices. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"item_id": "<id>", "supplier": "<name>"}}`. Flag items where the price
+    change exceeds the profile threshold.'
+  command: act
+  verify: Verify that the flagging decision is consistent.
+  on_failure: Use the last known price and flag for review.
+- objective: 'Draft the purchase order. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"items": [...], "supplier": "<supplier>"}}`. Select the supplier based
+    on the profile''s preferred supplier list.'
+  command: act
+  verify: Verify that the draft includes item name, quantity, price and total.
+  on_failure: Use the last known price and flag for review.

@@ -1,0 +1,27 @@
+goal: Service Observability Provisioner atomic skill.
+outputs:
+- Verify that logs are queryable in Loki, the Prometheus target shows `UP` and Grafana panels render live
+  data.
+steps:
+- objective: Add a Promtail scrape job for the service logs and reload the collector.
+  command: /var/lib/docker/containers/
+  verify: Verify that `/var/lib/docker/containers/` contains the service's log path and that Promtail
+    restarted without errors.
+  on_failure: Correct the `__path__` in the scrape block and restart the Promtail container.
+- objective: Register a Prometheus scrape job for `<container-name>:<internal-metrics-port>` and hot-reload
+    with POST `/sys/reload`.
+  command: <container-name>:<internal-metrics-port>
+  verify: Verify that the target appears in the Prometheus target list.
+  on_failure: Fix `<internal-metrics-port>` in the scrape job and confirm the container shares the Prometheus
+    network.
+- objective: Surface the service in Grafana through the configured dashboard provider.
+  command: $stack
+  verify: Verify that the service appears in the `$stack` picker of MCP Per-Service or that its bespoke
+    dashboard loads.
+  on_failure: Add it to the `mcp-fleet` scrape job and reload Prometheus.
+- objective: Confirm telemetry flows end to end.
+  command: UP
+  verify: Verify that logs are queryable in Loki, the Prometheus target shows `UP` and Grafana panels
+    render live data.
+  on_failure: Fix `<internal-metrics-port>` in the scrape job and confirm the container shares the Prometheus
+    network.

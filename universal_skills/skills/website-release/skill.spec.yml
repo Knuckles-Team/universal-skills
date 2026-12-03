@@ -1,0 +1,33 @@
+goal: Open a content merge request, read its pipeline result, promote a digest-pinned build after approval,
+  verify the live site and write a deploy record.
+outputs:
+- Verify that the record is stored.
+steps:
+- objective: 'Open the content merge request. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"branch": "<branch>", "target": "<target>"}}`.'
+  command: act
+  verify: Verify that the response returns the merge request id and url.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.
+- objective: 'Read the pipeline result. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"merge_request_id": "<id>"}}`.'
+  command: act
+  verify: Verify that the pipeline status is `passed` or `failing`. Refuse to proceed if the pipeline
+    is red (failing).
+  on_failure: Stop and report; do not promote.
+- objective: 'Promote the digest-pinned build. Call `act` with `op="fleet.call"` and `params={"server":
+    "<connector>", "tool": "<tool>", "arguments": {"digest": "<digest>", "target": "<target>"}}`. If the
+    profile marks promotion as gated, request the publish gate and wait for a grant.'
+  command: act
+  verify: Verify the promotion succeeded.
+  on_failure: Report the rejection and end with `blocked`.
+- objective: 'Verify the live site. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"url": "<url>", "expected_content": "<content>"}}`.'
+  command: act
+  verify: Verify that the site responds with the expected content.
+  on_failure: Stop, read the output of `act`, fix the input it names and run the step again.
+- objective: 'Write the deploy record. Call `act` with `op="fleet.call"` and `params={"server": "<connector>",
+    "tool": "<tool>", "arguments": {"merge_request_id": "<id>", "digest": "<digest>", "promotion_time":
+    "<time>", "verification": "passed"}}`.'
+  command: act
+  verify: Verify that the record is stored.
+  on_failure: Report the rejection and end with `blocked`.

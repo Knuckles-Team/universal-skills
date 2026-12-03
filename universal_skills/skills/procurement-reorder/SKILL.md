@@ -6,6 +6,7 @@ description: >-
   purchase order.
 license: MIT
 metadata:
+  spec_digest: '73936ce79582fa7e65c77402dbeccfa9d46c28eb1ca096fd2b6bc8a2725f2967'
   version: '1.7.0'
   domain: business-roles
   skill_type: skill
@@ -39,26 +40,50 @@ without `execute` opens the approval item. Call `ask` with `op="approvals.get"` 
 that item and proceed only when its state is `approved`. A pending or denied item
 ends the run at the gate.
 
+<!-- spec:begin -->
+## Goal
+
+Compare stock to reorder points, watch supplier prices, draft purchase orders, and stop at the money gate.
+
 ## Steps
+
+1. Read stock levels from the ERP inventory. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"items": [...]}}`.
+   - Run: `act`
+   - Verify: Verify that the response returns current stock for each tracked item.
+2. Compare stock to reorder points. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"stock_levels": [...], "reorder_points": [...]}}`.
+   - Run: `act`
+   - Verify: Verify that each item's stock level is checked against its reorder point. Flag items where current stock is at or below the reorder point.
+3. Watch supplier prices. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"item_id": "<id>", "supplier": "<name>"}}`. Flag items where the price change exceeds the profile threshold.
+   - Run: `act`
+   - Verify: Verify that the flagging decision is consistent.
+4. Draft the purchase order. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"items": [...], "supplier": "<supplier>"}}`. Select the supplier based on the profile's preferred supplier list.
+   - Run: `act`
+   - Verify: Verify that the draft includes item name, quantity, price and total.
+
+## Outputs
+
+- Verify that the draft includes item name, quantity, price and total.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the response returns current stock for each tracked item | Report and stop with `waiting` state. |
+| Step 2 fails | The check did not hold: Verify that each item's stock level is checked against its reorder point. Flag items where current stock is at or below the reorder point | Stop, read the output of `act`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that the flagging decision is consistent | Use the last known price and flag for review. |
+| Step 4 fails | The check did not hold: Verify that the draft includes item name, quantity, price and total | Use the last known price and flag for review. |
+<!-- spec:end -->
 
 Each step reaches its system through a connector: call `find` with the step's intent to
 name the connector and tool, then pass them to `fleet.call`.
-
-1. Read stock levels from the ERP inventory. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"items": [...]}}`. Verify that the
-   response returns current stock for each tracked item.
-2. Compare stock to reorder points. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"stock_levels": [...],
-   "reorder_points": [...]}}`. Verify that each item's stock level is
-   checked against its reorder point. Flag items where current stock is at or
-   below the reorder point.
-3. Watch supplier prices. Call `act` with `op="fleet.call"`
-   and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"item_id": "<id>", "supplier": "<name>"}}`. Flag items where the price change
-   exceeds the profile threshold. Verify that the flagging decision is consistent.
-4. Draft the purchase order. Call `act` with
-   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"items": [...], "supplier":
-   "<supplier>"}}`. Select the supplier based on the profile's preferred supplier list.
-   Verify that the draft includes item name, quantity, price and total.
 
 ## Failure recovery
 
