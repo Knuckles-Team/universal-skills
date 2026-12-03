@@ -782,6 +782,9 @@ def test_deploy_bundle_is_emitted_beside_the_repo(wrapped):
         "onboarding/demo-mcp/arbora-connector.yml",
     ):
         assert name in files, name
+    bundle = {path for path in files if not path.startswith("demo-mcp/")}
+    assert {path.split("/", 2)[0] for path in bundle} == {"images", "onboarding", "services"}
+    assert all(path.split("/")[1] == "demo-mcp" for path in bundle)
 
 
 # spec: US-MCP-BUILDER-R013.2
@@ -807,10 +810,21 @@ def test_deploy_bundle_holds_no_secret_value_and_installs_the_release(wrapped):
 # spec: US-MCP-BUILDER-R013.3
 def test_deploy_profile_supplies_site_values(tmp_path):
     profile = tmp_path / "profile.yml"
-    profile.write_text("registry: reg.test\ndomain: site.test\n")
+    profile.write_text(
+        "registry: reg.test\ndomain: site.test\nnamespace: shop\nsecret_store: vault-store\n"
+        "ci_include_project: ci/shared\nci_include_file: build.yml\n"
+    )
     out = _project(tmp_path / "out", "--deploy-profile", str(profile))
     text = (out / "services/demo-mcp/k8s/manifests.yaml").read_text()
     assert "image: reg.test/demo-mcp:0.1.0" in text and "demo-mcp.site.test" in text
+    assert "namespace: shop" in text and "name: vault-store" in text
+    ci = (out / "images/demo-mcp/.gitlab-ci.yml").read_text()
+    assert "DOCKER_REGISTRY: 'reg.test'" in ci and "project: 'ci/shared'" in ci and "- 'build.yml'" in ci
+    # The neutral default names no real host: every default site value is a reserved name.
+    default = _project(tmp_path / "default")
+    blob = (default / "services/demo-mcp/k8s/manifests.yaml").read_text() + (default / "images/demo-mcp/.gitlab-ci.yml").read_text()
+    blob = blob.replace("svc.cluster.local", "")  # the cluster-internal service domain is not a host
+    assert "example.invalid" in blob and not re.search(r"\b[a-z0-9-]+\.(?:lan|home|internal|local|net|com|org)\b", blob)
     bad = tmp_path / "bad.yml"
     bad.write_text("password: x\n")
     run = subprocess.run([sys.executable, str(SCRIPT), FLEET, "--output-dir", str(tmp_path / "b"), "--deploy-profile", str(bad)],
