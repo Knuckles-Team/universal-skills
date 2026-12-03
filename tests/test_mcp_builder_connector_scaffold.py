@@ -842,10 +842,10 @@ def test_deploy_profile_supplies_site_values(tmp_path):
 REQUIREMENTS = Path(__file__).resolve().parents[1] / "specs/mcp-builder/requirements.md"
 # What each child row lists as read operations: a list operation of every named record type.
 READ_TERMS = {
-    "stripe-mcp": ("products", "prices", "customers", "payment_links", "checkout_sessions", "payment_intents",
+    "payments-mcp": ("products", "prices", "customers", "payment_links", "checkout_sessions", "payment_intents",
                    "charges", "refunds", "balance_transactions", "payouts", "disputes", "tax_rates", "events"),
-    "digitalocean-mcp": ("droplets", "snapshots", "images", "ssh_keys", "regions", "sizes", "firewalls",
-                         "reserved_ips", "alert_policies", "droplet_actions", "droplet_backups"),
+    "cloud-hosting-mcp": ("servers", "snapshots", "images", "ssh_keys", "regions", "sizes", "firewalls",
+                         "reserved_ips", "alert_policies", "server_actions", "server_backups"),
     "shipping-labels-mcp": ("carrier_accounts", "parcel_presets", "labels", "manifests", "tracking_events"),
 }
 
@@ -913,13 +913,13 @@ def test_surface_diff_names_a_missing_and_an_extra_operation():
 
 
 # spec: US-MCP-BUILDER-R014.1
-def test_stripe_proposal_generates_one_tool_per_listed_operation(tmp_path):
-    _check_proposal("US-MCP-BUILDER-R014.1", "stripe-mcp", tmp_path)
+def test_payments_proposal_generates_one_tool_per_listed_operation(tmp_path):
+    _check_proposal("US-MCP-BUILDER-R014.1", "payments-mcp", tmp_path)
 
 
 # spec: US-MCP-BUILDER-R014.2
-def test_digitalocean_proposal_generates_one_tool_per_listed_operation(tmp_path):
-    _check_proposal("US-MCP-BUILDER-R014.2", "digitalocean-mcp", tmp_path)
+def test_cloud_hosting_proposal_generates_one_tool_per_listed_operation(tmp_path):
+    _check_proposal("US-MCP-BUILDER-R014.2", "cloud-hosting-mcp", tmp_path)
 
 
 # spec: US-MCP-BUILDER-R014.3

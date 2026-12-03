@@ -31,8 +31,8 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T027 US-MCP-BUILDER-R011.18 Generated prompts are complete agent definitions.
 - [ ] T028 US-MCP-BUILDER-R011.19 The connector gate refuses what the engine refuses at onboarding.
 - [ ] T029 US-MCP-BUILDER-R014 Planned connectors are generated from a recorded operation surface (rollup).
-- [ ] T030 US-MCP-BUILDER-R014.1 Payments connector for Stripe.
-- [ ] T031 US-MCP-BUILDER-R014.2 VPS provider connector for DigitalOcean.
+- [ ] T030 US-MCP-BUILDER-R014.1 Payments connector.
+- [ ] T031 US-MCP-BUILDER-R014.2 Cloud-hosting connector.
 - [ ] T032 US-MCP-BUILDER-R014.3 Shipping-label connector for a multi-carrier label API.
 - [ ] T033 US-MCP-BUILDER-R014.4 Proposal rows drive a generator proof.
 - [ ] T034 US-MCP-BUILDER-R015 Connector tools are generated from an API description (rollup).
