@@ -17,6 +17,13 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "universal_skills" / "skills"
 
+#: The tool assignments the trading-team workflows declare for their four specialist agents.
+FLEET_TOOLS = {
+    "data-fetcher": ["graph_query", "sx_search"],
+    "compute-engine": ["graph_analyze"],
+    "risk-assessor": ["graph_query", "graph_analyze"],
+    "report-generator": ["graph_write", "document_tools"],
+}
 _HEADING = re.compile(
     r"^### Step (?P<num>\d+): (?P<title>.+?)"
     r"(?: \[skill: (?P<skill>[\w-]+)\])?"
