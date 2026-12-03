@@ -28,6 +28,11 @@ SCRIPT = (
     Path(__file__).resolve().parents[1]
     / "universal_skills/skills/mcp-builder/scripts/scaffold_connector.py"
 )
+sys.path.insert(0, str(SCRIPT.parent))
+import api_surface  # noqa: E402
+import mcp_builder_support  # noqa: E402
+import proposed_surfaces  # noqa: E402
+
 FLEET = "demo-mcp"
 EXPECTED = {
     ".github/spec-dashboard.json",
@@ -830,3 +835,113 @@ def test_deploy_profile_supplies_site_values(tmp_path):
     run = subprocess.run([sys.executable, str(SCRIPT), FLEET, "--output-dir", str(tmp_path / "b"), "--deploy-profile", str(bad)],
                          capture_output=True, text=True)
     assert run.returncode != 0 and "unknown deploy profile keys" in run.stderr
+
+
+# --- Planned connectors are generated from a recorded operation surface (US-MCP-BUILDER-R014) ---
+
+REQUIREMENTS = Path(__file__).resolve().parents[1] / "specs/mcp-builder/requirements.md"
+# What each child row lists as read operations: a list operation of every named record type.
+READ_TERMS = {
+    "stripe-mcp": ("products", "prices", "customers", "payment_links", "checkout_sessions", "payment_intents",
+                   "charges", "refunds", "balance_transactions", "payouts", "disputes", "tax_rates", "events"),
+    "digitalocean-mcp": ("droplets", "snapshots", "images", "ssh_keys", "regions", "sizes", "firewalls",
+                         "reserved_ips", "alert_policies", "droplet_actions", "droplet_backups"),
+    "shipping-labels-mcp": ("carrier_accounts", "parcel_presets", "labels", "manifests", "tracking_events"),
+}
+
+
+def _row_text(row_id: str) -> str:
+    line = next(l for l in REQUIREMENTS.read_text(encoding="utf-8").splitlines() if l.startswith(f"| `{row_id}` |"))
+    return line
+
+
+def _proposal(fleet: str, base: Path) -> Path:
+    """Generate one proposed connector from its recorded surface, through the command line."""
+    listing = base / f"{fleet}.json"
+    listing.write_text(proposed_surfaces.surface_document(fleet), encoding="utf-8")
+    out = base / "out"
+    subprocess.run(
+        [sys.executable, str(SCRIPT), fleet, "--spec-surface", str(listing), "--output-dir", str(out)],
+        check=True, capture_output=True,
+    )
+    return out / fleet
+
+
+def _methods(connector: Path, package: str) -> list[ast.FunctionDef]:
+    tree = ast.parse((connector / package / "api_client.py").read_text(encoding="utf-8"))
+    (api,) = [n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Api"]
+    return [f for f in api.body if isinstance(f, ast.FunctionDef) and not f.name.startswith("_")]
+
+
+def _surface_diff(listed: list[str], methods: list[str]) -> tuple[set[str], set[str]]:
+    """(listed operations without a method, methods without a listed operation)."""
+    return set(listed) - set(methods), set(methods) - set(listed)
+
+
+def _check_proposal(row_id: str, fleet: str, base: Path) -> None:
+    text = _row_text(row_id)
+    assert f"Fleet name `{fleet}`" in text
+    listed = [row["name"] for row in proposed_surfaces.PROPOSED_SURFACES[fleet]]
+    assert len(listed) == len(set(listed))
+    for term in READ_TERMS[fleet]:
+        assert any(name.endswith(term) or term in name for name in listed if name.startswith(("list_", "get_"))), term
+    # Every operation the row names as approval-gated is listed as destructive, and no other is.
+    destructive = {o.name for o in api_surface.extract_recorded(proposed_surfaces.PROPOSED_SURFACES[fleet]) if o.risk == "destructive"}
+    phrases = proposed_surfaces.APPROVAL_PHRASES[fleet]
+    assert set(phrases) <= destructive
+    for name, phrase in phrases.items():
+        assert phrase.lower() in text.lower(), (name, phrase)
+    connector = _proposal(fleet, base)
+    package = fleet.replace("-", "_")
+    methods = _methods(connector, package)
+    assert _surface_diff(listed, [m.name for m in methods]) == (set(), set())
+    for method in methods:
+        assert not {"action", "params_json"} & {a.arg for a in method.args.args}, method.name
+        marked = any(isinstance(d, ast.Name) and d.id == "destructive_operation" for d in method.decorator_list)
+        docstring = ast.get_docstring(method) or ""
+        assert marked == (method.name in destructive), method.name
+        assert docstring.split(" ", 1)[0] in {"GET", "POST", "PUT", "PATCH", "DELETE"}, method.name
+    # A credential is a reference, and the repository holds no host.
+    for path, body in _files(connector).items():
+        if path.endswith((".py", ".md", ".yml", ".json")):
+            assert not re.search(r"https?://(?!github\.com/Knuckles-Team|knuckles-team\.github\.io|pypi\.org)", body.decode()), path
+
+
+def test_surface_diff_names_a_missing_and_an_extra_operation():
+    assert _surface_diff(["a", "b"], ["a", "c"]) == ({"b"}, {"c"})
+    assert _surface_diff(["a"], ["a"]) == (set(), set())
+
+
+# spec: US-MCP-BUILDER-R014.1
+def test_stripe_proposal_generates_one_tool_per_listed_operation(tmp_path):
+    _check_proposal("US-MCP-BUILDER-R014.1", "stripe-mcp", tmp_path)
+
+
+# spec: US-MCP-BUILDER-R014.2
+def test_digitalocean_proposal_generates_one_tool_per_listed_operation(tmp_path):
+    _check_proposal("US-MCP-BUILDER-R014.2", "digitalocean-mcp", tmp_path)
+
+
+# spec: US-MCP-BUILDER-R014.3
+def test_shipping_labels_proposal_generates_one_tool_per_listed_operation(tmp_path):
+    _check_proposal("US-MCP-BUILDER-R014.3", "shipping-labels-mcp", tmp_path)
+
+
+# spec: US-MCP-BUILDER-R014.4
+def test_every_proposed_operation_is_one_method_and_one_tool(tmp_path):
+    named = re.findall(r"Fleet name `([a-z-]+)`", "\n".join(_row_text(f"US-MCP-BUILDER-R014.{i}") for i in (1, 2, 3)))
+    assert sorted(named) == sorted(proposed_surfaces.PROPOSED_SURFACES)
+    for fleet, rows in proposed_surfaces.PROPOSED_SURFACES.items():
+        base = tmp_path / fleet
+        base.mkdir()
+        connector = _proposal(fleet, base)
+        package = fleet.replace("-", "_")
+        prefix = fleet.removesuffix("-mcp").replace("-", "_")
+        python = mcp_builder_support.install_connector(connector, base)
+        tools = mcp_builder_support.served_tools(python, package, connector)
+        assert _surface_diff([f"{prefix}_{row['name']}" for row in rows], list(tools)) == (set(), set()), fleet
+        for operation in api_surface.extract_recorded(rows):
+            tool = tools[f"{prefix}_{operation.name}"]
+            assert tool["destructive"] == (operation.risk == "destructive"), operation.name
+            assert tool["read"] == (operation.risk == "read"), operation.name
+        mcp_builder_support.assert_passes_gates(python, connector, base)
