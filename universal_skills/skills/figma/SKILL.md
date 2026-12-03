@@ -3,6 +3,7 @@ name: figma
 license: Apache-2.0
 description: Bring Figma into a HyperFrames video - rendered assets, brand tokens, components, storyboard frames as reconstructed motion (frames read as states, not slides), shaders and connector-assisted motion. Use when the person pastes a figma.com link or asks to use a Figma design, frame, logo or brand.
 metadata:
+  spec_digest: 'b901017614cbf48018278ef621798b1cf94324044243bf2d90c9067e4c25154a'
   version: '1.7.0'
   domain: creative
   skill_type: skill
@@ -61,13 +62,51 @@ Two frames holding the same element describe that element's state through time: 
 
 Never leave a Figma URL in the composition.
 
+<!-- spec:begin -->
+## Goal
+
+Bring Figma into a HyperFrames video - rendered assets, brand tokens, components, storyboard frames as reconstructed motion (frames read as states, not slides), shaders and connector-assisted motion.
+
 ## Steps
 
-1. Check that `FIGMA_TOKEN` exists in the shell or the project `.env` before the first command, for example with `grep -c '^FIGMA_TOKEN=' .env`. Verify that it prints 1, otherwise tell the person how to create one and stop.
-2. Import brand colours and type with `npx hyperframes figma tokens <fileKey>` and paste the printed entries into `data-composition-variables`. Verify that the output lists the token entries.
-3. Import a frame with `npx hyperframes figma component '<url or fileKey:nodeId>'`. Verify that `ls compositions/components/` shows the new package.
-4. Import logos and images with `npx hyperframes figma asset '<url or fileKey:nodeId>' --format svg`. Verify that a file appears under `.media/` with its source recorded.
-5. Compare hero components against Figma's pixels with `npx hyperframes figma asset '<same node>' --format png`. Verify that text drift is fixed or reported, and that no Figma URL remains with `grep -rn 'figma.com' compositions/`.
+1. Check that `FIGMA_TOKEN` exists in the shell or the project `.env` before the first command, for example with `grep -c '^FIGMA_TOKEN=' .env`.
+   - Run: `FIGMA_TOKEN`
+   - Verify: Verify that it prints 1, otherwise tell the person how to create one and stop.
+2. Import brand colours and type with `npx hyperframes figma tokens <fileKey>` and paste the printed entries into `data-composition-variables`.
+   - Run: `npx hyperframes figma tokens <fileKey>`
+   - Verify: Verify that the output lists the token entries.
+3. Import a frame with `npx hyperframes figma component '<url or fileKey:nodeId>'`.
+   - Run: `npx hyperframes figma component '<url or fileKey:nodeId>'`
+   - Verify: Verify that `ls compositions/components/` shows the new package.
+4. Import logos and images with `npx hyperframes figma asset '<url or fileKey:nodeId>' --format svg`.
+   - Run: `npx hyperframes figma asset '<url or fileKey:nodeId>' --format svg`
+   - Verify: Verify that a file appears under `.media/` with its source recorded.
+5. Compare hero components against Figma's pixels with `npx hyperframes figma asset '<same node>' --format png`.
+   - Run: `npx hyperframes figma asset '<same node>' --format png`
+   - Verify: Verify that text drift is fixed or reported, and that no Figma URL remains with `grep -rn 'figma.com' compositions/`.
+
+## Outputs
+
+- Verify that text drift is fixed or reported, and that no Figma URL remains with `grep -rn 'figma.com' compositions/`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that it prints 1, otherwise tell the person how to create one and stop | Run `npx hyperframes figma tokens <libraryFileKey>` and re-import the component |
+| Step 2 fails | The check did not hold: Verify that the output lists the token entries | Run `npx hyperframes figma tokens <libraryFileKey>` and re-import the component |
+| Step 3 fails | The check did not hold: Verify that `ls compositions/components/` shows the new package | Stop, read the output of `npx hyperframes figma component '<url or fileKey:nodeId>'`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify that a file appears under `.media/` with its source recorded | Stop, read the output of `npx hyperframes figma asset '<url or fileKey:nodeId>' --format svg`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that text drift is fixed or reported, and that no Figma URL remains with `grep -rn 'figma.com' compositions/` | Stop, read the output of `npx hyperframes figma asset '<same node>' --format png`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

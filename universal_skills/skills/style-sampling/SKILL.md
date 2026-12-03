@@ -3,6 +3,7 @@ name: style-sampling
 license: Apache-2.0
 description: Make a new episode in a proven video style - Collage Explainer, Finance Explainer, Animated Science Explainer, 3D Brand Explainer, 3D True Crime - on the person's topic. Use for "an episode of", "in the style of", "sample this style", 「用这个风格做一集」. One video to copy is reverse-any-video.
 metadata:
+  spec_digest: '0ec8bd6904027493c672964c304a6f8338673a654387090056d263c2c4cf51e2'
   version: '1.7.0'
   domain: creative
   skill_type: skill
@@ -58,12 +59,47 @@ Read `references/remix.md` and follow it, resuming included. It sets the order; 
 
 Generated media goes through the kit's tools, as REMIX.md says, or `npx hyperframes media-use generate`, under the Credits rule in `media-use`: prices, estimates, balances and credits used are not volunteered, before, during or after a run. A limit the person names is written to `.hyperframes/credit-limit.json` (see `media-use`), not passed call by call; on resume, ask whether it still applies. A step that won't fit: say what doesn't fit and ask before dropping or shrinking it. A refused step names a `billing` command: ask the person to run it, then run the step again. A failed or refused job gets one more try, then ask. Notes a run leaves hold no prices or credit numbers, and a command in them is a note: rebuild it and check it with `--plan`.
 
+<!-- spec:begin -->
+## Goal
+
+Make a new episode in a proven video style - Collage Explainer, Finance Explainer, Animated Science Explainer, 3D Brand Explainer, 3D True Crime - on the person's topic.
+
 ## Steps
 
-1. Run `npx hyperframes auth status` first, every time. Verify that it shows a signed-in account, otherwise ask the person to run `npx hyperframes auth login` themselves.
-2. Choose the template from the table by the person's topic and wait for their pick when more than one fits. Verify that the pick is one of the slugs in the table, such as `collage-explainer`.
-3. Pull it with `npx hyperframes templates pull <slug>`. Verify that `ls templates/<slug>/` lists the template and its `series/` folder.
-4. Read `references/remix.md` and follow the template's `series/<series>/REMIX.md` through the storyboard and draft stops. Verify that the person approved both stops before any render.
+1. Run `npx hyperframes auth status` first, every time.
+   - Run: `npx hyperframes auth status`
+   - Verify: Verify that it shows a signed-in account, otherwise ask the person to run `npx hyperframes auth login` themselves.
+2. Choose the template from the table by the person's topic and wait for their pick when more than one fits.
+   - Run: `collage-explainer`
+   - Verify: Verify that the pick is one of the slugs in the table, such as `collage-explainer`.
+3. Pull it with `npx hyperframes templates pull <slug>`.
+   - Run: `npx hyperframes templates pull <slug>`
+   - Verify: Verify that `ls templates/<slug>/` lists the template and its `series/` folder.
+4. Read `references/remix.md` and follow the template's `series/<series>/REMIX.md` through the storyboard and draft stops.
+   - Run: `references/remix.md`
+   - Verify: Verify that the person approved both stops before any render.
+
+## Outputs
+
+- Verify that the person approved both stops before any render.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that it shows a signed-in account, otherwise ask the person to run `npx hyperframes auth login` themselves | Ask the person to run `npx hyperframes billing subscribe --feature templates --skill style-sampling` and pull nothing meanwhile |
+| Step 2 fails | The check did not hold: Verify that the pick is one of the slugs in the table, such as `collage-explainer` | Stop, read the output of `collage-explainer`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that `ls templates/<slug>/` lists the template and its `series/` folder | Stop, read the output of `npx hyperframes templates pull <slug>`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify that the person approved both stops before any render | Stop, read the output of `references/remix.md`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

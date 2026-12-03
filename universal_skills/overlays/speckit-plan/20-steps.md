@@ -1,13 +1,8 @@
 ---
 mode: append
 ---
-## Steps
-
-1. Run `.specify/scripts/bash/setup-plan.sh --json` from the repository root. Verify that the JSON names `FEATURE_SPEC`, `IMPL_PLAN`, `FEATURE_DIR` and `BRANCH`.
-2. Read `FEATURE_SPEC` and `.specify/memory/constitution.md`, and fill Technical Context and the Constitution Check in `IMPL_PLAN`. Verify that `grep -n 'NEEDS CLARIFICATION' <IMPL_PLAN>` lists only unknowns you will resolve in Phase 0.
-3. Phase 0: resolve each unknown in `research.md` with Decision, Rationale and Alternatives. Verify that `grep -c 'Decision' research.md` equals the number of unknowns.
-4. Phase 1: write `data-model.md`, `contracts/` and `quickstart.md` where the plan calls for them. Verify that `ls <FEATURE_DIR>` shows each artifact the plan names.
-5. Re-check the Constitution Check after the design and report the branch, plan path and artifacts. Verify that every gate in `IMPL_PLAN` is marked pass or justified under Complexity Tracking.
+<!-- spec:begin -->
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -1,0 +1,30 @@
+goal: Execute the implementation plan by processing and executing all tasks defined in tasks.md.
+outputs:
+- 'Verify that the gate exits 0 and that every test is bound to its row with `spec: <ID>`.'
+steps:
+- objective: Run `.specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks`
+    from the repository root.
+  command: .specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks
+  verify: Verify that the JSON has absolute `FEATURE_DIR` and `AVAILABLE_DOCS` paths and that `tasks.md`
+    exists.
+  on_failure: Run `speckit-tasks` first, then re-run the script
+- objective: Check `FEATURE_DIR/checklists/` for incomplete items with `grep -rc '^- \[ \]' <FEATURE_DIR>/checklists/`.
+  command: FEATURE_DIR/checklists/
+  verify: Verify that every file reports 0, or ask the user before continuing.
+  on_failure: Stop, read the output of `FEATURE_DIR/checklists/`, fix the input it names and run the step
+    again.
+- objective: Verify the ignore files for the detected stack, for example with `git check-ignore -v node_modules`.
+  command: git check-ignore -v node_modules
+  verify: Verify that build output and dependency folders are ignored.
+  on_failure: Stop, read the output of `git check-ignore -v node_modules`, fix the input it names and
+    run the step again.
+- objective: Execute the tasks phase by phase, honoring `[P]` parallel markers, and tick each finished
+    task `[X]` in `tasks.md`.
+  command: '[P]'
+  verify: Verify that `grep -c '^- \[X\]' <FEATURE_DIR>/tasks.md` rises after each phase.
+  on_failure: Stop, read the output of `[P]`, fix the input it names and run the step again.
+- objective: Run the repository gate `uvx pre-commit run --all-files` and the bound tests.
+  command: uvx pre-commit run --all-files
+  verify: 'Verify that the gate exits 0 and that every test is bound to its row with `spec: <ID>`.'
+  on_failure: 'Add `Spec: <IDs>` directly above the `Co-Authored-By:` trailer and bind the test with `#
+    spec: <ID>`'

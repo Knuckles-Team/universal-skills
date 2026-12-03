@@ -3,6 +3,7 @@ name: hyperframes
 license: Apache-2.0
 description: Read first to make, edit, animate or render any video with HyperFrames (HTML rendered to video), including launch films, explainers, music videos, charts, maps, vertical clips, title cards, captions and overlays. Holds the render contract, the work loop and what each kind of video needs.
 metadata:
+  spec_digest: 'f429635ea771c6ceb497be6690bde7f2c973885802730d81620a3cc6c02bd59c'
   version: '1.7.0'
   domain: creative
   skill_type: skill
@@ -83,13 +84,51 @@ Call it "the HyperFrames desktop app", never "Studio"; offer it as the better wa
 
 Decks: `/slideshow`. Remotion source: `/remotion-to-hyperframes`. Figma: `/figma`. Skills and the pinned CLI: `references/skill-lifecycle.md`.
 
+<!-- spec:begin -->
+## Goal
+
+Read first to make, edit, animate or render any video with HyperFrames (HTML rendered to video), including launch films, explainers, music videos, charts, maps, vertical clips, title cards, captions and overlays.
+
 ## Steps
 
-1. Start a new project with `npx hyperframes init <dir> --skip-skills --skill=hyperframes`, or read an existing one with `npx hyperframes timeline --json`. Verify that `ls <dir>` shows `index.html` and `compositions/`.
-2. Write scenes as sub-compositions under the Contract rules, with a paused timeline registered per `window.__timelines`. Verify that every timed element has `class="clip"`, `data-start` and `data-duration` by running `grep -c 'class="clip"' index.html`.
-3. Run `npx hyperframes check --json` after your last edit. Verify that it reports no errors and that you have weighed every warning.
-4. For a film, run `npx hyperframes snapshot --review` and write `REVIEW.md` per `references/review.md`. Verify that the snapshot PNGs exist under `.hyperframes/artifacts/snapshots/`.
-5. Open the Studio preview with `npx hyperframes preview --background` and wait for approval before rendering. Verify that the printed project URL answers HTTP 200.
+1. Start a new project with `npx hyperframes init <dir> --skip-skills --skill=hyperframes`, or read an existing one with `npx hyperframes timeline --json`.
+   - Run: `npx hyperframes init <dir> --skip-skills --skill=hyperframes`
+   - Verify: Verify that `ls <dir>` shows `index.html` and `compositions/`.
+2. Write scenes as sub-compositions under the Contract rules, with a paused timeline registered per `window.__timelines`.
+   - Run: `window.__timelines`
+   - Verify: Verify that every timed element has `class="clip"`, `data-start` and `data-duration` by running `grep -c 'class="clip"' index.html`.
+3. Run `npx hyperframes check --json` after your last edit.
+   - Run: `npx hyperframes check --json`
+   - Verify: Verify that it reports no errors and that you have weighed every warning.
+4. For a film, run `npx hyperframes snapshot --review` and write `REVIEW.md` per `references/review.md`.
+   - Run: `npx hyperframes snapshot --review`
+   - Verify: Verify that the snapshot PNGs exist under `.hyperframes/artifacts/snapshots/`.
+5. Open the Studio preview with `npx hyperframes preview --background` and wait for approval before rendering.
+   - Run: `npx hyperframes preview --background`
+   - Verify: Verify that the printed project URL answers HTTP 200.
+
+## Outputs
+
+- Verify that the printed project URL answers HTTP 200.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `ls <dir>` shows `index.html` and `compositions/` | Stop, read the output of `npx hyperframes init <dir> --skip-skills --skill=hyperframes`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Verify that every timed element has `class="clip"`, `data-start` and `data-duration` by running `grep -c 'class="clip"' index.html` | Set the root `data-duration` in seconds and re-run `check` |
+| Step 3 fails | The check did not hold: Verify that it reports no errors and that you have weighed every warning | Apply the `Fix:` line it prints, then re-run `npx hyperframes check --json` until it is clean |
+| Step 4 fails | The check did not hold: Verify that the snapshot PNGs exist under `.hyperframes/artifacts/snapshots/` | Stop, read the output of `npx hyperframes snapshot --review`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that the printed project URL answers HTTP 200 | Stop, read the output of `npx hyperframes preview --background`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

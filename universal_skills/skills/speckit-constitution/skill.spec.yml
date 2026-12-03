@@ -1,0 +1,25 @@
+goal: Create or update the project constitution from interactive or provided principle inputs.
+outputs:
+- Verify that its constitution check passes and report any other finding to the user.
+steps:
+- objective: Resolve the active template with `.specify/scripts/bash/resolve-template.sh constitution-template
+    --json` from the repository root.
+  command: .specify/scripts/bash/resolve-template.sh constitution-template --json
+  verify: Verify that the JSON carries a non-empty `TEMPLATE_CONTENT`.
+  on_failure: Read `.specify/templates/constitution-template.md` directly and confirm the file exists
+    with `ls .specify/templates/`
+- objective: 'Draft the constitution from that template: one page that links the organization standards
+    by public URL and adds only repository-specific principles.'
+  command: grep -n '\[[A-Z_]*\]' .specify/memory/constitution.md
+  verify: Verify that no bracketed placeholder token remains by running `grep -n '\[[A-Z_]*\]' .specify/memory/constitution.md`,
+    which should print nothing.
+  on_failure: Move the file to that exact path and confirm with `ls .specify/memory/constitution.md`
+- objective: Write the result to `.specify/memory/constitution.md` with a Sync Impact Report HTML comment
+    at the top.
+  command: .specify/memory/constitution.md
+  verify: Verify that `head -n 5 .specify/memory/constitution.md` shows the comment.
+  on_failure: Move the file to that exact path and confirm with `ls .specify/memory/constitution.md`
+- objective: Run `pipelines-hook spec-standard` against the repository.
+  command: pipelines-hook spec-standard
+  verify: Verify that its constitution check passes and report any other finding to the user.
+  on_failure: Move the file to that exact path and confirm with `ls .specify/memory/constitution.md`

@@ -1,0 +1,27 @@
+goal: Make a new episode in a proven video style - Collage Explainer, Finance Explainer, Animated Science
+  Explainer, 3D Brand Explainer, 3D True Crime - on the person's topic.
+outputs:
+- Verify that the person approved both stops before any render.
+steps:
+- objective: Run `npx hyperframes auth status` first, every time.
+  command: npx hyperframes auth status
+  verify: Verify that it shows a signed-in account, otherwise ask the person to run `npx hyperframes auth
+    login` themselves.
+  on_failure: Ask the person to run `npx hyperframes billing subscribe --feature templates --skill style-sampling`
+    and pull nothing meanwhile
+- objective: Choose the template from the table by the person's topic and wait for their pick when more
+    than one fits.
+  command: collage-explainer
+  verify: Verify that the pick is one of the slugs in the table, such as `collage-explainer`.
+  on_failure: Stop, read the output of `collage-explainer`, fix the input it names and run the step again.
+- objective: Pull it with `npx hyperframes templates pull <slug>`.
+  command: npx hyperframes templates pull <slug>
+  verify: Verify that `ls templates/<slug>/` lists the template and its `series/` folder.
+  on_failure: Stop, read the output of `npx hyperframes templates pull <slug>`, fix the input it names
+    and run the step again.
+- objective: Read `references/remix.md` and follow the template's `series/<series>/REMIX.md` through the
+    storyboard and draft stops.
+  command: references/remix.md
+  verify: Verify that the person approved both stops before any render.
+  on_failure: Stop, read the output of `references/remix.md`, fix the input it names and run the step
+    again.

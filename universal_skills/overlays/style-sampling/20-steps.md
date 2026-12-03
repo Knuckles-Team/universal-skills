@@ -1,12 +1,8 @@
 ---
 mode: append
 ---
-## Steps
-
-1. Run `npx hyperframes auth status` first, every time. Verify that it shows a signed-in account, otherwise ask the person to run `npx hyperframes auth login` themselves.
-2. Choose the template from the table by the person's topic and wait for their pick when more than one fits. Verify that the pick is one of the slugs in the table, such as `collage-explainer`.
-3. Pull it with `npx hyperframes templates pull <slug>`. Verify that `ls templates/<slug>/` lists the template and its `series/` folder.
-4. Read `references/remix.md` and follow the template's `series/<series>/REMIX.md` through the storyboard and draft stops. Verify that the person approved both stops before any render.
+<!-- spec:begin -->
+<!-- spec:end -->
 
 ## Failure recovery
 

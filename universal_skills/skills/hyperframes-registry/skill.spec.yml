@@ -1,0 +1,27 @@
+goal: About 450 ready-made HyperFrames blocks and components installed as editable source - transitions,
+  overlays, titles, kinetic type, captions, charts, map overlays, 3D, camera moves.
+outputs:
+- Verify that `npx hyperframes check --json` reports no errors for the mounted item.
+steps:
+- objective: Search the catalog with `npx hyperframes catalog --query "<what the beat should do, in English>"
+    --json`.
+  command: npx hyperframes catalog --query "<what the beat should do, in English>" --json
+  verify: Verify that the envelope names the tier that answered and lists candidate items.
+  on_failure: Rephrase in English, or offer `--on-device` after telling the person about the ~33 MB download
+- objective: Install the chosen item with `npx hyperframes add <name> --json`.
+  command: npx hyperframes add <name> --json
+  verify: Verify that the output lists the written files and a mount snippet, and that `ls compositions/`
+    shows the new file.
+  on_failure: Stop, read the output of `npx hyperframes add <name> --json`, fix the input it names and
+    run the step again.
+- objective: Mount a block with `data-composition-src` and a `data-composition-id` equal to its own id,
+    or merge a component into your scene.
+  command: data-composition-src
+  verify: Verify that `grep -n 'data-composition-id' index.html` shows the mount.
+  on_failure: Stop, read the output of `data-composition-src`, fix the input it names and run the step
+    again.
+- objective: Set variables with `add --vars '{"title":"..."}'` or `data-variable-values` on the host.
+  command: add --vars '{"title":"..."}'
+  verify: Verify that `npx hyperframes check --json` reports no errors for the mounted item.
+  on_failure: Stop, read the output of `add --vars '{"title":"..."}'`, fix the input it names and run
+    the step again.

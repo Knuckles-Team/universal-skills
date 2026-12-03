@@ -418,6 +418,23 @@ def render_provenance(
     )
 
 
+SPEC_FILE = "skill.spec.yml"
+
+
+def compile_vendored_spec(name: str, spec_path: Path, skill_md: str) -> dict[str, bytes]:
+    """Compile a local ``skill.spec.yml`` over the merged text of a vendored skill (US-CONTENT-R009)."""
+    sys.path.insert(0, str(REPO))
+    from universal_skills.skill_spec import compile_skill, parse_spec
+
+    text = spec_path.read_text(encoding="utf-8")
+    compiled = compile_skill(parse_spec(text), name, skill_md)
+    return {
+        "SKILL.md": compiled.skill_md.encode("utf-8"),
+        SPEC_FILE: text.encode("utf-8"),
+        "evals/prompts.jsonl": compiled.prompts_jsonl.encode("utf-8"),
+    }
+
+
 def render_skill(
     src: Source,
     sk: SkillDecl,
@@ -438,6 +455,9 @@ def render_skill(
     merged = apply_overlays(files["SKILL.md"].decode("utf-8"), overlays, extra)
     files["SKILL.md"] = merged.encode("utf-8")
     files.update(extra)
+    spec_path = OVERLAYS_DIR / sk.name / SPEC_FILE
+    if spec_path.is_file():
+        files.update(compile_vendored_spec(sk.name, spec_path, merged))
     files[LICENSE_FILE] = snapshot[src.license_path]
     files[PROVENANCE] = render_provenance(
         src, sk, _digest(digest_files), overlays, date

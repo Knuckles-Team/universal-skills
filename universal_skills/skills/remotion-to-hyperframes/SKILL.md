@@ -3,6 +3,7 @@ name: remotion-to-hyperframes
 license: Apache-2.0
 description: Bring existing video code or footage into HyperFrames and verify it frame by frame against the original - Remotion first, also Motion Canvas, Lottie, Three.js, p5.js, canvas or plain HTML/CSS animation, or renders from Manim, After Effects or Blender. Use to port, convert, migrate or reuse work made with another tool.
 metadata:
+  spec_digest: '4d3735e3323a23081bc81d611003fbb054707b00bc75b6eef87538afb408006f'
   version: '1.7.0'
   domain: creative
   skill_type: skill
@@ -55,13 +56,51 @@ Keep the code and let HyperFrames own the clock: it draws the frame for the time
 
 In the final message, list each imported part with its level, what a person can change in Studio, and how the frame-by-frame comparison came out.
 
+<!-- spec:begin -->
+## Goal
+
+Bring existing video code or footage into HyperFrames and verify it frame by frame against the original - Remotion first, also Motion Canvas, Lottie, Three.js, p5.js, canvas or plain HTML/CSS animation, or renders from Manim, After Effects or Blender.
+
 ## Steps
 
-1. For Remotion, run `python3 <SKILL_DIR>/scripts/lint_source.py <source dir>`. Verify that it reports no blockers, or host or refactor each blocker out as `references/escape-hatch.md` says.
-2. Translate to the `/hyperframes` contract with one sub-composition per scene and times as `frame / fps`. Verify that `grep -c 'data-start' index.html` is at least the scene count.
-3. Score frames with `npx hyperframes diff <original.mp4> . --at <t,...>` and on the full render with `npx hyperframes diff <original.mp4> <hf.mp4>`. Verify that SSIM meets the tier in `references/eval.md`.
-4. Write what did not translate cleanly to `TRANSLATION_NOTES.md`. Verify that `ls TRANSLATION_NOTES.md` exists and names each dropped or approximated item.
-5. In the final message list each imported part with its level (`Native`, `Hosted` or `Media`). Verify that every part from the source appears in the list.
+1. For Remotion, run `python3 <SKILL_DIR>/scripts/lint_source.py <source dir>`.
+   - Run: `python3 <SKILL_DIR>/scripts/lint_source.py <source dir>`
+   - Verify: Verify that it reports no blockers, or host or refactor each blocker out as `references/escape-hatch.md` says.
+2. Translate to the `/hyperframes` contract with one sub-composition per scene and times as `frame / fps`.
+   - Run: `/hyperframes`
+   - Verify: Verify that `grep -c 'data-start' index.html` is at least the scene count.
+3. Score frames with `npx hyperframes diff <original.mp4> . --at <t,...>` and on the full render with `npx hyperframes diff <original.mp4> <hf.mp4>`.
+   - Run: `npx hyperframes diff <original.mp4> . --at <t,...>`
+   - Verify: Verify that SSIM meets the tier in `references/eval.md`.
+4. Write what did not translate cleanly to `TRANSLATION_NOTES.md`.
+   - Run: `TRANSLATION_NOTES.md`
+   - Verify: Verify that `ls TRANSLATION_NOTES.md` exists and names each dropped or approximated item.
+5. In the final message list each imported part with its level (`Native`, `Hosted` or `Media`).
+   - Run: `Native`
+   - Verify: Verify that every part from the source appears in the list.
+
+## Outputs
+
+- Verify that every part from the source appears in the list.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that it reports no blockers, or host or refactor each blocker out as `references/escape-hatch.md` says | Host the code or refactor the blocker out, and never approximate it |
+| Step 2 fails | The check did not hold: Verify that `grep -c 'data-start' index.html` is at least the scene count | Stop, read the output of `/hyperframes`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that SSIM meets the tier in `references/eval.md` | Render it with `Config.setVideoImageFormat("png")` and `Config.setColorSpace("bt709")` and diff again |
+| Step 4 fails | The check did not hold: Verify that `ls TRANSLATION_NOTES.md` exists and names each dropped or approximated item | Stop, read the output of `TRANSLATION_NOTES.md`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that every part from the source appears in the list | Host the code or refactor the blocker out, and never approximate it |
+<!-- spec:end -->
 
 ## Failure recovery
 

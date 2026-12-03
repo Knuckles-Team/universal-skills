@@ -3,6 +3,7 @@ name: speckit-clarify
 description: "Identify underspecified areas in the current feature spec by asking up to 5 highly targeted clarification questions and encoding answers back into the spec. Use when a spec holds ambiguities or [NEEDS CLARIFICATION] markers to resolve before planning."
 license: MIT
 metadata:
+  spec_digest: '179282aeaaff7ccd7b1ccbf6f45145cf88af73e3a9d89299535989a3f8c48520'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -305,13 +306,51 @@ The landing gate refuses a spec or design file that still holds a `[NEEDS CLARIF
 - Specs and prompts name no private repository, internal host, homelab inventory or local workspace path. A contributor with only public GitHub access must be able to complete the work.
 - When `.specify/scripts/` is absent, derive the feature directory from the repository root and the stable ID instead of running a script.
 
+<!-- spec:begin -->
+## Goal
+
+Identify underspecified areas in the current feature spec by asking up to 5 highly targeted clarification questions and encoding answers back into the spec.
+
 ## Steps
 
-1. Run `.specify/scripts/bash/check-prerequisites.sh --json --paths-only` once from the repository root. Verify that the JSON has `FEATURE_DIR` and `FEATURE_SPEC` and that `ls` shows the spec file.
-2. Scan `FEATURE_SPEC` with the ambiguity taxonomy and queue at most 5 questions, asking them one at a time. Verify that each question is answerable by a short choice or a phrase of 5 words or fewer.
-3. After each accepted answer, write it into the matching section of `FEATURE_SPEC` under a `Clarifications` heading. Verify that `grep -n 'Clarifications' <FEATURE_SPEC>` shows the new entry.
-4. Re-validate `FEATURE_DIR/checklists/requirements.md` if it exists. Verify that no contradictory statement remains and that `grep -c 'NEEDS CLARIFICATION' <FEATURE_SPEC>` printed after the run is lower than before it.
-5. Report the questions answered, the sections touched and the coverage summary. Verify that the report lists every section heading listed by `grep -n '^## ' <FEATURE_SPEC>` that you edited.
+1. Run `.specify/scripts/bash/check-prerequisites.sh --json --paths-only` once from the repository root.
+   - Run: `.specify/scripts/bash/check-prerequisites.sh --json --paths-only`
+   - Verify: Verify that the JSON has `FEATURE_DIR` and `FEATURE_SPEC` and that `ls` shows the spec file.
+2. Scan `FEATURE_SPEC` with the ambiguity taxonomy and queue at most 5 questions, asking them one at a time.
+   - Run: `FEATURE_SPEC`
+   - Verify: Verify that each question is answerable by a short choice or a phrase of 5 words or fewer.
+3. After each accepted answer, write it into the matching section of `FEATURE_SPEC` under a `Clarifications` heading.
+   - Run: `FEATURE_SPEC`
+   - Verify: Verify that `grep -n 'Clarifications' <FEATURE_SPEC>` shows the new entry.
+4. Re-validate `FEATURE_DIR/checklists/requirements.md` if it exists.
+   - Run: `FEATURE_DIR/checklists/requirements.md`
+   - Verify: Verify that no contradictory statement remains and that `grep -c 'NEEDS CLARIFICATION' <FEATURE_SPEC>` printed after the run is lower than before it.
+5. Report the questions answered, the sections touched and the coverage summary.
+   - Run: `grep -n '^## ' <FEATURE_SPEC>`
+   - Verify: Verify that the report lists every section heading listed by `grep -n '^## ' <FEATURE_SPEC>` that you edited.
+
+## Outputs
+
+- Verify that the report lists every section heading listed by `grep -n '^## ' <FEATURE_SPEC>` that you edited.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the JSON has `FEATURE_DIR` and `FEATURE_SPEC` and that `ls` shows the spec file | Run `speckit-specify` first, or pass the feature directory explicitly and re-run the script |
+| Step 2 fails | The check did not hold: Verify that each question is answerable by a short choice or a phrase of 5 words or fewer | Stop, read the output of `FEATURE_SPEC`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that `grep -n 'Clarifications' <FEATURE_SPEC>` shows the new entry | Replace the earlier text instead of appending, then re-run the checklist validation |
+| Step 4 fails | The check did not hold: Verify that no contradictory statement remains and that `grep -c 'NEEDS CLARIFICATION' <FEATURE_SPEC>` printed after the run is lower than before it | Resolve it, delete the marker, and confirm with `grep -rn 'NEEDS CLARIFICATION' specs/<stable-id>/` |
+| Step 5 fails | The check did not hold: Verify that the report lists every section heading listed by `grep -n '^## ' <FEATURE_SPEC>` that you edited | Stop, read the output of `grep -n '^## ' <FEATURE_SPEC>`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

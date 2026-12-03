@@ -3,6 +3,7 @@ name: speckit-checklist
 description: "Generate a custom checklist for the current feature based on user requirements. Use when a feature needs a quality checklist that tests the requirements, not the code."
 license: MIT
 metadata:
+  spec_digest: '51b19285cd0c8870eccd93246d13bdd2f1f7ab2c9d7ab52dde1e44942c6cc6d4'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -397,13 +398,51 @@ The checklist is binary and starts from `.specify/templates/checklist-template.m
 - Specs and prompts name no private repository, internal host, homelab inventory or local workspace path. A contributor with only public GitHub access must be able to complete the work.
 - When `.specify/scripts/` is absent, derive the feature directory from the repository root and the stable ID instead of running a script.
 
+<!-- spec:begin -->
+## Goal
+
+Generate a custom checklist for the current feature based on user requirements.
+
 ## Steps
 
-1. Run `.specify/scripts/bash/check-prerequisites.sh --json --template checklist-template` from the repository root. Verify that the JSON has `FEATURE_DIR`, `AVAILABLE_DOCS` and `TEMPLATE_CONTENT`.
-2. Ask up to three contextual questions about scope, depth and audience, and combine the answers with `$ARGUMENTS`. Verify that the stated checklist domain is one short phrase.
-3. Read `spec.md`, `plan.md` and `tasks.md` as needed from `FEATURE_DIR`. Verify that each item you plan to write cites a spec section or a gap marker.
-4. Write the checklist under `FEATURE_DIR/checklists/` as requirement-quality tests, using the template structure. Verify that `ls <FEATURE_DIR>/checklists/` lists the new file.
-5. Report the file path, the item count and whether the file was created or appended. Verify that the count equals `grep -c '^- \[ \]' <file>`.
+1. Run `.specify/scripts/bash/check-prerequisites.sh --json --template checklist-template` from the repository root.
+   - Run: `.specify/scripts/bash/check-prerequisites.sh --json --template checklist-template`
+   - Verify: Verify that the JSON has `FEATURE_DIR`, `AVAILABLE_DOCS` and `TEMPLATE_CONTENT`.
+2. Ask up to three contextual questions about scope, depth and audience, and combine the answers with `$ARGUMENTS`.
+   - Run: `$ARGUMENTS`
+   - Verify: Verify that the stated checklist domain is one short phrase.
+3. Read `spec.md`, `plan.md` and `tasks.md` as needed from `FEATURE_DIR`.
+   - Run: `spec.md`
+   - Verify: Verify that each item you plan to write cites a spec section or a gap marker.
+4. Write the checklist under `FEATURE_DIR/checklists/` as requirement-quality tests, using the template structure.
+   - Run: `FEATURE_DIR/checklists/`
+   - Verify: Verify that `ls <FEATURE_DIR>/checklists/` lists the new file.
+5. Report the file path, the item count and whether the file was created or appended.
+   - Run: `grep -c '^- \[ \]' <file>`
+   - Verify: Verify that the count equals `grep -c '^- \[ \]' <file>`.
+
+## Outputs
+
+- Verify that the count equals `grep -c '^- \[ \]' <file>`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the JSON has `FEATURE_DIR`, `AVAILABLE_DOCS` and `TEMPLATE_CONTENT` | Stop, read the output of `.specify/scripts/bash/check-prerequisites.sh --json --template checklist-template`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Verify that the stated checklist domain is one short phrase | Stop, read the output of `$ARGUMENTS`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that each item you plan to write cites a spec section or a gap marker | Run `speckit-specify` first, then re-run the script |
+| Step 4 fails | The check did not hold: Verify that `ls <FEATURE_DIR>/checklists/` lists the new file | Stop, read the output of `FEATURE_DIR/checklists/`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that the count equals `grep -c '^- \[ \]' <file>` | Stop, read the output of `grep -c '^- \[ \]' <file>`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

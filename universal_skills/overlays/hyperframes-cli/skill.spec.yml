@@ -1,0 +1,30 @@
+goal: HyperFrames CLI - scaffold, check frames, edit timelines, preview, render, share and project history;
+  read JSON and recover from failures.
+outputs:
+- Verify that `ffprobe -v error -show_entries format=duration out.mp4` matches the root `data-duration`.
+steps:
+- objective: Write the composition and run `npx hyperframes lint` after the first pass.
+  command: npx hyperframes lint
+  verify: Verify that it exits 0 or lists errors you can fix by file and line.
+  on_failure: Stop, read the output of `npx hyperframes lint`, fix the input it names and run the step
+    again.
+- objective: Run `npx hyperframes check --json` and fix every error.
+  command: npx hyperframes check --json
+  verify: Verify that the output shows nonzero samples, since `0 samples` means nothing was checked.
+  on_failure: Stop, read the output of `npx hyperframes check --json`, fix the input it names and run
+    the step again.
+- objective: Run `npx hyperframes snapshot` and read the PNGs.
+  command: npx hyperframes snapshot
+  verify: Verify that `ls .hyperframes/artifacts/snapshots/` lists one image per scene midpoint.
+  on_failure: Stop, read the output of `npx hyperframes snapshot`, fix the input it names and run the
+    step again.
+- objective: Start `npx hyperframes preview --background` and hand the person the URL.
+  command: npx hyperframes preview --background
+  verify: Verify that the URL answers 200 before you share it.
+  on_failure: Stop, read the output of `npx hyperframes preview --background`, fix the input it names
+    and run the step again.
+- objective: On approval, run `npx hyperframes render --quality looks -o out.mp4`.
+  command: npx hyperframes render --quality looks -o out.mp4
+  verify: Verify that `ffprobe -v error -show_entries format=duration out.mp4` matches the root `data-duration`.
+  on_failure: Stop, read the output of `npx hyperframes render --quality looks -o out.mp4`, fix the input
+    it names and run the step again.

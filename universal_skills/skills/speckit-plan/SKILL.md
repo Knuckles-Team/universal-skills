@@ -3,6 +3,7 @@ name: speckit-plan
 description: "Execute the implementation planning workflow using the plan template to generate design artifacts. Use when a clarified spec needs plan.md and its design artifacts."
 license: MIT
 metadata:
+  spec_digest: 'd8d2dd3beb9f21e9be3934a0ae9baf71739fae245afe24e68fe22fce0dd25265'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -184,13 +185,51 @@ Command ends after Phase 1 design. Report branch, IMPL_PLAN path, and generated 
 
 Add each optional artifact only where it carries content, and the analysis check requires it there: `contracts/` holds one human-written `.md` contract per cross-repo seam (wire shape, refusal codes, and `Provider:` and `Consumer:` lines that name the row IDs on both sides; no generated contract); `data-model.md` when a row names new types, ontology classes or tables; `quickstart.md` when a row is a `served` behaviour row, naming the scenario or test command that runs its proof; `research.md` only when Phase 0 lists unknowns. File and directory names are lower-case kebab-case; plans live only in `specs/<family>/plan.md`, templates only in `.specify/templates/`, the constitution only in `.specify/memory/`. `checklists/requirements.md` is filled before landing.
 
+<!-- spec:begin -->
+## Goal
+
+Execute the implementation planning workflow using the plan template to generate design artifacts.
+
 ## Steps
 
-1. Run `.specify/scripts/bash/setup-plan.sh --json` from the repository root. Verify that the JSON names `FEATURE_SPEC`, `IMPL_PLAN`, `FEATURE_DIR` and `BRANCH`.
-2. Read `FEATURE_SPEC` and `.specify/memory/constitution.md`, and fill Technical Context and the Constitution Check in `IMPL_PLAN`. Verify that `grep -n 'NEEDS CLARIFICATION' <IMPL_PLAN>` lists only unknowns you will resolve in Phase 0.
-3. Phase 0: resolve each unknown in `research.md` with Decision, Rationale and Alternatives. Verify that `grep -c 'Decision' research.md` equals the number of unknowns.
-4. Phase 1: write `data-model.md`, `contracts/` and `quickstart.md` where the plan calls for them. Verify that `ls <FEATURE_DIR>` shows each artifact the plan names.
-5. Re-check the Constitution Check after the design and report the branch, plan path and artifacts. Verify that every gate in `IMPL_PLAN` is marked pass or justified under Complexity Tracking.
+1. Run `.specify/scripts/bash/setup-plan.sh --json` from the repository root.
+   - Run: `.specify/scripts/bash/setup-plan.sh --json`
+   - Verify: Verify that the JSON names `FEATURE_SPEC`, `IMPL_PLAN`, `FEATURE_DIR` and `BRANCH`.
+2. Read `FEATURE_SPEC` and `.specify/memory/constitution.md`, and fill Technical Context and the Constitution Check in `IMPL_PLAN`.
+   - Run: `FEATURE_SPEC`
+   - Verify: Verify that `grep -n 'NEEDS CLARIFICATION' <IMPL_PLAN>` lists only unknowns you will resolve in Phase 0.
+3. Phase 0: resolve each unknown in `research.md` with Decision, Rationale and Alternatives.
+   - Run: `research.md`
+   - Verify: Verify that `grep -c 'Decision' research.md` equals the number of unknowns.
+4. Phase 1: write `data-model.md`, `contracts/` and `quickstart.md` where the plan calls for them.
+   - Run: `data-model.md`
+   - Verify: Verify that `ls <FEATURE_DIR>` shows each artifact the plan names.
+5. Re-check the Constitution Check after the design and report the branch, plan path and artifacts.
+   - Run: `IMPL_PLAN`
+   - Verify: Verify that every gate in `IMPL_PLAN` is marked pass or justified under Complexity Tracking.
+
+## Outputs
+
+- Verify that every gate in `IMPL_PLAN` is marked pass or justified under Complexity Tracking.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the JSON names `FEATURE_SPEC`, `IMPL_PLAN`, `FEATURE_DIR` and `BRANCH` | Run `speckit-specify` to create `specs/<stable-id>/`, or copy `.specify/templates/plan-template.md` to `specs/<stable-id>/plan.md` by hand |
+| Step 2 fails | The check did not hold: Verify that `grep -n 'NEEDS CLARIFICATION' <IMPL_PLAN>` lists only unknowns you will resolve in Phase 0 | Run `speckit-specify` to create `specs/<stable-id>/`, or copy `.specify/templates/plan-template.md` to `specs/<stable-id>/plan.md` by hand |
+| Step 3 fails | The check did not hold: Verify that `grep -c 'Decision' research.md` equals the number of unknowns | Add the missing research item to `research.md` and answer it, or send it back through `speckit-clarify` |
+| Step 4 fails | The check did not hold: Verify that `ls <FEATURE_DIR>` shows each artifact the plan names | Run `speckit-specify` to create `specs/<stable-id>/`, or copy `.specify/templates/plan-template.md` to `specs/<stable-id>/plan.md` by hand |
+| Step 5 fails | The check did not hold: Verify that every gate in `IMPL_PLAN` is marked pass or justified under Complexity Tracking | Change the design to comply, or record the violation and its justification under Complexity Tracking |
+<!-- spec:end -->
 
 ## Failure recovery
 

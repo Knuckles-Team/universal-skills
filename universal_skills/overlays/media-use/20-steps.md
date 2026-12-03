@@ -1,12 +1,8 @@
 ---
 mode: append
 ---
-## Steps
-
-1. Run `npx hyperframes auth status` whenever the request needs a HeyGen model or the catalog. Verify that it shows a signed-in account, or ask the person to run `npx hyperframes auth login` themselves.
-2. List reusable assets with `npx hyperframes media-use resolve --type <type> --intent "<what you need>" --project <dir> --candidates`. Verify that you judged each candidate's fit before making anything new.
-3. Resolve the asset with `npx hyperframes media-use resolve --type <type> --intent "<what you need>" --project <dir>`. Verify that it prints one `resolved <id> -> <path>` line and that `ls <dir>/assets/` shows the file.
-4. For footage looks, apply one intent with `npx hyperframes media-treatment`, never CSS filters. Verify that `npx hyperframes check --json` passes after the change.
+<!-- spec:begin -->
+<!-- spec:end -->
 
 ## Failure recovery
 

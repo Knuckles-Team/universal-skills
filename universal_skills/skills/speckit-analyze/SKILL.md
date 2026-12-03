@@ -3,6 +3,7 @@ name: speckit-analyze
 description: "Perform a non-destructive cross-artifact consistency and quality analysis across spec.md, plan.md, and tasks.md after task generation. Use after tasks.md exists to check spec, plan and tasks for consistency and gaps before implementing."
 license: MIT
 metadata:
+  spec_digest: 'c86d54d4b47a45720b4afa3633aa146bdb5efd01737c7275e5e63c2426bed6e7'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -273,13 +274,51 @@ Run `pipelines-hook spec-standard` first and treat its findings as the baseline:
 - Specs and prompts name no private repository, internal host, homelab inventory or local workspace path. A contributor with only public GitHub access must be able to complete the work.
 - When `.specify/scripts/` is absent, derive the feature directory from the repository root and the stable ID instead of running a script.
 
+<!-- spec:begin -->
+## Goal
+
+Perform a non-destructive cross-artifact consistency and quality analysis across spec.md, plan.md, and tasks.md after task generation.
+
 ## Steps
 
-1. Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks` once from the repository root. Verify that the JSON has `FEATURE_DIR` and that `spec.md`, `plan.md` and `tasks.md` all exist.
-2. Run `pipelines-hook spec-standard` and keep its findings as the baseline. Verify that you can list each finding with its row ID.
-3. Load only the needed parts of the spec, plan and tasks, and run the detection passes (passes A to F in the skill) for duplication, ambiguity, gaps, constitution conflicts and inconsistency, reading with `sed -n`. Verify that every finding cites a file and line or row ID.
-4. Write `specs/<stable-id>/checklists/analysis.md` with the coverage table, ending in Pass, Fail or Needs revision plus a coverage fraction. Verify that `tail -n 3 specs/<stable-id>/checklists/analysis.md` shows the verdict.
-5. Offer remediation for the top issues without editing any file. Verify that `ls specs/<stable-id>/` shows only the new `checklists/analysis.md` as changed.
+1. Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks` once from the repository root.
+   - Run: `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks`
+   - Verify: Verify that the JSON has `FEATURE_DIR` and that `spec.md`, `plan.md` and `tasks.md` all exist.
+2. Run `pipelines-hook spec-standard` and keep its findings as the baseline.
+   - Run: `pipelines-hook spec-standard`
+   - Verify: Verify that you can list each finding with its row ID.
+3. Load only the needed parts of the spec, plan and tasks, and run the detection passes (passes A to F in the skill) for duplication, ambiguity, gaps, constitution conflicts and inconsistency, reading with `sed -n`.
+   - Run: `sed -n`
+   - Verify: Verify that every finding cites a file and line or row ID.
+4. Write `specs/<stable-id>/checklists/analysis.md` with the coverage table, ending in Pass, Fail or Needs revision plus a coverage fraction.
+   - Run: `specs/<stable-id>/checklists/analysis.md`
+   - Verify: Verify that `tail -n 3 specs/<stable-id>/checklists/analysis.md` shows the verdict.
+5. Offer remediation for the top issues without editing any file.
+   - Run: `ls specs/<stable-id>/`
+   - Verify: Verify that `ls specs/<stable-id>/` shows only the new `checklists/analysis.md` as changed.
+
+## Outputs
+
+- Verify that `ls specs/<stable-id>/` shows only the new `checklists/analysis.md` as changed.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the JSON has `FEATURE_DIR` and that `spec.md`, `plan.md` and `tasks.md` all exist | Run `speckit-tasks` or `speckit-specify` first, then repeat the check |
+| Step 2 fails | The check did not hold: Verify that you can list each finding with its row ID | Run `speckit-tasks` or `speckit-specify` first, then repeat the check |
+| Step 3 fails | The check did not hold: Verify that every finding cites a file and line or row ID | Run `speckit-tasks` or `speckit-specify` first, then repeat the check |
+| Step 4 fails | The check did not hold: Verify that `tail -n 3 specs/<stable-id>/checklists/analysis.md` shows the verdict | Stop, read the output of `specs/<stable-id>/checklists/analysis.md`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that `ls specs/<stable-id>/` shows only the new `checklists/analysis.md` as changed | Stop, read the output of `ls specs/<stable-id>/`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

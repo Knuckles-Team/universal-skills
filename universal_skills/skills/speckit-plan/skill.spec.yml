@@ -1,0 +1,31 @@
+goal: Execute the implementation planning workflow using the plan template to generate design artifacts.
+outputs:
+- Verify that every gate in `IMPL_PLAN` is marked pass or justified under Complexity Tracking.
+steps:
+- objective: Run `.specify/scripts/bash/setup-plan.sh --json` from the repository root.
+  command: .specify/scripts/bash/setup-plan.sh --json
+  verify: Verify that the JSON names `FEATURE_SPEC`, `IMPL_PLAN`, `FEATURE_DIR` and `BRANCH`.
+  on_failure: Run `speckit-specify` to create `specs/<stable-id>/`, or copy `.specify/templates/plan-template.md`
+    to `specs/<stable-id>/plan.md` by hand
+- objective: Read `FEATURE_SPEC` and `.specify/memory/constitution.md`, and fill Technical Context and
+    the Constitution Check in `IMPL_PLAN`.
+  command: FEATURE_SPEC
+  verify: Verify that `grep -n 'NEEDS CLARIFICATION' <IMPL_PLAN>` lists only unknowns you will resolve
+    in Phase 0.
+  on_failure: Run `speckit-specify` to create `specs/<stable-id>/`, or copy `.specify/templates/plan-template.md`
+    to `specs/<stable-id>/plan.md` by hand
+- objective: 'Phase 0: resolve each unknown in `research.md` with Decision, Rationale and Alternatives.'
+  command: research.md
+  verify: Verify that `grep -c 'Decision' research.md` equals the number of unknowns.
+  on_failure: Add the missing research item to `research.md` and answer it, or send it back through `speckit-clarify`
+- objective: 'Phase 1: write `data-model.md`, `contracts/` and `quickstart.md` where the plan calls for
+    them.'
+  command: data-model.md
+  verify: Verify that `ls <FEATURE_DIR>` shows each artifact the plan names.
+  on_failure: Run `speckit-specify` to create `specs/<stable-id>/`, or copy `.specify/templates/plan-template.md`
+    to `specs/<stable-id>/plan.md` by hand
+- objective: Re-check the Constitution Check after the design and report the branch, plan path and artifacts.
+  command: IMPL_PLAN
+  verify: Verify that every gate in `IMPL_PLAN` is marked pass or justified under Complexity Tracking.
+  on_failure: Change the design to comply, or record the violation and its justification under Complexity
+    Tracking

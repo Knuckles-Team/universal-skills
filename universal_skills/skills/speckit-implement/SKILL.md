@@ -3,6 +3,7 @@ name: speckit-implement
 description: "Execute the implementation plan by processing and executing all tasks defined in tasks.md. Use when tasks.md is ready and the work is to build the feature and its bound tests."
 license: MIT
 metadata:
+  spec_digest: 'c5c566b259629a813957cb3f3b8ae53da30dc4a949d212e671f4f5dd245dbd79'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -248,13 +249,51 @@ Report final status with summary of completed work.
 
 Follow the [delivery practice reference](https://github.com/Knuckles-Team/pipelines/blob/main/reference/delivery-practice.md) for waiting, branches, merge holds, worktree safety and verification. The [constitution](https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md) holds the binding articles: XXVIII (merges and releases), XXIX (checks tell the truth), XVIII (landed means reachable), XXV (small units) and XXXII (written text is self-evident: every pull request, review or issue comment and commit message states what changed, why, the behaviour impact and how it was verified, in plain words, with no hostname, private domain, local path, internal tool, private repository, workflow jargon or private handoff pointer, and every spec row ID beside its one-line meaning).
 
+<!-- spec:begin -->
+## Goal
+
+Execute the implementation plan by processing and executing all tasks defined in tasks.md.
+
 ## Steps
 
-1. Run `.specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks` from the repository root. Verify that the JSON has absolute `FEATURE_DIR` and `AVAILABLE_DOCS` paths and that `tasks.md` exists.
-2. Check `FEATURE_DIR/checklists/` for incomplete items with `grep -rc '^- \[ \]' <FEATURE_DIR>/checklists/`. Verify that every file reports 0, or ask the user before continuing.
-3. Verify the ignore files for the detected stack, for example with `git check-ignore -v node_modules`. Verify that build output and dependency folders are ignored.
-4. Execute the tasks phase by phase, honoring `[P]` parallel markers, and tick each finished task `[X]` in `tasks.md`. Verify that `grep -c '^- \[X\]' <FEATURE_DIR>/tasks.md` rises after each phase.
-5. Run the repository gate `uvx pre-commit run --all-files` and the bound tests. Verify that the gate exits 0 and that every test is bound to its row with `spec: <ID>`.
+1. Run `.specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks` from the repository root.
+   - Run: `.specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks`
+   - Verify: Verify that the JSON has absolute `FEATURE_DIR` and `AVAILABLE_DOCS` paths and that `tasks.md` exists.
+2. Check `FEATURE_DIR/checklists/` for incomplete items with `grep -rc '^- \[ \]' <FEATURE_DIR>/checklists/`.
+   - Run: `FEATURE_DIR/checklists/`
+   - Verify: Verify that every file reports 0, or ask the user before continuing.
+3. Verify the ignore files for the detected stack, for example with `git check-ignore -v node_modules`.
+   - Run: `git check-ignore -v node_modules`
+   - Verify: Verify that build output and dependency folders are ignored.
+4. Execute the tasks phase by phase, honoring `[P]` parallel markers, and tick each finished task `[X]` in `tasks.md`.
+   - Run: `[P]`
+   - Verify: Verify that `grep -c '^- \[X\]' <FEATURE_DIR>/tasks.md` rises after each phase.
+5. Run the repository gate `uvx pre-commit run --all-files` and the bound tests.
+   - Run: `uvx pre-commit run --all-files`
+   - Verify: Verify that the gate exits 0 and that every test is bound to its row with `spec: <ID>`.
+
+## Outputs
+
+- Verify that the gate exits 0 and that every test is bound to its row with `spec: <ID>`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the JSON has absolute `FEATURE_DIR` and `AVAILABLE_DOCS` paths and that `tasks.md` exists | Run `speckit-tasks` first, then re-run the script |
+| Step 2 fails | The check did not hold: Verify that every file reports 0, or ask the user before continuing | Stop, read the output of `FEATURE_DIR/checklists/`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that build output and dependency folders are ignored | Stop, read the output of `git check-ignore -v node_modules`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify that `grep -c '^- \[X\]' <FEATURE_DIR>/tasks.md` rises after each phase | Stop, read the output of `[P]`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that the gate exits 0 and that every test is bound to its row with `spec: <ID>` | Add `Spec: <IDs>` directly above the `Co-Authored-By:` trailer and bind the test with `# spec: <ID>` |
+<!-- spec:end -->
 
 ## Failure recovery
 

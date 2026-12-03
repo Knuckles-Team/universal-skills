@@ -1,0 +1,31 @@
+goal: Get or make any media for a HyperFrames video - music, sound effects, images, icons, logos, voiceover,
+  avatar and generated video, transcripts, cutouts, colour grades and looks - with HeyGen or free local
+  tools, and mix placed audio.
+outputs:
+- Verify that `npx hyperframes check --json` passes after the change.
+steps:
+- objective: Run `npx hyperframes auth status` whenever the request needs a HeyGen model or the catalog.
+  command: npx hyperframes auth status
+  verify: Verify that it shows a signed-in account, or ask the person to run `npx hyperframes auth login`
+    themselves.
+  on_failure: Stop, read the output of `npx hyperframes auth status`, fix the input it names and run the
+    step again.
+- objective: List reusable assets with `npx hyperframes media-use resolve --type <type> --intent "<what
+    you need>" --project <dir> --candidates`.
+  command: npx hyperframes media-use resolve --type <type> --intent "<what you need>" --project <dir>
+    --candidates
+  verify: Verify that you judged each candidate's fit before making anything new.
+  on_failure: Stop, read the output of `npx hyperframes media-use resolve --type <type> --intent "<what
+    you need>" --project <dir> --candidates`, fix the input it names and run the step again.
+- objective: Resolve the asset with `npx hyperframes media-use resolve --type <type> --intent "<what you
+    need>" --project <dir>`.
+  command: npx hyperframes media-use resolve --type <type> --intent "<what you need>" --project <dir>
+  verify: Verify that it prints one `resolved <id> -> <path>` line and that `ls <dir>/assets/` shows the
+    file.
+  on_failure: Stop, read the output of `npx hyperframes media-use resolve --type <type> --intent "<what
+    you need>" --project <dir>`, fix the input it names and run the step again.
+- objective: For footage looks, apply one intent with `npx hyperframes media-treatment`, never CSS filters.
+  command: npx hyperframes media-treatment
+  verify: Verify that `npx hyperframes check --json` passes after the change.
+  on_failure: Say what does not fit, ask before dropping it, and run the `billing` command the refusal
+    names only after the person does

@@ -149,3 +149,24 @@ def test_compile_journey() -> None:
     spec = cs.load_spec(SKILLS / "find-skills" / "skill.spec.yml")
     text = (SKILLS / "find-skills" / "SKILL.md").read_text()
     assert ss.compile_skill(spec, "find-skills", text).skill_md == text
+
+
+@pytest.mark.spec("US-CONTENT-R009.4")
+def test_no_spec_holds_borrowed_or_placeholder_steps() -> None:
+    """A spec names no other skill's step ids and holds no generic placeholder."""
+    import re
+
+    names = {d.name for d in SKILLS.iterdir() if d.is_dir()}
+    problems = []
+    for spec_file in sorted(SKILLS.glob("*/skill.spec.yml")):
+        skill = spec_file.parent.name
+        text = spec_file.read_text(encoding="utf-8")
+        spec = yaml.safe_load(text)
+        if re.search(r"\bstep_\d+\b", text):
+            problems.append(f"{skill}: placeholder step id")
+        if any(re.fullmatch(r"\d{3}", str(o)) for o in spec.get("outputs") or []):
+            problems.append(f"{skill}: placeholder output")
+        for other in sorted(names - {skill}):
+            if re.search(r"(?<![\w-])" + re.escape(other) + r"\.(setup|execute|verify|step_\d+)\b", text):
+                problems.append(f"{skill}: step id of {other}")
+    assert not problems, problems

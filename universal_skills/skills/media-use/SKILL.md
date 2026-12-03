@@ -3,6 +3,7 @@ name: media-use
 license: Apache-2.0
 description: Get or make any media for a HyperFrames video - music, sound effects, images, icons, logos, voiceover, avatar and generated video, transcripts, cutouts, colour grades and looks - with HeyGen or free local tools, and mix placed audio. Also for footage that looks dark, flat or dull, or should be stylized or hidden.
 metadata:
+  spec_digest: '17bdf1c0e137fb6082399b352be2f0095971b028c74b8a462eb4d2f621c21dcc'
   version: '1.7.0'
   domain: creative
   skill_type: skill
@@ -67,12 +68,47 @@ Scan a piece you build or review once for concrete gaps (on-screen text with no 
 | Local commands: grade, cutout, loudness, beats | `references/local.md` |
 | Remembered preferences | `references/memory.md` |
 
+<!-- spec:begin -->
+## Goal
+
+Get or make any media for a HyperFrames video - music, sound effects, images, icons, logos, voiceover, avatar and generated video, transcripts, cutouts, colour grades and looks - with HeyGen or free local tools, and mix placed audio.
+
 ## Steps
 
-1. Run `npx hyperframes auth status` whenever the request needs a HeyGen model or the catalog. Verify that it shows a signed-in account, or ask the person to run `npx hyperframes auth login` themselves.
-2. List reusable assets with `npx hyperframes media-use resolve --type <type> --intent "<what you need>" --project <dir> --candidates`. Verify that you judged each candidate's fit before making anything new.
-3. Resolve the asset with `npx hyperframes media-use resolve --type <type> --intent "<what you need>" --project <dir>`. Verify that it prints one `resolved <id> -> <path>` line and that `ls <dir>/assets/` shows the file.
-4. For footage looks, apply one intent with `npx hyperframes media-treatment`, never CSS filters. Verify that `npx hyperframes check --json` passes after the change.
+1. Run `npx hyperframes auth status` whenever the request needs a HeyGen model or the catalog.
+   - Run: `npx hyperframes auth status`
+   - Verify: Verify that it shows a signed-in account, or ask the person to run `npx hyperframes auth login` themselves.
+2. List reusable assets with `npx hyperframes media-use resolve --type <type> --intent "<what you need>" --project <dir> --candidates`.
+   - Run: `npx hyperframes media-use resolve --type <type> --intent "<what you need>" --project <dir> --candidates`
+   - Verify: Verify that you judged each candidate's fit before making anything new.
+3. Resolve the asset with `npx hyperframes media-use resolve --type <type> --intent "<what you need>" --project <dir>`.
+   - Run: `npx hyperframes media-use resolve --type <type> --intent "<what you need>" --project <dir>`
+   - Verify: Verify that it prints one `resolved <id> -> <path>` line and that `ls <dir>/assets/` shows the file.
+4. For footage looks, apply one intent with `npx hyperframes media-treatment`, never CSS filters.
+   - Run: `npx hyperframes media-treatment`
+   - Verify: Verify that `npx hyperframes check --json` passes after the change.
+
+## Outputs
+
+- Verify that `npx hyperframes check --json` passes after the change.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that it shows a signed-in account, or ask the person to run `npx hyperframes auth login` themselves | Stop, read the output of `npx hyperframes auth status`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Verify that you judged each candidate's fit before making anything new | Stop, read the output of `npx hyperframes media-use resolve --type <type> --intent "<what you need>" --project <dir> --candidates`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that it prints one `resolved <id> -> <path>` line and that `ls <dir>/assets/` shows the file | Stop, read the output of `npx hyperframes media-use resolve --type <type> --intent "<what you need>" --project <dir>`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify that `npx hyperframes check --json` passes after the change | Say what does not fit, ask before dropping it, and run the `billing` command the refusal names only after the person does |
+<!-- spec:end -->
 
 ## Failure recovery
 

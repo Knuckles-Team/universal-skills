@@ -3,6 +3,7 @@ name: slideshow
 license: Apache-2.0
 description: Build a HyperFrames slideshow to present live - slides, fragment reveals, branching hotspots and presenter mode with speaker notes, served by `hyperframes present` - or turn an existing page into one. Use when the person wants a deck or presentation rather than a rendered video.
 metadata:
+  spec_digest: '7bd1f20d8cf0ae9e045880fc422a3113c886804af6578812d73f886a02e4ea1e'
   version: '1.7.0'
   domain: creative
   skill_type: skill
@@ -68,13 +69,51 @@ A slideshow is a normal composition (the `/hyperframes` contract applies) plus o
 - Screen sharing: in Google Meet share the audience **tab**, which keeps rendering in the background. In Zoom drag the audience tab into its own window and share that; a fully covered window freezes.
 - A deck opened from the bare player bundle without `present` needs workarounds: `references/standalone-harness.md`.
 
+<!-- spec:begin -->
+## Goal
+
+Build a HyperFrames slideshow to present live - slides, fragment reveals, branching hotspots and presenter mode with speaker notes, served by `hyperframes present` - or turn an existing page into one.
+
 ## Steps
 
-1. Write each slide as a top-level scene with `data-composition-id`, `data-start`, `data-duration` and `data-label`. Verify that `grep -c 'data-composition-id' <file>` equals the slide count.
-2. Add one `application/hyperframes-slideshow+json` island near the top of `<body>`, in the HTML. Verify that `grep -n 'hyperframes-slideshow+json' <file>` shows exactly one island.
-3. Run `npx hyperframes check --json` until it is clean. Verify that every `sceneId` resolves, every hotspot `target` exists and fragments sit inside their slide.
-4. Take stills with `npx hyperframes snapshot --at <t,...>` for each slide, never a render. Verify that the PNGs exist under `.hyperframes/artifacts/snapshots/`.
-5. Serve the deck with `npx hyperframes present <project-dir>`. Verify that the printed URL answers 200 and hand it to the person.
+1. Write each slide as a top-level scene with `data-composition-id`, `data-start`, `data-duration` and `data-label`.
+   - Run: `data-composition-id`
+   - Verify: Verify that `grep -c 'data-composition-id' <file>` equals the slide count.
+2. Add one `application/hyperframes-slideshow+json` island near the top of `<body>`, in the HTML.
+   - Run: `application/hyperframes-slideshow+json`
+   - Verify: Verify that `grep -n 'hyperframes-slideshow+json' <file>` shows exactly one island.
+3. Run `npx hyperframes check --json` until it is clean.
+   - Run: `npx hyperframes check --json`
+   - Verify: Verify that every `sceneId` resolves, every hotspot `target` exists and fragments sit inside their slide.
+4. Take stills with `npx hyperframes snapshot --at <t,...>` for each slide, never a render.
+   - Run: `npx hyperframes snapshot --at <t,...>`
+   - Verify: Verify that the PNGs exist under `.hyperframes/artifacts/snapshots/`.
+5. Serve the deck with `npx hyperframes present <project-dir>`.
+   - Run: `npx hyperframes present <project-dir>`
+   - Verify: Verify that the printed URL answers 200 and hand it to the person.
+
+## Outputs
+
+- Verify that the printed URL answers 200 and hand it to the person.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `grep -c 'data-composition-id' <file>` equals the slide count | Correct the id in the island or add `startTime` and `endTime` |
+| Step 2 fails | The check did not hold: Verify that `grep -n 'hyperframes-slideshow+json' <file>` shows exactly one island | Stop, read the output of `application/hyperframes-slideshow+json`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that every `sceneId` resolves, every hotspot `target` exists and fragments sit inside their slide | Use absolute timeline times within the slide's start and end |
+| Step 4 fails | The check did not hold: Verify that the PNGs exist under `.hyperframes/artifacts/snapshots/` | Stop, read the output of `npx hyperframes snapshot --at <t,...>`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that the printed URL answers 200 and hand it to the person | Stop, read the output of `npx hyperframes present <project-dir>`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

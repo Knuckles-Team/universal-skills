@@ -1,13 +1,8 @@
 ---
 mode: append
 ---
-## Steps
-
-1. Write the composition and run `npx hyperframes lint` after the first pass. Verify that it exits 0 or lists errors you can fix by file and line.
-2. Run `npx hyperframes check --json` and fix every error. Verify that the output shows nonzero samples, since `0 samples` means nothing was checked.
-3. Run `npx hyperframes snapshot` and read the PNGs. Verify that `ls .hyperframes/artifacts/snapshots/` lists one image per scene midpoint.
-4. Start `npx hyperframes preview --background` and hand the person the URL. Verify that the URL answers 200 before you share it.
-5. On approval, run `npx hyperframes render --quality looks -o out.mp4`. Verify that `ffprobe -v error -show_entries format=duration out.mp4` matches the root `data-duration`.
+<!-- spec:begin -->
+<!-- spec:end -->
 
 ## Failure recovery
 

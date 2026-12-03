@@ -1,0 +1,30 @@
+goal: Generate a custom checklist for the current feature based on user requirements.
+outputs:
+- Verify that the count equals `grep -c '^- \[ \]' <file>`.
+steps:
+- objective: Run `.specify/scripts/bash/check-prerequisites.sh --json --template checklist-template` from
+    the repository root.
+  command: .specify/scripts/bash/check-prerequisites.sh --json --template checklist-template
+  verify: Verify that the JSON has `FEATURE_DIR`, `AVAILABLE_DOCS` and `TEMPLATE_CONTENT`.
+  on_failure: Stop, read the output of `.specify/scripts/bash/check-prerequisites.sh --json --template
+    checklist-template`, fix the input it names and run the step again.
+- objective: Ask up to three contextual questions about scope, depth and audience, and combine the answers
+    with `$ARGUMENTS`.
+  command: $ARGUMENTS
+  verify: Verify that the stated checklist domain is one short phrase.
+  on_failure: Stop, read the output of `$ARGUMENTS`, fix the input it names and run the step again.
+- objective: Read `spec.md`, `plan.md` and `tasks.md` as needed from `FEATURE_DIR`.
+  command: spec.md
+  verify: Verify that each item you plan to write cites a spec section or a gap marker.
+  on_failure: Run `speckit-specify` first, then re-run the script
+- objective: Write the checklist under `FEATURE_DIR/checklists/` as requirement-quality tests, using the
+    template structure.
+  command: FEATURE_DIR/checklists/
+  verify: Verify that `ls <FEATURE_DIR>/checklists/` lists the new file.
+  on_failure: Stop, read the output of `FEATURE_DIR/checklists/`, fix the input it names and run the step
+    again.
+- objective: Report the file path, the item count and whether the file was created or appended.
+  command: grep -c '^- \[ \]' <file>
+  verify: Verify that the count equals `grep -c '^- \[ \]' <file>`.
+  on_failure: Stop, read the output of `grep -c '^- \[ \]' <file>`, fix the input it names and run the
+    step again.

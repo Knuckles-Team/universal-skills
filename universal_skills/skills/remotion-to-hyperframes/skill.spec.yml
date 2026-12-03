@@ -1,0 +1,31 @@
+goal: Bring existing video code or footage into HyperFrames and verify it frame by frame against the original
+  - Remotion first, also Motion Canvas, Lottie, Three.js, p5.js, canvas or plain HTML/CSS animation, or
+  renders from Manim, After Effects or Blender.
+outputs:
+- Verify that every part from the source appears in the list.
+steps:
+- objective: For Remotion, run `python3 <SKILL_DIR>/scripts/lint_source.py <source dir>`.
+  command: python3 <SKILL_DIR>/scripts/lint_source.py <source dir>
+  verify: Verify that it reports no blockers, or host or refactor each blocker out as `references/escape-hatch.md`
+    says.
+  on_failure: Host the code or refactor the blocker out, and never approximate it
+- objective: Translate to the `/hyperframes` contract with one sub-composition per scene and times as
+    `frame / fps`.
+  command: /hyperframes
+  verify: Verify that `grep -c 'data-start' index.html` is at least the scene count.
+  on_failure: Stop, read the output of `/hyperframes`, fix the input it names and run the step again.
+- objective: Score frames with `npx hyperframes diff <original.mp4> . --at <t,...>` and on the full render
+    with `npx hyperframes diff <original.mp4> <hf.mp4>`.
+  command: npx hyperframes diff <original.mp4> . --at <t,...>
+  verify: Verify that SSIM meets the tier in `references/eval.md`.
+  on_failure: Render it with `Config.setVideoImageFormat("png")` and `Config.setColorSpace("bt709")` and
+    diff again
+- objective: Write what did not translate cleanly to `TRANSLATION_NOTES.md`.
+  command: TRANSLATION_NOTES.md
+  verify: Verify that `ls TRANSLATION_NOTES.md` exists and names each dropped or approximated item.
+  on_failure: Stop, read the output of `TRANSLATION_NOTES.md`, fix the input it names and run the step
+    again.
+- objective: In the final message list each imported part with its level (`Native`, `Hosted` or `Media`).
+  command: Native
+  verify: Verify that every part from the source appears in the list.
+  on_failure: Host the code or refactor the blocker out, and never approximate it

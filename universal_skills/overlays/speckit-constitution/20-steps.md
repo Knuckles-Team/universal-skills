@@ -1,12 +1,8 @@
 ---
 mode: append
 ---
-## Steps
-
-1. Resolve the active template with `.specify/scripts/bash/resolve-template.sh constitution-template --json` from the repository root. Verify that the JSON carries a non-empty `TEMPLATE_CONTENT`.
-2. Draft the constitution from that template: one page that links the organization standards by public URL and adds only repository-specific principles. Verify that no bracketed placeholder token remains by running `grep -n '\[[A-Z_]*\]' .specify/memory/constitution.md`, which should print nothing.
-3. Write the result to `.specify/memory/constitution.md` with a Sync Impact Report HTML comment at the top. Verify that `head -n 5 .specify/memory/constitution.md` shows the comment.
-4. Run `pipelines-hook spec-standard` against the repository. Verify that its constitution check passes and report any other finding to the user.
+<!-- spec:begin -->
+<!-- spec:end -->
 
 ## Failure recovery
 

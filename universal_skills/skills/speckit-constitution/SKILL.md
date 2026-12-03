@@ -3,6 +3,7 @@ name: speckit-constitution
 description: "Create or update the project constitution from interactive or provided principle inputs. Use when a repository needs a new or updated constitution at .specify/memory/constitution.md."
 license: MIT
 metadata:
+  spec_digest: '95698d4a10a0cadf8975d7befc1c818280c46ec6573add5743a477498bfe7a83'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -193,12 +194,47 @@ Create `.specify/memory/constitution.md` from `.specify/templates/constitution-t
 - Specs and prompts name no private repository, internal host, homelab inventory or local workspace path. A contributor with only public GitHub access must be able to complete the work.
 - When `.specify/scripts/` is absent, derive the feature directory from the repository root and the stable ID instead of running a script.
 
+<!-- spec:begin -->
+## Goal
+
+Create or update the project constitution from interactive or provided principle inputs.
+
 ## Steps
 
-1. Resolve the active template with `.specify/scripts/bash/resolve-template.sh constitution-template --json` from the repository root. Verify that the JSON carries a non-empty `TEMPLATE_CONTENT`.
-2. Draft the constitution from that template: one page that links the organization standards by public URL and adds only repository-specific principles. Verify that no bracketed placeholder token remains by running `grep -n '\[[A-Z_]*\]' .specify/memory/constitution.md`, which should print nothing.
-3. Write the result to `.specify/memory/constitution.md` with a Sync Impact Report HTML comment at the top. Verify that `head -n 5 .specify/memory/constitution.md` shows the comment.
-4. Run `pipelines-hook spec-standard` against the repository. Verify that its constitution check passes and report any other finding to the user.
+1. Resolve the active template with `.specify/scripts/bash/resolve-template.sh constitution-template --json` from the repository root.
+   - Run: `.specify/scripts/bash/resolve-template.sh constitution-template --json`
+   - Verify: Verify that the JSON carries a non-empty `TEMPLATE_CONTENT`.
+2. Draft the constitution from that template: one page that links the organization standards by public URL and adds only repository-specific principles.
+   - Run: `grep -n '\[[A-Z_]*\]' .specify/memory/constitution.md`
+   - Verify: Verify that no bracketed placeholder token remains by running `grep -n '\[[A-Z_]*\]' .specify/memory/constitution.md`, which should print nothing.
+3. Write the result to `.specify/memory/constitution.md` with a Sync Impact Report HTML comment at the top.
+   - Run: `.specify/memory/constitution.md`
+   - Verify: Verify that `head -n 5 .specify/memory/constitution.md` shows the comment.
+4. Run `pipelines-hook spec-standard` against the repository.
+   - Run: `pipelines-hook spec-standard`
+   - Verify: Verify that its constitution check passes and report any other finding to the user.
+
+## Outputs
+
+- Verify that its constitution check passes and report any other finding to the user.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the JSON carries a non-empty `TEMPLATE_CONTENT` | Read `.specify/templates/constitution-template.md` directly and confirm the file exists with `ls .specify/templates/` |
+| Step 2 fails | The check did not hold: Verify that no bracketed placeholder token remains by running `grep -n '\[[A-Z_]*\]' .specify/memory/constitution.md`, which should print nothing | Move the file to that exact path and confirm with `ls .specify/memory/constitution.md` |
+| Step 3 fails | The check did not hold: Verify that `head -n 5 .specify/memory/constitution.md` shows the comment | Move the file to that exact path and confirm with `ls .specify/memory/constitution.md` |
+| Step 4 fails | The check did not hold: Verify that its constitution check passes and report any other finding to the user | Move the file to that exact path and confirm with `ls .specify/memory/constitution.md` |
+<!-- spec:end -->
 
 ## Failure recovery
 

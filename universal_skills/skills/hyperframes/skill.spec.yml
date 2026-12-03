@@ -1,0 +1,34 @@
+goal: Read first to make, edit, animate or render any video with HyperFrames (HTML rendered to video),
+  including launch films, explainers, music videos, charts, maps, vertical clips, title cards, captions
+  and overlays.
+outputs:
+- Verify that the printed project URL answers HTTP 200.
+steps:
+- objective: Start a new project with `npx hyperframes init <dir> --skip-skills --skill=hyperframes`,
+    or read an existing one with `npx hyperframes timeline --json`.
+  command: npx hyperframes init <dir> --skip-skills --skill=hyperframes
+  verify: Verify that `ls <dir>` shows `index.html` and `compositions/`.
+  on_failure: Stop, read the output of `npx hyperframes init <dir> --skip-skills --skill=hyperframes`,
+    fix the input it names and run the step again.
+- objective: Write scenes as sub-compositions under the Contract rules, with a paused timeline registered
+    per `window.__timelines`.
+  command: window.__timelines
+  verify: Verify that every timed element has `class="clip"`, `data-start` and `data-duration` by running
+    `grep -c 'class="clip"' index.html`.
+  on_failure: Set the root `data-duration` in seconds and re-run `check`
+- objective: Run `npx hyperframes check --json` after your last edit.
+  command: npx hyperframes check --json
+  verify: Verify that it reports no errors and that you have weighed every warning.
+  on_failure: Apply the `Fix:` line it prints, then re-run `npx hyperframes check --json` until it is
+    clean
+- objective: For a film, run `npx hyperframes snapshot --review` and write `REVIEW.md` per `references/review.md`.
+  command: npx hyperframes snapshot --review
+  verify: Verify that the snapshot PNGs exist under `.hyperframes/artifacts/snapshots/`.
+  on_failure: Stop, read the output of `npx hyperframes snapshot --review`, fix the input it names and
+    run the step again.
+- objective: Open the Studio preview with `npx hyperframes preview --background` and wait for approval
+    before rendering.
+  command: npx hyperframes preview --background
+  verify: Verify that the printed project URL answers HTTP 200.
+  on_failure: Stop, read the output of `npx hyperframes preview --background`, fix the input it names
+    and run the step again.

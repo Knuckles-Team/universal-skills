@@ -3,6 +3,7 @@ name: hyperframes-cli
 license: Apache-2.0
 description: HyperFrames CLI - scaffold, check frames, edit timelines, preview, render, share and project history; read JSON and recover from failures.
 metadata:
+  spec_digest: 'a7592edb86d1b321c0f084e703cf5e12bc30f9b6fa9bb610b262cd436fc6f1bf'
   version: '1.7.0'
   domain: creative
   skill_type: skill
@@ -107,13 +108,51 @@ Read the row before running its command.
 | `--strict` flags, run ids, `clean`, shader lint, JSON paths | `references/conventions.md` |
 | `keyframes` | `../hyperframes/references/motion.md` (Seeing motion) |
 
+<!-- spec:begin -->
+## Goal
+
+HyperFrames CLI - scaffold, check frames, edit timelines, preview, render, share and project history; read JSON and recover from failures.
+
 ## Steps
 
-1. Write the composition and run `npx hyperframes lint` after the first pass. Verify that it exits 0 or lists errors you can fix by file and line.
-2. Run `npx hyperframes check --json` and fix every error. Verify that the output shows nonzero samples, since `0 samples` means nothing was checked.
-3. Run `npx hyperframes snapshot` and read the PNGs. Verify that `ls .hyperframes/artifacts/snapshots/` lists one image per scene midpoint.
-4. Start `npx hyperframes preview --background` and hand the person the URL. Verify that the URL answers 200 before you share it.
-5. On approval, run `npx hyperframes render --quality looks -o out.mp4`. Verify that `ffprobe -v error -show_entries format=duration out.mp4` matches the root `data-duration`.
+1. Write the composition and run `npx hyperframes lint` after the first pass.
+   - Run: `npx hyperframes lint`
+   - Verify: Verify that it exits 0 or lists errors you can fix by file and line.
+2. Run `npx hyperframes check --json` and fix every error.
+   - Run: `npx hyperframes check --json`
+   - Verify: Verify that the output shows nonzero samples, since `0 samples` means nothing was checked.
+3. Run `npx hyperframes snapshot` and read the PNGs.
+   - Run: `npx hyperframes snapshot`
+   - Verify: Verify that `ls .hyperframes/artifacts/snapshots/` lists one image per scene midpoint.
+4. Start `npx hyperframes preview --background` and hand the person the URL.
+   - Run: `npx hyperframes preview --background`
+   - Verify: Verify that the URL answers 200 before you share it.
+5. On approval, run `npx hyperframes render --quality looks -o out.mp4`.
+   - Run: `npx hyperframes render --quality looks -o out.mp4`
+   - Verify: Verify that `ffprobe -v error -show_entries format=duration out.mp4` matches the root `data-duration`.
+
+## Outputs
+
+- Verify that `ffprobe -v error -show_entries format=duration out.mp4` matches the root `data-duration`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that it exits 0 or lists errors you can fix by file and line | Stop, read the output of `npx hyperframes lint`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Verify that the output shows nonzero samples, since `0 samples` means nothing was checked | Stop, read the output of `npx hyperframes check --json`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that `ls .hyperframes/artifacts/snapshots/` lists one image per scene midpoint | Stop, read the output of `npx hyperframes snapshot`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify that the URL answers 200 before you share it | Stop, read the output of `npx hyperframes preview --background`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that `ffprobe -v error -show_entries format=duration out.mp4` matches the root `data-duration` | Stop, read the output of `npx hyperframes render --quality looks -o out.mp4`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

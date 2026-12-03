@@ -1,0 +1,31 @@
+goal: Perform a non-destructive cross-artifact consistency and quality analysis across spec.md, plan.md,
+  and tasks.md after task generation.
+outputs:
+- Verify that `ls specs/<stable-id>/` shows only the new `checklists/analysis.md` as changed.
+steps:
+- objective: Run `.specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks`
+    once from the repository root.
+  command: .specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks
+  verify: Verify that the JSON has `FEATURE_DIR` and that `spec.md`, `plan.md` and `tasks.md` all exist.
+  on_failure: Run `speckit-tasks` or `speckit-specify` first, then repeat the check
+- objective: Run `pipelines-hook spec-standard` and keep its findings as the baseline.
+  command: pipelines-hook spec-standard
+  verify: Verify that you can list each finding with its row ID.
+  on_failure: Run `speckit-tasks` or `speckit-specify` first, then repeat the check
+- objective: Load only the needed parts of the spec, plan and tasks, and run the detection passes (passes
+    A to F in the skill) for duplication, ambiguity, gaps, constitution conflicts and inconsistency, reading
+    with `sed -n`.
+  command: sed -n
+  verify: Verify that every finding cites a file and line or row ID.
+  on_failure: Run `speckit-tasks` or `speckit-specify` first, then repeat the check
+- objective: Write `specs/<stable-id>/checklists/analysis.md` with the coverage table, ending in Pass,
+    Fail or Needs revision plus a coverage fraction.
+  command: specs/<stable-id>/checklists/analysis.md
+  verify: Verify that `tail -n 3 specs/<stable-id>/checklists/analysis.md` shows the verdict.
+  on_failure: Stop, read the output of `specs/<stable-id>/checklists/analysis.md`, fix the input it names
+    and run the step again.
+- objective: Offer remediation for the top issues without editing any file.
+  command: ls specs/<stable-id>/
+  verify: Verify that `ls specs/<stable-id>/` shows only the new `checklists/analysis.md` as changed.
+  on_failure: Stop, read the output of `ls specs/<stable-id>/`, fix the input it names and run the step
+    again.

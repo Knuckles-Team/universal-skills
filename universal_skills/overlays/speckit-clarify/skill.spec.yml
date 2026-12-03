@@ -1,0 +1,32 @@
+goal: Identify underspecified areas in the current feature spec by asking up to 5 highly targeted clarification
+  questions and encoding answers back into the spec.
+outputs:
+- Verify that the report lists every section heading listed by `grep -n '^## ' <FEATURE_SPEC>` that you
+  edited.
+steps:
+- objective: Run `.specify/scripts/bash/check-prerequisites.sh --json --paths-only` once from the repository
+    root.
+  command: .specify/scripts/bash/check-prerequisites.sh --json --paths-only
+  verify: Verify that the JSON has `FEATURE_DIR` and `FEATURE_SPEC` and that `ls` shows the spec file.
+  on_failure: Run `speckit-specify` first, or pass the feature directory explicitly and re-run the script
+- objective: Scan `FEATURE_SPEC` with the ambiguity taxonomy and queue at most 5 questions, asking them
+    one at a time.
+  command: FEATURE_SPEC
+  verify: Verify that each question is answerable by a short choice or a phrase of 5 words or fewer.
+  on_failure: Stop, read the output of `FEATURE_SPEC`, fix the input it names and run the step again.
+- objective: After each accepted answer, write it into the matching section of `FEATURE_SPEC` under a
+    `Clarifications` heading.
+  command: FEATURE_SPEC
+  verify: Verify that `grep -n 'Clarifications' <FEATURE_SPEC>` shows the new entry.
+  on_failure: Replace the earlier text instead of appending, then re-run the checklist validation
+- objective: Re-validate `FEATURE_DIR/checklists/requirements.md` if it exists.
+  command: FEATURE_DIR/checklists/requirements.md
+  verify: Verify that no contradictory statement remains and that `grep -c 'NEEDS CLARIFICATION' <FEATURE_SPEC>`
+    printed after the run is lower than before it.
+  on_failure: Resolve it, delete the marker, and confirm with `grep -rn 'NEEDS CLARIFICATION' specs/<stable-id>/`
+- objective: Report the questions answered, the sections touched and the coverage summary.
+  command: grep -n '^## ' <FEATURE_SPEC>
+  verify: Verify that the report lists every section heading listed by `grep -n '^## ' <FEATURE_SPEC>`
+    that you edited.
+  on_failure: Stop, read the output of `grep -n '^## ' <FEATURE_SPEC>`, fix the input it names and run
+    the step again.

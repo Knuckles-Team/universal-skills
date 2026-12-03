@@ -1,13 +1,8 @@
 ---
 mode: append
 ---
-## Steps
-
-1. Start with `npx hyperframes reverse start <video> --dir <project>`. Verify that it prints the probe with size, fps and duration, or relay its refusal and upgrade link.
-2. Find every cut with `npx hyperframes measure cuts <video>` and set the root size, `data-fps` and duration from the probe. Verify that each shot start in the project equals the listed frame divided by fps, rounded down.
-3. Rebuild each layer in HTML, cut sub-assets from the original, and keep the original sound as one `<audio>`. Verify that `npx hyperframes diff <video> . --at <t,...>` shows no large cell difference at the sampled times.
-4. Run `npx hyperframes check` and fix its errors, and render with `npx hyperframes cloud render --fps <data-fps> --quality high -o <out>`. Verify that `npx hyperframes diff <video> <out>` lists no missing cuts.
-5. Fix what the diff names, render and diff once more, and write `REVERSE.md`. Verify that `ls REVERSE.md` exists and holds the last diff numbers.
+<!-- spec:begin -->
+<!-- spec:end -->
 
 ## Failure recovery
 

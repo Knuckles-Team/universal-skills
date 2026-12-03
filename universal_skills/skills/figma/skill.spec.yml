@@ -1,0 +1,34 @@
+goal: Bring Figma into a HyperFrames video - rendered assets, brand tokens, components, storyboard frames
+  as reconstructed motion (frames read as states, not slides), shaders and connector-assisted motion.
+outputs:
+- Verify that text drift is fixed or reported, and that no Figma URL remains with `grep -rn 'figma.com'
+  compositions/`.
+steps:
+- objective: Check that `FIGMA_TOKEN` exists in the shell or the project `.env` before the first command,
+    for example with `grep -c '^FIGMA_TOKEN=' .env`.
+  command: FIGMA_TOKEN
+  verify: Verify that it prints 1, otherwise tell the person how to create one and stop.
+  on_failure: Run `npx hyperframes figma tokens <libraryFileKey>` and re-import the component
+- objective: Import brand colours and type with `npx hyperframes figma tokens <fileKey>` and paste the
+    printed entries into `data-composition-variables`.
+  command: npx hyperframes figma tokens <fileKey>
+  verify: Verify that the output lists the token entries.
+  on_failure: Run `npx hyperframes figma tokens <libraryFileKey>` and re-import the component
+- objective: Import a frame with `npx hyperframes figma component '<url or fileKey:nodeId>'`.
+  command: npx hyperframes figma component '<url or fileKey:nodeId>'
+  verify: Verify that `ls compositions/components/` shows the new package.
+  on_failure: Stop, read the output of `npx hyperframes figma component '<url or fileKey:nodeId>'`, fix
+    the input it names and run the step again.
+- objective: Import logos and images with `npx hyperframes figma asset '<url or fileKey:nodeId>' --format
+    svg`.
+  command: npx hyperframes figma asset '<url or fileKey:nodeId>' --format svg
+  verify: Verify that a file appears under `.media/` with its source recorded.
+  on_failure: Stop, read the output of `npx hyperframes figma asset '<url or fileKey:nodeId>' --format
+    svg`, fix the input it names and run the step again.
+- objective: Compare hero components against Figma's pixels with `npx hyperframes figma asset '<same node>'
+    --format png`.
+  command: npx hyperframes figma asset '<same node>' --format png
+  verify: Verify that text drift is fixed or reported, and that no Figma URL remains with `grep -rn 'figma.com'
+    compositions/`.
+  on_failure: Stop, read the output of `npx hyperframes figma asset '<same node>' --format png`, fix the
+    input it names and run the step again.

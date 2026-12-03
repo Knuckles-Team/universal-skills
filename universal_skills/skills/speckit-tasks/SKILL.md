@@ -3,6 +3,7 @@ name: speckit-tasks
 description: "Generate an actionable, dependency-ordered tasks.md for the feature based on available design artifacts. Use when a plan needs a dependency-ordered tasks.md."
 license: MIT
 metadata:
+  spec_digest: 'ff0095c1d9fa1fd9d17731fb222350162620f1834b1076849a6ac0fa7a23a5fd'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -229,13 +230,51 @@ Write each task as `- [ ] T001 [P] [US1] <ROW-ID> description`. The task number 
 - Specs and prompts name no private repository, internal host, homelab inventory or local workspace path. A contributor with only public GitHub access must be able to complete the work.
 - When `.specify/scripts/` is absent, derive the feature directory from the repository root and the stable ID instead of running a script.
 
+<!-- spec:begin -->
+## Goal
+
+Generate an actionable, dependency-ordered tasks.md for the feature based on available design artifacts.
+
 ## Steps
 
-1. Run `.specify/scripts/bash/setup-tasks.sh --json` from the repository root. Verify that the JSON names `FEATURE_DIR`, `TASKS_TEMPLATE_CONTENT` and `AVAILABLE_DOCS`.
-2. Read `plan.md`, `spec.md` and the optional design documents listed in `AVAILABLE_DOCS`. Verify that every user story in `spec.md` has a priority you can cite.
-3. Write `tasks.md` from the template, one phase per story, each task as `- [ ] T001 [P] [US1] <ROW-ID> description`. Verify that `grep -c '^- \[ \] T[0-9]' <FEATURE_DIR>/tasks.md` equals the planned task count.
-4. Check row coverage: every active row has a task line and every task names an existing row. Verify that `pipelines-hook spec-standard` reports no row without a task and no task without a row.
-5. Report the task count, the story breakdown and the MVP scope. Verify that the counts match the `grep -c` result above.
+1. Run `.specify/scripts/bash/setup-tasks.sh --json` from the repository root.
+   - Run: `.specify/scripts/bash/setup-tasks.sh --json`
+   - Verify: Verify that the JSON names `FEATURE_DIR`, `TASKS_TEMPLATE_CONTENT` and `AVAILABLE_DOCS`.
+2. Read `plan.md`, `spec.md` and the optional design documents listed in `AVAILABLE_DOCS`.
+   - Run: `plan.md`
+   - Verify: Verify that every user story in `spec.md` has a priority you can cite.
+3. Write `tasks.md` from the template, one phase per story, each task as `- [ ] T001 [P] [US1] <ROW-ID> description`.
+   - Run: `tasks.md`
+   - Verify: Verify that `grep -c '^- \[ \] T[0-9]' <FEATURE_DIR>/tasks.md` equals the planned task count.
+4. Check row coverage: every active row has a task line and every task names an existing row.
+   - Run: `pipelines-hook spec-standard`
+   - Verify: Verify that `pipelines-hook spec-standard` reports no row without a task and no task without a row.
+5. Report the task count, the story breakdown and the MVP scope.
+   - Run: `grep -c`
+   - Verify: Verify that the counts match the `grep -c` result above.
+
+## Outputs
+
+- Verify that the counts match the `grep -c` result above.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the JSON names `FEATURE_DIR`, `TASKS_TEMPLATE_CONTENT` and `AVAILABLE_DOCS` | Derive `FEATURE_DIR` from the repository root and the stable ID, and read `.specify/templates/tasks-template.md` directly |
+| Step 2 fails | The check did not hold: Verify that every user story in `spec.md` has a priority you can cite | Stop, read the output of `plan.md`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that `grep -c '^- \[ \] T[0-9]' <FEATURE_DIR>/tasks.md` equals the planned task count | Name the exact file the task edits, as in `src/<path>`, and mark `[P]` only when files differ |
+| Step 4 fails | The check did not hold: Verify that `pipelines-hook spec-standard` reports no row without a task and no task without a row | Stop, read the output of `pipelines-hook spec-standard`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Verify that the counts match the `grep -c` result above | Stop, read the output of `grep -c`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

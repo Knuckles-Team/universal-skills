@@ -3,6 +3,7 @@ name: reverse-any-video
 license: Apache-2.0
 description: Rebuild any video file as an editable HyperFrames project - motion graphics, talking heads, live action or AI-generated footage - checked against the original frame by frame. Use to reverse, recreate, remake, replicate or copy a video, or 「复刻这个视频」「照着这个视频做一个」.
 metadata:
+  spec_digest: '8f6757408d766051039b7838a4981aba4458c9ee11c5ee78dcae2cfcd338621a'
   version: '1.7.0'
   domain: creative
   skill_type: skill
@@ -43,13 +44,51 @@ What decides whether drawn things match, in `references/match.md`: text sized fr
 
 Work alone: one agent holding the whole film beats subagents that each re-watch it. Write a short `REVERSE.md` at the end: what is rebuilt, cut and re-shot, what is approximate (a substituted font), and the last diff's numbers. It holds no prices or credit numbers. A command written in it is a note, not a script: on resume, rebuild it from the recipe it came from (every flag, `--prompt` included), check it with `--plan`, and never run it as written. Hand over per `references/start.md`.
 
+<!-- spec:begin -->
+## Goal
+
+Rebuild any video file as an editable HyperFrames project - motion graphics, talking heads, live action or AI-generated footage - checked against the original frame by frame.
+
 ## Steps
 
-1. Start with `npx hyperframes reverse start <video> --dir <project>`. Verify that it prints the probe with size, fps and duration, or relay its refusal and upgrade link.
-2. Find every cut with `npx hyperframes measure cuts <video>` and set the root size, `data-fps` and duration from the probe. Verify that each shot start in the project equals the listed frame divided by fps, rounded down.
-3. Rebuild each layer in HTML, cut sub-assets from the original, and keep the original sound as one `<audio>`. Verify that `npx hyperframes diff <video> . --at <t,...>` shows no large cell difference at the sampled times.
-4. Run `npx hyperframes check` and fix its errors, and render with `npx hyperframes cloud render --fps <data-fps> --quality high -o <out>`. Verify that `npx hyperframes diff <video> <out>` lists no missing cuts.
-5. Fix what the diff names, render and diff once more, and write `REVERSE.md`. Verify that `ls REVERSE.md` exists and holds the last diff numbers.
+1. Start with `npx hyperframes reverse start <video> --dir <project>`.
+   - Run: `npx hyperframes reverse start <video> --dir <project>`
+   - Verify: Verify that it prints the probe with size, fps and duration, or relay its refusal and upgrade link.
+2. Find every cut with `npx hyperframes measure cuts <video>` and set the root size, `data-fps` and duration from the probe.
+   - Run: `npx hyperframes measure cuts <video>`
+   - Verify: Verify that each shot start in the project equals the listed frame divided by fps, rounded down.
+3. Rebuild each layer in HTML, cut sub-assets from the original, and keep the original sound as one `<audio>`.
+   - Run: `<audio>`
+   - Verify: Verify that `npx hyperframes diff <video> . --at <t,...>` shows no large cell difference at the sampled times.
+4. Run `npx hyperframes check` and fix its errors, and render with `npx hyperframes cloud render --fps <data-fps> --quality high -o <out>`.
+   - Run: `npx hyperframes check`
+   - Verify: Verify that `npx hyperframes diff <video> <out>` lists no missing cuts.
+5. Fix what the diff names, render and diff once more, and write `REVERSE.md`.
+   - Run: `REVERSE.md`
+   - Verify: Verify that `ls REVERSE.md` exists and holds the last diff numbers.
+
+## Outputs
+
+- Verify that `ls REVERSE.md` exists and holds the last diff numbers.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that it prints the probe with size, fps and duration, or relay its refusal and upgrade link | Give the person the printed upgrade link and its `fix` command to run themselves, then start again |
+| Step 2 fails | The check did not hold: Verify that each shot start in the project equals the listed frame divided by fps, rounded down | Write the time as frame divided by fps, rounded down, such as `2.766666` for frame 83 at 30 fps |
+| Step 3 fails | The check did not hold: Verify that `npx hyperframes diff <video> . --at <t,...>` shows no large cell difference at the sampled times | Stop, read the output of `<audio>`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify that `npx hyperframes diff <video> <out>` lists no missing cuts | Tell the person why and render locally with `npx hyperframes render -o <out>` in the foreground |
+| Step 5 fails | The check did not hold: Verify that `ls REVERSE.md` exists and holds the last diff numbers | Stop, read the output of `REVERSE.md`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

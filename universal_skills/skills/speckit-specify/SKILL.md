@@ -3,6 +3,7 @@ name: speckit-specify
 description: "Create or update the feature specification from a natural language feature description. Use when the user describes a feature and needs specs/<id>/spec.md and its requirement rows."
 license: MIT
 metadata:
+  spec_digest: 'e1f61d7b5677b305ff140905f28e84515c4722380e8f0fa752818df911ed79a4'
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -362,13 +363,51 @@ Success criteria must be:
 - Specs and prompts name no private repository, internal host, homelab inventory or local workspace path. A contributor with only public GitHub access must be able to complete the work.
 - When `.specify/scripts/` is absent, derive the feature directory from the repository root and the stable ID instead of running a script.
 
+<!-- spec:begin -->
+## Goal
+
+Create or update the feature specification from a natural language feature description.
+
 ## Steps
 
-1. Generate a 2-4 word short name and the feature directory `specs/<stable-id>` (or the user's `SPECIFY_FEATURE_DIRECTORY`). Verify that `ls specs/` lists the directory with no duplicate prefix.
-2. Resolve the template with `.specify/scripts/bash/resolve-template.sh spec-template --json` and write `TEMPLATE_CONTENT` to `specs/<stable-id>/spec.md`. Verify that `head -n 5 specs/<stable-id>/spec.md` shows the template title.
-3. Fill the spec from the feature description, keeping section order, with at most 3 `[NEEDS CLARIFICATION]` markers. Verify that `grep -c 'NEEDS CLARIFICATION' specs/<stable-id>/spec.md` prints 3 or less.
-4. Validate the spec against the quality checklist in `specs/<stable-id>/checklists/requirements.md`. Verify that every item is checked or that each failing item names a concrete fix.
-5. Report the feature directory, the spec file path and the checklist results to the user. Verify that the report names the path printed by `ls specs/<stable-id>/spec.md`.
+1. Generate a 2-4 word short name and the feature directory `specs/<stable-id>` (or the user's `SPECIFY_FEATURE_DIRECTORY`).
+   - Run: `specs/<stable-id>`
+   - Verify: Verify that `ls specs/` lists the directory with no duplicate prefix.
+2. Resolve the template with `.specify/scripts/bash/resolve-template.sh spec-template --json` and write `TEMPLATE_CONTENT` to `specs/<stable-id>/spec.md`.
+   - Run: `.specify/scripts/bash/resolve-template.sh spec-template --json`
+   - Verify: Verify that `head -n 5 specs/<stable-id>/spec.md` shows the template title.
+3. Fill the spec from the feature description, keeping section order, with at most 3 `[NEEDS CLARIFICATION]` markers.
+   - Run: `[NEEDS CLARIFICATION]`
+   - Verify: Verify that `grep -c 'NEEDS CLARIFICATION' specs/<stable-id>/spec.md` prints 3 or less.
+4. Validate the spec against the quality checklist in `specs/<stable-id>/checklists/requirements.md`.
+   - Run: `specs/<stable-id>/checklists/requirements.md`
+   - Verify: Verify that every item is checked or that each failing item names a concrete fix.
+5. Report the feature directory, the spec file path and the checklist results to the user.
+   - Run: `ls specs/<stable-id>/spec.md`
+   - Verify: Verify that the report names the path printed by `ls specs/<stable-id>/spec.md`.
+
+## Outputs
+
+- Verify that the report names the path printed by `ls specs/<stable-id>/spec.md`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that `ls specs/` lists the directory with no duplicate prefix | Stop, read the output of `specs/<stable-id>`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Verify that `head -n 5 specs/<stable-id>/spec.md` shows the template title | Derive the directory from the repository root and the stable ID, and copy the section list from `.specify/templates/spec-template.md` |
+| Step 3 fails | The check did not hold: Verify that `grep -c 'NEEDS CLARIFICATION' specs/<stable-id>/spec.md` prints 3 or less | Replace each low-impact marker with a reasonable default recorded under Assumptions, and keep only scope, security and user-experience questions |
+| Step 4 fails | The check did not hold: Verify that every item is checked or that each failing item names a concrete fix | Rewrite each hit as a measurable, technology-agnostic outcome and re-check with the quality checklist |
+| Step 5 fails | The check did not hold: Verify that the report names the path printed by `ls specs/<stable-id>/spec.md` | Rewrite each hit as a measurable, technology-agnostic outcome and re-check with the quality checklist |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -1,0 +1,28 @@
+goal: Generate an actionable, dependency-ordered tasks.md for the feature based on available design artifacts.
+outputs:
+- Verify that the counts match the `grep -c` result above.
+steps:
+- objective: Run `.specify/scripts/bash/setup-tasks.sh --json` from the repository root.
+  command: .specify/scripts/bash/setup-tasks.sh --json
+  verify: Verify that the JSON names `FEATURE_DIR`, `TASKS_TEMPLATE_CONTENT` and `AVAILABLE_DOCS`.
+  on_failure: Derive `FEATURE_DIR` from the repository root and the stable ID, and read `.specify/templates/tasks-template.md`
+    directly
+- objective: Read `plan.md`, `spec.md` and the optional design documents listed in `AVAILABLE_DOCS`.
+  command: plan.md
+  verify: Verify that every user story in `spec.md` has a priority you can cite.
+  on_failure: Stop, read the output of `plan.md`, fix the input it names and run the step again.
+- objective: Write `tasks.md` from the template, one phase per story, each task as `- [ ] T001 [P] [US1]
+    <ROW-ID> description`.
+  command: tasks.md
+  verify: Verify that `grep -c '^- \[ \] T[0-9]' <FEATURE_DIR>/tasks.md` equals the planned task count.
+  on_failure: Name the exact file the task edits, as in `src/<path>`, and mark `[P]` only when files differ
+- objective: 'Check row coverage: every active row has a task line and every task names an existing row.'
+  command: pipelines-hook spec-standard
+  verify: Verify that `pipelines-hook spec-standard` reports no row without a task and no task without
+    a row.
+  on_failure: Stop, read the output of `pipelines-hook spec-standard`, fix the input it names and run
+    the step again.
+- objective: Report the task count, the story breakdown and the MVP scope.
+  command: grep -c
+  verify: Verify that the counts match the `grep -c` result above.
+  on_failure: Stop, read the output of `grep -c`, fix the input it names and run the step again.

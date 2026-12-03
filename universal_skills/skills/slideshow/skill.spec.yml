@@ -1,0 +1,31 @@
+goal: Build a HyperFrames slideshow to present live - slides, fragment reveals, branching hotspots and
+  presenter mode with speaker notes, served by `hyperframes present` - or turn an existing page into one.
+outputs:
+- Verify that the printed URL answers 200 and hand it to the person.
+steps:
+- objective: Write each slide as a top-level scene with `data-composition-id`, `data-start`, `data-duration`
+    and `data-label`.
+  command: data-composition-id
+  verify: Verify that `grep -c 'data-composition-id' <file>` equals the slide count.
+  on_failure: Correct the id in the island or add `startTime` and `endTime`
+- objective: Add one `application/hyperframes-slideshow+json` island near the top of `<body>`, in the
+    HTML.
+  command: application/hyperframes-slideshow+json
+  verify: Verify that `grep -n 'hyperframes-slideshow+json' <file>` shows exactly one island.
+  on_failure: Stop, read the output of `application/hyperframes-slideshow+json`, fix the input it names
+    and run the step again.
+- objective: Run `npx hyperframes check --json` until it is clean.
+  command: npx hyperframes check --json
+  verify: Verify that every `sceneId` resolves, every hotspot `target` exists and fragments sit inside
+    their slide.
+  on_failure: Use absolute timeline times within the slide's start and end
+- objective: Take stills with `npx hyperframes snapshot --at <t,...>` for each slide, never a render.
+  command: npx hyperframes snapshot --at <t,...>
+  verify: Verify that the PNGs exist under `.hyperframes/artifacts/snapshots/`.
+  on_failure: Stop, read the output of `npx hyperframes snapshot --at <t,...>`, fix the input it names
+    and run the step again.
+- objective: Serve the deck with `npx hyperframes present <project-dir>`.
+  command: npx hyperframes present <project-dir>
+  verify: Verify that the printed URL answers 200 and hand it to the person.
+  on_failure: Stop, read the output of `npx hyperframes present <project-dir>`, fix the input it names
+    and run the step again.

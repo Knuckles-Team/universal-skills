@@ -3,6 +3,7 @@ name: hyperframes-registry
 license: Apache-2.0
 description: About 450 ready-made HyperFrames blocks and components installed as editable source - transitions, overlays, titles, kinetic type, captions, charts, map overlays, 3D, camera moves. Use it before hand-building any named visual (CRT scanlines, glitch, film grain, a chart); also for hyperframes add and catalog.
 metadata:
+  spec_digest: '3500d4fa745ecd887ae597935216300d87018ede03380d674e81715049a36158'
   version: '1.7.0'
   domain: creative
   skill_type: skill
@@ -64,12 +65,47 @@ Tiers, `dropped` and `unindexed`, stale indexes, offline behaviour: `references/
 
 Authoring a new block or component for an upstream PR: `references/contributing.md`, starter templates in `references/templates.md`, quality bar in `references/component-quality-bar.md`.
 
+<!-- spec:begin -->
+## Goal
+
+About 450 ready-made HyperFrames blocks and components installed as editable source - transitions, overlays, titles, kinetic type, captions, charts, map overlays, 3D, camera moves.
+
 ## Steps
 
-1. Search the catalog with `npx hyperframes catalog --query "<what the beat should do, in English>" --json`. Verify that the envelope names the tier that answered and lists candidate items.
-2. Install the chosen item with `npx hyperframes add <name> --json`. Verify that the output lists the written files and a mount snippet, and that `ls compositions/` shows the new file.
-3. Mount a block with `data-composition-src` and a `data-composition-id` equal to its own id, or merge a component into your scene. Verify that `grep -n 'data-composition-id' index.html` shows the mount.
-4. Set variables with `add --vars '{"title":"..."}'` or `data-variable-values` on the host. Verify that `npx hyperframes check --json` reports no errors for the mounted item.
+1. Search the catalog with `npx hyperframes catalog --query "<what the beat should do, in English>" --json`.
+   - Run: `npx hyperframes catalog --query "<what the beat should do, in English>" --json`
+   - Verify: Verify that the envelope names the tier that answered and lists candidate items.
+2. Install the chosen item with `npx hyperframes add <name> --json`.
+   - Run: `npx hyperframes add <name> --json`
+   - Verify: Verify that the output lists the written files and a mount snippet, and that `ls compositions/` shows the new file.
+3. Mount a block with `data-composition-src` and a `data-composition-id` equal to its own id, or merge a component into your scene.
+   - Run: `data-composition-src`
+   - Verify: Verify that `grep -n 'data-composition-id' index.html` shows the mount.
+4. Set variables with `add --vars '{"title":"..."}'` or `data-variable-values` on the host.
+   - Run: `add --vars '{"title":"..."}'`
+   - Verify: Verify that `npx hyperframes check --json` reports no errors for the mounted item.
+
+## Outputs
+
+- Verify that `npx hyperframes check --json` reports no errors for the mounted item.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Verify that the envelope names the tier that answered and lists candidate items | Rephrase in English, or offer `--on-device` after telling the person about the ~33 MB download |
+| Step 2 fails | The check did not hold: Verify that the output lists the written files and a mount snippet, and that `ls compositions/` shows the new file | Stop, read the output of `npx hyperframes add <name> --json`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Verify that `grep -n 'data-composition-id' index.html` shows the mount | Stop, read the output of `data-composition-src`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Verify that `npx hyperframes check --json` reports no errors for the mounted item | Stop, read the output of `add --vars '{"title":"..."}'`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 
