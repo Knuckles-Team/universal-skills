@@ -73,8 +73,8 @@ class Workflow:
         return lines
 
     def steps(self) -> list[Step]:
-        """The ``### Step N`` blocks of the ``## Steps`` section, in document order."""
-        lines = self.section("Steps").splitlines()
+        """The ``### Step N`` blocks of the skill, in document order."""
+        lines = self.body.splitlines()
         found: list[Step] = []
         current: Step | None = None
         for line in lines:
@@ -83,6 +83,8 @@ class Workflow:
                 deps = [d.strip() for d in (head["deps"] or "").split(",") if d.strip()]
                 current = Step(int(head["num"]), head["title"], head["skill"], deps, "")
                 found.append(current)
+            elif line.startswith("## "):
+                current = None
             elif current is not None:
                 current.text += line + "\n"
         for step in found:
