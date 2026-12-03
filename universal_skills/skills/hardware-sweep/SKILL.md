@@ -1,28 +1,28 @@
 ---
 name: hardware-sweep
-skill_type: workflow
 description: >-
   OS and hardware information sweep across all inventory hosts. Collects CPU, memory, disk, GPU, and OS details for each machine and ingests them into the Knowledge Graph for troubleshooting and service designation decisions.
-domain: infrastructure-workflows
-agent: infrastructure_operator
-team_config:
-  name: infrastructure_ops_team
-  task_pattern: infrastructure deployment and operations
-  execution_mode: parallel
-  specialist_ids:
-    - discovery-agent
-    - deployer-agent
-    - verifier-agent
-    - dns-configurator
-  tool_assignments:
-    discovery-agent: [tun_tm_system, tun_tm_hosts]
-    deployer-agent: [pt_stack, cnt_cm_compose_operations]
-    verifier-agent: [pt_docker, cnt_cm_container_operations]
-    dns-configurator: [adg_rewrites, td_zones]
-tags: ['hardware', 'sweep', 'discovery', 'os', 'system-info']
-concept: CONCEPT:INFRA-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: infrastructure-workflows
+  agent: infrastructure_operator
+  team_config:
+    name: infrastructure_ops_team
+    task_pattern: infrastructure deployment and operations
+    execution_mode: parallel
+    specialist_ids:
+      - discovery-agent
+      - deployer-agent
+      - verifier-agent
+      - dns-configurator
+    tool_assignments:
+      discovery-agent: [tun_tm_system, tun_tm_hosts]
+      deployer-agent: [pt_stack, cnt_cm_compose_operations]
+      verifier-agent: [pt_docker, cnt_cm_container_operations]
+      dns-configurator: [adg_rewrites, td_zones]
+  tags: ['hardware', 'sweep', 'discovery', 'os', 'system-info']
+  concept: CONCEPT:INFRA-001
 ---
 
 # Hardware Sweep Workflow

@@ -1,22 +1,22 @@
 ---
 name: strategy-lifecycle
-domain: finance-workflows
-skill_type: workflow
 description: >-
   Master trading pipeline: Hypothesis → Debate → Backtest → Paper → Live.
   Orchestrates the full strategy lifecycle with human approval gates.
-tags: [finance, trading, strategy, lifecycle]
-team_config: trading_department
-agent: chief_trading_officer
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
-infrastructure:
-  required:
-    - service: emerald-exchange
-    - service: data-science-mcp
-    - service: arbora
+  domain: finance-workflows
+  skill_type: workflow
+  tags: [finance, trading, strategy, lifecycle]
+  team_config: trading_department
+  agent: chief_trading_officer
+  infrastructure:
+    required:
+      - service: emerald-exchange
+      - service: data-science-mcp
+      - service: arbora
 ---
 # Strategy Lifecycle Workflow
 

@@ -1,31 +1,31 @@
 ---
 name: full-infra-health-check
-skill_type: workflow
 description: >-
   Run every health-relevant atomic skill this catalog owns — hardware profile,
   current resource utilization, compose configuration drift, and TLS expiry —
   in parallel across the fleet, then consolidate the findings into one formatted
   report. Use when an operator wants a single point-in-time snapshot combining
   every owned infrastructure health signal; this workflow is read-only.
-domain: health-workflows
 license: MIT
-requires: []
-agent: infra-health-orchestrator
-team_config:
-  name: full-infra-health-check-team
-  task_pattern: consolidated multi-signal fleet health snapshot
-  execution_mode: parallel
-  specialist_ids:
-    - hardware-profile-sweep
-    - host-resource-sampler
-    - docker-compose-drift-detector
-    - ssl-expiry-checker
-    - document-converter
-tags: [health, infrastructure, monitoring]
-concept: CONCEPT:HEALTH-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: health-workflows
+  requires: []
+  agent: infra-health-orchestrator
+  team_config:
+    name: full-infra-health-check-team
+    task_pattern: consolidated multi-signal fleet health snapshot
+    execution_mode: parallel
+    specialist_ids:
+      - hardware-profile-sweep
+      - host-resource-sampler
+      - docker-compose-drift-detector
+      - ssl-expiry-checker
+      - document-converter
+  tags: [health, infrastructure, monitoring]
+  concept: CONCEPT:HEALTH-001
 ---
 
 # Full Infrastructure Health Check Workflow

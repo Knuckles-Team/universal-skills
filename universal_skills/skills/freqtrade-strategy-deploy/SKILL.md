@@ -1,28 +1,28 @@
 ---
 name: freqtrade-strategy-deploy
-skill_type: workflow
 description: >-
   Scaffolds standard-compliant Python strategy files for Freqtrade, runs parallel hyperparameter optimizations, dry-runs them, and elevates to live webhook monitoring.
-domain: finance-workflows
-agent: quant_analyst
-team_config:
-  name: quantitative_trading_team
-  task_pattern: quantitative analysis and financial computation
-  execution_mode: parallel
-  specialist_ids:
-    - data-fetcher
-    - compute-engine
-    - risk-assessor
-    - report-generator
-  tool_assignments:
-    data-fetcher: [graph_query, sx_search]
-    compute-engine: [graph_analyze]
-    risk-assessor: [graph_query, graph_analyze]
-    report-generator: [graph_write, document_tools]
-tags: [freqtrade, deploy, hyperopt, automation]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: finance-workflows
+  agent: quant_analyst
+  team_config:
+    name: quantitative_trading_team
+    task_pattern: quantitative analysis and financial computation
+    execution_mode: parallel
+    specialist_ids:
+      - data-fetcher
+      - compute-engine
+      - risk-assessor
+      - report-generator
+    tool_assignments:
+      data-fetcher: [graph_query, sx_search]
+      compute-engine: [graph_analyze]
+      risk-assessor: [graph_query, graph_analyze]
+      report-generator: [graph_write, document_tools]
+  tags: [freqtrade, deploy, hyperopt, automation]
+  concept: CONCEPT:EE-011
 ---
 
 # Freqtrade Strategy Deploy Workflow

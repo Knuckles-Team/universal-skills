@@ -1,24 +1,24 @@
 ---
 name: workspace-inventory
-skill_type: workflow
 description: >-
   Full workspace discovery — list available workspace actions, repositories, and validate project structure.
-domain: development-workflows
-agent: dev_ops_engineer
-team_config:
-  name: development_operations_team
-  task_pattern: development workflow automation
-  execution_mode: parallel
-  specialist_ids:
-    - scanner-agent
-    - builder-agent
-  tool_assignments:
-    scanner-agent: [rep_rm_workspace, rep_rm_git]
-    builder-agent: [rep_rm_projects]
-tags: ['workspace', 'git', 'validation', 'repositories']
-concept: CONCEPT:DEV-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: development-workflows
+  agent: dev_ops_engineer
+  team_config:
+    name: development_operations_team
+    task_pattern: development workflow automation
+    execution_mode: parallel
+    specialist_ids:
+      - scanner-agent
+      - builder-agent
+    tool_assignments:
+      scanner-agent: [rep_rm_workspace, rep_rm_git]
+      builder-agent: [rep_rm_projects]
+  tags: ['workspace', 'git', 'validation', 'repositories']
+  concept: CONCEPT:DEV-001
 ---
 
 # Workspace Inventory Workflow

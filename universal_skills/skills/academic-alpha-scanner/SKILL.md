@@ -1,7 +1,5 @@
 ---
 name: academic-alpha-scanner
-domain: finance-workflows
-skill_type: workflow
 description: >-
   Discover academic market-factor research, audit its evidence, extract comparable
   hypotheses, obtain the required market data, and backtest the candidates by
@@ -9,25 +7,27 @@ description: >-
   researcher wants an evidence-linked screening report for candidate alpha factors,
   not live trading or investment advice.
 license: MIT
-requires:
-  - scholarx
-  - scholarx-operations
-agent: quant-research-orchestrator
-team_config:
-  name: academic-alpha-scanner-team
-  task_pattern: evidence-linked academic alpha screening
-  execution_mode: sequential
-  specialist_ids:
-    - scholarx-operations
-    - citation-auditor
-    - factor-hypothesis-extractor
-    - quant-data-ingest
-    - qlib-backtester
-tags: [finance, research, alpha, evidence, backtesting]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: finance-workflows
+  skill_type: workflow
+  requires:
+    - scholarx
+    - scholarx-operations
+  agent: quant-research-orchestrator
+  team_config:
+    name: academic-alpha-scanner-team
+    task_pattern: evidence-linked academic alpha screening
+    execution_mode: sequential
+    specialist_ids:
+      - scholarx-operations
+      - citation-auditor
+      - factor-hypothesis-extractor
+      - quant-data-ingest
+      - qlib-backtester
+  tags: [finance, research, alpha, evidence, backtesting]
+  concept: CONCEPT:EE-011
 ---
 
 # Academic Alpha Scanner Workflow

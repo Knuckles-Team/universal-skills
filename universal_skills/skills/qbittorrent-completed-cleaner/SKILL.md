@@ -1,26 +1,26 @@
 ---
 name: qbittorrent-completed-cleaner
-skill_type: workflow
 description: >-
   Discovers completed downloads, prompts the user to select torrents to remove, and securely prunes the active dashboard list (optionally deleting files).
-domain: infrastructure-workflows
-agent: infrastructure_operator
-team_config:
-  name: infrastructure_ops_team
-  task_pattern: infrastructure deployment and operations
-  execution_mode: parallel
-  specialist_ids:
-    - discovery-agent
-    - deployer-agent
-    - verifier-agent
-  tool_assignments:
-    discovery-agent: [tun_tm_system, tun_tm_hosts]
-    deployer-agent: [pt_stack, cnt_cm_compose_operations]
-    verifier-agent: [pt_docker, cnt_cm_container_operations]
-tags: ['qbittorrent', 'torrents', 'cleaner', 'pruning', 'qbittorrent-agent']
-concept: CONCEPT:INFRA-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: infrastructure-workflows
+  agent: infrastructure_operator
+  team_config:
+    name: infrastructure_ops_team
+    task_pattern: infrastructure deployment and operations
+    execution_mode: parallel
+    specialist_ids:
+      - discovery-agent
+      - deployer-agent
+      - verifier-agent
+    tool_assignments:
+      discovery-agent: [tun_tm_system, tun_tm_hosts]
+      deployer-agent: [pt_stack, cnt_cm_compose_operations]
+      verifier-agent: [pt_docker, cnt_cm_container_operations]
+  tags: ['qbittorrent', 'torrents', 'cleaner', 'pruning', 'qbittorrent-agent']
+  concept: CONCEPT:INFRA-001
 ---
 
 # Qbittorrent Completed Cleaner Workflow

@@ -1,7 +1,5 @@
 ---
 name: publication-preflight
-domain: content
-skill_type: skill
 description: >-
   Perform a read-only final readiness check on a publication artifact and return a
   pass, warning, or block decision with evidence. Use when edited content is about
@@ -9,10 +7,12 @@ description: >-
   completeness, links, citations, metadata, accessibility, rights, and approvals.
   Do not use to publish or silently repair the artifact.
 license: MIT
-tags: [content, publishing, quality-gate, accessibility, rights]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: content
+  skill_type: skill
+  tags: [content, publishing, quality-gate, accessibility, rights]
 ---
 
 # Publication Preflight

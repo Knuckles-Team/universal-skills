@@ -1,14 +1,14 @@
 ---
 name: speckit-constitution
-domain: development
-skill_type: skill
 description: "Create or update the project constitution from interactive or provided principle inputs. Use when a repository needs a new or updated constitution at .specify/memory/constitution.md."
 license: MIT
-tags: [spec-kit, sdd, upstream]
 metadata:
   version: '1.7.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
+  domain: development
+  skill_type: skill
+  tags: [spec-kit, sdd, upstream]
 ---
 
 # speckit-constitution

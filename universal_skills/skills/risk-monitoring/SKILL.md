@@ -1,22 +1,22 @@
 ---
 name: risk-monitoring
-domain: finance-workflows
-skill_type: workflow
 description: >-
   Continuous risk surveillance on cron schedule.
   Checks drawdown, daily loss, regime shifts, and circuit breakers.
-tags: [finance, risk, monitoring, cron]
-team_config: trading_department
-agent: risk_compliance_officer
-cron:
-  minute: "0,5,10,15,20,25,30,35,40,45,50,55"
-  enabled: true
-  timezone: "America/New_York"
-  max_concurrent: 1
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:EE-011'
+  domain: finance-workflows
+  skill_type: workflow
+  tags: [finance, risk, monitoring, cron]
+  team_config: trading_department
+  agent: risk_compliance_officer
+  cron:
+    minute: "0,5,10,15,20,25,30,35,40,45,50,55"
+    enabled: true
+    timezone: "America/New_York"
+    max_concurrent: 1
 ---
 # Risk Monitoring Workflow (Cron: every 5 minutes)
 

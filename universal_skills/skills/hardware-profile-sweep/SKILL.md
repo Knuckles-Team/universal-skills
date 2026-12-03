@@ -1,20 +1,20 @@
 ---
 name: hardware-profile-sweep
-skill_type: skill
 description: >
   Hardware Profile Sweep atomic skill. Collects CPU, memory, disk, OS info,
   and GPU/accelerator details across reachable hardware nodes using systems-manager-mcp.
-domain: infrastructure
-tags:
-  - hardware
-  - systems
-  - gpu
-  - probe
-requires:
-  - systems-manager-mcp
-  - tunnel-manager-mcp
 metadata:
   version: '1.7.0'
+  skill_type: skill
+  domain: infrastructure
+  tags:
+    - hardware
+    - systems
+    - gpu
+    - probe
+  requires:
+    - systems-manager-mcp
+    - tunnel-manager-mcp
 ---
 
 # Hardware Profile Sweep Skill

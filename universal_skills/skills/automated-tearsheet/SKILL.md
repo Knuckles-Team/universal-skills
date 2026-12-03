@@ -1,28 +1,28 @@
 ---
 name: automated-tearsheet
-skill_type: workflow
 description: >-
   Ingest market data, backtest a supplied strategy definition with Qlib, and render
   the resulting performance metrics as a formatted tearsheet document. Use when a
   researcher wants a repeatable, generated performance report from a single
   strategy backtest; this workflow never places or recommends live trades.
-domain: finance-workflows
 license: MIT
-requires: []
-agent: quant-workflow-orchestrator
-team_config:
-  name: automated-tearsheet-team
-  task_pattern: single-strategy backtest and tearsheet generation
-  execution_mode: sequential
-  specialist_ids:
-    - quant-data-ingest
-    - qlib-backtester
-    - document-converter
-tags: [finance, backtesting, reporting]
-concept: CONCEPT:EE-011
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: finance-workflows
+  requires: []
+  agent: quant-workflow-orchestrator
+  team_config:
+    name: automated-tearsheet-team
+    task_pattern: single-strategy backtest and tearsheet generation
+    execution_mode: sequential
+    specialist_ids:
+      - quant-data-ingest
+      - qlib-backtester
+      - document-converter
+  tags: [finance, backtesting, reporting]
+  concept: CONCEPT:EE-011
 ---
 
 # Automated Tearsheet Workflow

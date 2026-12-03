@@ -1,10 +1,10 @@
 ---
 name: trading-debate
-domain: finance
-skill_type: skill
 description: Run the TradingAgents swarm debate to vet financial hypotheses via Knowledge Graph orchestration.
 metadata:
   version: '1.7.0'
+  domain: finance
+  skill_type: skill
 ---
 
 # Trading Debate Skill

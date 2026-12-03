@@ -1,17 +1,17 @@
 ---
 name: unified-ticket-fetcher
-skill_type: skill
 description: >
   Unified Ticket Fetcher atomic skill. Connects to Jira, Plane, and ServiceNow,
   aggregates assigned tickets, and outputs standardized tasks.
-domain: ops
 license: MIT
-tags: [tickets, jira, plane, servicenow, management]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
-requires:
-  - unified-task-tracker
+  skill_type: skill
+  domain: ops
+  tags: [tickets, jira, plane, servicenow, management]
+  requires:
+    - unified-task-tracker
 ---
 
 # Unified Ticket Fetcher Skill

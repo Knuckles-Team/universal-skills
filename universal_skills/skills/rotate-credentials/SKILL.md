@@ -1,7 +1,5 @@
 ---
 name: rotate-credentials
-domain: infrastructure
-skill_type: skill
 description: >-
   Rotate operating-system account or BMC credentials across an AgentConfig-managed
   host selection through governed remote and secret-provider profiles. Use for an
@@ -9,12 +7,14 @@ description: >-
   campaign. Do not use for SSH keys, application tokens, OIDC clients, or raw
   one-host password commands.
 license: MIT
-tags: [infra, security, credentials, password, bmc, fleet, rotation]
-requires:
-  - systems-manager-mcp
-  - tunnel-manager-mcp
 metadata:
   version: '1.7.0'
+  domain: infrastructure
+  skill_type: skill
+  tags: [infra, security, credentials, password, bmc, fleet, rotation]
+  requires:
+    - systems-manager-mcp
+    - tunnel-manager-mcp
 ---
 
 # Rotate host credentials

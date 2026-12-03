@@ -1,7 +1,5 @@
 ---
 name: marp-presentations
-domain: docs
-skill_type: skill
 description: >-
   Create professional Marp presentation slides using Markdown. Use when the user
   requests slide creation, presentations, pitch decks, lecture materials, or Marp
@@ -9,10 +7,12 @@ description: >-
   document", or requests to "make it look good" for slides. Do NOT use for web-
   based interactive presentations — use web-artifacts instead.
 license: MIT
-tags: [marp, presentations, slides, markdown, design]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: docs
+  skill_type: skill
+  tags: [marp, presentations, slides, markdown, design]
 ---
 # Marp Presentation Creator
 

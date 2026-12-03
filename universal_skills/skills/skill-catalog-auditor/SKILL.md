@@ -1,14 +1,14 @@
 ---
 name: skill-catalog-auditor
-domain: agent-tools
-skill_type: skill
 description: >-
   Audit a skill catalog for routing quality, atomicity, workflow DAG integrity, placeholder content, team-config drift, broken resource links, and taxonomy consistency. Use when reviewing all SKILL.md files in a repository, deciding which skills to refine or retire, checking a catalog migration, or producing a complete per-skill quality report for canonical catalog entries.
 license: MIT
-tags: [skills, audit, catalog, quality, atomicity, workflows]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: agent-tools
+  skill_type: skill
+  tags: [skills, audit, catalog, quality, atomicity, workflows]
 ---
 
 # Skill Catalog Auditor

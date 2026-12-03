@@ -1,24 +1,24 @@
 ---
 name: smart-home-automation-orchestrator
-skill_type: workflow
 description: >-
   Interacts with Home Assistant using home-assistant-agent to read device states, query calendar schedules, and trigger specific smart home services, scenes, scripts, or events.
-domain: infrastructure-workflows
-agent: infrastructure_operator
-team_config:
-  name: infrastructure_ops_team
-  task_pattern: infrastructure deployment and operations
-  execution_mode: parallel
-  specialist_ids:
-    - discovery-agent
-    - deployer-agent
-  tool_assignments:
-    discovery-agent: [tun_tm_system, tun_tm_hosts]
-    deployer-agent: [pt_stack, cnt_cm_compose_operations]
-tags: ['home-assistant', 'iot', 'automation', 'scene-management', 'home-assistant-agent']
-concept: CONCEPT:INFRA-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: infrastructure-workflows
+  agent: infrastructure_operator
+  team_config:
+    name: infrastructure_ops_team
+    task_pattern: infrastructure deployment and operations
+    execution_mode: parallel
+    specialist_ids:
+      - discovery-agent
+      - deployer-agent
+    tool_assignments:
+      discovery-agent: [tun_tm_system, tun_tm_hosts]
+      deployer-agent: [pt_stack, cnt_cm_compose_operations]
+  tags: ['home-assistant', 'iot', 'automation', 'scene-management', 'home-assistant-agent']
+  concept: CONCEPT:INFRA-001
 ---
 
 # Smart Home Automation Orchestrator Workflow

@@ -1,14 +1,14 @@
 ---
 name: research-scanner
-domain: research
-skill_type: skill
 description: >-
   Discover research papers: extract focus topics from the Knowledge Graph, build a relevance taxonomy, fetch daily papers via the scholarx MCP, sweep web and social sources via PulseLink, score locally, and ingest the best. Use when asked to scan for papers, find new research, or check arxiv. Do NOT use to analyze a single known paper (comparative-analysis).
 license: MIT
-tags: [research, scanner, scholarx, pulselink, automation, agent-workflow]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: research
+  skill_type: skill
+  tags: [research, scanner, scholarx, pulselink, automation, agent-workflow]
 ---
 
 # Research Scanner Skill

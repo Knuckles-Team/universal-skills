@@ -1,28 +1,28 @@
 ---
 name: local-container-troubleshooter
-skill_type: workflow
 description: >-
   Automatically scans local containers, pulls crash logs, and designs remediation steps to resolve failures using container-manager-mcp.
-domain: infrastructure-workflows
-agent: infrastructure_operator
-team_config:
-  name: infrastructure_ops_team
-  task_pattern: infrastructure deployment and operations
-  execution_mode: parallel
-  specialist_ids:
-    - discovery-agent
-    - deployer-agent
-    - verifier-agent
-    - dns-configurator
-  tool_assignments:
-    discovery-agent: [tun_tm_system, tun_tm_hosts]
-    deployer-agent: [pt_stack, cnt_cm_compose_operations]
-    verifier-agent: [pt_docker, cnt_cm_container_operations]
-    dns-configurator: [adg_rewrites, td_zones]
-tags: ['docker', 'podman', 'local-deploy', 'troubleshooting', 'container-manager-mcp']
-concept: CONCEPT:INFRA-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: infrastructure-workflows
+  agent: infrastructure_operator
+  team_config:
+    name: infrastructure_ops_team
+    task_pattern: infrastructure deployment and operations
+    execution_mode: parallel
+    specialist_ids:
+      - discovery-agent
+      - deployer-agent
+      - verifier-agent
+      - dns-configurator
+    tool_assignments:
+      discovery-agent: [tun_tm_system, tun_tm_hosts]
+      deployer-agent: [pt_stack, cnt_cm_compose_operations]
+      verifier-agent: [pt_docker, cnt_cm_container_operations]
+      dns-configurator: [adg_rewrites, td_zones]
+  tags: ['docker', 'podman', 'local-deploy', 'troubleshooting', 'container-manager-mcp']
+  concept: CONCEPT:INFRA-001
 ---
 
 # Local Container Troubleshooter Workflow

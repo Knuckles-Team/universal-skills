@@ -1,15 +1,15 @@
 ---
 name: agent-workflows-subagent-driven-development
-domain: agent-tools
-skill_type: skill
 description: >-
   Use when executing implementation plans with independent tasks in the current
   session
 license: MIT
-tags: [workflows, agents, orchestration, docs]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: agent-tools
+  skill_type: skill
+  tags: [workflows, agents, orchestration, docs]
 ---
 # Subagent-Driven Development
 

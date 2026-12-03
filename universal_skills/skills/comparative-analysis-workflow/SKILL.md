@@ -1,30 +1,30 @@
 ---
 name: comparative-analysis-workflow
-skill_type: workflow
 description: >-
   Parallel execution workflow for comparative analysis and innovation extraction using the Unified Parallel Engine
-domain: research-workflows
-agent: researcher
-team_config:
-  name: comparative_analysis_team
-  task_pattern: research and codebase comparison
-  execution_mode: parallel
-  specialist_ids:
-    - classification-agent
-    - audit-agent
-    - security-agent
-    - innovation-agent
-    - synthesis-agent
-  tool_assignments:
-    classification-agent: [rep_rm_workspace, rep_rm_projects]
-    audit-agent: [rep_rm_projects]
-    security-agent: [rep_rm_projects]
-    innovation-agent: [rep_rm_workspace]
-    synthesis-agent: [graph_write, rep_rm_git]
-tags: [research, comparative-analysis]
-concept: CONCEPT:RES-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: research-workflows
+  agent: researcher
+  team_config:
+    name: comparative_analysis_team
+    task_pattern: research and codebase comparison
+    execution_mode: parallel
+    specialist_ids:
+      - classification-agent
+      - audit-agent
+      - security-agent
+      - innovation-agent
+      - synthesis-agent
+    tool_assignments:
+      classification-agent: [rep_rm_workspace, rep_rm_projects]
+      audit-agent: [rep_rm_projects]
+      security-agent: [rep_rm_projects]
+      innovation-agent: [rep_rm_workspace]
+      synthesis-agent: [graph_write, rep_rm_git]
+  tags: [research, comparative-analysis]
+  concept: CONCEPT:RES-001
 ---
 
 # Comparative Analysis Workflow

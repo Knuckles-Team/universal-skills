@@ -1,28 +1,28 @@
 ---
 name: deploy-observability-stack
-skill_type: workflow
 description: >-
   Deploys Prometheus, Grafana, and Loki in parallel and synthesizes dashboard integrations.
-domain: infrastructure-workflows
-agent: infrastructure_operator
-team_config:
-  name: infrastructure_ops_team
-  task_pattern: infrastructure deployment and operations
-  execution_mode: parallel
-  specialist_ids:
-    - discovery-agent
-    - deployer-agent
-    - verifier-agent
-    - dns-configurator
-  tool_assignments:
-    discovery-agent: [tun_tm_system, tun_tm_hosts]
-    deployer-agent: [pt_stack, cnt_cm_compose_operations]
-    verifier-agent: [pt_docker, cnt_cm_container_operations]
-    dns-configurator: [adg_rewrites, td_zones]
-tags: [prometheus, grafana, loki, docker, portainer, observability]
-concept: CONCEPT:INFRA-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: infrastructure-workflows
+  agent: infrastructure_operator
+  team_config:
+    name: infrastructure_ops_team
+    task_pattern: infrastructure deployment and operations
+    execution_mode: parallel
+    specialist_ids:
+      - discovery-agent
+      - deployer-agent
+      - verifier-agent
+      - dns-configurator
+    tool_assignments:
+      discovery-agent: [tun_tm_system, tun_tm_hosts]
+      deployer-agent: [pt_stack, cnt_cm_compose_operations]
+      verifier-agent: [pt_docker, cnt_cm_container_operations]
+      dns-configurator: [adg_rewrites, td_zones]
+  tags: [prometheus, grafana, loki, docker, portainer, observability]
+  concept: CONCEPT:INFRA-001
 ---
 
 # Deploy Observability Stack Workflow

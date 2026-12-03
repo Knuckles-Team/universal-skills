@@ -1,7 +1,5 @@
 ---
 name: mcp-builder
-domain: agent-tools
-skill_type: skill
 description: >-
   Build or update an SDK-only MCP connector package: it depends on
   scion-sdk alone (never the agent control plane) and follows shared
@@ -9,10 +7,12 @@ description: >-
   documentation, exposing a CLI through MCP, or updating connector registration,
   package content, ingestion contracts, and repository scaffolding.
 license: MIT
-tags: [mcp, development, protocol, tools, api, cli]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: agent-tools
+  skill_type: skill
+  tags: [mcp, development, protocol, tools, api, cli]
 ---
 
 # MCP Builder

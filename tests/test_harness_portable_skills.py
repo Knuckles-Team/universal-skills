@@ -63,6 +63,42 @@ def test_handoff_skill_states_the_workstream_path_first() -> None:
     assert section.index("workstream.checkpoint") < body.index("create_handoff.py")
 
 
+def _gate():
+    path = ROOT / "scripts" / "check_frontmatter_portability.py"
+    spec = importlib.util.spec_from_file_location("us_frontmatter_gate", str(path))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.spec("US-CONTENT-R007.1")
+def test_every_skill_frontmatter_is_portable(tmp_path: Path) -> None:
+    gate = _gate()
+    # Every skill of the catalog passes the strictest contract as written, with no ceiling to hide behind.
+    report = gate.scan(str(ROOT / "universal_skills"))
+    assert report["frontmatter"] == []
+    assert gate.main([str(ROOT / "universal_skills")]) == 0
+    with pytest.raises(SystemExit):
+        gate.main([str(ROOT / "universal_skills"), "--max-violations", "10"])
+
+    # The untransformed check refuses what the installer transform would have repaired.
+    root = tmp_path / "skills"
+
+    def skill(folder: str, front: str) -> list[str]:
+        path = root / folder / "SKILL.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"---\n{front}---\n\nbody\n", encoding="utf-8")
+        return gate.check_untransformed(path, root)
+
+    good = "name: demo\ndescription: Do the thing. Use when asked.\nmetadata:\n  domain: development\n"
+    assert skill("demo", good) == []
+    assert any("belong under `metadata`" in v for v in skill("demo", good + "tags: [a]\n"))
+    assert any("!= directory" in v for v in skill("other", good))
+    assert any("lowercase" in v for v in skill("Demo", good.replace("name: demo", "name: Demo")))
+    assert any("> 1024" in v for v in skill("demo", f"name: demo\ndescription: {'x' * 1025}\n"))
+    assert any("non-empty string" in v for v in skill("demo", "name: demo\ndescription: [a, b]\n"))
+
+
 def _installer():
     spec = importlib.util.spec_from_file_location("us_installer", str(INSTALLER))
     module = importlib.util.module_from_spec(spec)

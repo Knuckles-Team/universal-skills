@@ -1,14 +1,14 @@
 ---
 name: prompt-builder
-domain: agent-tools
-skill_type: skill
 description: >-
   Author and validate canonical system-prompt JSON blueprints for meristem agents and agent-packages. Use when creating or fixing a main_agent.json / a prompts directory JSON system prompt, when an agent-package needs its system prompt, or when a prompt must conform to the StructuredPrompt canonical schema. Do NOT use for content-generation templates or for authoring skills (use skill-builder).
 license: MIT
-tags: [prompts, system-prompt, agent, builder, structured-prompt, json]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: agent-tools
+  skill_type: skill
+  tags: [prompts, system-prompt, agent, builder, structured-prompt, json]
 ---
 
 # Prompt Builder

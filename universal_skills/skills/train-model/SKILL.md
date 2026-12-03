@@ -1,28 +1,28 @@
 ---
 name: train-model
-skill_type: workflow
 description: >-
   Agent-driven LLM training workflow: curate a corpus, train (fine-tune or pretrain from scratch), align, evaluate-gate, and register the checkpoint.
-domain: machine-learning-workflows
-agent: ml_orchestrator
-team_config:
-  name: model_training_team
-  task_pattern: train, fine-tune, or pretrain a language model with agents
-  execution_mode: sequential
-  specialist_ids:
-    - ml_orchestrator
-    - data_curator
-    - training_engineer
-    - eval_judge
-  tool_assignments:
-    data_curator: [build_training_dataset, curate_corpus, dedup_corpus, decontaminate_corpus, prepare_pretrain_data, dataset_lineage, describe_dataset, split_dataset, compose_reward]
-    training_engineer: [train_sft, train_reward, train_dpo, train_grpo, train_ppo, pretrain_model, train_tokenizer, merge_adapters_ties]
-    eval_judge: [run_interpretability_suite, grade_response, evaluate_model, generate_interpretability_tests]
-    ml_orchestrator: [graph_orchestrate]
-tags: [ml, training, fine-tuning, pretraining, rlhf]
-concept: CONCEPT:ML-007
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: machine-learning-workflows
+  agent: ml_orchestrator
+  team_config:
+    name: model_training_team
+    task_pattern: train, fine-tune, or pretrain a language model with agents
+    execution_mode: sequential
+    specialist_ids:
+      - ml_orchestrator
+      - data_curator
+      - training_engineer
+      - eval_judge
+    tool_assignments:
+      data_curator: [build_training_dataset, curate_corpus, dedup_corpus, decontaminate_corpus, prepare_pretrain_data, dataset_lineage, describe_dataset, split_dataset, compose_reward]
+      training_engineer: [train_sft, train_reward, train_dpo, train_grpo, train_ppo, pretrain_model, train_tokenizer, merge_adapters_ties]
+      eval_judge: [run_interpretability_suite, grade_response, evaluate_model, generate_interpretability_tests]
+      ml_orchestrator: [graph_orchestrate]
+  tags: [ml, training, fine-tuning, pretraining, rlhf]
+  concept: CONCEPT:ML-007
 ---
 
 # Train Model Workflow

@@ -1,28 +1,28 @@
 ---
 name: paper-scan
-skill_type: workflow
 description: >-
   Parallel execution workflow for paper scan using the Unified Parallel Engine
-domain: research-workflows
-agent: research_coordinator
-team_config:
-  name: research_discovery_team
-  task_pattern: research discovery and knowledge synthesis
-  execution_mode: parallel
-  specialist_ids:
-    - search-agent
-    - analyzer-agent
-    - synthesizer-agent
-    - ingestor-agent
-  tool_assignments:
-    search-agent: [sx_search, graph_query]
-    analyzer-agent: [graph_analyze, sx_storage]
-    synthesizer-agent: [graph_analyze, document_tools]
-    ingestor-agent: [graph_write, kg_graph_ingest]
-tags: [research, scan, arxiv, papers]
-concept: CONCEPT:RESEARCH-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: research-workflows
+  agent: research_coordinator
+  team_config:
+    name: research_discovery_team
+    task_pattern: research discovery and knowledge synthesis
+    execution_mode: parallel
+    specialist_ids:
+      - search-agent
+      - analyzer-agent
+      - synthesizer-agent
+      - ingestor-agent
+    tool_assignments:
+      search-agent: [sx_search, graph_query]
+      analyzer-agent: [graph_analyze, sx_storage]
+      synthesizer-agent: [graph_analyze, document_tools]
+      ingestor-agent: [graph_write, kg_graph_ingest]
+  tags: [research, scan, arxiv, papers]
+  concept: CONCEPT:RESEARCH-001
 ---
 
 # Paper Scan Workflow

@@ -1,7 +1,5 @@
 ---
 name: web-artifacts-frontend-design
-domain: web-development
-skill_type: skill
 description: >-
   Create distinctive, production-grade frontend interfaces with high design
   quality. Use this skill when the user asks to build web components, pages,
@@ -10,10 +8,12 @@ description: >-
   web UI). Generates creative, polished code and UI design that avoids generic AI
   aesthetics.
 license: MIT
-tags: [artifacts, frontend, docs, design-system]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: web-development
+  skill_type: skill
+  tags: [artifacts, frontend, docs, design-system]
 ---
 This skill guides creation of distinctive, production-grade frontend interfaces that avoid generic "AI slop" aesthetics. Implement real working code with exceptional attention to aesthetic details and creative choices.
 

@@ -1,23 +1,23 @@
 ---
 name: polymarket-btc-15m-scheduler
-skill_type: workflow
 description: Run 7-phase predicative up/down BTC trend prediction strategies on 15m
   contracts
-domain: finance-workflows
-tags:
-- polymarket
-- nautilus
-- bitcoin
-- prediction
-requires:
-- mcp_market_data
-- mcp_signals
-- mcp_strategy
-- mcp_risk
-- mcp_orders
-- infrastructure-orchestrator
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: finance-workflows
+  tags:
+  - polymarket
+  - nautilus
+  - bitcoin
+  - prediction
+  requires:
+  - mcp_market_data
+  - mcp_signals
+  - mcp_strategy
+  - mcp_risk
+  - mcp_orders
+  - infrastructure-orchestrator
 ---
 
 # polymarket-btc-15m-scheduler Workflow

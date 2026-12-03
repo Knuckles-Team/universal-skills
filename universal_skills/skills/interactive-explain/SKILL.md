@@ -1,13 +1,13 @@
 ---
 name: interactive-explain
-domain: development
-skill_type: skill
 description: Interactive codebase explanations
 license: MIT
-tags: []
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: development
+  skill_type: skill
+  tags: []
 ---
 
 # Interactive Explain

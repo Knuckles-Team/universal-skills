@@ -1,17 +1,17 @@
 ---
 name: web-crawler
-domain: research
-skill_type: skill
 description: >-
   Bounded, privacy-aware website and sitemap crawler with AgentConfig-managed
   egress, TLS, output confinement, and optional Arbora document ingestion. Use
   when fetching one page, crawling a site or sitemap, or ingesting approved web
   content into Arbora.
-tags: [web, crawler, documentation, scrape, extract, markdown, sitemap, knowledge-graph, arbora, ingest]
 license: MIT
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: research
+  skill_type: skill
+  tags: [web, crawler, documentation, scrape, extract, markdown, sitemap, knowledge-graph, arbora, ingest]
 ---
 # Web Crawler Skill
 

@@ -1,26 +1,26 @@
 ---
 name: host-doctor
-skill_type: workflow
 description: >-
   Onboard-diagnose a host (or a whole fleet) and remediate under gate. Use when a machine is hot, sluggish, throwing a drive fault, or newly onboarded and you want a single "how is this host doing, and make it run cool" pass. Diagnosis is read-only; every change is gated on user approval.
-domain: infrastructure-workflows
-agent: infrastructure_operator
-team_config:
-  name: infrastructure_ops_team
-  task_pattern: host onboarding diagnostics and gated remediation
-  execution_mode: parallel
-  specialist_ids:
-    - discovery-agent
-    - inspector-agent
-    - remediation-agent
-  tool_assignments:
-    discovery-agent: [tun_tm_system, tun_tm_hosts]
-    inspector-agent: [tun_tm_remote, sm_process_operations, sm_storage_health, fan_manager_ipmi_sel, fan_manager_ipmi_sensors]
-    remediation-agent: [sm_process_operations, sm_system_operations]
-tags: [infra, host, diagnostics, onboarding, process, zombie, swap, storage, smart, bmc, ipmi, drive-fault, remediation]
-concept: CONCEPT:INFRA-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: infrastructure-workflows
+  agent: infrastructure_operator
+  team_config:
+    name: infrastructure_ops_team
+    task_pattern: host onboarding diagnostics and gated remediation
+    execution_mode: parallel
+    specialist_ids:
+      - discovery-agent
+      - inspector-agent
+      - remediation-agent
+    tool_assignments:
+      discovery-agent: [tun_tm_system, tun_tm_hosts]
+      inspector-agent: [tun_tm_remote, sm_process_operations, sm_storage_health, fan_manager_ipmi_sel, fan_manager_ipmi_sensors]
+      remediation-agent: [sm_process_operations, sm_system_operations]
+  tags: [infra, host, diagnostics, onboarding, process, zombie, swap, storage, smart, bmc, ipmi, drive-fault, remediation]
+  concept: CONCEPT:INFRA-001
 ---
 
 # Host Doctor Workflow

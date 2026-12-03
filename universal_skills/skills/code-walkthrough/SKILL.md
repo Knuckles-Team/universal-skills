@@ -1,13 +1,13 @@
 ---
 name: code-walkthrough
-domain: development
-skill_type: skill
 description: Generates code walkthroughs
 license: MIT
-tags: []
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: development
+  skill_type: skill
+  tags: []
 ---
 
 # Code Walkthrough

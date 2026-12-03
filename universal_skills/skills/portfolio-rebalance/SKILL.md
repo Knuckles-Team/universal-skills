@@ -1,24 +1,24 @@
 ---
 name: portfolio-rebalance
-domain: finance-workflows
-skill_type: workflow
 description: >-
   Periodic portfolio rebalancing: Optimize → Compare → Execute.
   Supports MVO, Risk Parity, and Black-Litterman optimization.
-tags: [finance, portfolio, rebalance, optimization]
-team_config: trading_department
-agent: chief_trading_officer
-cron:
-  minute: "0"
-  hour: "9"
-  weekday: "1"
-  enabled: true
-  timezone: "America/New_York"
-  max_concurrent: 1
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
+  domain: finance-workflows
+  skill_type: workflow
+  tags: [finance, portfolio, rebalance, optimization]
+  team_config: trading_department
+  agent: chief_trading_officer
+  cron:
+    minute: "0"
+    hour: "9"
+    weekday: "1"
+    enabled: true
+    timezone: "America/New_York"
+    max_concurrent: 1
 ---
 # Portfolio Rebalance Workflow (Cron: Monday 9AM ET)
 

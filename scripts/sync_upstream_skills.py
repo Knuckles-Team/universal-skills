@@ -274,15 +274,15 @@ def render_command(src: Source, sk: SkillDecl, raw: bytes, version: str) -> byte
         [
             "---",
             f"name: {sk.name}",
-            "domain: development",
-            "skill_type: skill",
             f"description: {json.dumps(description)}",
             f"license: {src.license}",
-            "tags: [spec-kit, sdd, upstream]",
             "metadata:",
             f"  version: '{version}'",
             "  author: GitHub Spec Kit contributors",
             f"  upstream: {src.repository}",
+            "  domain: development",
+            "  skill_type: skill",
+            "  tags: [spec-kit, sdd, upstream]",
             "---",
             "",
             f"# {sk.name}",
@@ -304,14 +304,17 @@ def render_skill_md(
     text = out["SKILL.md"].decode("utf-8")
     front, body = _split_frontmatter(text)
     lines = [ln for ln in front.split("\n") if not re.match(r"^\s*version:", ln)]
-    for key, value in (("license", src.license), ("skill_type", "skill"), ("domain", src.domain)):
-        if not any(re.match(rf"^{key}:", ln) for ln in lines):
-            lines.insert(1, f"{key}: {value}")
+    # Portable frontmatter: only `license` is top level; skill_type and domain live under `metadata`.
+    if not any(re.match(r"^license:", ln) for ln in lines):
+        lines.insert(1, f"license: {src.license}")
     meta = next((i for i, ln in enumerate(lines) if re.match(r"^metadata:\s*$", ln)), None)
     if meta is None:
-        lines += ["metadata:", f"  version: '{version}'"]
-    else:
-        lines.insert(meta + 1, f"  version: '{version}'")
+        lines.append("metadata:")
+        meta = len(lines) - 1
+    for key, value in (("skill_type", "skill"), ("domain", src.domain)):
+        if not any(re.match(rf"^\s+{key}:", ln) for ln in lines):
+            lines.insert(meta + 1, f"  {key}: {value}")
+    lines.insert(meta + 1, f"  version: '{version}'")
     out["SKILL.md"] = ("---\n" + "\n".join(lines) + "\n---\n" + body).encode("utf-8")
     return out
 

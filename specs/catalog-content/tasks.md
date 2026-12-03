@@ -4,71 +4,71 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 
 Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. The task number and the row ID are required. Order is producer first.
 
-- [ ] T001 [US1] US-CONTENT-R001 Served by convention (rollup).
-- [ ] T002 [US1] US-CONTENT-R001.1 One content-only declaration.
-- [ ] T003 [US1] US-CONTENT-R001.2 Content sits where the convention expects it.
-- [ ] T004 [US1] US-CONTENT-R001.3 Every skill is served natively.
+- [x] T001 [US1] US-CONTENT-R001 Served by convention (rollup).
+- [x] T002 [US1] US-CONTENT-R001.1 One content-only declaration.
+- [x] T003 [US1] US-CONTENT-R001.2 Content sits where the convention expects it.
+- [x] T004 [US1] US-CONTENT-R001.3 Every skill is served natively.
 - [x] T005 [US1] US-CONTENT-R001.4 Serve an ontology and SHACL shapes that roll up to core so the engine attaches the pack.
 - [x] T006 [US1] US-CONTENT-R001.5 Declare the content-only connector profile and the vendored third-party content.
 - [x] T007 [US1] US-CONTENT-R001.6 Authorship is the organization.
 - [x] T008 [US1] US-CONTENT-R001.7 The shared hooks replace the repository's own sanitizer and spelling hooks.
 - [x] T009 [US1] US-CONTENT-R001.8 Every accepted spelling word is still needed.
 - [x] T010 [US1] US-CONTENT-R001.9 Skill content carries no local identity, private host or model name.
-- [ ] T011 [US2] US-CONTENT-R002 Upstream skill sources (rollup).
-- [ ] T012 [US2] US-CONTENT-R002.1 Manifest schema.
-- [ ] T013 [US2] US-CONTENT-R002.2 Full-SHA pins.
-- [ ] T014 [US2] US-CONTENT-R002.3 License kept.
-- [ ] T015 [US2] US-CONTENT-R002.4 Deterministic transforms.
-- [ ] T016 [US2] US-CONTENT-R002.5 Overlay merge.
-- [ ] T017 [US2] US-CONTENT-R002.6 Sync with provenance.
-- [ ] T018 [US2] US-CONTENT-R002.7 Offline drift check.
-- [ ] T019 [US2] US-CONTENT-R002.8 Update to latest.
-- [ ] T020 [US2] US-CONTENT-R002.9 Spec-kit skills replace the retired ones.
-- [ ] T021 [US2] US-CONTENT-R002.10 Hook and installer wiring.
+- [x] T011 [US2] US-CONTENT-R002 Upstream skill sources (rollup).
+- [x] T012 [US2] US-CONTENT-R002.1 Manifest schema.
+- [x] T013 [US2] US-CONTENT-R002.2 Full-SHA pins.
+- [x] T014 [US2] US-CONTENT-R002.3 License kept.
+- [x] T015 [US2] US-CONTENT-R002.4 Deterministic transforms.
+- [x] T016 [US2] US-CONTENT-R002.5 Overlay merge.
+- [x] T017 [US2] US-CONTENT-R002.6 Sync with provenance.
+- [x] T018 [US2] US-CONTENT-R002.7 Offline drift check.
+- [x] T019 [US2] US-CONTENT-R002.8 Update to latest.
+- [x] T020 [US2] US-CONTENT-R002.9 Spec-kit skills replace the retired ones.
+- [x] T021 [US2] US-CONTENT-R002.10 Hook and installer wiring.
 - [x] T022 [US2] US-CONTENT-R002.11 Vendor the hyperframes skills without telemetry.
-- [ ] T023 [US3] US-CONTENT-R003 The code-enhancer skill follows the organization constitution.
-- [ ] T024 [US4] US-CONTENT-R004 The spec-row-delivery skill guides one delivery assignment run (rollup).
-- [ ] T025 [US4] US-CONTENT-R004.1 Content: the delivery procedure.
-- [ ] T026 [US4] US-CONTENT-R004.2 Frontmatter and catalog registration.
-- [ ] T027 [US4] US-CONTENT-R004.3 Validation test: procedure, prohibitions and neutral text.
+- [x] T023 [US3] US-CONTENT-R003 The code-enhancer skill follows the organization constitution.
+- [x] T024 [US4] US-CONTENT-R004 The spec-row-delivery skill guides one delivery assignment run (rollup).
+- [x] T025 [US4] US-CONTENT-R004.1 Content: the delivery procedure.
+- [x] T026 [US4] US-CONTENT-R004.2 Frontmatter and catalog registration.
+- [x] T027 [US4] US-CONTENT-R004.3 Validation test: procedure, prohibitions and neutral text.
 - [x] T028 [US2] US-CONTENT-R005 Link the delivery practice reference and the constitution articles from the delivery skills.
-- [ ] T029 [US5] US-CONTENT-R007.1 Check frontmatter portability without a transform.
+- [x] T029 [US5] US-CONTENT-R007.1 Check frontmatter portability without a transform.
 - [x] T030 [US5] US-CONTENT-R007.2 Write the door skill.
 - [x] T031 [US5] US-CONTENT-R007.3 State the workstream path first in the handoff skill.
 - [x] T032 [US5] US-CONTENT-R007.4 Stop the installer from wiring bundle profiles.
-- [ ] T033 [US5] US-CONTENT-R007 Catalog content reaches coding harnesses through the arbora bundle.
+- [x] T033 [US5] US-CONTENT-R007 Catalog content reaches coding harnesses through the arbora bundle.
 - [x] T034 [US2] US-CONTENT-R006 The codebase-untangle skill.
-- [ ] T035 [US5] US-CONTENT-R008 The verify-claim skill.
-- [ ] T036 [US5] US-CONTENT-R009 A skill spec compiles into SKILL.md and test prompts (rollup)
-- [ ] T037 [US5] US-CONTENT-R009.1 Model: the skill spec
-- [ ] T038 [US5] US-CONTENT-R009.2 Behavior: deterministic compile
-- [ ] T039 [US5] US-CONTENT-R009.3 Wiring: per-model recompile
-- [ ] T040 [US5] US-CONTENT-R009.4 Refusal
-- [ ] T041 [US5] US-CONTENT-R009.5 Evidence
-- [ ] T042 [US5] US-CONTENT-R009.6 Hot-path proof
-- [ ] T043 [US5] US-CONTENT-R010 A skill linter checks steps, verification and error recovery (rollup)
-- [ ] T044 [US5] US-CONTENT-R010.1 Behavior: steps
-- [ ] T045 [US5] US-CONTENT-R010.2 Behavior: error-recovery table
-- [ ] T046 [US5] US-CONTENT-R010.3 Wiring
-- [ ] T047 [US5] US-CONTENT-R010.4 Refusal and exit codes
-- [ ] T048 [US5] US-CONTENT-R010.5 Hot-path proof
-- [ ] T049 [US5] US-CONTENT-R011 Skills load in stages and stay within size budgets (rollup)
-- [ ] T050 [US5] US-CONTENT-R011.1 Behavior: budgets
-- [ ] T051 [US5] US-CONTENT-R011.2 Behavior: frontmatter keys
-- [ ] T052 [US5] US-CONTENT-R011.3 Refusal: connector files
-- [ ] T053 [US5] US-CONTENT-R011.4 Hot-path proof
-- [ ] T054 [US5] US-CONTENT-R012 Two always-on skills let any agent flag knowledge and file friction (rollup)
-- [ ] T055 [US5] US-CONTENT-R012.1 Content: knowledge-flag
-- [ ] T056 [US5] US-CONTENT-R012.2 Content: skill-friction
-- [ ] T057 [US5] US-CONTENT-R012.3 Registration and neutrality
-- [ ] T058 [US5] US-CONTENT-R013 A find-skills skill finds skills by quality and by peer use (rollup)
-- [ ] T059 [US5] US-CONTENT-R013.1 Content
-- [ ] T060 [US5] US-CONTENT-R013.2 Registration
-- [ ] T061 [US5] US-CONTENT-R014 A curator skill defines the background curator agent (rollup)
-- [ ] T062 [US5] US-CONTENT-R014.1 Content: procedure
-- [ ] T063 [US5] US-CONTENT-R014.2 Content: data-access guidance entries
-- [ ] T064 [US5] US-CONTENT-R014.3 Registration
-- [ ] T065 [US5] US-CONTENT-R015 An eval-authoring skill teaches case mix, calibration and ablation (rollup)
-- [ ] T066 [US5] US-CONTENT-R015.1 Content
-- [ ] T067 [US5] US-CONTENT-R015.2 Registration
-- [ ] T068 [US5] US-CONTENT-R016 The shared state-machine census runs on this repository in staged mode.
+- [x] T035 [US5] US-CONTENT-R008 The verify-claim skill.
+- [x] T036 [US5] US-CONTENT-R009 A skill spec compiles into SKILL.md and test prompts (rollup)
+- [x] T037 [US5] US-CONTENT-R009.1 Model: the skill spec
+- [x] T038 [US5] US-CONTENT-R009.2 Behavior: deterministic compile
+- [x] T039 [US5] US-CONTENT-R009.3 Wiring: per-model recompile
+- [x] T040 [US5] US-CONTENT-R009.4 Refusal
+- [x] T041 [US5] US-CONTENT-R009.5 Evidence
+- [x] T042 [US5] US-CONTENT-R009.6 Hot-path proof
+- [x] T043 [US5] US-CONTENT-R010 A skill linter checks steps, verification and error recovery (rollup)
+- [x] T044 [US5] US-CONTENT-R010.1 Behavior: steps
+- [x] T045 [US5] US-CONTENT-R010.2 Behavior: error-recovery table
+- [x] T046 [US5] US-CONTENT-R010.3 Wiring
+- [x] T047 [US5] US-CONTENT-R010.4 Refusal and exit codes
+- [x] T048 [US5] US-CONTENT-R010.5 Hot-path proof
+- [x] T049 [US5] US-CONTENT-R011 Skills load in stages and stay within size budgets (rollup)
+- [x] T050 [US5] US-CONTENT-R011.1 Behavior: budgets
+- [x] T051 [US5] US-CONTENT-R011.2 Behavior: frontmatter keys
+- [x] T052 [US5] US-CONTENT-R011.3 Refusal: connector files
+- [x] T053 [US5] US-CONTENT-R011.4 Hot-path proof
+- [x] T054 [US5] US-CONTENT-R012 Two always-on skills let any agent flag knowledge and file friction (rollup)
+- [x] T055 [US5] US-CONTENT-R012.1 Content: knowledge-flag
+- [x] T056 [US5] US-CONTENT-R012.2 Content: skill-friction
+- [x] T057 [US5] US-CONTENT-R012.3 Registration and neutrality
+- [x] T058 [US5] US-CONTENT-R013 A find-skills skill finds skills by quality and by peer use (rollup)
+- [x] T059 [US5] US-CONTENT-R013.1 Content
+- [x] T060 [US5] US-CONTENT-R013.2 Registration
+- [x] T061 [US5] US-CONTENT-R014 A curator skill defines the background curator agent (rollup)
+- [x] T062 [US5] US-CONTENT-R014.1 Content: procedure
+- [x] T063 [US5] US-CONTENT-R014.2 Content: data-access guidance entries
+- [x] T064 [US5] US-CONTENT-R014.3 Registration
+- [x] T065 [US5] US-CONTENT-R015 An eval-authoring skill teaches case mix, calibration and ablation (rollup)
+- [x] T066 [US5] US-CONTENT-R015.1 Content
+- [x] T067 [US5] US-CONTENT-R015.2 Registration
+- [x] T068 [US5] US-CONTENT-R016 The shared state-machine census runs on this repository in staged mode.

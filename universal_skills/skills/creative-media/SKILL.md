@@ -1,7 +1,5 @@
 ---
 name: creative-media
-domain: creative
-skill_type: skill
 description: >-
   Creates and manipulates creative media assets including animated GIFs, social
   media videos, image format conversions, and basic video editing workflows. Use
@@ -9,10 +7,12 @@ description: >-
   conversion (PNG to WebP), or creative media processing. Do NOT use for generic
   data processing or non-creative file management.
 license: MIT
-tags: [media, gif, video, image-processing, ffmpeg, pillow, conversion]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: creative
+  skill_type: skill
+  tags: [media, gif, video, image-processing, ffmpeg, pillow, conversion]
 ---
 # Creative Media Tools
 

@@ -1,22 +1,22 @@
 ---
 name: service-observability-provisioner
-skill_type: skill
 description: >
   Service Observability Provisioner atomic skill. Integrates new container log targets
   with Promtail and registers dynamic metrics scraping endpoints with Prometheus.
-domain: infrastructure
-tags:
-  - observability
-  - prometheus
-  - grafana
-  - promtail
-  - logging
-  - monitoring
-requires:
-  - systems-manager-mcp
-  - portainer-mcp
 metadata:
   version: '1.7.0'
+  skill_type: skill
+  domain: infrastructure
+  tags:
+    - observability
+    - prometheus
+    - grafana
+    - promtail
+    - logging
+    - monitoring
+  requires:
+    - systems-manager-mcp
+    - portainer-mcp
 ---
 
 # Service Observability Provisioner Skill

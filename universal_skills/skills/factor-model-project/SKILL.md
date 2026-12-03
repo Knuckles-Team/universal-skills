@@ -1,18 +1,18 @@
 ---
 name: factor-model-project
-skill_type: workflow
 description: >-
   Build the Fama-French 3-factor portfolio project: download the free factor data
   from Kenneth French's website, regress a portfolio's returns against market,
   size, and value factors, interpret the loadings, and publish a GitHub repo.
-domain: finance-workflows
-agent: quant_researcher
-team_config: quantitative_trading_team
-tags: [quant, factor-model, fama-french, regression, portfolio, workflow]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
+  skill_type: workflow
+  domain: finance-workflows
+  agent: quant_researcher
+  team_config: quantitative_trading_team
+  tags: [quant, factor-model, fama-french, regression, portfolio, workflow]
 ---
 
 # Factor Model Project Workflow

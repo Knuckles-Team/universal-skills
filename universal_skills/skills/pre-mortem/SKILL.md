@@ -1,15 +1,15 @@
 ---
 name: pre-mortem
-domain: product
-skill_type: skill
 description: >-
   Gary Klein's and Daniel Kahneman's 30-year-old prospective hindsight technique to stress-test high-stakes decisions by time-traveling 6 months into the future when the plan is dead, reverse-engineering failure modes, spawning parallel investigators, and synthesizing revised plans/checklists.
-categories: [Productivity]
-tags: [pre-mortem, planning, risk-analysis, decision-making, strategy]
 license: MIT
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: product
+  skill_type: skill
+  categories: [Productivity]
+  tags: [pre-mortem, planning, risk-analysis, decision-making, strategy]
 ---
 # Pre-Mortem Skill (pre-mortem)
 

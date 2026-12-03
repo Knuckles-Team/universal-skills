@@ -1,24 +1,24 @@
 ---
 name: personal-fitness-trainer
-skill_type: workflow
 description: >-
   Assesses user fitness goals, queries appropriate strength training exercises, constructs a custom workout routine, and registers it using wger-agent tools.
-domain: health-workflows
-agent: health_wellness_coordinator
-team_config:
-  name: health_wellness_team
-  task_pattern: health monitoring and wellness optimization
-  execution_mode: sequential
-  specialist_ids:
-    - data-collector
-    - analyzer-agent
-  tool_assignments:
-    data-collector: [graph_query]
-    analyzer-agent: [graph_analyze]
-tags: ['health', 'workout', 'fitness', 'wger-agent']
-concept: CONCEPT:HEALTH-001
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: health-workflows
+  agent: health_wellness_coordinator
+  team_config:
+    name: health_wellness_team
+    task_pattern: health monitoring and wellness optimization
+    execution_mode: sequential
+    specialist_ids:
+      - data-collector
+      - analyzer-agent
+    tool_assignments:
+      data-collector: [graph_query]
+      analyzer-agent: [graph_analyze]
+  tags: ['health', 'workout', 'fitness', 'wger-agent']
+  concept: CONCEPT:HEALTH-001
 ---
 
 # Personal Fitness Trainer Workflow

@@ -1,26 +1,26 @@
 ---
 name: confluence-knowledge-ingester
-skill_type: workflow
 description: >-
   Fetches a Confluence wiki page, saves it locally as a standard markdown file, and pre-stages the artifact for seamless Knowledge Graph ingestion.
-domain: ops-workflows
-agent: operations_coordinator
-team_config:
-  name: operations_team
-  task_pattern: operational process coordination
-  execution_mode: sequential
-  specialist_ids:
-    - intake-agent
-    - processor-agent
-    - validator-agent
-  tool_assignments:
-    intake-agent: [graph_query, nc_files]
-    processor-agent: [graph_analyze, document_tools]
-    validator-agent: [graph_query]
-tags: ['atlassian', 'confluence', 'wiki', 'knowledge-base', 'atlassian-agent', 'arbora']
-concept: CONCEPT:KG-2.12
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: ops-workflows
+  agent: operations_coordinator
+  team_config:
+    name: operations_team
+    task_pattern: operational process coordination
+    execution_mode: sequential
+    specialist_ids:
+      - intake-agent
+      - processor-agent
+      - validator-agent
+    tool_assignments:
+      intake-agent: [graph_query, nc_files]
+      processor-agent: [graph_analyze, document_tools]
+      validator-agent: [graph_query]
+  tags: ['atlassian', 'confluence', 'wiki', 'knowledge-base', 'atlassian-agent', 'arbora']
+  concept: CONCEPT:KG-2.12
 ---
 
 # Confluence Knowledge Ingester Workflow

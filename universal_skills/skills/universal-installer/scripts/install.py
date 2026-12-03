@@ -228,7 +228,8 @@ def _skill_type(path: Path) -> Optional[str]:
     if not text.startswith("---"):
         return None
     fm = text.split("---", 2)[1] if text.count("---") >= 2 else ""
-    m = re.search(r"^skill_type:\s*([A-Za-z]+)\s*$", fm, re.MULTILINE)
+    # Portable frontmatter nests skill_type under `metadata`; an older flat file keeps it at the top.
+    m = re.search(r"^[ \t]*skill_type:\s*([A-Za-z]+)\s*$", fm, re.MULTILINE)
     return m.group(1).lower() if m else None
 
 

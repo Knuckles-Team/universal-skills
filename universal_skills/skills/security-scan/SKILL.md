@@ -1,17 +1,17 @@
 ---
 name: security-scan
-domain: security-tools
-skill_type: skill
 description: >-
   Run automated security scanning across codebases — Bandit for Python,
   cargo-deny for Rust, semgrep for cross-language SAST, safety for
   dependency CVEs, and custom rules for the Knuckles-Team architecture.
   Generates a structured report with severity-ranked findings.
 license: MIT
-tags: [security, scanning, bandit, semgrep, cargo-deny, safety, sast]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: security-tools
+  skill_type: skill
+  tags: [security, scanning, bandit, semgrep, cargo-deny, safety, sast]
 ---
 
 # Security Scan

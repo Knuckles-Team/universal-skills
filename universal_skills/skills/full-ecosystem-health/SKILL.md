@@ -1,28 +1,28 @@
 ---
 name: full-ecosystem-health
-skill_type: workflow
 description: >-
   End-to-end ecosystem health check across containers, system resources, workspace, and observability stack. This is the "canary" workflow that validates all infrastructure layers are operational.
-domain: ops-workflows
-agent: operations_coordinator
-team_config:
-  name: operations_team
-  task_pattern: operational process coordination
-  execution_mode: sequential
-  specialist_ids:
-    - intake-agent
-    - processor-agent
-    - validator-agent
-    - report-agent
-  tool_assignments:
-    intake-agent: [graph_query, nc_files]
-    processor-agent: [graph_analyze, document_tools]
-    validator-agent: [graph_query]
-    report-agent: [graph_write, document_tools]
-tags: ['ecosystem', 'health', 'canary', 'full-stack']
-concept: CONCEPT:KG-2.12
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: ops-workflows
+  agent: operations_coordinator
+  team_config:
+    name: operations_team
+    task_pattern: operational process coordination
+    execution_mode: sequential
+    specialist_ids:
+      - intake-agent
+      - processor-agent
+      - validator-agent
+      - report-agent
+    tool_assignments:
+      intake-agent: [graph_query, nc_files]
+      processor-agent: [graph_analyze, document_tools]
+      validator-agent: [graph_query]
+      report-agent: [graph_write, document_tools]
+  tags: ['ecosystem', 'health', 'canary', 'full-stack']
+  concept: CONCEPT:KG-2.12
 ---
 
 # Full Ecosystem Health Workflow

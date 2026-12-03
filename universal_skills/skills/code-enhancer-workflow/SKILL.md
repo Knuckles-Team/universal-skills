@@ -1,30 +1,30 @@
 ---
 name: code-enhancer-workflow
-skill_type: workflow
 description: >-
   Parallel execution workflow for code enhancement and multi-domain deep-dive auditing using the Unified Parallel Engine
-domain: development-workflows
-agent: dev_ops_engineer
-team_config:
-  name: code_enhancement_team
-  task_pattern: code quality, security, and traceability auditing
-  execution_mode: parallel
-  specialist_ids:
-    - analysis-agent
-    - security-agent
-    - test-agent
-    - doc-agent
-    - synthesis-agent
-  tool_assignments:
-    analysis-agent: [rep_rm_workspace, rep_rm_projects]
-    security-agent: [rep_rm_projects]
-    test-agent: [rep_rm_projects]
-    doc-agent: [rep_rm_workspace]
-    synthesis-agent: [graph_write, rep_rm_git]
-tags: [dev-workflows, code-enhancer]
-concept: CONCEPT:DEV-002
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: development-workflows
+  agent: dev_ops_engineer
+  team_config:
+    name: code_enhancement_team
+    task_pattern: code quality, security, and traceability auditing
+    execution_mode: parallel
+    specialist_ids:
+      - analysis-agent
+      - security-agent
+      - test-agent
+      - doc-agent
+      - synthesis-agent
+    tool_assignments:
+      analysis-agent: [rep_rm_workspace, rep_rm_projects]
+      security-agent: [rep_rm_projects]
+      test-agent: [rep_rm_projects]
+      doc-agent: [rep_rm_workspace]
+      synthesis-agent: [graph_write, rep_rm_git]
+  tags: [dev-workflows, code-enhancer]
+  concept: CONCEPT:DEV-002
 ---
 
 # Code Enhancer Workflow

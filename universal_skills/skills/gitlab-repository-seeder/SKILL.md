@@ -1,19 +1,19 @@
 ---
 name: gitlab-repository-seeder
-skill_type: skill
 description: >
   GitLab Repository Seeder atomic skill. Creates GitOps project repositories,
   generates scoped Personal Access Tokens, and seeds initial repository file structures using gitlab-mcp.
-domain: infrastructure
-tags:
-  - gitlab
-  - gitops
-  - projects
-  - provisioning
-requires:
-  - gitlab-mcp
 metadata:
   version: '1.7.0'
+  skill_type: skill
+  domain: infrastructure
+  tags:
+    - gitlab
+    - gitops
+    - projects
+    - provisioning
+  requires:
+    - gitlab-mcp
 ---
 
 # GitLab Repository Seeder Skill

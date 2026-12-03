@@ -1,26 +1,26 @@
 ---
 name: performance-review
-skill_type: workflow
 description: 'Run an employee performance review: gather OKRs and metrics, analyze performance
   against targets, and generate a review report. Use for periodic or annual performance
   evaluations and OKR tracking.'
-domain: ops-workflows
-agent: hr_operations_coordinator
-team_config:
-  name: performance_review_team
-  task_pattern: performance evaluation and OKR tracking
-  execution_mode: sequential
-  specialist_ids:
-    - hr-coordinator
-    - analytics-agent
-    - report-generator
-  tool_assignments:
-    hr-coordinator: [graph_query]
-    analytics-agent: [graph_query, data_science_mcp]
-    report-generator: [graph_write, document_tools]
-concept: KG-2.12
 metadata:
   version: '1.7.0'
+  skill_type: workflow
+  domain: ops-workflows
+  agent: hr_operations_coordinator
+  team_config:
+    name: performance_review_team
+    task_pattern: performance evaluation and OKR tracking
+    execution_mode: sequential
+    specialist_ids:
+      - hr-coordinator
+      - analytics-agent
+      - report-generator
+    tool_assignments:
+      hr-coordinator: [graph_query]
+      analytics-agent: [graph_query, data_science_mcp]
+      report-generator: [graph_write, document_tools]
+  concept: KG-2.12
 ---
 
 # Performance Review Workflow

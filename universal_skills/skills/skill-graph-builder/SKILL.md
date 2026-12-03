@@ -1,14 +1,14 @@
 ---
 name: skill-graph-builder
-domain: agent-tools
-skill_type: skill
 description: >-
   Turn a documentation source (site, PDF, directory, URL, REST/DB/MCP connector, generated text, or KG subgraph) into a standardized skill-graph: SKILL.md, references, index.json, optional OVERVIEW.md, sources.json, with refresh, restyle and rebuild loops. Use to capture a reference manual as a reusable skill. Do NOT use to hand-write a single skill (skill-builder).
 license: MIT
-tags: [skill-graph, builder, automation, docs, skill, generator, transformation]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: agent-tools
+  skill_type: skill
+  tags: [skill-graph, builder, automation, docs, skill, generator, transformation]
 ---
 # Skill-Graph-Builder (Any Source → Standardized Skill-Graph)
 

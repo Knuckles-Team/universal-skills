@@ -1,10 +1,10 @@
 ---
 name: quant-data-ingest
-domain: finance
-skill_type: skill
 description: Ingest quantitative trading data via akshare into the Timeseries Memory backend.
 metadata:
   version: '1.7.0'
+  domain: finance
+  skill_type: skill
 ---
 
 # Quant Data Ingest Skill

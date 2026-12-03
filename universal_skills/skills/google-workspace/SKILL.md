@@ -1,16 +1,16 @@
 ---
 name: google-workspace
-domain: infrastructure
-skill_type: skill
 description: >-
   Interact with Gmail, Google Calendar, Google Chat, Google Docs, Google Drive,
   Google Sheets, and Google Slides. Use for searching or managing Workspace
   content, messages, files, events, documents, spreadsheets, or presentations.
 license: MIT
-tags: [google, workspace, gmail, calendar, chat, docs, drive, sheets, slides, api]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: infrastructure
+  skill_type: skill
+  tags: [google, workspace, gmail, calendar, chat, docs, drive, sheets, slides, api]
 ---
 # Google Workspace
 

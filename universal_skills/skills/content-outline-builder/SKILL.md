@@ -1,7 +1,5 @@
 ---
 name: content-outline-builder
-domain: content
-skill_type: skill
 description: >-
   Turn an approved content brief and source packet into a structured, evidence-aware
   outline with a thesis, section purposes, claim placement, and source mapping. Use
@@ -9,10 +7,12 @@ description: >-
   organized before drafting. Do not use to research sources, write the full draft,
   or publish content.
 license: MIT
-tags: [content, outline, editorial, structure, evidence]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: content
+  skill_type: skill
+  tags: [content, outline, editorial, structure, evidence]
 ---
 
 # Content Outline Builder

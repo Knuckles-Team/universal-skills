@@ -1,14 +1,14 @@
 ---
 name: automated-credential-rotation
-domain: infrastructure
-skill_type: skill
 description: >-
   Rotate fleet secrets (PATs, Keycloak client secrets, database passwords, API keys, registry creds) with OpenBao as source of truth: rotate at the provider, write to OpenBao, propagate, verify, revoke the old. Use when rotating credentials, responding to a leak, or auditing secret age. Do NOT use for OS/SSH/BMC passwords (rotate-credentials) or one-off vault writes (secret-vault-manager).
 license: MIT
-tags: [infra, security, credentials, secrets, rotation, openbao, keycloak, portainer, policy]
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  domain: infrastructure
+  skill_type: skill
+  tags: [infra, security, credentials, secrets, rotation, openbao, keycloak, portainer, policy]
 ---
 
 # Automated Credential Rotation

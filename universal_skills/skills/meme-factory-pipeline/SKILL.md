@@ -1,28 +1,28 @@
 ---
 name: meme-factory-pipeline
-skill_type: workflow
 description: >-
   Draft caption copy and render it composed onto a visual asset, then run a final
   readiness check. Use when a user has supplied a topic/reference and voice
   constraints and wants a review-ready meme image; this workflow never posts or
   schedules it.
-domain: social-workflows
 license: MIT
-requires: []
-agent: content-orchestrator
-team_config:
-  name: meme-factory-pipeline-team
-  task_pattern: meme caption drafting and visual composition
-  execution_mode: sequential
-  specialist_ids:
-    - content-draft-writer
-    - canvas-design
-    - publication-preflight
-tags: [social, content, meme, design]
-concept: CONCEPT:SOCIAL-001
 metadata:
   version: '1.7.0'
   author: Knuckles-Team
+  skill_type: workflow
+  domain: social-workflows
+  requires: []
+  agent: content-orchestrator
+  team_config:
+    name: meme-factory-pipeline-team
+    task_pattern: meme caption drafting and visual composition
+    execution_mode: sequential
+    specialist_ids:
+      - content-draft-writer
+      - canvas-design
+      - publication-preflight
+  tags: [social, content, meme, design]
+  concept: CONCEPT:SOCIAL-001
 ---
 
 # Meme Factory Pipeline Workflow
