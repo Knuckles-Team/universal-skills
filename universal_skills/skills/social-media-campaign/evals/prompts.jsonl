@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "social-media-campaign"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "social-media-campaign-requires-graph_orchestrate", "prompt": "Draft social post copy and render visual assets Do the task so that it needs the `graph_orchestrate` tool."}

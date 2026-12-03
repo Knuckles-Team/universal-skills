@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "earnings-calendar-pipeline"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "earnings-calendar-pipeline-requires-graph_orchestrate", "prompt": "Earnings date discovery and structured ingestion Do the task so that it needs the `graph_orchestrate` tool."}

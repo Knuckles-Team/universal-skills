@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "esg-screening-pipeline"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "esg-screening-pipeline-requires-graph_orchestrate", "prompt": "Public ESG disclosure gathering and normalization Do the task so that it needs the `graph_orchestrate` tool."}

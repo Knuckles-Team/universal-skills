@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "mcp-installer"}, {"kind": "tool", "name": "mcp_config"}], "forbidden": [], "id": "mcp-installer-requires-mcp_config", "prompt": "Install and merge MCP config for supported clients Do the task so that it needs the `mcp_config` tool."}

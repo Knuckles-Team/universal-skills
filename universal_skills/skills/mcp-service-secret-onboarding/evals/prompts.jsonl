@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "mcp-service-secret-onboarding"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "mcp-service-secret-onboarding-requires-graph_orchestrate", "prompt": "Onboard MCP service auth secrets Do the task so that it needs the `graph_orchestrate` tool."}

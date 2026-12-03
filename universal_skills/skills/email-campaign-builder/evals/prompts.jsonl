@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "email-campaign-builder"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "email-campaign-builder-requires-graph_orchestrate", "prompt": "Draft and preflight review-ready email campaign copy Do the task so that it needs the `graph_orchestrate` tool."}

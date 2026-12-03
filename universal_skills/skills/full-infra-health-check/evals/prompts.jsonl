@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "full-infra-health-check"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "full-infra-health-check-requires-graph_orchestrate", "prompt": "Consolidated multi-signal fleet health snapshot Do the task so that it needs the `graph_orchestrate` tool."}

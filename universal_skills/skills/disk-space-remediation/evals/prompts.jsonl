@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "disk-space-remediation"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "disk-space-remediation-requires-graph_orchestrate", "prompt": "Sample resource utilization and safely reclaim disk space Do the task so that it needs the `graph_orchestrate` tool."}

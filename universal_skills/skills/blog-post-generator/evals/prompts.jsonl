@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "blog-post-generator"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "blog-post-generator-requires-graph_orchestrate", "prompt": "Research and draft a review-ready blog post Do the task so that it needs the `graph_orchestrate` tool."}

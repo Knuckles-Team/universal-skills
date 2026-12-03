@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "slippage-analysis"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "slippage-analysis-requires-graph_orchestrate", "prompt": "Paper-trade strategy and capture slippage report Do the task so that it needs the `graph_orchestrate` tool."}

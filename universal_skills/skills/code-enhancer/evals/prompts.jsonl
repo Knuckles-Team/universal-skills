@@ -1,0 +1,2 @@
+{"expected_trajectory": [{"kind": "skill", "name": "code-enhancer"}, {"kind": "tool", "name": "graph_query"}], "forbidden": [], "id": "code-enhancer-requires-graph_query", "prompt": "Code Enhancer Do the task so that it needs the `graph_query` tool."}
+{"expected_trajectory": [{"kind": "skill", "name": "code-enhancer"}, {"kind": "tool", "name": "graph_search"}], "forbidden": [], "id": "code-enhancer-requires-graph_search", "prompt": "Code Enhancer Do the task so that it needs the `graph_search` tool."}

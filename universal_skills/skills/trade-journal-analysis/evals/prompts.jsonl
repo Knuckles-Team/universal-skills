@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "trade-journal-analysis"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "trade-journal-analysis-requires-graph_orchestrate", "prompt": "Paper-trade and profile the execution log Do the task so that it needs the `graph_orchestrate` tool."}

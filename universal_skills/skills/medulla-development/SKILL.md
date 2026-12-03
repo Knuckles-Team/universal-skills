@@ -1,15 +1,15 @@
 ---
 name: medulla-development
-domain: development
-skill_type: skill
 description: >-
   Develop inside the medulla Rust engine without creating sprawl. Load BEFORE adding a crate, constant, predicate, table list, helper, gate, or second route to an existing capability in the medulla repository. References/ holds the deep material. Use when the agent must write, refactor, review, or plan work in the EG Rust workspace. Not for the Python meristem side or deploying the engine.
 license: MIT
-tags: [medulla, rust, architecture, authorization, anti-sprawl, mutation-batch, gates, cargo]
 metadata:
-  spec_digest: 'c8d1db4bc4db8f9d55c070a5c043c535e0052a123cfec683f54c153165c1630e'
+  spec_digest: '0e28d809c65ebab5819dc7e0693145e7a1a07fa5da5e8cf5c21fb5d611c077c9'
   version: '1.7.0'
   author: Knuckles-Team
+  domain: development
+  skill_type: skill
+  tags: [medulla, rust, architecture, authorization, anti-sprawl, mutation-batch, gates, cargo]
 ---
 # Medulla Development
 
@@ -228,14 +228,11 @@ Both verified 2026-09-03; neither is gated, so neither will stop you.
   the full request→decision chain, the chokepoint, and the two other measured
   findings; this bullet is only the G12-shaped instance of one of them.**
 
-
 ---
 
 ## 1. The authorization model — who may call what
 
 Four of five security-review findings were authorization defects at the level of the *model*, not coding errors. Before you add a `Method`, a `MethodPolicy` row, a carrier, or a second scope check, read [the full section](references/authorization-model-section.md) (claims to `VerifiedRequestContext` to `allows_method` to the dispatch chokepoint, the RBAC/RLS axis, measured `kg:read` / `RunUdf` / `policy:export` findings). Re-open every `file:line` on the current version (**G6**).
-
-
 
 ## 2. Where code goes — the layer model
 
@@ -356,8 +353,6 @@ there before citing what a gate enforces (G2).** Headlines before you plan work:
 
 A gate must never report coverage it does not have: no pass on an empty universe, no claiming five properties while measuring two, no green after a crash. Before writing or changing a gate, read [the full section](references/gate-authoring-section.md).
 
-
-
 ## 5. The MutationBatch v1 contract — the two-axis rule
 
 **Authority:** `crates/medulla-types/src/mutation_batch/` — `model/request.rs`
@@ -439,7 +434,6 @@ never from memory — a count without a command behind it is inadmissible.
 | A new operation family | a new `handlers/<domain>.rs`, never another arm in an existing file |
 | A store-authoritative capability | its own crate with its own `MutationScopeIdentity`; never a bare `Database` |
 
-
 ---
 
 ## 7. Documented failure patterns — the seven rules
@@ -453,6 +447,25 @@ things that are still open today.** The rules themselves:
 | # | Pattern | The rule |
 |---|---|---|
 | **7.1** | A predicate consulted by both a validator and a producer is answering two questions | Before reusing a predicate, name its caller and the exact question that caller is asking. Two callers means two questions until proven identical. |
+| **7.2** | A hand-copied list of another crate's tables/events cannot stay correct | When a scan in crate A must know a set produced in crate B, the set moves to a crate both can import — in practice `medulla-types`. |
+| **7.3** | Extracting a shared helper silently ADDS a control to paths that never had one — or REMOVES one | An extraction changes the *set of call sites* a control runs on. Enumerate the paths that lacked it, before and after. **A performance optimization that skips a filter is a security change, and no gate in this repo observes it** — the RLS view cache is still open. |
+| **7.4** | Binding identity to a physical path breaks legitimate relocation | Identity derived from a physical location cannot distinguish substitution from relocation. Give relocation one explicit adoption entry point at the boundary that knows it is happening, never at each of the N owners. |
+| **7.5** | A fix that passes only the test its author wrote has demonstrated almost nothing | Run the pre-existing suite and say which pre-existing test would have caught the bug. If none would have, you have not written the test yet. |
+| **7.6** | Orchestration, not code | A named reference implementation is a copy instruction — extract the shared primitive BEFORE fan-out. File-partitioned lanes prevent edit collisions, not pattern collisions. Never park a lane on a background watcher. |
+| **7.7** | Known open items to check before you assume something is broken | Five recorded items, four of which are stale *as written*. **G6** — verify before you act, and before you "fix" one. |
+
+---
+
+## 8. Build and test operating rules
+
+Set `CARGO_INCREMENTAL=0`, start with `cargo check -p medulla-types` for the fastest inner loop, and count cargo lanes before launching builds. Read [the full rules](references/build-and-test-rules-section.md) before running the suite.
+
+## Delivery practice
+
+Follow the [delivery practice reference](https://github.com/Knuckles-Team/pipelines/blob/main/reference/delivery-practice.md) for waiting, branches, merge holds, worktree safety and verification. The [constitution](https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md) holds the binding articles: XXVIII (merges and releases), XXIX (checks tell the truth), XVIII (landed means reachable), XXV (small units) and XXXII (written text is self-evident: every pull request, review or issue comment and commit message states what changed, why, the behaviour impact and how it was verified, in plain words, with no hostname, private domain, local path, internal tool, private repository, workflow jargon or private handoff pointer, and every spec row ID beside its one-line meaning).
+
+For structural refactors, follow the `codebase-untangle` skill.
+
 <!-- spec:begin -->
 ## Goal
 
@@ -460,21 +473,20 @@ Develop inside the medulla Rust engine without sprawl
 
 ## Steps
 
-1. Initialize mcp-endpoint-oidc-tls-hardening
-   - Run: `mcp-endpoint-oidc-tls-hardening.setup`
-   - Verify: All inputs available
-2. Execute mcp-endpoint-oidc-tls-hardening
-   - Run: `mcp-endpoint-oidc-tls-hardening.execute`
-   - Verify: Output produced
-3. Verify mcp-endpoint-oidc-tls-hardening results
-   - Run: `mcp-endpoint-oidc-tls-hardening.verify`
-   - Verify: Success criteria met
+1. Load the 12 guardrails before any medulla change.
+   - Run: `read the §0 12 guardrails section`
+   - Verify: The 12 guardrails and the authorization model hold before any edit.
+2. Enforce the anti-sprawl checklist before the change is allowed.
+   - Run: `walk the §6 anti-sprawl pre-flight checklist`
+   - Verify: Every guardrail is checked before the edit is allowed.
+3. Check the seven failure patterns before assuming a defect.
+   - Run: `walk the §7 seven failure patterns`
+   - Verify: Every rule is checked before claiming something is broken.
 
 ## Outputs
 
-- 001
-- 002
-- 003
+- The 12 guardrails loaded and applied before any medulla change, with the anti-sprawl checklist enforced.
+- The seven failure patterns checked before assuming a defect.
 
 ## Tool actions
 
@@ -488,7 +500,7 @@ Forbidden:
 
 | Failure | Cause | Recovery |
 | --- | --- | --- |
-| Step 1 fails | The check did not hold: All inputs available | Stop and report missing input |
-| Step 2 fails | The check did not hold: Output produced | Read error output, fix issue, and continue |
-| Step 3 fails | The check did not hold: Success criteria met | Read verification output and fix checks |
+| Step 1 fails | The check did not hold: The 12 guardrails and the authorization model hold before any edit | Stop and read the §0 12 guardrails before editing. |
+| Step 2 fails | The check did not hold: Every guardrail is checked before the edit is allowed | Revert and recheck the guardrails. |
+| Step 3 fails | The check did not hold: Every rule is checked before claiming something is broken | Name the pattern, its evidence and whether it is still open. |
 <!-- spec:end -->

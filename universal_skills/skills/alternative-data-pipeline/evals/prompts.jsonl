@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "alternative-data-pipeline"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "alternative-data-pipeline-requires-graph_orchestrate", "prompt": "Discover, fetch, and normalize alt-data Do the task so that it needs the `graph_orchestrate` tool."}

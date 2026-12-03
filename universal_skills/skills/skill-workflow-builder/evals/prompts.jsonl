@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "skill-workflow-builder"}, {"kind": "tool", "name": "mcp_tool"}], "forbidden": [], "id": "skill-workflow-builder-requires-mcp_tool", "prompt": "Scaffold and validate dual-mode workflow with DAG Do the task so that it needs the `mcp_tool` tool."}

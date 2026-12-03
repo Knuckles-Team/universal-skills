@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "max-drawdown-recovery"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "max-drawdown-recovery-requires-graph_orchestrate", "prompt": "Backtest drawdown episodes and run debate on recovery hypotheses Do the task so that it needs the `graph_orchestrate` tool."}

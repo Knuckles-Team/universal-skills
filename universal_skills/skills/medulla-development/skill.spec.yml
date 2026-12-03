@@ -1,27 +1,26 @@
 goal: Develop inside the medulla Rust engine without sprawl
 outputs:
-- '001'
-- '002'
-- '003'
+  - The 12 guardrails loaded and applied before any medulla change, with the anti-sprawl checklist enforced.
+  - The seven failure patterns checked before assuming a defect.
 required_tool_actions: []
 forbidden_tool_actions: []
 target_agents:
-- arbora
-- claude
-- codex
+  - arbora
+  - claude
+  - codex
 target_models:
-- standard-model
-- compact-model
+  - standard-model
+  - compact-model
 steps:
-- objective: Initialize mcp-endpoint-oidc-tls-hardening
-  command: mcp-endpoint-oidc-tls-hardening.setup
-  verify: All inputs available
-  on_failure: Stop and report missing input
-- objective: Execute mcp-endpoint-oidc-tls-hardening
-  command: mcp-endpoint-oidc-tls-hardening.execute
-  verify: Output produced
-  on_failure: Read error output, fix issue, and continue
-- objective: Verify mcp-endpoint-oidc-tls-hardening results
-  command: mcp-endpoint-oidc-tls-hardening.verify
-  verify: Success criteria met
-  on_failure: Read verification output and fix checks
+  - objective: Load the 12 guardrails before any medulla change.
+    command: read the §0 12 guardrails section
+    verify: The 12 guardrails and the authorization model hold before any edit.
+    on_failure: Stop and read the §0 12 guardrails before editing.
+  - objective: Enforce the anti-sprawl checklist before the change is allowed.
+    command: walk the §6 anti-sprawl pre-flight checklist
+    verify: Every guardrail is checked before the edit is allowed.
+    on_failure: Revert and recheck the guardrails.
+  - objective: Check the seven failure patterns before assuming a defect.
+    command: walk the §7 seven failure patterns
+    verify: Every rule is checked before claiming something is broken.
+    on_failure: Name the pattern, its evidence and whether it is still open.

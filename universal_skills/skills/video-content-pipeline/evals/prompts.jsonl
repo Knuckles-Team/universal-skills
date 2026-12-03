@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "video-content-pipeline"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "video-content-pipeline-requires-graph_orchestrate", "prompt": "Draft video script and produce edited video asset Do the task so that it needs the `graph_orchestrate` tool."}

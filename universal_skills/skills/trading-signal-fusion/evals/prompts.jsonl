@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "trading-signal-fusion"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "trading-signal-fusion-requires-graph_orchestrate", "prompt": "Swarm-debate signal fusion and backtest Do the task so that it needs the `graph_orchestrate` tool."}

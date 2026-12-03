@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "sdd-full-lifecycle"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "sdd-full-lifecycle-requires-graph_orchestrate", "prompt": "SDD Full Lifecycle Workflow Do the task so that it needs the `graph_orchestrate` tool."}

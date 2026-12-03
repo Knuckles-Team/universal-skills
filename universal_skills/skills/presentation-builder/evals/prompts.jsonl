@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "presentation-builder"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "presentation-builder-requires-graph_orchestrate", "prompt": "Outline, draft, and render Marp presentation slides Do the task so that it needs the `graph_orchestrate` tool."}

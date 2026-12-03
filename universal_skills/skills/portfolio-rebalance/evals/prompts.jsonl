@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "portfolio-rebalance"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "portfolio-rebalance-requires-graph_orchestrate", "prompt": "Cron-based portfolio rebalancing (MVO/Risk Parity/Black-Litterman) Do the task so that it needs the `graph_orchestrate` tool."}

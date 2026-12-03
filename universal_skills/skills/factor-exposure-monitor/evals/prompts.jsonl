@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "factor-exposure-monitor"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "factor-exposure-monitor-requires-graph_orchestrate", "prompt": "Factor exposure snapshot via backtest Do the task so that it needs the `graph_orchestrate` tool."}

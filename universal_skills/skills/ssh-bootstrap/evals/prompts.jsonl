@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "ssh-bootstrap"}, {"kind": "tool", "name": "mcp_tm_inventory"}], "forbidden": [], "id": "ssh-bootstrap-requires-mcp_tm_inventory", "prompt": "Set up SSH access on a single host Do the task so that it needs the `mcp_tm_inventory` tool."}

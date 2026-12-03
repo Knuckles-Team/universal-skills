@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "ebook-compiler"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "ebook-compiler-requires-graph_orchestrate", "prompt": "Multi-chapter manuscript drafting and compilation Do the task so that it needs the `graph_orchestrate` tool."}

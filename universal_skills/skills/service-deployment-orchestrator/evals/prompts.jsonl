@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "service-deployment-orchestrator"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "service-deployment-orchestrator-requires-graph_orchestrate", "prompt": "Deploy containerized service end-to-end Do the task so that it needs the `graph_orchestrate` tool."}

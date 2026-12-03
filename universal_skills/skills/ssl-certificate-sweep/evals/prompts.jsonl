@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "ssl-certificate-sweep"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "ssl-certificate-sweep-requires-graph_orchestrate", "prompt": "TLS certificate expiry sweep and report Do the task so that it needs the `graph_orchestrate` tool."}

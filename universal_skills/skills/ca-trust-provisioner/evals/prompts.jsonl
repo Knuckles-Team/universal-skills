@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "ca-trust-provisioner"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "ca-trust-provisioner-requires-graph_orchestrate", "prompt": "Bake enterprise CA bundle into host trust stores Do the task so that it needs the `graph_orchestrate` tool."}

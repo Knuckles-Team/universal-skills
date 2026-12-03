@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "host-hardware-inventory"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "host-hardware-inventory-requires-graph_orchestrate", "prompt": "Consolidated hardware profile and utilization inventory Do the task so that it needs the `graph_orchestrate` tool."}

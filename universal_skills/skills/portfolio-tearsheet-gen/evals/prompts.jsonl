@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "portfolio-tearsheet-gen"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "portfolio-tearsheet-gen-requires-graph_orchestrate", "prompt": "Backtest existing portfolio and render tearsheet Do the task so that it needs the `graph_orchestrate` tool."}

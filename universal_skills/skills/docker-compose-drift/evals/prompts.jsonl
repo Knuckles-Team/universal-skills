@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "docker-compose-drift"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "docker-compose-drift-requires-graph_orchestrate", "prompt": "Detect drift and redeploy after operator confirmation Do the task so that it needs the `graph_orchestrate` tool."}

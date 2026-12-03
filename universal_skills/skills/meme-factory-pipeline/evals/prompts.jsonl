@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "meme-factory-pipeline"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "meme-factory-pipeline-requires-graph_orchestrate", "prompt": "Draft meme caption and render visual composition Do the task so that it needs the `graph_orchestrate` tool."}

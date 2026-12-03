@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "dataset-readiness-assessment"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "dataset-readiness-assessment-requires-graph_orchestrate", "prompt": "Profile, validate, and produce a data dictionary Do the task so that it needs the `graph_orchestrate` tool."}

@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "workspace-validator-workflow"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "workspace-validator-workflow-requires-graph_orchestrate", "prompt": "Validate all projects, fix errors, and optionally bump/push Do the task so that it needs the `graph_orchestrate` tool."}

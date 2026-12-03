@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "train-model"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "train-model-requires-graph_orchestrate", "prompt": "Agent-driven LLM training workflow: curate, train, align, evaluate, register Do the task so that it needs the `graph_orchestrate` tool."}

@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "feature-store-builder"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "feature-store-builder-requires-graph_orchestrate", "prompt": "Curated, documented feature dataset assembly Do the task so that it needs the `graph_orchestrate` tool."}

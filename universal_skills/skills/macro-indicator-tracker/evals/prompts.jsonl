@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "macro-indicator-tracker"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "macro-indicator-tracker-requires-graph_orchestrate", "prompt": "Locate and ingest macroeconomic indicator releases Do the task so that it needs the `graph_orchestrate` tool."}

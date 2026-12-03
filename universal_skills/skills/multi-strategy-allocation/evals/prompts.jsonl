@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "multi-strategy-allocation"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "multi-strategy-allocation-requires-graph_orchestrate", "prompt": "Backtest multiple strategies and debate allocation evidence Do the task so that it needs the `graph_orchestrate` tool."}

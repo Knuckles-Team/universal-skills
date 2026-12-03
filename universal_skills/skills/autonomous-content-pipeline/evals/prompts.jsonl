@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "autonomous-content-pipeline"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "autonomous-content-pipeline-requires-graph_orchestrate", "prompt": "Unattended batch content drafting and readiness review Do the task so that it needs the `graph_orchestrate` tool."}

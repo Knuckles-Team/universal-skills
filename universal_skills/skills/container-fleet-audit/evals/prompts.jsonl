@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "container-fleet-audit"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "container-fleet-audit-requires-graph_orchestrate", "prompt": "Fleet-wide Docker Compose/Swarm drift audit report Do the task so that it needs the `graph_orchestrate` tool."}

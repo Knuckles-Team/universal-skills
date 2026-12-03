@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "news-event-detector"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "news-event-detector-requires-graph_orchestrate", "prompt": "Search, crawl, and audit news events Do the task so that it needs the `graph_orchestrate` tool."}

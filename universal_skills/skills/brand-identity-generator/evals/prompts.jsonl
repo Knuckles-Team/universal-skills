@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "brand-identity-generator"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "brand-identity-generator-requires-graph_orchestrate", "prompt": "Generate brand identity system and visual mockups Do the task so that it needs the `graph_orchestrate` tool."}

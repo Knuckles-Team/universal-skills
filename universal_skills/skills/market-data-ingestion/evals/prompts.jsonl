@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "market-data-ingestion"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "market-data-ingestion-requires-graph_orchestrate", "prompt": "Ingest, validate, and profile quantitative market data Do the task so that it needs the `graph_orchestrate` tool."}

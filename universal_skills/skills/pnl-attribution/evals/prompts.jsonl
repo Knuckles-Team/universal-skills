@@ -1,0 +1,1 @@
+{"expected_trajectory": [{"kind": "skill", "name": "pnl-attribution"}, {"kind": "tool", "name": "graph_orchestrate"}], "forbidden": [], "id": "pnl-attribution-requires-graph_orchestrate", "prompt": "Backtest multi-factor strategy and render attribution report Do the task so that it needs the `graph_orchestrate` tool."}
