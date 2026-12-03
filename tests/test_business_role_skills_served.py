@@ -31,19 +31,16 @@ PROFILE = {
 def _handlers(approval_state: str) -> dict:
     return {
         "eg.storage.KvGet": lambda params: {"value": PROFILE},
-        "processor.read": lambda params: {"paid": True},
-        "erp.create_sales_order": lambda params: {"sales_order": "SO-1"},
-        "inventory.reserve": lambda params: {"reserved": True},
+        "fleet.call": lambda params: {"result": {"ok": True}},
         "approvals.get": lambda params: {"item": {"state": approval_state}},
-        "messaging.send": lambda params: {"sent": True},
-        "erp.reconcile": lambda params: {"matched": True},
     }
 
 
 def _steps(text: str) -> list[str]:
     section = re.search(r"## Steps\n(.*?)(?=\n## )", text, re.S)
     assert section
-    return [s for s in re.split(r"\n(?=\d+\. )", section.group(1).strip())]
+    parts = re.split(r"\n(?=\d+\. )", section.group(1).strip())
+    return [s for s in parts if re.match(r"\d+\. ", s)]
 
 
 async def _run_role_loop(base_url: str) -> str:
@@ -58,14 +55,15 @@ async def _run_role_loop(base_url: str) -> str:
     reply = await invoke(transport, profile_call.group(1), json.loads(profile_call.group(2)))
     profile = reply["result"]["value"]
     for step in _steps(text):
-        op = re.search(r'op="([^"]+)"', step)
-        assert op
+        assert 'op="fleet.call"' in step
+        number = step.split(".", 1)[0]
         gated = "wait for a grant" in step and profile["outbound_mail"]
         if gated:
             gate = await invoke(transport, "approvals.get", {"approval_id": "gate-1"})
             if gate["result"]["item"]["state"] != "approved":
                 return "stopped at the publish gate"
-        await invoke(transport, op.group(1), {"step": step.split(".", 1)[0]})
+        args = {"server": "connector", "tool": f"step-{number}", "arguments": {}}
+        await invoke(transport, "fleet.call", args)
     return "finished"
 
 
@@ -88,16 +86,9 @@ def test_order_to_cash_reaches_gate() -> None:
     with FixtureArbora(_handlers("pending")) as arbora:
         outcome = asyncio.run(_run_role_loop(arbora.url))
     assert outcome == "stopped at the publish gate"
-    assert arbora.ops == [
-        "eg.storage.KvGet",
-        "processor.read",
-        "erp.create_sales_order",
-        "inventory.reserve",
-        "approvals.get",
-    ]
+    assert arbora.ops == ["eg.storage.KvGet", "fleet.call", "fleet.call", "fleet.call", "approvals.get"]
     assert {auth for _, _, auth in arbora.calls} == {f"Bearer {TOKEN}"}
-    assert "messaging.send" not in arbora.ops
-    assert "erp.reconcile" not in arbora.ops
+    assert [c["tool"] for op, c, _ in arbora.calls if op == "fleet.call"] == ["step-1", "step-2", "step-3"]
 
 
 @pytest.mark.spec("US-BUSINESS-ROLES-R014")
@@ -107,4 +98,19 @@ def test_order_to_cash_continues_after_a_grant() -> None:
     with FixtureArbora(_handlers("approved")) as arbora:
         outcome = asyncio.run(_run_role_loop(arbora.url))
     assert outcome == "finished"
-    assert arbora.ops[-2:] == ["messaging.send", "erp.reconcile"]
+    assert [c["tool"] for op, c, _ in arbora.calls if op == "fleet.call"][-2:] == ["step-4", "step-5"]
+
+
+@pytest.mark.spec("US-BUSINESS-ROLES-R014")
+def test_every_operation_a_skill_names_is_registered() -> None:
+    """No skill names an operation id the real registry lacks."""
+    from arbora_fixture import OPS_SNAPSHOT
+
+    skills = SKILL.parent.parent
+    named = {
+        op
+        for path in skills.glob("*/SKILL.md")
+        for op in re.findall(r'op="([a-z][a-z_.A-Z]*\.[a-z_.A-Z]+)"', path.read_text(encoding="utf-8"))
+    }
+    assert named
+    assert named <= set(OPS_SNAPSHOT["ops"]), sorted(named - set(OPS_SNAPSHOT["ops"]))

@@ -42,23 +42,26 @@ ends the run at the gate.
 
 ## Steps
 
+Each step reaches its system through a connector: call `find` with the step's intent to
+name the connector and tool, then pass them to `fleet.call`.
+
 1. Track patch cadence. Call `act` with
-   `op="inventory.read_patch_status"` and `params={"hosts": [...]}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"hosts": [...]}}`.
    Compare each host's last patch date to the profile cadence. Verify that all
    lapsed hosts are listed with their age.
-2. Verify backups. Call `act` with `op="backup.verify"`
-   and `params={"hosts": [...], "period": "<period>"}`. List backups that have
+2. Verify backups. Call `act` with `op="fleet.call"`
+   and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"hosts": [...], "period": "<period>"}}`. List backups that have
    not been verified in the last period. Confirm each verification result.
 3. Check certificate and domain expiry. Call `act` with
-   `op="ssl.read_certificates"` and `params={"hosts": [...]}`. List certificates
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"hosts": [...]}}`. List certificates
    expiring within 30 days. Verify each expiry date.
-4. Triage an incident. Call `act` with `op="alerts.read_incidents"`
-   and `params={"severity": "<sev>", "status": "<status>"}`. Correlate alerts
+4. Triage an incident. Call `act` with `op="fleet.call"`
+   and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"severity": "<sev>", "status": "<status>"}}`. Correlate alerts
    with log evidence from the remote execution system. Verify each incident
    has evidence.
-5. List lapsed duties. Call `act` with `op="host.report_lapsed"` and
-   `params={"lapsed_patches": [...], "unverified_backups": [...],
-   "expiring_certs": [...], "unresolved_incidents": [...]}`.
+5. List lapsed duties. Call `act` with `op="fleet.call"` and
+   `params={"server": "<connector>", "tool": "<tool>", "arguments": {"lapsed_patches": [...], "unverified_backups": [...],
+   "expiring_certs": [...], "unresolved_incidents": [...]}}`.
    Verify that each category is represented in the report.
 
 ## Failure recovery

@@ -42,24 +42,27 @@ ends the run at the gate.
 
 ## Steps
 
+Each step reaches its system through a connector: call `find` with the step's intent to
+name the connector and tool, then pass them to `fleet.call`.
+
 1. Read the period from the profile. Call `act` with
-   `op="ledger.read"` and `params={"start": "<date>", "end": "<date>"}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"start": "<date>", "end": "<date>"}}`.
    Verify that the response returns all transactions for the period.
 2. Read the processor payouts for the same period. Call `act` with
-   `op="erp.read_payouts"` and `params={"period_start": "<start>",
-   "period_end": "<end>"}`. Verify that the payout count matches the processor
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"period_start": "<start>",
+   "period_end": "<end>"}}`. Verify that the payout count matches the processor
    record count.
 3. Match payouts to ledger entries. Call `act` with
-   `op="erp.match_payouts"` and `params={"payouts": [...], "ledger": [...]}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"payouts": [...], "ledger": [...]}}`.
    Verify that each matched pair is valid and record any unmatched items with
    amount and period.
 4. Read the processor fees for the period. Call `act` with
-   `op="erp.read_fees"` and `params={"period_start": "<start>",
-   "period_end": "<end>"}`. Compare each fee to its ledger entry. Verify each
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"period_start": "<start>",
+   "period_end": "<end>"}}`. Compare each fee to its ledger entry. Verify each
    match and list unmatched fees with amount and reference.
 5. Prepare the closing checklist. Call `act` with
-   `op="ledger.prepare_checklist"` and `params={"unmatched_items": [...],
-   "period_summary": {...}, "discrepancies": [...]}`. Verify that the
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"unmatched_items": [...],
+   "period_summary": {...}, "discrepancies": [...]}}`. Verify that the
    checklist contains all three sections. Do not post any closing entry.
 
 ## Failure recovery

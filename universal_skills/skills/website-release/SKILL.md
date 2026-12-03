@@ -41,24 +41,27 @@ ends the run at the gate.
 
 ## Steps
 
+Each step reaches its system through a connector: call `find` with the step's intent to
+name the connector and tool, then pass them to `fleet.call`.
+
 1. Open the content merge request. Call `act` with
-   `op="git.create_merge_request"` and `params={"branch": "<branch>",
-   "target": "<target>"}`. Verify that the response returns the merge request
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"branch": "<branch>",
+   "target": "<target>"}}`. Verify that the response returns the merge request
    id and url.
 2. Read the pipeline result. Call `act` with
-   `op="git.read_pipeline"` and `params={"merge_request_id": "<id>"}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"merge_request_id": "<id>"}}`.
    Verify that the pipeline status is `passed` or `failing`. Refuse to proceed
    if the pipeline is red (failing).
 3. Promote the digest-pinned build. Call `act` with
-   `op="deploy.promote"` and `params={"digest": "<digest>", "target":
-   "<target>"}`. If the profile marks promotion as gated, request the publish
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"digest": "<digest>", "target":
+   "<target>"}}`. If the profile marks promotion as gated, request the publish
    gate and wait for a grant. Verify the promotion succeeded.
 4. Verify the live site. Call `act` with
-   `op="uptime.check_site"` and `params={"url": "<url>", "expected_content":
-   "<content>"}`. Verify that the site responds with the expected content.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"url": "<url>", "expected_content":
+   "<content>"}}`. Verify that the site responds with the expected content.
 5. Write the deploy record. Call `act` with
-   `op="deploy.record"` and `params={"merge_request_id": "<id>", "digest":
-   "<digest>", "promotion_time": "<time>", "verification": "passed"}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"merge_request_id": "<id>", "digest":
+   "<digest>", "promotion_time": "<time>", "verification": "passed"}}`.
    Verify that the record is stored.
 
 ## Failure recovery

@@ -42,22 +42,25 @@ ends the run at the gate.
 
 ## Steps
 
+Each step reaches its system through a connector: call `find` with the step's intent to
+name the connector and tool, then pass them to `fleet.call`.
+
 1. Read the inbound message from the mail system. Call `act` with
-   `op="mail.read"` and `params={"message_id": "<id>"}`. Verify that the
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"message_id": "<id>"}}`. Verify that the
    response returns the sender, subject and body.
 2. Classify by intent and urgency. Call `act` with
-   `op="knowledge.read_policies"` and `params={"policy_ids": [...]}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"policy_ids": [...]}}`.
    Analyse the message content against the policy documents. Assign an intent
    category and an urgency level. Verify that both fields are set.
 3. Draft the reply. Compose a response using the profile tone and relevant
-   policies. Call `act` with `op="messaging.draft"` and `params={"tone": "<tone>",
-   "content": "<content>", "policies": [...]}`. Verify that the draft addresses
+   policies. Call `act` with `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"tone": "<tone>",
+   "content": "<content>", "policies": [...]}}`. Verify that the draft addresses
    the sender's intent.
-4. Check escalation rules. Call `act` with `op="compliance.check_rules"`
-   and `params={"intent": "<intent>", "urgency": "<level>"}`. If an escalation
+4. Check escalation rules. Call `act` with `op="fleet.call"`
+   and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"intent": "<intent>", "urgency": "<level>"}}`. If an escalation
    rule matches, verify that the message is escalated to the designated person.
 5. If no escalation is needed, request the publish gate. Call `act` with
-   `op="gate.request"` and `params={"gate": "publish", "reason": "send_reply"}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"gate": "publish", "reason": "send_reply"}}`.
    Wait for a grant before sending. Verify the gate status is granted.
 
 ## Failure recovery

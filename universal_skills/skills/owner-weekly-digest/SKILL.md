@@ -42,30 +42,33 @@ ends the run at the gate.
 
 ## Steps
 
+Each step reaches its system through a connector: call `find` with the step's intent to
+name the connector and tool, then pass them to `fleet.call`.
+
 1. Gather pending approvals. Call `act` with
-   `op="queue.read_pending"` and `params={"period_start": "<start>",
-   "period_end": "<end>"}`. Collect all items pending approval with their
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"period_start": "<start>",
+   "period_end": "<end>"}}`. Collect all items pending approval with their
    priority and age. Verify that each item has a priority field.
 2. Read KPIs. Call `act` with
-   `op="dashboards.read_kpis"` and `params={"owner_id": "<id>",
-   "period": "<period>"}`. Collect each KPI with its current value and
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"owner_id": "<id>",
+   "period": "<period>"}}`. Collect each KPI with its current value and
    period-over-period change. Verify that each KPI has a value and a
    change indicator.
 3. List overdue obligations. Call `act` with
-   `op="compliance.read_overdue"` and `params={"period_start": "<start>",
-   "period_end": "<end>"}`. Collect each with its due date, owner and age.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"period_start": "<start>",
+   "period_end": "<end>"}}`. Collect each with its due date, owner and age.
    Verify that all overdue items are included.
 4. List open incidents. Call `act` with
-   `op="alerts.read_open"` and `params={"period_start": "<start>",
-   "period_end": "<end>"}`. Collect each with its severity, status and
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"period_start": "<start>",
+   "period_end": "<end>"}}`. Collect each with its severity, status and
    duration. Verify that each incident has a severity and status.
 5. Write the digest. Call `act` with
-   `op="messaging.compose_digest"` and `params={"period": "<period>",
-   "approvals": [...], "kpis": [...], "obligations": [...], "incidents": [...]}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"period": "<period>",
+   "approvals": [...], "kpis": [...], "obligations": [...], "incidents": [...]}}`.
    Compose the weekly digest in the profile language with the four sections.
    Verify that the digest has all four sections.
 6. Post the digest. Call `act` with
-   `op="messaging.post"` and `params={"channel": "owner", "content": "<content>"}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"channel": "owner", "content": "<content>"}}`.
    If posting outside the owner channel, request the publish gate and wait
    for a grant. Verify the post succeeded.
 

@@ -1,5 +1,10 @@
 """A loopback stand-in for the arbora operation gateway, for served skill tests.
 
+The set of operation ids and the request schemas come from ``fixtures/arbora_ops.json``, a
+snapshot of the real registry: an op the real door does not register is refused as unknown,
+and a request that breaks the real params schema is refused as an invalid argument, so the
+fixture cannot accept what the real door would refuse.
+
 The server speaks the gateway wire contract (POST /api/v1/ops/<op>, bearer token,
 ``ok``/``error``/``meta.registry_digest`` envelope) and records every call. The Python
 client the skills import is replaced by ``tests/fixtures/arbora_client``, which keeps
@@ -16,7 +21,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-REGISTRY_DIGEST = "fixture-registry-digest"
+import jsonschema
+
+OPS_SNAPSHOT = json.loads(
+    (Path(__file__).resolve().parent / "fixtures" / "arbora_ops.json").read_text(encoding="utf-8")
+)
+REGISTRY_DIGEST = OPS_SNAPSHOT["registry_digest"]
 TOKEN = secrets.token_hex(16)
 CLIENT_DOUBLE = Path(__file__).resolve().parent / "fixtures" / "arbora_client"
 
@@ -56,6 +66,16 @@ class FixtureArbora:
         self._server.server_close()
         self._thread.join(timeout=5)
 
+    def answer(self, op: str, params: dict[str, Any]) -> Any:
+        """Refuse what the real registry refuses; otherwise run the registered handler."""
+        if op not in OPS_SNAPSHOT["ops"]:
+            return Refuse("UNKNOWN_OPERATION")
+        schema = OPS_SNAPSHOT["params"].get(op)
+        if schema is not None and next(iter(jsonschema.Draft202012Validator(schema).iter_errors(params)), None):
+            return Refuse("INVALID_ARGUMENT")
+        handler = self.handlers.get(op)
+        return handler(params) if handler else Refuse("UNAVAILABLE")
+
     def _handler_class(self) -> type[BaseHTTPRequestHandler]:
         owner = self
 
@@ -65,8 +85,7 @@ class FixtureArbora:
                 params = json.loads(self.rfile.read(length) or b"{}")
                 op = self.path.rsplit("/", 1)[-1]
                 owner.calls.append((op, params, self.headers.get("Authorization", "")))
-                handler = owner.handlers.get(op)
-                answer = handler(params) if handler else Refuse("UNKNOWN_OPERATION")
+                answer = owner.answer(op, params)
                 meta = {"registry_digest": REGISTRY_DIGEST}
                 if isinstance(answer, Refuse):
                     status, body = 403, {"ok": False, "error": {"code": answer.code}}

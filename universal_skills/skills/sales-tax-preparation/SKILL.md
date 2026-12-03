@@ -41,22 +41,25 @@ ends the run at the gate.
 
 ## Steps
 
+Each step reaches its system through a connector: call `find` with the step's intent to
+name the connector and tool, then pass them to `fleet.call`.
+
 1. Read the filing period from the profile. Call `act` with
-   `op="erp.read_taxable_sales"` and `params={"state": "<state>", "start":
-   "<start>", "end": "<end>"}`. Verify that the response returns the taxable
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"state": "<state>", "start":
+   "<start>", "end": "<end>"}}`. Verify that the response returns the taxable
    base per jurisdiction.
 2. Compute the tax per jurisdiction. Call `act` with
-   `op="tax.compute_per_jurisdiction"` and `params={"state": "<state>",
-   "taxable_base": {...}}`. Apply the correct rate for the profile's
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"state": "<state>",
+   "taxable_base": {...}}}`. Apply the correct rate for the profile's
    state. Sum taxable sales by jurisdiction. Verify that the total taxable base
    matches the ERP summary.
 3. Prepare the return worksheet. Call `act` with
-   `op="tax.prepare_worksheet"` and `params={"base": {...}, "rate": "<rate>",
-   "period": "<period>"}`. Collect the taxable base, computed tax, source
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"base": {...}, "rate": "<rate>",
+   "period": "<period>"}}`. Collect the taxable base, computed tax, source
    documents and the filing period. Verify that the worksheet contains all
    required fields.
 4. Stop before filing or paying. Call `act` with
-   `op="tax.check_filing_status"` and `params={"worksheet_id": "<id>"}`. Do not
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"worksheet_id": "<id>"}}`. Do not
    submit the return or make any payment. Report the worksheet and the filing
    gate as pending. Verify the state is pending and no filing action was taken.
 

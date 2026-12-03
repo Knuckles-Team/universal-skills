@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any, Protocol
 
-REGISTRY_DIGEST = "fixture-registry-digest"
+_SNAPSHOT = Path(__file__).resolve().parents[3] / "arbora_ops.json"
+REGISTRY_DIGEST = json.loads(_SNAPSHOT.read_text(encoding="utf-8"))["registry_digest"]
 
 
 class Transport(Protocol):

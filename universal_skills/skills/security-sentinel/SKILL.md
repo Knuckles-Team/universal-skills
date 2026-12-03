@@ -43,31 +43,34 @@ ends the run at the gate.
 
 ## Steps
 
+Each step reaches its system through a connector: call `find` with the step's intent to
+name the connector and tool, then pass them to `fleet.call`.
+
 1. Review dependency vulnerabilities. Call `act` with
-   `op="security.read_dependencies"` and `params={"state": "open"}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"state": "open"}}`.
    Collect all open vulnerability findings with severity and affected package.
    Verify that each finding has a severity level.
 2. Review image vulnerabilities. Call `act` with
-   `op="security.read_images"` and `params={"state": "open"}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"state": "open"}}`.
    Collect all findings with severity and affected image tag.
    Verify that each finding has a severity level.
 3. Scan for exposed secrets. Call `act` with
-   `op="security.scan_secrets"` and `params={"state": "new"}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"state": "new"}}`.
    Collect each finding with the file path and secret type.
    Verify that each finding has a file path.
 4. Review access grants. Call `act` with
-   `op="access.read_grants"` and `params={"period": "recent"}`.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"period": "recent"}}`.
    Collect all grants created or modified in the period.
    Verify that each grant has a user and a scope.
 5. Rank findings by severity. Call `act` with
-   `op="security.rank_findings"` and `params={"findings": [...]}`. Sort all
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"findings": [...]}}`. Sort all
    findings by severity: critical, high, medium, low. Propose a fix for each
-   finding using `act` with `op="security.propose_fix"` and
-   `params={"finding_id": "<id>", "fix": "<fix>"}`.
+   finding using `act` with `op="fleet.call"` and
+   `params={"server": "<connector>", "tool": "<tool>", "arguments": {"finding_id": "<id>", "fix": "<fix>"}}`.
    Verify that each finding has a proposed fix.
 6. Report the findings. Call `act` with
-   `op="security.report"` and `params={"ranked_findings": [...],
-   "proposals": [...]}`. Compile the ranked list with proposed fixes.
+   `op="fleet.call"` and `params={"server": "<connector>", "tool": "<tool>", "arguments": {"ranked_findings": [...],
+   "proposals": [...]}}`. Compile the ranked list with proposed fixes.
    Verify the report is complete with all four sections.
 
 ## Failure recovery
