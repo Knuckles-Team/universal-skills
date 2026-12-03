@@ -29,7 +29,7 @@ metadata:
 
 **CONCEPT:EE-011**
 
->-
+Scan exchanges for cointegrated pairs, validate pre-trade risk, and submit both arbitrage legs only after the risk check passes.
 
 ## Steps
 
@@ -47,7 +47,7 @@ metadata:
 Identify cointegrated pairs across exchanges.
 Tool: Route to meristem `cross_market_arb.py` CointegrationAnalyzer.
 
-### Step 2: Ou Estimate
+### Step 2: Ou Estimate [depends_on: pair-scan]
 **Agent**: `compute-engine`
 **Tools**: `graph_analyze`
 
@@ -60,14 +60,14 @@ Ornstein-Uhlenbeck parameter estimation for mean-reversion speed.
 Check whale alerts, funding rates, DEX volumes.
 Tool: Route to meristem `crypto_connector.py` OnChainAnalytics.
 
-### Step 4: Risk Check
+### Step 4: Risk Check [depends_on: ou-estimate, on-chain-check]
 **Agent**: `report-generator`
 **Tools**: `graph_write, document_tools`
 
 Pre-trade risk validation.
 Tool: `emerald_risk_drawdown_check()`
 
-### Step 5: Execute Arb
+### Step 5: Execute Arb [depends_on: risk-check]
 **Agent**: `data-fetcher`
 **Tools**: `graph_query, sx_search`
 
@@ -100,7 +100,10 @@ Create appropriate typed nodes with metadata and link to existing domain entitie
 
 Run this workflow as a dependency-ordered DAG. Steps with no unmet `depends_on` run in parallel; dependents run after their prerequisites complete.
 
-- **Run first (in parallel):** Step 1 — Pair Scan; Step 2 — Ou Estimate; Step 3 — On Chain Check; Step 4 — Risk Check; Step 5 — Execute Arb
-- **After level 0:** Step 6 — KG Persistence
+- **Run first (in parallel):** Step 1 — Pair Scan; Step 3 — On Chain Check
+- **After level 0:** Step 2 — Ou Estimate
+- **After level 1:** Step 4 — Risk Check
+- **After level 2:** Step 5 — Execute Arb
+- **After level 3:** Step 6 — KG Persistence
 
 **Execution:** If arbora is reachable, offload the whole DAG via `graph_orchestrate action=execute_workflow` (or the `kg-delegate` skill) for true parallel/swarm execution. Otherwise execute the steps natively in dependency order: run steps with no unmet `depends_on` in parallel, then their dependents.
