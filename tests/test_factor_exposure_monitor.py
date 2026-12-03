@@ -19,7 +19,12 @@ def wf() -> Workflow:
 @pytest.mark.spec("US-FACTOR-EXPOSURE-MONITOR-R001.1")
 def test_step0_ingest(wf: Workflow) -> None:
     """Step 0 ingests market data for the portfolio universe covering the date range."""
-    wf.check_skill_step(0, "quant-data-ingest", ["workflow inputs", "portfolio"], "normalized_market_dataset")
+    wf.check_skill_step(
+        0,
+        "quant-data-ingest",
+        ["workflow inputs", "portfolio"],
+        "normalized_market_dataset",
+    )
     assert "portfolio universe" in wf.numbered()[0]
     assert "covers the requested date range" in wf.numbered()[0]
 
@@ -27,7 +32,12 @@ def test_step0_ingest(wf: Workflow) -> None:
 @pytest.mark.spec("US-FACTOR-EXPOSURE-MONITOR-R001.2")
 def test_step1_exposure(wf: Workflow) -> None:
     """Step 1 measures exposure with the supplied factor set and reports a loading per factor."""
-    wf.check_skill_step(1, "qlib-backtester", ["normalized_market_dataset", "factor set"], "factor_exposure_report")
+    wf.check_skill_step(
+        1,
+        "qlib-backtester",
+        ["normalized_market_dataset", "factor set"],
+        "factor_exposure_report",
+    )
     assert "loading for each supplied factor" in wf.numbered()[1]
 
 
@@ -42,13 +52,23 @@ def test_scope_boundaries(wf: Workflow) -> None:
 @pytest.mark.spec("US-FACTOR-EXPOSURE-MONITOR-R003.1")
 def test_recovery_missing_instruments(wf: Workflow) -> None:
     """Dataset gaps are recovered by correcting the ticker list and re-running Step 0."""
-    wf.check_recovery("Dataset has gaps", "Correct the ticker list", "re-run Step 0", "`$quant-data-ingest`")
+    wf.check_recovery(
+        "Dataset has gaps",
+        "Correct the ticker list",
+        "re-run Step 0",
+        "`$quant-data-ingest`",
+    )
 
 
 @pytest.mark.spec("US-FACTOR-EXPOSURE-MONITOR-R003.2")
 def test_recovery_backtest_fail(wf: Workflow) -> None:
     """A factor missing from the report is recovered by verifying definitions and re-running Step 1."""
-    wf.check_recovery("factor is missing", "Verify the factor definitions are valid", "factor set input", "re-run Step 1")
+    wf.check_recovery(
+        "factor is missing",
+        "Verify the factor definitions are valid",
+        "factor set input",
+        "re-run Step 1",
+    )
 
 
 @pytest.mark.spec("US-FACTOR-EXPOSURE-MONITOR-R003.3")

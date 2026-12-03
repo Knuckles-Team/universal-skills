@@ -66,7 +66,9 @@ class Workflow:
 
     def numbered(self) -> list[str]:
         """The numbered one-line steps of the ``## Steps`` section, in order."""
-        lines = [ln for ln in self.section("Steps").splitlines() if re.match(r"^\d+\. ", ln)]
+        lines = [
+            ln for ln in self.section("Steps").splitlines() if re.match(r"^\d+\. ", ln)
+        ]
         assert lines, f"{self.name}: no numbered steps"
         return lines
 
@@ -102,14 +104,20 @@ class Workflow:
         rows = []
         for line in self.section("Failure recovery").splitlines():
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if len(cells) == 3 and not set(cells[0]) <= {"-", " "} and cells[0] != "Failure":
+            if (
+                len(cells) == 3
+                and not set(cells[0]) <= {"-", " "}
+                and cells[0] != "Failure"
+            ):
                 rows.append((cells[0], cells[1], cells[2]))
         assert rows, f"{self.name}: empty failure recovery table"
         return rows
 
     # -- assertions shared by the spec rows ---------------------------------------------
 
-    def check_skill_step(self, number: int, skill: str, inputs: list[str], output: str) -> None:
+    def check_skill_step(
+        self, number: int, skill: str, inputs: list[str], output: str
+    ) -> None:
         """A ``$skill`` step: right skill, inputs, expected output, order and one-line verify."""
         step = self.step(number)
         assert step.skill == skill
@@ -126,7 +134,12 @@ class Workflow:
         assert f"`${skill}`" in line and f"`{output}`" in line and "Verify that" in line
 
     def check_agent_step(
-        self, number: int, agent: str, tools: list[str], output: str | None, tool_text: str | None = None
+        self,
+        number: int,
+        agent: str,
+        tools: list[str],
+        output: str | None,
+        tool_text: str | None = None,
     ) -> None:
         """An agent step: right agent and tools, expected output, and a one-line verify."""
         step = self.step(number)
@@ -144,12 +157,21 @@ class Workflow:
     def check_recovery(self, failure: str, *recovery: str) -> None:
         """One failure row names ``failure`` and its recovery column holds every phrase."""
         matches = [row for row in self.recovery() if failure.lower() in row[0].lower()]
-        assert len(matches) == 1, f"{self.name}: failure rows matching {failure!r}: {len(matches)}"
+        assert len(matches) == 1, (
+            f"{self.name}: failure rows matching {failure!r}: {len(matches)}"
+        )
         action = matches[0][2].lower()
         for phrase in recovery:
-            assert phrase.lower() in action, f"recovery lacks {phrase!r}: {matches[0][2]}"
+            assert phrase.lower() in action, (
+                f"recovery lacks {phrase!r}: {matches[0][2]}"
+            )
 
-    def check_declares(self, mode: str, specialists: list[str], tools: dict[str, list[str]] | None = None) -> None:
+    def check_declares(
+        self,
+        mode: str,
+        specialists: list[str],
+        tools: dict[str, list[str]] | None = None,
+    ) -> None:
         team = self.meta["team_config"]
         assert self.meta["skill_type"] == "workflow"
         assert self.meta["agent"]
@@ -168,7 +190,9 @@ class Workflow:
         for step in self.steps():
             deps = [slug(d) for d in step.depends_on if d != "none"]
             for dep in deps:
-                assert dep in known, f"Step {step.number} depends on unknown or later step {dep}"
+                assert dep in known, (
+                    f"Step {step.number} depends on unknown or later step {dep}"
+                )
             edges.append((step.number, deps))
             known |= {slug(step.title), f"step-{step.number}"}
         return edges

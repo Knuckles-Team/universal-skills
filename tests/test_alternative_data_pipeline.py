@@ -26,21 +26,30 @@ def test_step0_web_search(wf: Workflow) -> None:
 @pytest.mark.spec("US-ALTERNATIVE-DATA-PIPELINE-R001.2")
 def test_step1_web_crawler(wf: Workflow) -> None:
     """Step 1 invokes web-crawler on the source packet and yields raw documents."""
-    wf.check_skill_step(1, "web-crawler", ["alt_data_source_packet"], "raw_alt_data_documents")
+    wf.check_skill_step(
+        1, "web-crawler", ["alt_data_source_packet"], "raw_alt_data_documents"
+    )
     assert "non-empty body" in wf.numbered()[1]
 
 
 @pytest.mark.spec("US-ALTERNATIVE-DATA-PIPELINE-R001.3")
 def test_step2_data_ingest(wf: Workflow) -> None:
     """Step 2 invokes quant-data-ingest on the raw documents and yields the normalized dataset."""
-    wf.check_skill_step(2, "quant-data-ingest", ["raw_alt_data_documents"], "normalized_alt_dataset")
+    wf.check_skill_step(
+        2, "quant-data-ingest", ["raw_alt_data_documents"], "normalized_alt_dataset"
+    )
     assert "timestamps and instrument identifiers" in wf.numbered()[2]
 
 
 @pytest.mark.spec("US-ALTERNATIVE-DATA-PIPELINE-R001.4")
 def test_step3_quality_audit(wf: Workflow) -> None:
     """Step 3 invokes data-quality-auditor with the dataset and rule set and yields the report."""
-    wf.check_skill_step(3, "data-quality-auditor", ["normalized_alt_dataset", "rule set"], "quality_report")
+    wf.check_skill_step(
+        3,
+        "data-quality-auditor",
+        ["normalized_alt_dataset", "rule set"],
+        "quality_report",
+    )
     assert "pass or fail result for every rule" in wf.numbered()[3]
     assert [s.skill for s in wf.steps()] == [
         "web-search",
@@ -61,7 +70,12 @@ def test_forbids_trades(wf: Workflow) -> None:
 @pytest.mark.spec("US-ALTERNATIVE-DATA-PIPELINE-R003.1")
 def test_recovery_empty_sources(wf: Workflow) -> None:
     """An empty source packet is recovered by broadening and re-invoking web-search."""
-    wf.check_recovery("Source packet is empty", "Broaden", "lookback window", "re-invoke `$web-search`")
+    wf.check_recovery(
+        "Source packet is empty",
+        "Broaden",
+        "lookback window",
+        "re-invoke `$web-search`",
+    )
 
 
 @pytest.mark.spec("US-ALTERNATIVE-DATA-PIPELINE-R003.2")
@@ -79,12 +93,20 @@ def test_recovery_ingest_reject(wf: Workflow) -> None:
 @pytest.mark.spec("US-ALTERNATIVE-DATA-PIPELINE-R003.4")
 def test_recovery_quality_fail(wf: Workflow) -> None:
     """Failed quality rules are recovered by removing duplicates or re-crawling, then re-auditing."""
-    wf.check_recovery("Quality report fails", "Remove duplicates", "re-crawl", "re-run `$data-quality-auditor`")
+    wf.check_recovery(
+        "Quality report fails",
+        "Remove duplicates",
+        "re-crawl",
+        "re-run `$data-quality-auditor`",
+    )
     assert len(wf.recovery()) == 4
 
 
 @pytest.mark.spec("US-ALTERNATIVE-DATA-PIPELINE-R004")
 def test_declares_specialists_and_mode(wf: Workflow) -> None:
     """The frontmatter declares the workflow type, agent, sequential mode and four specialists."""
-    wf.check_declares("sequential", ["web-search", "web-crawler", "quant-data-ingest", "data-quality-auditor"])
+    wf.check_declares(
+        "sequential",
+        ["web-search", "web-crawler", "quant-data-ingest", "data-quality-auditor"],
+    )
     wf.check_depends_chain()

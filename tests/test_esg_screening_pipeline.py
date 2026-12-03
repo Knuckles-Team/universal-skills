@@ -27,14 +27,21 @@ def test_step0_web_search(wf: Workflow) -> None:
 @pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R001.2")
 def test_step1_ingest(wf: Workflow) -> None:
     """Step 1 normalizes the source packet into Timeseries Memory."""
-    wf.check_skill_step(1, "quant-data-ingest", ["esg_source_packet"], "normalized_esg_dataset")
+    wf.check_skill_step(
+        1, "quant-data-ingest", ["esg_source_packet"], "normalized_esg_dataset"
+    )
     assert "Timeseries Memory" in wf.numbered()[1]
 
 
 @pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R001.3")
 def test_step2_quality(wf: Workflow) -> None:
     """Step 2 audits the dataset against the rule set and lists pass or fail per rule."""
-    wf.check_skill_step(2, "data-quality-auditor", ["normalized_esg_dataset", "rule set"], "quality_report")
+    wf.check_skill_step(
+        2,
+        "data-quality-auditor",
+        ["normalized_esg_dataset", "rule set"],
+        "quality_report",
+    )
     assert "pass or fail for each rule" in wf.numbered()[2]
 
 
@@ -49,13 +56,19 @@ def test_scope_boundaries(wf: Workflow) -> None:
 @pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R003.1")
 def test_recovery_no_disclosure(wf: Workflow) -> None:
     """A company without disclosure is recorded as a gap in the report and never inferred."""
-    wf.check_recovery("no disclosure", "Record the gap in `quality_report`", "do not infer values")
+    wf.check_recovery(
+        "no disclosure", "Record the gap in `quality_report`", "do not infer values"
+    )
 
 
 @pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R003.2")
 def test_recovery_quality_fail(wf: Workflow) -> None:
     """Many rule failures are recovered by fixing the normalization and rerunning the audit."""
-    wf.check_recovery("rule failures", "Fix the normalization in `$quant-data-ingest`", "rerun the audit")
+    wf.check_recovery(
+        "rule failures",
+        "Fix the normalization in `$quant-data-ingest`",
+        "rerun the audit",
+    )
 
 
 @pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R003.3")
@@ -68,5 +81,7 @@ def test_recovery_scope_creep(wf: Workflow) -> None:
 @pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R004")
 def test_declares_specialists_and_mode(wf: Workflow) -> None:
     """The frontmatter declares the workflow type, agent, sequential mode and three specialists."""
-    wf.check_declares("sequential", ["web-search", "quant-data-ingest", "data-quality-auditor"])
+    wf.check_declares(
+        "sequential", ["web-search", "quant-data-ingest", "data-quality-auditor"]
+    )
     wf.check_depends_chain()
