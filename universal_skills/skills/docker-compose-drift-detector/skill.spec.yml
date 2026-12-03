@@ -1,0 +1,20 @@
+goal: Docker Compose and Swarm configuration drift detection atomic skill.
+outputs:
+- The report carries a `severity` of NONE, LOW, MEDIUM or HIGH and a `drift_summary`.
+steps:
+- objective: Retrieve the running topology using `container-manager-mcp` with the `list_containers` action.
+  command: container-manager-mcp
+  verify: '`active_containers` contains an entry for each targeted container or service with image, env,
+    mounts and replicas.'
+  on_failure: Check the filter value and run `docker ps` on the host, then re-run the retrieval with the
+    correct stack name.
+- objective: Diff against the reference templates by scanning for `docker-compose.yml` or stack files
+    and comparing resolved values.
+  command: docker-compose.yml
+  verify: '`drift_matrix` maps every mismatched attribute to its `template` and `running` values.'
+  on_failure: Confirm the compose file path with `ls` in the repository and re-run the diff against the
+    right file.
+- objective: Classify and report the drift as `IMAGE_DRIFT`, `ENV_DRIFT` or `SCALE_DRIFT`.
+  command: IMAGE_DRIFT
+  verify: The report carries a `severity` of NONE, LOW, MEDIUM or HIGH and a `drift_summary`.
+  on_failure: Stop, read the output of `IMAGE_DRIFT`, fix the input it names and run the step again.

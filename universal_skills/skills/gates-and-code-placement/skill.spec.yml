@@ -1,0 +1,28 @@
+goal: What each shared pipelines quality gate actually enforces (complexity, KISS, clone, privacy, secret-history)
+  as the hook source implements it, and the one-sentence rule for which repository new code belongs in.
+outputs:
+- The capability you are adding is listed under that repository before writing it.
+steps:
+- objective: Identify which gate failed from its id in the hook output and run it alone with `pipelines-hook
+    <id>` (for example `pipelines-hook complexity-staged`).
+  command: pipelines-hook <id>
+  verify: The exit code from `echo $?` is 0, 1 or 2 and map it to clean, findings or cannot-run.
+  on_failure: Stop, read the output of `pipelines-hook <id>`, fix the input it names and run the step
+    again.
+- objective: Read the section above that matches the gate and its source, for example `grep -n "CYCLOMATIC\|COGNITIVE"
+    pipelines_hooks/complexity/__init__.py` in the pipelines repository.
+  command: grep -n "CYCLOMATIC\|COGNITIVE" pipelines_hooks/complexity/__init__.py
+  verify: The cap you are over matches the numbers in this skill.
+  on_failure: Stop, read the output of `grep -n "CYCLOMATIC\|COGNITIVE" pipelines_hooks/complexity/__init__.py`,
+    fix the input it names and run the step again.
+- objective: Fix the code by splitting functions or removing the duplicate instead of raising a threshold
+    or adding a suppression.
+  command: pipelines-hook <id>
+  verify: Rerunning `pipelines-hook <id>` returns exit code 0.
+  on_failure: Stop, read the output of `pipelines-hook <id>`, fix the input it names and run the step
+    again.
+- objective: Decide where new code lives by reading the owner repository's `AGENTS.md` with `grep -n -A5
+    "What this repository owns" AGENTS.md`.
+  command: AGENTS.md
+  verify: The capability you are adding is listed under that repository before writing it.
+  on_failure: Stop, read the output of `AGENTS.md`, fix the input it names and run the step again.

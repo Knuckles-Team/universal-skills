@@ -3,6 +3,7 @@ name: code-enhancer-workflow
 description: >-
   Parallel execution workflow for code enhancement and multi-domain deep-dive auditing using the Unified Parallel Engine
 metadata:
+  spec_digest: '25c710649dfa75966530cecce3ed091aa0e60cbf70dec83bf6e92e59c9123a8f'
   version: '1.7.0'
   skill_type: workflow
   domain: development-workflows
@@ -33,13 +34,51 @@ metadata:
 
 Parallel execution workflow for code enhancement and multi-domain deep-dive auditing using the Unified Parallel Engine
 
+<!-- spec:begin -->
+## Goal
+
+Parallel execution workflow for code enhancement and multi-domain deep-dive auditing using the Unified Parallel Engine
+
 ## Steps
 
-1. Detect the languages, build systems, linters and test frameworks of the target project (Step 1). Verify that the `detect_language_artifacts` output names at least one primary language.
-2. Run project analysis, linters and tests in parallel (Steps 2-4), with linters via pre-commit hooks and `ruff`, `mypy`, `bandit`. Verify that `project_analysis_artifacts`, `run_linters_artifacts` and `run_tests_artifacts` each exist and record an exit status.
-3. Run the five deep audits on the analysis output: code analysis, security, documentation, concept traceability and UI (Steps 5-9). Verify that each of the five `*_artifacts` outputs is present and non-empty.
-4. Consolidate the audit outputs into the graded 0-100 report under `specs/<feature>/` (Step 10). Verify that `ls specs/<feature>/` lists the report and that it contains a prioritized TODO list.
-5. Persist the report and grading metrics with `graph_write` (Step 11). Verify that a `graph_query` for the report node returns the stored grade.
+1. Detect the languages, build systems, linters and test frameworks of the target project (Step 1).
+   - Run: `detect_language_artifacts`
+   - Verify: The `detect_language_artifacts` output names at least one primary language.
+2. Run project analysis, linters and tests in parallel (Steps 2-4), with linters via pre-commit hooks and `ruff`, `mypy`, `bandit`.
+   - Run: `ruff`
+   - Verify: `project_analysis_artifacts`, `run_linters_artifacts` and `run_tests_artifacts` each exist and record an exit status.
+3. Run the five deep audits on the analysis output: code analysis, security, documentation, concept traceability and UI (Steps 5-9).
+   - Run: `*_artifacts`
+   - Verify: Each of the five `*_artifacts` outputs is present and non-empty.
+4. Consolidate the audit outputs into the graded 0-100 report under `specs/<feature>/` (Step 10).
+   - Run: `specs/<feature>/`
+   - Verify: `ls specs/<feature>/` lists the report and that it contains a prioritized TODO list.
+5. Persist the report and grading metrics with `graph_write` (Step 11).
+   - Run: `graph_write`
+   - Verify: A `graph_query` for the report node returns the stored grade.
+
+## Outputs
+
+- A `graph_query` for the report node returns the stored grade.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The `detect_language_artifacts` output names at least one primary language | Install the missing tool or skip that language via the Step 1 detection output, and note the skipped linter in the report |
+| Step 2 fails | The check did not hold: `project_analysis_artifacts`, `run_linters_artifacts` and `run_tests_artifacts` each exist and record an exit status | Inspect each `*_artifacts` output, rerun only the audit that is missing, and then regenerate the report |
+| Step 3 fails | The check did not hold: Each of the five `*_artifacts` outputs is present and non-empty | Stop, read the output of `*_artifacts`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `ls specs/<feature>/` lists the report and that it contains a prioritized TODO list | Inspect each `*_artifacts` output, rerun only the audit that is missing, and then regenerate the report |
+| Step 5 fails | The check did not hold: A `graph_query` for the report node returns the stored grade | Inspect each `*_artifacts` output, rerun only the audit that is missing, and then regenerate the report |
+<!-- spec:end -->
 
 ### Step 1: Detect Language
 **Agent**: `analysis-agent`

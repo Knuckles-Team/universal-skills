@@ -4,6 +4,7 @@ description: >-
   Master trading pipeline: Hypothesis → Debate → Backtest → Paper → Live.
   Orchestrates the full strategy lifecycle with human approval gates.
 metadata:
+  spec_digest: '9f3b549418595452c683723c7ce6607a48f158a112409e7f185b0afd2bc56ea5'
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
@@ -55,14 +56,55 @@ Tool: `emerald_strategy_promote(strategy_id=...)`
 REQUIRED: Human approval gate for live trading activation.
 Tool: `graph_orchestrate(action="request_approval", task="live_trading_activation")`
 
+<!-- spec:begin -->
+## Goal
+
+Master trading pipeline: Hypothesis → Debate → Backtest → Paper → Live.
+
 ## Steps
 
-1. Generate the hypothesis with `emerald_signals_alpha(ticker=...)`. Verify that the result names a ticker, a signal and supporting data before moving on.
-2. Debate it with `graph_orchestrate(action="start_debate", task=hypothesis)`. Verify that the response contains Bull and Bear rounds and a consensus outcome.
-3. Size the position with `emerald_risk_kelly(win_rate=..., win_loss_ratio=...)`. Verify that the returned fraction is positive and within the risk officer's limit.
-4. Backtest with `graph_analyze(action="evaluate_alpha", query=hypothesis)`. Verify that the result reports return and drawdown metrics for the tested period.
-5. Promote the strategy with `emerald_strategy_promote(strategy_id=...)`. Verify that the returned status advanced exactly one stage (Draft, Backtesting, Paper or Live).
-6. Request live approval with `graph_orchestrate(action="request_approval", task="live_trading_activation")`. Verify that a human approval is recorded before any live activation.
+1. Generate the hypothesis with `emerald_signals_alpha(ticker=...)`.
+   - Run: `emerald_signals_alpha(ticker=...)`
+   - Verify: The result names a ticker, a signal and supporting data before moving on.
+2. Debate it with `graph_orchestrate(action="start_debate", task=hypothesis)`.
+   - Run: `graph_orchestrate(action="start_debate", task=hypothesis)`
+   - Verify: The response contains Bull and Bear rounds and a consensus outcome.
+3. Size the position with `emerald_risk_kelly(win_rate=..., win_loss_ratio=...)`.
+   - Run: `emerald_risk_kelly(win_rate=..., win_loss_ratio=...)`
+   - Verify: The returned fraction is positive and within the risk officer's limit.
+4. Backtest with `graph_analyze(action="evaluate_alpha", query=hypothesis)`.
+   - Run: `graph_analyze(action="evaluate_alpha", query=hypothesis)`
+   - Verify: The result reports return and drawdown metrics for the tested period.
+5. Promote the strategy with `emerald_strategy_promote(strategy_id=...)`.
+   - Run: `emerald_strategy_promote(strategy_id=...)`
+   - Verify: The returned status advanced exactly one stage (Draft, Backtesting, Paper or Live).
+6. Request live approval with `graph_orchestrate(action="request_approval", task="live_trading_activation")`.
+   - Run: `graph_orchestrate(action="request_approval", task="live_trading_activation")`
+   - Verify: A human approval is recorded before any live activation.
+
+## Outputs
+
+- A human approval is recorded before any live activation.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The result names a ticker, a signal and supporting data before moving on | Stop, read the output of `emerald_signals_alpha(ticker=...)`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The response contains Bull and Bear rounds and a consensus outcome | Stop the pipeline, revise the hypothesis, and rerun the debate step with the revised task text |
+| Step 3 fails | The check did not hold: The returned fraction is positive and within the risk officer's limit | Do not promote; return to hypothesis generation with new inputs |
+| Step 4 fails | The check did not hold: The result reports return and drawdown metrics for the tested period | Stop, read the output of `graph_analyze(action="evaluate_alpha", query=hypothesis)`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: The returned status advanced exactly one stage (Draft, Backtesting, Paper or Live) | Complete the backtest step and resubmit the promotion for the same `strategy_id` |
+| Step 6 fails | The check did not hold: A human approval is recorded before any live activation | Leave the strategy in Paper and ask the owner to decide through the approval request; never activate live without it |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -8,6 +8,7 @@ description: >-
   Do not use to author an atomic skill or to embed business logic in workflow steps.
 license: MIT
 metadata:
+  spec_digest: '2d5218f7bd35028760b1a2e89816d6ff8395880f29dd8cd1bdc6a7dbc69ec51b'
   version: '1.7.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -80,13 +81,51 @@ The builder writes:
 Use `--root <path-to-universal_skills>` for another checkout. Use `--interactive`
 instead of `--steps-json` to collect bindings without inline step prose.
 
+<!-- spec:begin -->
+## Goal
+
+Scaffold and validate a dependency-ordered workflow that only groups existing atomic skills or explicitly named MCP tools.
+
 ## Steps
 
-1. Write the DAG as a JSON list of `skill` or `mcp_tool` nodes and list the available catalog skills with `ls universal_skills/skills | grep -c .`. Verify that every `skill` name you plan to use appears under `universal_skills/skills/`.
-2. Scaffold the workflow with `python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py scaffold <name> --domain <domain>-workflows --description "<trigger-complete text>" --steps-json '<json>'`. Verify that the command exits 0 and creates `universal_skills/<domain>-workflows/<name>/SKILL.md`.
-3. Check the generated team file with `cat universal_skills/<domain>-workflows/<name>/references/team.yaml`. Verify that it exists and names every specialist used in the DAG.
-4. Validate with `python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py validate universal_skills/<domain>-workflows/<name>/SKILL.md`. Verify that it reports no missing bindings, broken dependencies or cycles.
-5. Inspect existing workflows with `python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py list`. Verify that the new workflow is listed with its domain and step count.
+1. Write the DAG as a JSON list of `skill` or `mcp_tool` nodes and list the available catalog skills with `ls universal_skills/skills | grep -c .`.
+   - Run: `skill`
+   - Verify: Every `skill` name you plan to use appears under `universal_skills/skills/`.
+2. Scaffold the workflow with `python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py scaffold <name> --domain <domain>-workflows --description "<trigger-complete text>" --steps-json '<json>'`.
+   - Run: `python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py scaffold <name> --domain <domain>-workflows --description "<trigger-complete text>" --steps-json '<json>'`
+   - Verify: The command exits 0 and creates `universal_skills/<domain>-workflows/<name>/SKILL.md`.
+3. Check the generated team file with `cat universal_skills/<domain>-workflows/<name>/references/team.yaml`.
+   - Run: `cat universal_skills/<domain>-workflows/<name>/references/team.yaml`
+   - Verify: It exists and names every specialist used in the DAG.
+4. Validate with `python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py validate universal_skills/<domain>-workflows/<name>/SKILL.md`.
+   - Run: `python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py validate universal_skills/<domain>-workflows/<name>/SKILL.md`
+   - Verify: It reports no missing bindings, broken dependencies or cycles.
+5. Inspect existing workflows with `python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py list`.
+   - Run: `python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py list`
+   - Verify: The new workflow is listed with its domain and step count.
+
+## Outputs
+
+- The new workflow is listed with its domain and step count.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Every `skill` name you plan to use appears under `universal_skills/skills/` | Correct the name against `ls universal_skills/skills`, or add `package` and pass `--requires <distribution>` |
+| Step 2 fails | The check did not hold: The command exits 0 and creates `universal_skills/<domain>-workflows/<name>/SKILL.md` | Correct the name against `ls universal_skills/skills`, or add `package` and pass `--requires <distribution>` |
+| Step 3 fails | The check did not hold: It exists and names every specialist used in the DAG | Delete the edit and regenerate with `scaffold`, or copy the frontmatter `team_config` into `references/team.yaml` exactly |
+| Step 4 fails | The check did not hold: It reports no missing bindings, broken dependencies or cycles | Correct the name against `ls universal_skills/skills`, or add `package` and pass `--requires <distribution>` |
+| Step 5 fails | The check did not hold: The new workflow is listed with its domain and step count | Correct the name against `ls universal_skills/skills`, or add `package` and pass `--requires <distribution>` |
+<!-- spec:end -->
 
 ## Failure recovery
 

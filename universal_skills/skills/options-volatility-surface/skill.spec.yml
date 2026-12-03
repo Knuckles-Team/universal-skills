@@ -1,0 +1,25 @@
+goal: Fetches multi-expiry options chain price metrics, fits implied volatility surface curves, and identifies
+  skew arbitrage.
+outputs:
+- A `graph_query` returns the new nodes.
+steps:
+- objective: Collect chains with `graph_query` and `sx_search`.
+  command: graph_query
+  verify: '`raw-options-chain-feeds` covers multiple expiries.'
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Fit the surface with `graph_analyze`.
+  command: graph_analyze
+  verify: '`implied-volatility-surface` has a smile per expiry.'
+  on_failure: Stop, read the output of `graph_analyze`, fix the input it names and run the step again.
+- objective: Detect anomalies with `graph_query` and `graph_analyze`.
+  command: graph_query
+  verify: '`volatility-skew-anomalies` lists the flagged contracts.'
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Propose trades with `graph_write` and `document_tools`.
+  command: graph_write
+  verify: '`options-arbitrage-orders` are proposals only.'
+  on_failure: Review manually
+- objective: Persist results with `graph_write`.
+  command: graph_write
+  verify: A `graph_query` returns the new nodes.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

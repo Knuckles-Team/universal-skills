@@ -1,0 +1,21 @@
+goal: Outline and draft a video script, produce the edited video asset, and run a final readiness check.
+outputs:
+- '`readiness_decision` is returned and nothing was uploaded.'
+steps:
+- objective: Build the outline by invoking `$content-outline-builder`.
+  command: $content-outline-builder
+  verify: '`approved_outline` is returned.'
+  on_failure: Stop, read the output of `$content-outline-builder`, fix the input it names and run the
+    step again.
+- objective: Write the script by invoking `$content-draft-writer` with `approved_outline`.
+  command: $content-draft-writer
+  verify: '`video_script` is returned.'
+  on_failure: Re-invoke `$content-draft-writer` with the length limit stated.
+- objective: Produce the video by invoking `$creative-media` with `video_script`.
+  command: $creative-media
+  verify: '`video_asset` is a playable file.'
+  on_failure: Check the tool error, adjust the script media, and re-invoke `$creative-media`.
+- objective: Run `$publication-preflight` on the asset.
+  command: $publication-preflight
+  verify: '`readiness_decision` is returned and nothing was uploaded.'
+  on_failure: Fix the cited issues in the script or asset and re-run `$publication-preflight`.

@@ -1,0 +1,25 @@
+goal: Divides historical feeds into overlapping walk-forward segments, runs parallel window fits, tests
+  out-of-sample stability, and aggregates validation statistics.
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: Generate 5 overlapping train and test windows with `graph_query` and `sx_search`.
+  command: graph_query
+  verify: '`segmented-walk-forward-windows` has 5 windows with non-overlapping test periods.'
+  on_failure: Regenerate windows so each test starts after its training end.
+- objective: Train a model per window with `graph_analyze`.
+  command: graph_analyze
+  verify: '`window-fit-parameters` has one entry per window.'
+  on_failure: Lengthen the training window or reduce the window count, and rerun that fit.
+- objective: Backtest each fit on its test segment with `graph_query` and `graph_analyze`.
+  command: graph_query
+  verify: '`out-of-sample-performances` has a result per window.'
+  on_failure: Lengthen the training window or reduce the window count, and rerun that fit.
+- objective: Aggregate out-of-sample returns with `graph_write` and `document_tools`.
+  command: graph_write
+  verify: '`final-walk-forward-report` shows stability across windows.'
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

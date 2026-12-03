@@ -4,6 +4,7 @@ description: >-
   Rotate fleet secrets (PATs, Keycloak client secrets, database passwords, API keys, registry creds) with OpenBao as source of truth: rotate at the provider, write to OpenBao, propagate, verify, revoke the old. Use when rotating credentials, responding to a leak, or auditing secret age. Do NOT use for OS/SSH/BMC passwords (rotate-credentials) or one-off vault writes (secret-vault-manager).
 license: MIT
 metadata:
+  spec_digest: '61d23f3200c838f7f43183d1910b0396d16c3abb106fdc1cd6d6aafbc31cf158'
   version: '1.7.0'
   author: Knuckles-Team
   domain: infrastructure
@@ -51,14 +52,55 @@ This skill *orchestrates existing tools* — it doesn't reinvent them:
   Each entry: `{name, type, provider, bao_path, consumers[], cadence_days, verify}`.
 - **scope**: a secret name, a type, or `all`. **mode**: `dry-run` (default) | `execute`.
 
+<!-- spec:begin -->
+## Goal
+
+Rotate fleet secrets (PATs, Keycloak client secrets, database passwords, API keys, registry creds) with OpenBao as source of truth: rotate at the provider, write to OpenBao, propagate, verify, revoke the old.
+
 ## Steps
 
-1. Build the dry-run plan with `python scripts/rotation_lib.py plan --catalog catalog.json`. Verify that the plan lists every consumer and contains no secret values.
-2. Rotate at the provider after approval, generating values with `python scripts/rotation_lib.py gen --kind password`. Verify that the provider accepts the new credential.
-3. Store it with `openbao_write_secret mount_path=secret secret_path=<bao_path> ...`. Verify that `kv2_get` returns a version greater than before.
-4. Propagate to each consumer, for example `port__stack action=update_stack`. Verify that each consumer is recorded as updated or partial.
-5. Check consumers with their auth path such as the MCP `/health` endpoint. Verify that each returns healthy with the new secret before continuing.
-6. Revoke the old credential at the provider and write the audit with `rotation_lib.audit_record(...)`. Verify that the run report lists rotated, partial and failed counts with names only.
+1. Build the dry-run plan with `python scripts/rotation_lib.py plan --catalog catalog.json`.
+   - Run: `python scripts/rotation_lib.py plan --catalog catalog.json`
+   - Verify: The plan lists every consumer and contains no secret values.
+2. Rotate at the provider after approval, generating values with `python scripts/rotation_lib.py gen --kind password`.
+   - Run: `python scripts/rotation_lib.py gen --kind password`
+   - Verify: The provider accepts the new credential.
+3. Store it with `openbao_write_secret mount_path=secret secret_path=<bao_path> ...`.
+   - Run: `openbao_write_secret mount_path=secret secret_path=<bao_path> ...`
+   - Verify: `kv2_get` returns a version greater than before.
+4. Propagate to each consumer, for example `port__stack action=update_stack`.
+   - Run: `port__stack action=update_stack`
+   - Verify: Each consumer is recorded as updated or partial.
+5. Check consumers with their auth path such as the MCP `/health` endpoint.
+   - Run: `/health`
+   - Verify: Each returns healthy with the new secret before continuing.
+6. Revoke the old credential at the provider and write the audit with `rotation_lib.audit_record(...)`.
+   - Run: `rotation_lib.audit_record(...)`
+   - Verify: The run report lists rotated, partial and failed counts with names only.
+
+## Outputs
+
+- The run report lists rotated, partial and failed counts with names only.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The plan lists every consumer and contains no secret values | Stop, read the output of `python scripts/rotation_lib.py plan --catalog catalog.json`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The provider accepts the new credential | Stop, read the output of `python scripts/rotation_lib.py gen --kind password`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `kv2_get` returns a version greater than before | Re-check `bao_path` in the catalog and re-run `openbao_write_secret`, then confirm with `kv2_get`. |
+| Step 4 fails | The check did not hold: Each consumer is recorded as updated or partial | Record it as partial, continue with the other consumers, and retry only the failed one. |
+| Step 5 fails | The check did not hold: Each returns healthy with the new secret before continuing | Stop, read the output of `/health`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: The run report lists rotated, partial and failed counts with names only | Stop, read the output of `rotation_lib.audit_record(...)`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -1,0 +1,37 @@
+goal: 'Push-based knowledge assimilation: discover content from X, ScholarX and GitHub, classify it, ingest
+  high-value items into the Knowledge Graph, and trigger comparative-analysis and SDD generation when
+  evolution potential is found.'
+outputs:
+- The plan was presented for review without auto-executing and that the `EvolutionCycle` node id was returned.
+steps:
+- objective: Scout content from X, ScholarX, GitHub and pending candidates, as detailed in Step 0, starting
+    with `mcp_arbora_graph_query` for pending `EvolutionCandidate` nodes.
+  command: mcp_arbora_graph_query
+  verify: Content items from at least 2 sources came back with metadata.
+  on_failure: Re-run the failed source's query on its own, and if it still fails continue with the remaining
+    sources and note the gap in the `EvolutionCycle` node
+- objective: Classify every item with the UniversalKnowledgeClassifier (Step 1), using `browse_x_post`
+    with `auto_ingest=True` for X posts.
+  command: browse_x_post
+  verify: Each item has an action of `skip`, `decay`, `ingest` or `ingest_and_evolve` and an importance
+    score.
+  on_failure: 'Log the cycle with `candidates_created: 0` and widen the Step 0 queries instead of forcing
+    candidates'
+- objective: Ingest the `ingest` and `ingest_and_evolve` items (Step 2) with `mcp_arbora_graph_ingest`.
+  command: ingest
+  verify: With a `mcp_arbora_graph_query` for the new node ids that each item exists and has an `ABOUT`
+    edge to its concepts.
+  on_failure: 'Log the cycle with `candidates_created: 0` and widen the Step 0 queries instead of forcing
+    candidates'
+- objective: Analyze each evolution candidate against meristem (Step 3) with `mcp_arbora_graph_analyze`
+    action `relevance_sweep`.
+  command: mcp_arbora_graph_analyze
+  verify: Every candidate has a gap analysis and that its status is now `analyzed`.
+  on_failure: Re-run `mcp_scholarx-mcp_sx_storage` action `download` and pass the exact returned path
+    as `target_path`
+- objective: Generate the SDD plan for actionable gaps and log the cycle (Step 4) with `mcp_arbora_graph_write`
+    node type `EvolutionCycle`.
+  command: mcp_arbora_graph_write
+  verify: The plan was presented for review without auto-executing and that the `EvolutionCycle` node
+    id was returned.
+  on_failure: Stop, present the plan for explicit user approval, and only then hand it to `sdd-implementer`

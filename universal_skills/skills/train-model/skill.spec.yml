@@ -1,0 +1,41 @@
+goal: 'Agent-driven LLM training workflow: curate a corpus, train (fine-tune or pretrain from scratch),
+  align, evaluate-gate, and register the checkpoint.'
+outputs:
+- The model is bound to its serving role.
+steps:
+- objective: Gather objective, base model, corpus and eval sets with `graph_orchestrate`.
+  command: graph_orchestrate
+  verify: '`pre_flight_config_artifacts` names a model and a serving role.'
+  on_failure: Source new data or choose different held-out eval sets, and re-run `decontaminate_corpus`.
+- objective: Build, curate and decontaminate the corpus with `build_training_dataset`, `curate_corpus`,
+    `dedup_corpus` and `decontaminate_corpus`.
+  command: build_training_dataset
+  verify: '`dataset_lineage` emits a `DatasetVersion` with a fingerprint.'
+  on_failure: Stop, read the output of `build_training_dataset`, fix the input it names and run the step
+    again.
+- objective: Train the tokenizer if pretraining, using `train_tokenizer`.
+  command: train_tokenizer
+  verify: A saved tokenizer file exists, or the step was skipped for fine-tuning.
+  on_failure: Stop, read the output of `train_tokenizer`, fix the input it names and run the step again.
+- objective: Run base training with `train_sft` or `pretrain_model`.
+  command: train_sft
+  verify: '`train_model_artifacts` reports a checkpoint path.'
+  on_failure: Use QLoRA, reduce the batch size, or enable gradient checkpointing and restart.
+- objective: Evaluate with `run_interpretability_suite` and `evaluate_model`.
+  command: run_interpretability_suite
+  verify: The gate decision is advance, repeat or abort.
+  on_failure: Inspect the evaluation report, fix the data or hyperparameters, and repeat the training
+    step.
+- objective: Align with `train_dpo` or `train_grpo`, or use `train_reward` and `train_ppo`.
+  command: train_dpo
+  verify: The evaluation shows no safety or grounding regression.
+  on_failure: Stop, read the output of `train_dpo`, fix the input it names and run the step again.
+- objective: Merge adapters with `merge_adapters_ties` and run the final evaluation.
+  command: merge_adapters_ties
+  verify: The final gate decision is advance.
+  on_failure: Stop, read the output of `merge_adapters_ties`, fix the input it names and run the step
+    again.
+- objective: Register the checkpoint with `graph_orchestrate` as a `ModelDefinition`.
+  command: graph_orchestrate
+  verify: The model is bound to its serving role.
+  on_failure: Stop, read the output of `graph_orchestrate`, fix the input it names and run the step again.

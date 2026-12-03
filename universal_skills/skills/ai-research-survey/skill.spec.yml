@@ -1,0 +1,23 @@
+goal: Comprehensive AI research survey combining paper search with data science capabilities for analysis.
+outputs:
+- A `graph_query` for the new nodes returns them with their metadata.
+steps:
+- objective: Search recent agent papers by invoking `$scholarx-mcp` with the `sx_search` tool for large
+    language model agents published in 2025-2026.
+  command: $scholarx-mcp
+  verify: The result lists papers with titles and years.
+  on_failure: Broaden the query terms and confirm the `scholarx-mcp` server responds before re-searching
+- objective: Profile a sample dataset by calling the `describe_dataset` tool on the iris dataset.
+  command: describe_dataset
+  verify: The output reports the dataset's features and row count.
+  on_failure: Check that the data science MCP server is listed in the active MCP configuration and restart
+    it
+- objective: Search knowledge-graph reasoning papers by invoking `$scholarx-mcp` with `sx_search` for
+    retrieval augmented generation.
+  command: $scholarx-mcp
+  verify: The result contains papers distinct from Step 0.
+  on_failure: Broaden the query terms and confirm the `scholarx-mcp` server responds before re-searching
+- objective: Persist the results with `graph_write` as typed nodes linked to existing entities.
+  command: graph_write
+  verify: A `graph_query` for the new nodes returns them with their metadata.
+  on_failure: Add the typed labels and metadata fields named in the Step 3 text and write again

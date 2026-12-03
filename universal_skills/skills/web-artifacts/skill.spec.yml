@@ -1,0 +1,27 @@
+goal: Consolidated skill for frontend design, UI building, and artifact generation.
+outputs:
+- '`grep -c "<script src=\"\\./" bundle.html` prints 0, so no external local assets remain.'
+steps:
+- objective: Record the design discovery answers (narrative, interactive depth, preset) in `DESIGN.md`
+    at the project root.
+  command: DESIGN.md
+  verify: '`grep -c -E "Core Narrative|Interactive Depth|Visual Aesthetic" DESIGN.md` prints 3.'
+  on_failure: '`cd my-new-component` and run `bash ../scripts/bundle-artifact.sh` from there.'
+- objective: Scaffold the project with `bash scripts/init-artifact.sh my-new-component`.
+  command: bash scripts/init-artifact.sh my-new-component
+  verify: '`ls my-new-component/package.json my-new-component/index.html` lists both files.'
+  on_failure: '`cd my-new-component` and run `bash ../scripts/bundle-artifact.sh` from there.'
+- objective: Build the component from the design principles, keeping dependencies CDN-friendly.
+  command: cd my-new-component && pnpm exec tsc --noEmit
+  verify: '`cd my-new-component && pnpm exec tsc --noEmit` exits 0.'
+  on_failure: Stop, read the output of `cd my-new-component && pnpm exec tsc --noEmit`, fix the input
+    it names and run the step again.
+- objective: Bundle the project from its root with `cd my-new-component && bash ../scripts/bundle-artifact.sh`.
+  command: cd my-new-component && bash ../scripts/bundle-artifact.sh
+  verify: '`ls -l bundle.html` shows a non-empty single HTML file.'
+  on_failure: '`cd my-new-component` and run `bash ../scripts/bundle-artifact.sh` from there.'
+- objective: Open the bundle and check contrast and keyboard navigation.
+  command: grep -c "<script src=\"\\./" bundle.html
+  verify: '`grep -c "<script src=\"\\./" bundle.html` prints 0, so no external local assets remain.'
+  on_failure: Stop, read the output of `grep -c "<script src=\"\\./" bundle.html`, fix the input it names
+    and run the step again.

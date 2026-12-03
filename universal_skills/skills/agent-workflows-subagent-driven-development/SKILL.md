@@ -5,6 +5,7 @@ description: >-
   session
 license: MIT
 metadata:
+  spec_digest: 'df0b18750861c61071f3928af88b9465550dbd5aa11aaca1a7fe2cc313502b8b'
   version: '1.7.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -90,14 +91,55 @@ digraph process {
 }
 ```
 
+<!-- spec:begin -->
+## Goal
+
+Use when executing implementation plans with independent tasks in the current session
+
 ## Steps
 
-1. Confirm you are not on main by running `git branch --show-current`. Verify that the output is a feature branch, otherwise set up an isolated worktree first.
-2. Read the plan with `grep -n "^### Task" <plan-file>` to extract every task. Verify that each task is listed and recorded in the todo list with its full text.
-3. Check the three prompt templates exist with `ls implementer-prompt.md spec-reviewer-prompt.md code-quality-reviewer-prompt.md`. Verify that all three are listed.
-4. Dispatch one implementer subagent for the next task using `implementer-prompt.md` with the full task text pasted in. Verify that the subagent reports tests passing and a commit before you continue.
-5. Dispatch the spec reviewer using `spec-reviewer-prompt.md`, and only after it approves dispatch the quality reviewer using `code-quality-reviewer-prompt.md`. Verify that both reviews end approved, and loop the fixes until they do.
-6. After the last task, dispatch a final reviewer and inspect the history with `git log --oneline`. Verify that every plan task has a matching commit.
+1. Confirm you are not on main by running `git branch --show-current`.
+   - Run: `git branch --show-current`
+   - Verify: The output is a feature branch, otherwise set up an isolated worktree first.
+2. Read the plan with `grep -n "^### Task" <plan-file>` to extract every task.
+   - Run: `grep -n "^### Task" <plan-file>`
+   - Verify: Each task is listed and recorded in the todo list with its full text.
+3. Check the three prompt templates exist with `ls implementer-prompt.md spec-reviewer-prompt.md code-quality-reviewer-prompt.md`.
+   - Run: `ls implementer-prompt.md spec-reviewer-prompt.md code-quality-reviewer-prompt.md`
+   - Verify: All three are listed.
+4. Dispatch one implementer subagent for the next task using `implementer-prompt.md` with the full task text pasted in.
+   - Run: `implementer-prompt.md`
+   - Verify: The subagent reports tests passing and a commit before you continue.
+5. Dispatch the spec reviewer using `spec-reviewer-prompt.md`, and only after it approves dispatch the quality reviewer using `code-quality-reviewer-prompt.md`.
+   - Run: `spec-reviewer-prompt.md`
+   - Verify: Both reviews end approved, and loop the fixes until they do.
+6. After the last task, dispatch a final reviewer and inspect the history with `git log --oneline`.
+   - Run: `git log --oneline`
+   - Verify: Every plan task has a matching commit.
+
+## Outputs
+
+- Every plan task has a matching commit.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The output is a feature branch, otherwise set up an isolated worktree first | Stop, read the output of `git branch --show-current`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Each task is listed and recorded in the todo list with its full text | Re-dispatch with the full task text and scene-setting context pasted into the prompt. |
+| Step 3 fails | The check did not hold: All three are listed | Stop, read the output of `ls implementer-prompt.md spec-reviewer-prompt.md code-quality-reviewer-prompt.md`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The subagent reports tests passing and a commit before you continue | Re-dispatch with the full task text and scene-setting context pasted into the prompt. |
+| Step 5 fails | The check did not hold: Both reviews end approved, and loop the fixes until they do | Have the same implementer fix the issues and re-run the spec review before the quality review. |
+| Step 6 fails | The check did not hold: Every plan task has a matching commit | Re-dispatch with the full task text and scene-setting context pasted into the prompt. |
+<!-- spec:end -->
 
 ## Failure recovery
 

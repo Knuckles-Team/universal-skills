@@ -1,0 +1,25 @@
+goal: Audits millisecond order book snapshot logs, computes VPIN metrics, decomposes spreads, and aggregates
+  impact reports.
+outputs:
+- A `graph_query` for the new nodes returns them linked to existing entities.
+steps:
+- objective: Collect order book snapshots with `graph_query` and `sx_search` as `data-fetcher`.
+  command: graph_query
+  verify: '`order-book-snapshots` is non-empty and spans millisecond timestamps.'
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Compute VPIN and order flow imbalance with `graph_analyze`.
+  command: graph_analyze
+  verify: '`volume-toxicity-signals` holds one VPIN value per volume bucket.'
+  on_failure: Reduce the bucket size in the `graph_analyze` call and recompute
+- objective: Decompose the bid-ask spread with `graph_query` and `graph_analyze`.
+  command: graph_query
+  verify: '`decomposed-spread-metrics` splits inventory and adverse-selection components.'
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Compile the report with `graph_write` and `document_tools`.
+  command: graph_write
+  verify: '`microstructure-impact-tearsheet` contains execution-cost recommendation cards.'
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.
+- objective: Persist the results as typed nodes with `graph_write`.
+  command: graph_write
+  verify: A `graph_query` for the new nodes returns them linked to existing entities.
+  on_failure: Add the required metadata fields and repeat `graph_write`

@@ -1,0 +1,27 @@
+goal: Full self-hosted or enterprise infrastructure discovery pipeline.
+outputs:
+- A follow-up `graph_query` for `HardwareNode` and `Container` nodes returns the counts discovered in
+  steps 2 and 3.
+steps:
+- objective: Confirm the providers are reachable by checking that `tunnel-manager-mcp`, `container-manager-mcp`,
+    `portainer-mcp` and `technitium-dns-mcp` are listed in `requires` with `grep -n "^requires" SKILL.md`.
+  command: tunnel-manager-mcp
+  verify: Each server answers a list call before starting.
+  on_failure: Configure the container runtime profile for the host and rerun Step 1 for that host.
+- objective: Run Step 0 and Step 3 with `tunnel-manager-mcp` to list hosts and scan networks.
+  command: tunnel-manager-mcp
+  verify: The host list is non-empty and each host reports SSH connectivity.
+  on_failure: Configure the container runtime profile for the host and rerun Step 1 for that host.
+- objective: Run Steps 1, 2 and 4 against the discovered hosts to collect containers, Portainer stacks
+    and DNS records with `container-manager-mcp`, `portainer-mcp` and `technitium-dns-mcp`.
+  command: container-manager-mcp
+  verify: Each result contains the Expected fields (container/image/status, environment/stack/endpoint,
+    record/domain).
+  on_failure: Configure the container runtime profile for the host and rerun Step 1 for that host.
+- objective: Ingest the snapshot through `graph_orchestrate action=execute_workflow` or the Step 5 arbora
+    call.
+  command: graph_orchestrate action=execute_workflow
+  verify: A follow-up `graph_query` for `HardwareNode` and `Container` nodes returns the counts discovered
+    in steps 2 and 3.
+  on_failure: Rerun the workflow in dependency order so Step 5 starts only after its dependencies have
+    finished.

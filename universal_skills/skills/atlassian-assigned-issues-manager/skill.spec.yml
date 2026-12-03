@@ -1,0 +1,23 @@
+goal: Automatically retrieves issues assigned to the current user, flags tickets older than 7 days, and
+  maps current coding progress to suggest new ticket backlogs.
+outputs:
+- A `graph_query` for the new nodes returns the issue keys.
+steps:
+- objective: Query assigned and stale issues with the `atlassian_jira_issue` tool using JQL `assignee
+    = currentUser() AND statusCategory != Done` and `assignee = currentUser() AND updated <= -7d`.
+  command: atlassian_jira_issue
+  verify: '`assigned_issues` and `stale_issues` each contain keys, summaries and updated dates.'
+  on_failure: Run the query with an explicit assignee account id instead of `currentUser()`
+- objective: Present the dashboard of active and stale issues to the user and ask for progress notes.
+  command: progress_inputs
+  verify: '`progress_inputs` records a user reply for each stale issue or an explicit skip.'
+  on_failure: Run the query with an explicit assignee account id instead of `currentUser()`
+- objective: Draft updates with the `atlassian_jira_comment` tool, or draft new backlog tickets.
+  command: atlassian_jira_comment
+  verify: '`update_results` shows each comment as created or as a draft awaiting approval.'
+  on_failure: Stop, read the output of `atlassian_jira_comment`, fix the input it names and run the step
+    again.
+- objective: Persist the results with `graph_write`.
+  command: graph_write
+  verify: A `graph_query` for the new nodes returns the issue keys.
+  on_failure: Add the issue key and status fields and repeat the write

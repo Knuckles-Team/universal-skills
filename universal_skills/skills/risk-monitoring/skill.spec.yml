@@ -1,0 +1,29 @@
+goal: Continuous risk surveillance on cron schedule.
+outputs:
+- '`graph_query` for `MATCH (r:RiskSnapshot) RETURN r ORDER BY r.timestamp DESC LIMIT 1` returns the new
+  node.'
+steps:
+- objective: Pull open positions with `emerald_exchange_get_positions()`.
+  command: emerald_exchange_get_positions()
+  verify: The call returns a position list (empty is valid) and not an error payload.
+  on_failure: Treat the cycle as unverified, do not report a clean snapshot, and alert the `risk_compliance_officer`
+    agent to restore the backend
+- objective: Evaluate limits with `emerald_risk_drawdown_check()` and `emerald_risk_daily_loss_check(daily_pnl=...)`.
+  command: emerald_risk_drawdown_check()
+  verify: Both return a numeric risk score that you record.
+  on_failure: Call `emerald_orders_halt()` immediately, then persist the snapshot with the breach flagged
+- objective: Check for regime shifts with `emerald_signals_regime()`.
+  command: emerald_signals_regime()
+  verify: The response carries the KS-test result and a timestamp.
+  on_failure: Call `emerald_orders_halt()` immediately, then persist the snapshot with the breach flagged
+- objective: Halt trading with `emerald_orders_halt()` only when any score is at or above 1.0.
+  command: emerald_orders_halt()
+  verify: A halt call is followed by a position or order status read showing trading halted.
+  on_failure: Stop, read the output of `emerald_orders_halt()`, fix the input it names and run the step
+    again.
+- objective: Persist the snapshot with `graph_write(action="add_node", node_type="RiskSnapshot", ...)`.
+  command: graph_write(action="add_node", node_type="RiskSnapshot", ...)
+  verify: '`graph_query` for `MATCH (r:RiskSnapshot) RETURN r ORDER BY r.timestamp DESC LIMIT 1` returns
+    the new node.'
+  on_failure: Keep the metrics in the run output, and write the missing `RiskSnapshot` once `graph_query`
+    answers again

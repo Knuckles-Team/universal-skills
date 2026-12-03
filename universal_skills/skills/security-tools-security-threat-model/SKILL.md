@@ -4,6 +4,7 @@ description: >-
   Repository-grounded threat modeling that enumerates trust boundaries, assets, attacker capabilities, abuse paths, and mitigations, and writes a concise Markdown threat model. Trigger only when the user explicitly asks to threat model a codebase or path, enumerate threats/abuse paths, or perform AppSec threat modeling.
 license: MIT
 metadata:
+  spec_digest: '63d4466811ebefe679de49d7379736ab8812da076cf5233505504638de77d3eb'
   version: '1.7.0'
   author: Knuckles-Team
   domain: infrastructure
@@ -25,13 +26,51 @@ Deliver an actionable AppSec-grade threat model that is specific to the reposito
 - Use prompts in `references/prompt-template.md` to generate a repository summary.
 - Follow the required output contract in `references/prompt-template.md`. Use it verbatim when possible.
 
+<!-- spec:begin -->
+## Goal
+
+Repository-grounded threat modeling that enumerates trust boundaries, assets, attacker capabilities, abuse paths, and mitigations, and writes a concise Markdown threat model.
+
 ## Steps
 
-1. Collect the repo root, in-scope paths and deployment context, and read the output contract with `sed -n 1,200p references/prompt-template.md`. Verify that scope and exposure are written down before analysis starts.
-2. Map components, entrypoints and data stores from the repo with `grep -rn "route\|listen\|argparse" <in-scope path>`. Verify that every component you cite has a file path as evidence.
-3. Enumerate trust boundaries, assets, attacker capabilities and abuse paths, drafting them in `<repo-or-dir-name>-threat-model.md`. Verify that `grep -n -i "boundar\|asset" <repo-or-dir-name>-threat-model.md` finds both, and verify that each threat names an asset, a boundary and a stated assumption.
-4. Ask the user 1-3 questions on the assumptions that drive ranking and list the open ones under an Assumptions heading in `<repo-or-dir-name>-threat-model.md`. Verify that the user answered or that each open assumption is recorded before the report.
-5. Write the report to `<repo-or-dir-name>-threat-model.md`. Verify with `grep -c "^## " <repo-or-dir-name>-threat-model.md` that the sections match `references/prompt-template.md`, and that runtime and CI/dev are separated.
+1. Collect the repo root, in-scope paths and deployment context, and read the output contract with `sed -n 1,200p references/prompt-template.md`.
+   - Run: `sed -n 1,200p references/prompt-template.md`
+   - Verify: Scope and exposure are written down before analysis starts.
+2. Map components, entrypoints and data stores from the repo with `grep -rn "route\|listen\|argparse" <in-scope path>`.
+   - Run: `grep -rn "route\|listen\|argparse" <in-scope path>`
+   - Verify: Every component you cite has a file path as evidence.
+3. Enumerate trust boundaries, assets, attacker capabilities and abuse paths, drafting them in `<repo-or-dir-name>-threat-model.md`.
+   - Run: `<repo-or-dir-name>-threat-model.md`
+   - Verify: `grep -n -i "boundar\|asset" <repo-or-dir-name>-threat-model.md` finds both, and verify that each threat names an asset, a boundary and a stated assumption.
+4. Ask the user 1-3 questions on the assumptions that drive ranking and list the open ones under an Assumptions heading in `<repo-or-dir-name>-threat-model.md`.
+   - Run: `<repo-or-dir-name>-threat-model.md`
+   - Verify: The user answered or that each open assumption is recorded before the report.
+5. Write the report to `<repo-or-dir-name>-threat-model.md`.
+   - Run: `<repo-or-dir-name>-threat-model.md`
+   - Verify: With `grep -c "^## " <repo-or-dir-name>-threat-model.md` that the sections match `references/prompt-template.md`, and that runtime and CI/dev are separated.
+
+## Outputs
+
+- With `grep -c "^## " <repo-or-dir-name>-threat-model.md` that the sections match `references/prompt-template.md`, and that runtime and CI/dev are separated.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Scope and exposure are written down before analysis starts | Follow the section list in the Workflow below and state in the report that the template was unavailable |
+| Step 2 fails | The check did not hold: Every component you cite has a file path as evidence | Delete unsupported items and cite a file path for each remaining threat |
+| Step 3 fails | The check did not hold: `grep -n -i "boundar\|asset" <repo-or-dir-name>-threat-model.md` finds both, and verify that each threat names an asset, a boundary and a stated assumption | Stop, read the output of `<repo-or-dir-name>-threat-model.md`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The user answered or that each open assumption is recorded before the report | List the unresolved assumptions in the report and mark dependent mitigations as conditional |
+| Step 5 fails | The check did not hold: With `grep -c "^## " <repo-or-dir-name>-threat-model.md` that the sections match `references/prompt-template.md`, and that runtime and CI/dev are separated | Follow the section list in the Workflow below and state in the report that the template was unavailable |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -1,0 +1,17 @@
+goal: Ingest market data and run the TradingAgents swarm debate to vet and fuse a supplied set of candidate
+  trading signals, then backtest the fused signal with Qlib.
+outputs:
+- '`backtest_report` contains return and risk metrics.'
+steps:
+- objective: Ingest data by invoking `$quant-data-ingest` with the universe and date range.
+  command: $quant-data-ingest
+  verify: '`normalized_market_dataset` is returned.'
+  on_failure: Stop, read the output of `$quant-data-ingest`, fix the input it names and run the step again.
+- objective: Fuse signals by invoking `$trading-debate` with the dataset and signal definitions.
+  command: $trading-debate
+  verify: '`fused_signal_verdict` is returned.'
+  on_failure: Provide full signal definitions and re-invoke `$trading-debate`.
+- objective: Backtest by invoking `$qlib-backtester` with the dataset and verdict.
+  command: $qlib-backtester
+  verify: '`backtest_report` contains return and risk metrics.'
+  on_failure: Check `normalized_market_dataset` for the fields `$qlib-backtester` needs and re-ingest.

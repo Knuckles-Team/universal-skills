@@ -1,0 +1,37 @@
+goal: Parallel execution workflow for comparative analysis and innovation extraction using the Unified
+  Parallel Engine
+outputs:
+- A `graph_query` returns the report node and that the temporary paths no longer exist.
+steps:
+- objective: Gather target codebases, papers, concept registries and C4 files from the user (Step 1).
+  command: pre_flight_config_artifacts
+  verify: '`pre_flight_config_artifacts` lists every target path and that each path exists with `ls`.'
+  on_failure: Stop, read the output of `pre_flight_config_artifacts`, fix the input it names and run the
+    step again.
+- objective: Classify the inputs and rank their relevance (Step 2).
+  command: discovery_classification_artifacts
+  verify: '`discovery_classification_artifacts` labels each input as codebase or research with a language
+    ecosystem.'
+  on_failure: Point Step 1 at the repository root, correct the path in `pre_flight_config_artifacts`,
+    and rerun Step 2
+- objective: 'Run the six parallel analyses: codebase audit, architecture discovery, security check, documentation
+    review, innovation extraction and concept cross reference (Steps 3-8).'
+  command: '*_artifacts'
+  verify: Each of the six `*_artifacts` outputs exists and is non-empty.
+  on_failure: Open the missing `*_artifacts` output, rerun only that step, and regenerate the report in
+    Step 10
+- objective: Compute the architecture gap analysis between the targets (Step 9).
+  command: architecture_gap_analysis_artifacts
+  verify: '`architecture_gap_analysis_artifacts` lists at least one wiring opportunity or states that
+    none was found.'
+  on_failure: Stop, read the output of `architecture_gap_analysis_artifacts`, fix the input it names and
+    run the step again.
+- objective: Compile the unified comparison report with 0-100 scorecards under `.specify/` (Step 10).
+  command: .specify/
+  verify: '`ls .specify/` shows the report file.'
+  on_failure: Stop, read the output of `.specify/`, fix the input it names and run the step again.
+- objective: Ingest the report and edges with `graph_write` and purge temporary paths (Step 11).
+  command: graph_write
+  verify: A `graph_query` returns the report node and that the temporary paths no longer exist.
+  on_failure: Confirm the ingest finished by querying the node with `graph_query`, and remove the leftover
+    paths manually

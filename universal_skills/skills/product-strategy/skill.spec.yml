@@ -1,0 +1,28 @@
+goal: Developing product vision, market positioning, and financial modeling for product initiatives.
+outputs:
+- LTV/CAC and the Rule of 40 are reported with the inputs.
+steps:
+- objective: Capture the product, market and time horizon.
+  command: grep -n "TAM" SKILL.md
+  verify: With `grep -n "TAM" SKILL.md` that you will apply the sizing formulas from section 2.
+  on_failure: Stop, read the output of `grep -n "TAM" SKILL.md`, fix the input it names and run the step
+    again.
+- objective: Run PESTEL and SWOT from section 1 on the initiative and list entries under `PESTEL:` and
+    `SWOT:` headings.
+  command: 'PESTEL:'
+  verify: Each PESTEL factor and each SWOT quadrant has at least one entry.
+  on_failure: Stop, read the output of `PESTEL:`, fix the input it names and run the step again.
+- objective: Size TAM, SAM and SOM per section 2 as `TAM >= SAM >= SOM`.
+  command: TAM >= SAM >= SOM
+  verify: SOM is no larger than SAM and SAM no larger than TAM, and that every assumption has a cited
+    source.
+  on_failure: Stop, read the output of `TAM >= SAM >= SOM`, fix the input it names and run the step again.
+- objective: Write the positioning statement using the section 3 formula (`For [target audience] who ...`).
+  command: For [target audience] who ...
+  verify: All bracketed fields are filled in.
+  on_failure: Name the primary competitor and one concrete differentiator, then rewrite
+- objective: Compute the SaaS metrics in section 4 with `python3 -c "print(ltv/cac)"` on the real values.
+  command: python3 -c "print(ltv/cac)"
+  verify: LTV/CAC and the Rule of 40 are reported with the inputs.
+  on_failure: Stop, read the output of `python3 -c "print(ltv/cac)"`, fix the input it names and run the
+    step again.

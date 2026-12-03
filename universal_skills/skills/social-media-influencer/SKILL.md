@@ -3,6 +3,7 @@ name: social-media-influencer
 description: >-
   Prepares a live stream broadcast title, updates style details, announces the live stream, and engages the audience using owncast-agent tools.
 metadata:
+  spec_digest: '962e9be825f3b81df5e48240042f16ef2ffdf98ffa14e4068a5330a5bf9241f9'
   version: '1.7.0'
   skill_type: workflow
   domain: social-workflows
@@ -27,11 +28,43 @@ metadata:
 
 Prepares a live stream broadcast title, updates style details, announces the live stream, and engages the audience using owncast-agent tools.
 
+<!-- spec:begin -->
+## Goal
+
+Prepares a live stream broadcast title, updates style details, announces the live stream, and engages the audience using owncast-agent tools.
+
 ## Steps
 
-1. Update the broadcast title, welcome message and style with `owncast_objects` and `owncast_internal`. Verify that `stream_status` returns the new title.
-2. Announce the stream and post a welcome chat message with `owncast_external` and `owncast_chat`. Verify that `system_chat_post` is returned.
-3. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. Update the broadcast title, welcome message and style with `owncast_objects` and `owncast_internal`.
+   - Run: `owncast_objects`
+   - Verify: `stream_status` returns the new title.
+2. Announce the stream and post a welcome chat message with `owncast_external` and `owncast_chat`.
+   - Run: `owncast_external`
+   - Verify: `system_chat_post` is returned.
+3. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `stream_status` returns the new title | Check the Owncast URL with `curl -sI <owncast-url>` and fix the configured host before re-running. |
+| Step 2 fails | The check did not hold: `system_chat_post` is returned | Enable chat in the Owncast admin and call `owncast_chat` again. |
+| Step 3 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: Social Media Influencer
 **Agent**: `content-creator`

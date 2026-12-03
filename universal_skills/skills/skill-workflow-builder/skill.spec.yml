@@ -1,0 +1,35 @@
+goal: Scaffold and validate a dependency-ordered workflow that only groups existing atomic skills or explicitly
+  named MCP tools.
+outputs:
+- The new workflow is listed with its domain and step count.
+steps:
+- objective: Write the DAG as a JSON list of `skill` or `mcp_tool` nodes and list the available catalog
+    skills with `ls universal_skills/skills | grep -c .`.
+  command: skill
+  verify: Every `skill` name you plan to use appears under `universal_skills/skills/`.
+  on_failure: Correct the name against `ls universal_skills/skills`, or add `package` and pass `--requires
+    <distribution>`
+- objective: Scaffold the workflow with `python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py
+    scaffold <name> --domain <domain>-workflows --description "<trigger-complete text>" --steps-json '<json>'`.
+  command: python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py scaffold <name>
+    --domain <domain>-workflows --description "<trigger-complete text>" --steps-json '<json>'
+  verify: The command exits 0 and creates `universal_skills/<domain>-workflows/<name>/SKILL.md`.
+  on_failure: Correct the name against `ls universal_skills/skills`, or add `package` and pass `--requires
+    <distribution>`
+- objective: Check the generated team file with `cat universal_skills/<domain>-workflows/<name>/references/team.yaml`.
+  command: cat universal_skills/<domain>-workflows/<name>/references/team.yaml
+  verify: It exists and names every specialist used in the DAG.
+  on_failure: Delete the edit and regenerate with `scaffold`, or copy the frontmatter `team_config` into
+    `references/team.yaml` exactly
+- objective: Validate with `python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py
+    validate universal_skills/<domain>-workflows/<name>/SKILL.md`.
+  command: python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py validate universal_skills/<domain>-workflows/<name>/SKILL.md
+  verify: It reports no missing bindings, broken dependencies or cycles.
+  on_failure: Correct the name against `ls universal_skills/skills`, or add `package` and pass `--requires
+    <distribution>`
+- objective: Inspect existing workflows with `python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py
+    list`.
+  command: python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py list
+  verify: The new workflow is listed with its domain and step count.
+  on_failure: Correct the name against `ls universal_skills/skills`, or add `package` and pass `--requires
+    <distribution>`

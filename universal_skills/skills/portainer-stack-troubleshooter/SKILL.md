@@ -3,6 +3,7 @@ name: portainer-stack-troubleshooter
 description: >-
   Identifies stopped or unhealthy containers inside Portainer stacks, aggregates logs, and creates a step-by-step resolution plan using portainer-agent and tunnel-manager.
 metadata:
+  spec_digest: 'accf77963a8c1c4a57b70eca71c09d50ae782f892f4b51d7f8c3dcdf823a91dd'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -29,12 +30,47 @@ metadata:
 
 Identifies stopped or unhealthy containers inside Portainer stacks, aggregates logs, and creates a step-by-step resolution plan using portainer-agent and tunnel-manager.
 
+<!-- spec:begin -->
+## Goal
+
+Identifies stopped or unhealthy containers inside Portainer stacks, aggregates logs, and creates a step-by-step resolution plan using portainer-agent and tunnel-manager.
+
 ## Steps
 
-1. Retrieve the stack list and all containers with `portainer_get_stacks` and `portainer_list_containers`. Verify that `containers_status` includes both running and stopped containers.
-2. Isolate unhealthy, degraded or stopped containers from `containers_status` and render the triage dashboard. Verify that every failed stack in `portainer_stacks` appears in `stack_triage_dashboard`.
-3. Fetch logs for each failed container with `portainer_get_container_logs` and propose stack-level updates or restarts. Verify that `resolution_plan` cites a log line for every failed container.
-4. Persist the results as typed nodes and edges with `graph_write`. Verify that a follow-up `graph_query` returns the new nodes linked to existing domain entities.
+1. Retrieve the stack list and all containers with `portainer_get_stacks` and `portainer_list_containers`.
+   - Run: `portainer_get_stacks`
+   - Verify: `containers_status` includes both running and stopped containers.
+2. Isolate unhealthy, degraded or stopped containers from `containers_status` and render the triage dashboard.
+   - Run: `containers_status`
+   - Verify: Every failed stack in `portainer_stacks` appears in `stack_triage_dashboard`.
+3. Fetch logs for each failed container with `portainer_get_container_logs` and propose stack-level updates or restarts.
+   - Run: `portainer_get_container_logs`
+   - Verify: `resolution_plan` cites a log line for every failed container.
+4. Persist the results as typed nodes and edges with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Outputs
+
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `containers_status` includes both running and stopped containers | Check the endpoint with `portainer_get_stacks` and refresh the Portainer credentials before retrying the listing. |
+| Step 2 fails | The check did not hold: Every failed stack in `portainer_stacks` appears in `stack_triage_dashboard` | Stop, read the output of `containers_status`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `resolution_plan` cites a log line for every failed container | Inspect the container state with `portainer_list_containers` and fall back to the stack events for the diagnosis. |
+| Step 4 fails | The check did not hold: A follow-up `graph_query` returns the new nodes linked to existing domain entities | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+<!-- spec:end -->
 
 ### Step 0: inspect-portainer-stacks [skill: portainer-agent]
 **Agent**: `discovery-agent`

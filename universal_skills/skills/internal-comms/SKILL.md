@@ -8,6 +8,7 @@ description: >-
   customer communications.
 license: MIT
 metadata:
+  spec_digest: 'd7ce4ee904df97e7e3d53827ce3cf74363e23250eba627ad4b2502149f5abcb0'
   version: '1.7.0'
   author: Knuckles-Team
   domain: product
@@ -174,16 +175,47 @@ Full notes: [link if applicable]
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Creates internal communications including all-hands presentations, team announcements, project status updates, async memos, meeting agendas, and executive briefings.
+
 ## Steps
 
 1. Pick the communication type (announcement, all-hands agenda, status update, decision memo or follow-up) from the Communication Types below.
-   Verify with `grep -n "^### [1-5]\." internal-comms/SKILL.md` that you are using that type's structure block.
+   - Run: `grep -n "^### [1-5]\." internal-comms/SKILL.md`
+   - Verify: With `grep -n "^### [1-5]\." internal-comms/SKILL.md` that you are using that type's structure block.
 2. Draft the message into `draft.md` using the matching structure block.
-   Verify that `grep -c "\[" draft.md` returns 0, which means no template placeholders remain.
+   - Run: `draft.md`
+   - Verify: `grep -c "\[" draft.md` returns 0, which means no template placeholders remain.
 3. Apply the General Writing Principles at the end of this skill and trim the draft.
-   Verify that `wc -w draft.md` is within the length the type allows (one page for executive memos).
+   - Run: `wc -w draft.md`
+   - Verify: `wc -w draft.md` is within the length the type allows (one page for executive memos).
 4. Confirm the draft ends with a clear next step, owner or date.
-   Verify with `tail -n 5 draft.md` that the last lines state what the reader should do.
+   - Run: `tail -n 5 draft.md`
+   - Verify: With `tail -n 5 draft.md` that the last lines state what the reader should do.
+
+## Outputs
+
+- With `tail -n 5 draft.md` that the last lines state what the reader should do.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: With `grep -n "^### [1-5]\." internal-comms/SKILL.md` that you are using that type's structure block | Stop, read the output of `grep -n "^### [1-5]\." internal-comms/SKILL.md`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `grep -c "\[" draft.md` returns 0, which means no template placeholders remain | Fill each field from the source facts, or delete the field if it does not apply |
+| Step 3 fails | The check did not hold: `wc -w draft.md` is within the length the type allows (one page for executive memos) | Stop, read the output of `wc -w draft.md`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: With `tail -n 5 draft.md` that the last lines state what the reader should do | Stop, read the output of `tail -n 5 draft.md`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

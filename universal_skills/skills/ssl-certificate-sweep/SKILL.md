@@ -7,6 +7,7 @@ description: >-
   workflow is read-only and does not rotate or reissue certificates.
 license: MIT
 metadata:
+  spec_digest: '5597bf840eb785883e851224681647a0b85aaf7a3f9114679137295751ddb0f3'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -32,10 +33,39 @@ Compose the named atomic skills without adding new certificate logic here.
 
 Provide the target host/endpoint list.
 
+<!-- spec:begin -->
+## Goal
+
+Connect to a supplied set of targets, parse their TLS certificates for expiration and grade, and render the results as a formatted sweep report.
+
 ## Steps
 
-1. Check the targets by invoking `$ssl-expiry-checker` with the host list. Verify that `expiry_report` has one entry per target with `days_remaining` and `status`.
-2. Render the report by invoking `$document-converter` with `expiry_report`. Verify that `sweep_document` exists and lists every target.
+1. Check the targets by invoking `$ssl-expiry-checker` with the host list.
+   - Run: `$ssl-expiry-checker`
+   - Verify: `expiry_report` has one entry per target with `days_remaining` and `status`.
+2. Render the report by invoking `$document-converter` with `expiry_report`.
+   - Run: `$document-converter`
+   - Verify: `sweep_document` exists and lists every target.
+
+## Outputs
+
+- `sweep_document` exists and lists every target.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `expiry_report` has one entry per target with `days_remaining` and `status` | Verify the name with `dig +short <host>`, correct the target list, and re-invoke `$ssl-expiry-checker`. |
+| Step 2 fails | The check did not hold: `sweep_document` exists and lists every target | Re-run `$ssl-expiry-checker` until `expiry_report` is populated, and pass it to `$document-converter`. |
+<!-- spec:end -->
 
 ### Step 0: ssl-expiry-checker [skill: ssl-expiry-checker]
 

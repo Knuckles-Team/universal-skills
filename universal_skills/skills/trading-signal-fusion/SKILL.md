@@ -7,6 +7,7 @@ description: >-
   signals into one backtested view; this workflow does not place trades.
 license: MIT
 metadata:
+  spec_digest: 'b96d9d948f8d78ca4fb48922fe548c4e1f063c4d1e6b4e5ca7c768f16558ba49'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -33,11 +34,43 @@ Compose the named atomic skills without adding new fusion math here.
 
 Provide the candidate signal definitions, asset universe, and date range.
 
+<!-- spec:begin -->
+## Goal
+
+Ingest market data and run the TradingAgents swarm debate to vet and fuse a supplied set of candidate trading signals, then backtest the fused signal with Qlib.
+
 ## Steps
 
-1. Ingest data by invoking `$quant-data-ingest` with the universe and date range. Verify that `normalized_market_dataset` is returned.
-2. Fuse signals by invoking `$trading-debate` with the dataset and signal definitions. Verify that `fused_signal_verdict` is returned.
-3. Backtest by invoking `$qlib-backtester` with the dataset and verdict. Verify that `backtest_report` contains return and risk metrics.
+1. Ingest data by invoking `$quant-data-ingest` with the universe and date range.
+   - Run: `$quant-data-ingest`
+   - Verify: `normalized_market_dataset` is returned.
+2. Fuse signals by invoking `$trading-debate` with the dataset and signal definitions.
+   - Run: `$trading-debate`
+   - Verify: `fused_signal_verdict` is returned.
+3. Backtest by invoking `$qlib-backtester` with the dataset and verdict.
+   - Run: `$qlib-backtester`
+   - Verify: `backtest_report` contains return and risk metrics.
+
+## Outputs
+
+- `backtest_report` contains return and risk metrics.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `normalized_market_dataset` is returned | Stop, read the output of `$quant-data-ingest`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `fused_signal_verdict` is returned | Provide full signal definitions and re-invoke `$trading-debate`. |
+| Step 3 fails | The check did not hold: `backtest_report` contains return and risk metrics | Check `normalized_market_dataset` for the fields `$qlib-backtester` needs and re-ingest. |
+<!-- spec:end -->
 
 ### Step 0: quant-data-ingest [skill: quant-data-ingest]
 

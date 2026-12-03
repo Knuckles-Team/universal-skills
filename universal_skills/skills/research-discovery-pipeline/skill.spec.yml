@@ -1,0 +1,20 @@
+goal: Search for papers, explore categories, and download relevant publications for offline analysis.
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: List available research paper sources and categories with `sx_search` and `graph_query`.
+  command: sx_search
+  verify: The `source` and `categories` outputs are non-empty.
+  on_failure: Broaden the topic keywords and query another source with `sx_search`.
+- objective: Search for recent papers on the requested topic with `graph_analyze` and `sx_storage`.
+  command: graph_analyze
+  verify: The returned `paper` list has titles and identifiers.
+  on_failure: Broaden the topic keywords and query another source with `sx_search`.
+- objective: Get details on the most relevant paper with `graph_analyze` and `document_tools`.
+  command: graph_analyze
+  verify: '`abstract` and `author` are present for the chosen paper.'
+  on_failure: Select the next most relevant paper from the search results and fetch its details.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

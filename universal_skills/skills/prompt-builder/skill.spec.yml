@@ -1,0 +1,24 @@
+goal: Author and validate canonical system-prompt JSON blueprints for meristem agents and agent-packages.
+outputs:
+- '`schema_version` is `1.0` and `type` is `prompt`.'
+steps:
+- objective: Choose the `task` slug, `source` namespace, role and directive for the agent.
+  command: task
+  verify: '`ls scripts/` shows `build_prompt.py` and `validate_prompt.py`.'
+  on_failure: Stop, read the output of `task`, fix the input it names and run the step again.
+- objective: Generate the blueprint with `python scripts/build_prompt.py --task <slug> --source <source>
+    --directive "<text>" -o prompts/main_agent.json`.
+  command: python scripts/build_prompt.py --task <slug> --source <source> --directive "<text>" -o prompts/main_agent.json
+  verify: The output file exists and holds `instructions.core_directive`.
+  on_failure: Stop, read the output of `python scripts/build_prompt.py --task <slug> --source <source>
+    --directive "<text>" -o prompts/main_agent.json`, fix the input it names and run the step again.
+- objective: Validate it with `python scripts/validate_prompt.py prompts/main_agent.json`.
+  command: python scripts/validate_prompt.py prompts/main_agent.json
+  verify: The validator exits with status 0.
+  on_failure: Stop, read the output of `python scripts/validate_prompt.py prompts/main_agent.json`, fix
+    the input it names and run the step again.
+- objective: Check the contract fields with `grep -n '"schema_version"\|"type"' prompts/main_agent.json`.
+  command: grep -n '"schema_version"\|"type"' prompts/main_agent.json
+  verify: '`schema_version` is `1.0` and `type` is `prompt`.'
+  on_failure: Stop, read the output of `grep -n '"schema_version"\|"type"' prompts/main_agent.json`, fix
+    the input it names and run the step again.

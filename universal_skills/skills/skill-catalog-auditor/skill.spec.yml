@@ -1,0 +1,28 @@
+goal: Audit a skill catalog for routing quality, atomicity, workflow DAG integrity, placeholder content,
+  team-config drift, broken resource links, and taxonomy consistency.
+outputs:
+- It exits 0, and regenerate `.bumpversion.cfg` if any `SKILL.md` was added or removed.
+steps:
+- objective: Change to the universal-skills repository root with `cd <repo root>`.
+  command: cd <repo root>
+  verify: '`ls universal_skills` lists the domain directories.'
+  on_failure: Stop, read the output of `cd <repo root>`, fix the input it names and run the step again.
+- objective: Run `python universal_skills/skills/skill-catalog-auditor/scripts/audit_catalog.py universal_skills`.
+  command: python universal_skills/skills/skill-catalog-auditor/scripts/audit_catalog.py universal_skills
+  verify: It prints a findings summary and exits 0 unless a structural error exists.
+  on_failure: Open the path in the finding, fix that contract, and re-run the audit
+- objective: Produce a reviewable report with `python universal_skills/skills/skill-catalog-auditor/scripts/audit_catalog.py
+    universal_skills --format markdown --output <path>`.
+  command: python universal_skills/skills/skill-catalog-auditor/scripts/audit_catalog.py universal_skills
+    --format markdown --output <path>
+  verify: The file at `<path>` exists and lists findings per skill path.
+  on_failure: Open the path in the finding, fix that contract, and re-run the audit
+- objective: Triage each reported path with `grep -n "error" <report path>` and fix errors before warnings.
+  command: grep -n "error" <report path>
+  verify: Every error is fixed or has a written reason.
+  on_failure: Stop, read the output of `grep -n "error" <report path>`, fix the input it names and run
+    the step again.
+- objective: Re-run with `--fail-on warning` after fixes.
+  command: --fail-on warning
+  verify: It exits 0, and regenerate `.bumpversion.cfg` if any `SKILL.md` was added or removed.
+  on_failure: Stop, read the output of `--fail-on warning`, fix the input it names and run the step again.

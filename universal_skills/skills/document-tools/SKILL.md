@@ -4,6 +4,7 @@ description: >-
   Use this skill whenever the user wants to read, edit, analyze, or create document files. This includes PDFs (reading, merging, splitting, OCR, forms, watermarks), Spreadsheets (.xlsx, .csv, DataFrames, formulas with zero errors), Word Documents (.docx), PowerPoint Presentations (.pptx), and Markdown to EPUB conversion.
 license: MIT
 metadata:
+  spec_digest: '3471a866b22cd216f547ab98b7e86318c8a2c3cfbd2a25f5853570cb6978c219'
   version: '1.7.0'
   author: Knuckles-Team
   domain: docs
@@ -53,12 +54,47 @@ This skill consolidates capabilities for working with various document and offic
 3. Write Python scripts or execute shell commands using the appropriate tool.
 4. For complex documents (like Excel with formulas or Word with templates), always respect existing templates and follow strict formatting guidelines.
 
+<!-- spec:begin -->
+## Goal
+
+Use this skill whenever the user wants to read, edit, analyze, or create document files.
+
 ## Steps
 
-1. Identify the format of the target with `file <path>` and pick the matching `scripts/` subfolder from the sections above. Verify that the `file` output names PDF, Excel, Word, PowerPoint or Markdown content and that `ls scripts/<format>_scripts` lists the helper scripts.
-2. Probe the input before changing it, for example `pdftotext <file>.pdf - | head -40` for PDFs or `python -c "import openpyxl; print(openpyxl.load_workbook('<file>.xlsx').sheetnames)"` for spreadsheets. Verify that the output is readable text or a sheet list, and treat empty PDF output as a scanned document that needs OCR.
-3. Perform the edit or creation with the library named for that format (`pypdf`, `openpyxl`, `python-docx`, `python-pptx`, `pypandoc`), keeping existing templates. Verify that the output file exists with `ls -l <output>` and reopens without error in the same library.
-4. For spreadsheets, recalculate with `python scripts/xlsx_scripts/recalc.py <file>.xlsx`. Verify that the script reports zero formula errors (`#REF!`, `#DIV/0!`).
+1. Identify the format of the target with `file <path>` and pick the matching `scripts/` subfolder from the sections above.
+   - Run: `file <path>`
+   - Verify: The `file` output names PDF, Excel, Word, PowerPoint or Markdown content and that `ls scripts/<format>_scripts` lists the helper scripts.
+2. Probe the input before changing it, for example `pdftotext <file>.pdf - | head -40` for PDFs or `python -c "import openpyxl; print(openpyxl.load_workbook('<file>.xlsx').sheetnames)"` for spreadsheets.
+   - Run: `pdftotext <file>.pdf - | head -40`
+   - Verify: The output is readable text or a sheet list, and treat empty PDF output as a scanned document that needs OCR.
+3. Perform the edit or creation with the library named for that format (`pypdf`, `openpyxl`, `python-docx`, `python-pptx`, `pypandoc`), keeping existing templates.
+   - Run: `pypdf`
+   - Verify: The output file exists with `ls -l <output>` and reopens without error in the same library.
+4. For spreadsheets, recalculate with `python scripts/xlsx_scripts/recalc.py <file>.xlsx`.
+   - Run: `python scripts/xlsx_scripts/recalc.py <file>.xlsx`
+   - Verify: The script reports zero formula errors (`#REF!`, `#DIV/0!`).
+
+## Outputs
+
+- The script reports zero formula errors (`#REF!`, `#DIV/0!`).
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The `file` output names PDF, Excel, Word, PowerPoint or Markdown content and that `ls scripts/<format>_scripts` lists the helper scripts | Stop, read the output of `file <path>`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The output is readable text or a sheet list, and treat empty PDF output as a scanned document that needs OCR | Rasterize pages with `pdfimages -png <file>.pdf out` and run `pytesseract` on them, then re-extract. |
+| Step 3 fails | The check did not hold: The output file exists with `ls -l <output>` and reopens without error in the same library | Run `pip install python-docx python-pptx` and rerun the script. |
+| Step 4 fails | The check did not hold: The script reports zero formula errors (`#REF!`, `#DIV/0!`) | Open the named cell, fix the reference or guard the divisor with `IF`, and rerun `scripts/xlsx_scripts/recalc.py`. |
+<!-- spec:end -->
 
 ## Failure recovery
 

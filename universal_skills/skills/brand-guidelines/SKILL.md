@@ -8,6 +8,7 @@ description: >-
   brand strategy context.
 license: MIT
 metadata:
+  spec_digest: '1b87614ae2490401900808b18c9f74792ac665796dbe3e92ed0887d5911e053d'
   version: '1.7.0'
   author: Knuckles-Team
   domain: creative
@@ -136,13 +137,51 @@ Document logo usage rules:
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Creates comprehensive brand identity systems including logo concepts, color palettes, typography scales, imagery direction, and voice/tone guidelines.
+
 ## Steps
 
-1. Gather the brand inputs by listing existing assets with `ls <brand-dir>`. Verify that mission, audience and any existing logo or palette are noted before designing.
-2. Define the color palette with hex codes for each role. Verify that `grep -c "#[0-9A-Fa-f]\{6\}" brand-guidelines.md` is at least the number of palette entries.
-3. Define the typography scale and the voice and tone guide and check with `grep -n "Do\|Don't" brand-guidelines.md`. Verify that each heading level has a size and weight and the voice section has Do/Don't tables.
-4. Define the logo system rules covering clear space, minimum size and misuse and check with `grep -n -i "clear space\|minimum size\|misuse" brand-guidelines.md`. Verify that each rule is stated concretely.
-5. Check the final document structure with `grep -n "^## " brand-guidelines.md`. Verify that sections exist for color, typography, voice and tone, and logo usage.
+1. Gather the brand inputs by listing existing assets with `ls <brand-dir>`.
+   - Run: `ls <brand-dir>`
+   - Verify: Mission, audience and any existing logo or palette are noted before designing.
+2. Define the color palette with hex codes for each role.
+   - Run: `grep -c "#[0-9A-Fa-f]\{6\}" brand-guidelines.md`
+   - Verify: `grep -c "#[0-9A-Fa-f]\{6\}" brand-guidelines.md` is at least the number of palette entries.
+3. Define the typography scale and the voice and tone guide and check with `grep -n "Do\|Don't" brand-guidelines.md`.
+   - Run: `grep -n "Do\|Don't" brand-guidelines.md`
+   - Verify: Each heading level has a size and weight and the voice section has Do/Don't tables.
+4. Define the logo system rules covering clear space, minimum size and misuse and check with `grep -n -i "clear space\|minimum size\|misuse" brand-guidelines.md`.
+   - Run: `grep -n -i "clear space\|minimum size\|misuse" brand-guidelines.md`
+   - Verify: Each rule is stated concretely.
+5. Check the final document structure with `grep -n "^## " brand-guidelines.md`.
+   - Run: `grep -n "^## " brand-guidelines.md`
+   - Verify: Sections exist for color, typography, voice and tone, and logo usage.
+
+## Outputs
+
+- Sections exist for color, typography, voice and tone, and logo usage.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Mission, audience and any existing logo or palette are noted before designing | Stop, read the output of `ls <brand-dir>`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `grep -c "#[0-9A-Fa-f]\{6\}" brand-guidelines.md` is at least the number of palette entries | Return to Step 1 and capture values, audience and positioning, then rewrite the voice section. |
+| Step 3 fails | The check did not hold: Each heading level has a size and weight and the voice section has Do/Don't tables | Return to Step 1 and capture values, audience and positioning, then rewrite the voice section. |
+| Step 4 fails | The check did not hold: Each rule is stated concretely | Return to Step 1 and capture values, audience and positioning, then rewrite the voice section. |
+| Step 5 fails | The check did not hold: Sections exist for color, typography, voice and tone, and logo usage | Return to Step 1 and capture values, audience and positioning, then rewrite the voice section. |
+<!-- spec:end -->
 
 ## Failure recovery
 

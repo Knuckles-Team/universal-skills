@@ -1,0 +1,32 @@
+goal: Discover research papers using ScholarX and bulk ingest them into the Arbora Knowledge Graph
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: Ask the user for the research focus (`query`), lookback days, target sources and maximum
+    results.
+  command: query
+  verify: Each of those four parameters is stated before searching.
+  on_failure: Widen the query or increase the lookback days and call `scholarx_search` again.
+- objective: Search papers with `scholarx_search` using `action='search'`.
+  command: scholarx_search
+  verify: The results list matches the requested sources and lookback window.
+  on_failure: Widen the query or increase the lookback days and call `scholarx_search` again.
+- objective: Submit the discovered paper IDs with `scholarx_download_papers` and poll `action='status'`.
+  command: scholarx_download_papers
+  verify: The queue status shows every ID as downloaded.
+  on_failure: Check `action='status'`, remove failed IDs, and resubmit them with `scholarx_download_papers`.
+- objective: Ingest the PDFs into the Knowledge Graph with `mcp_arbora_graph_ingest` using `action='ingest'`.
+  command: mcp_arbora_graph_ingest
+  verify: The ingest result reports the number of documents added.
+  on_failure: Confirm the downloads finished with `action='status'` before calling `mcp_arbora_graph_ingest`
+    again.
+- objective: Show the research summary and ingested paper details to the user as the `present-research-summary`
+    output.
+  command: present-research-summary
+  verify: Each ingested paper appears in the summary.
+  on_failure: Stop, read the output of `present-research-summary`, fix the input it names and run the
+    step again.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

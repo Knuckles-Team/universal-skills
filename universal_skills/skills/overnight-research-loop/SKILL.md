@@ -3,6 +3,7 @@ name: overnight-research-loop
 description: >-
   Runs overnight crawling of news/publications to generate factor hypotheses, runs backtests in parallel, debates findings, and generates a morning briefing.
 metadata:
+  spec_digest: 'e32040c8399139898fb5be44b6bdb218cc06a3336f588951183cca03ead0674f'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Runs overnight crawling of news/publications to generate factor hypotheses, runs backtests in parallel, debates findings, and generates a morning briefing.
 
+<!-- spec:begin -->
+## Goal
+
+Runs overnight crawling of news/publications to generate factor hypotheses, runs backtests in parallel, debates findings, and generates a morning briefing.
+
 ## Steps
 
-1. Scan sources with `graph_query` and `sx_search`. Verify that `factor-hypothesis-list` is non-empty.
-2. Run backtests with `graph_analyze` across 50 configurations. Verify that `multi-config-backtest-results` has 50 entries.
-3. Debate with `graph_query` and `graph_analyze`. Verify that `approved-factor-signals` includes drawdown and cost impact.
-4. Compile with `graph_write` and `document_tools`. Verify that `morning-research-tearsheet` opens.
-5. Persist with `graph_write`. Verify that a `graph_query` returns the new nodes.
+1. Scan sources with `graph_query` and `sx_search`.
+   - Run: `graph_query`
+   - Verify: `factor-hypothesis-list` is non-empty.
+2. Run backtests with `graph_analyze` across 50 configurations.
+   - Run: `graph_analyze`
+   - Verify: `multi-config-backtest-results` has 50 entries.
+3. Debate with `graph_query` and `graph_analyze`.
+   - Run: `graph_query`
+   - Verify: `approved-factor-signals` includes drawdown and cost impact.
+4. Compile with `graph_write` and `document_tools`.
+   - Run: `graph_write`
+   - Verify: `morning-research-tearsheet` opens.
+5. Persist with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A `graph_query` returns the new nodes.
+
+## Outputs
+
+- A `graph_query` returns the new nodes.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `factor-hypothesis-list` is non-empty | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `multi-config-backtest-results` has 50 entries | Stop, read the output of `graph_analyze`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `approved-factor-signals` includes drawdown and cost impact | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `morning-research-tearsheet` opens | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: A `graph_query` returns the new nodes | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Hypothesis Crawlers
 **Agent**: `data-fetcher`

@@ -3,6 +3,7 @@ name: workspace-health-check
 description: >-
   Combined workspace + system health validation. Checks repository state alongside system resources.
 metadata:
+  spec_digest: '764ee9a10265b601417b93b225778bb2ac503f36126730c474a6a34b2b199bc0'
   version: '1.7.0'
   skill_type: workflow
   domain: development-workflows
@@ -29,12 +30,47 @@ metadata:
 
 Combined workspace + system health validation. Checks repository state alongside system resources.
 
+<!-- spec:begin -->
+## Goal
+
+Combined workspace + system health validation.
+
 ## Steps
 
-1. List workspace actions and configuration with the `rep_rm_workspace` tools. Verify that the action list is returned.
-2. Read memory and CPU with the `systems-manager` tools. Verify that both values are present.
-3. Check disk usage of the workspace partition with `df -h <workspace-path>`. Verify that a usage percentage is reported.
-4. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. List workspace actions and configuration with the `rep_rm_workspace` tools.
+   - Run: `rep_rm_workspace`
+   - Verify: The action list is returned.
+2. Read memory and CPU with the `systems-manager` tools.
+   - Run: `systems-manager`
+   - Verify: Both values are present.
+3. Check disk usage of the workspace partition with `df -h <workspace-path>`.
+   - Run: `df -h <workspace-path>`
+   - Verify: A usage percentage is reported.
+4. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The action list is returned | Run the workspace setup action from `rep_rm_workspace` and list again. |
+| Step 2 fails | The check did not hold: Both values are present | Stop, read the output of `systems-manager`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: A usage percentage is reported | Stop, read the output of `df -h <workspace-path>`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: Repository Manager Mcp
 **Agent**: `scanner-agent`

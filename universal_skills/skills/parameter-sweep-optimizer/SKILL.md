@@ -3,6 +3,7 @@ name: parameter-sweep-optimizer
 description: >-
   Spawns 25 parallel parameter sweep configurations, extracts performance curves, plots response surfaces, and designates optimal param configs.
 metadata:
+  spec_digest: '80d67246db4607916f4de4f877b5f105d1f9ac92c2fdc67b0cf4ea12c63327f9'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Spawns 25 parallel parameter sweep configurations, extracts performance curves, plots response surfaces, and designates optimal param configs.
 
+<!-- spec:begin -->
+## Goal
+
+Spawns 25 parallel parameter sweep configurations, extracts performance curves, plots response surfaces, and designates optimal param configs.
+
 ## Steps
 
-1. Spawn 25 configurations with `graph_query` and `sx_search`. Verify that `multi-parameter-backtest-records` has 25 entries.
-2. Extract metrics with `graph_analyze`. Verify that `extracted-response-metrics` covers each node.
-3. Plot the response surface with `graph_analyze`. Verify that `volatility-response-surface-plot` shows stable basins.
-4. Select parameters with `graph_write`. Verify that `finalized-parameter-configs` is registered.
-5. Persist with `graph_write`. Verify that a `graph_query` returns the new nodes.
+1. Spawn 25 configurations with `graph_query` and `sx_search`.
+   - Run: `graph_query`
+   - Verify: `multi-parameter-backtest-records` has 25 entries.
+2. Extract metrics with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: `extracted-response-metrics` covers each node.
+3. Plot the response surface with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: `volatility-response-surface-plot` shows stable basins.
+4. Select parameters with `graph_write`.
+   - Run: `graph_write`
+   - Verify: `finalized-parameter-configs` is registered.
+5. Persist with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A `graph_query` returns the new nodes.
+
+## Outputs
+
+- A `graph_query` returns the new nodes.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `multi-parameter-backtest-records` has 25 entries | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `extracted-response-metrics` covers each node | Stop, read the output of `graph_analyze`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `volatility-response-surface-plot` shows stable basins | Stop, read the output of `graph_analyze`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `finalized-parameter-configs` is registered | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: A `graph_query` returns the new nodes | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Grid Search Sweeper
 **Agent**: `data-fetcher`

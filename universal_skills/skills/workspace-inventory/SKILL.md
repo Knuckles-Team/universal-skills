@@ -3,6 +3,7 @@ name: workspace-inventory
 description: >-
   Full workspace discovery — list available workspace actions, repositories, and validate project structure.
 metadata:
+  spec_digest: 'e1bc6da8844b0656281aa0a74161294081b5168b268604303bcf09f1364f52be'
   version: '1.7.0'
   skill_type: workflow
   domain: development-workflows
@@ -27,11 +28,43 @@ metadata:
 
 Full workspace discovery — list available workspace actions, repositories, and validate project structure.
 
+<!-- spec:begin -->
+## Goal
+
+Full workspace discovery — list available workspace actions, repositories, and validate project structure.
+
 ## Steps
 
-1. List workspace actions with the `rm_workspace_*` tools. Verify that the action list is returned.
-2. List managed repositories using the `rep_rm_projects` tools. Verify that each repository is listed with a status.
-3. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. List workspace actions with the `rm_workspace_*` tools.
+   - Run: `rm_workspace_*`
+   - Verify: The action list is returned.
+2. List managed repositories using the `rep_rm_projects` tools.
+   - Run: `rep_rm_projects`
+   - Verify: Each repository is listed with a status.
+3. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The action list is returned | Run the workspace setup action via `rm_workspace_*` and list again. |
+| Step 2 fails | The check did not hold: Each repository is listed with a status | Run the workspace setup action via `rm_workspace_*` and list again. |
+| Step 3 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: list-workspace-actions [skill: repository-manager-mcp]
 **Agent**: `scanner-agent`

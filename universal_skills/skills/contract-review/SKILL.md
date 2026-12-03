@@ -4,6 +4,7 @@ description: 'Review a contract for risk and compliance: parse the document, ext
   clauses, research legal context, check compliance, and produce a risk report. Use
   when reviewing contracts or assessing contractual risk.'
 metadata:
+  spec_digest: '3e0cebe561f2ca234395d9b9509e11eb2c3cf2021d1468b6ce2591ea51fc0975'
   version: '1.7.0'
   skill_type: workflow
   domain: ops-workflows
@@ -34,13 +35,51 @@ metadata:
 Automated contract analysis pipeline: parse → extract clauses → check
 precedent → validate compliance → generate report with recommendations.
 
+<!-- spec:begin -->
+## Goal
+
+Review a contract for risk and compliance: parse the document, extract and assess clauses, research legal context, check compliance, and produce a risk report.
+
 ## Steps
 
-1. Parse the contract PDF or DOCX into structured text with `document_tools` (Step 0). Verify that the parsed output lists section headings, numbered clauses and definitions.
-2. Extract and classify clauses against `ontology_legal.ttl:ContractClause` with `graph_analyze` (Step 1). Verify that each clause carries a HIGH, MEDIUM or LOW risk label.
-3. Check precedent with `graph_query` and `sx_search` for similar contracts, case law and statutes (Step 2). Verify that each cited precedent resolves to a KG node or a search result.
-4. Validate the clauses against applicable law and governance documents using `graph_query` (Step 3). Verify that the output is a compliance checklist with a pass or fail per requirement.
-5. Generate the review report and persist the Contract node with `graph_write` (Step 4). Verify that `graph_query` returns the Contract node with `hasClause` edges and that the report carries a 0.0-1.0 risk score.
+1. Parse the contract PDF or DOCX into structured text with `document_tools` (Step 0).
+   - Run: `document_tools`
+   - Verify: The parsed output lists section headings, numbered clauses and definitions.
+2. Extract and classify clauses against `ontology_legal.ttl:ContractClause` with `graph_analyze` (Step 1).
+   - Run: `ontology_legal.ttl:ContractClause`
+   - Verify: Each clause carries a HIGH, MEDIUM or LOW risk label.
+3. Check precedent with `graph_query` and `sx_search` for similar contracts, case law and statutes (Step 2).
+   - Run: `graph_query`
+   - Verify: Each cited precedent resolves to a KG node or a search result.
+4. Validate the clauses against applicable law and governance documents using `graph_query` (Step 3).
+   - Run: `graph_query`
+   - Verify: The output is a compliance checklist with a pass or fail per requirement.
+5. Generate the review report and persist the Contract node with `graph_write` (Step 4).
+   - Run: `graph_write`
+   - Verify: `graph_query` returns the Contract node with `hasClause` edges and that the report carries a 0.0-1.0 risk score.
+
+## Outputs
+
+- `graph_query` returns the Contract node with `hasClause` edges and that the report carries a 0.0-1.0 risk score.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The parsed output lists section headings, numbered clauses and definitions | Run OCR on the file with `document_tools` and parse the OCR output instead |
+| Step 2 fails | The check did not hold: Each clause carries a HIGH, MEDIUM or LOW risk label | Classify it manually against the ten listed clause types and mark it for human review |
+| Step 3 fails | The check did not hold: Each cited precedent resolves to a KG node or a search result | Widen the query to the clause type alone, check the search server is up, and record "no precedent" in the report |
+| Step 4 fails | The check did not hold: The output is a compliance checklist with a pass or fail per requirement | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: `graph_query` returns the Contract node with `hasClause` edges and that the report carries a 0.0-1.0 risk score | Fix the node properties to match `ontology_legal.ttl`, confirm access with `graph_query`, and resubmit |
+<!-- spec:end -->
 
 ### Step 0: Parse Contract Document
 **Agent**: `document-parser`

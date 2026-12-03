@@ -1,0 +1,25 @@
+goal: Runs overnight crawling of news/publications to generate factor hypotheses, runs backtests in parallel,
+  debates findings, and generates a morning briefing.
+outputs:
+- A `graph_query` returns the new nodes.
+steps:
+- objective: Scan sources with `graph_query` and `sx_search`.
+  command: graph_query
+  verify: '`factor-hypothesis-list` is non-empty.'
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Run backtests with `graph_analyze` across 50 configurations.
+  command: graph_analyze
+  verify: '`multi-config-backtest-results` has 50 entries.'
+  on_failure: Stop, read the output of `graph_analyze`, fix the input it names and run the step again.
+- objective: Debate with `graph_query` and `graph_analyze`.
+  command: graph_query
+  verify: '`approved-factor-signals` includes drawdown and cost impact.'
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Compile with `graph_write` and `document_tools`.
+  command: graph_write
+  verify: '`morning-research-tearsheet` opens.'
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.
+- objective: Persist with `graph_write`.
+  command: graph_write
+  verify: A `graph_query` returns the new nodes.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

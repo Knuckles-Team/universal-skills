@@ -1,0 +1,35 @@
+goal: Machine-check a statement and record the proof receipt as evidence on its claim.
+outputs:
+- The reported standing is `proven` or `unproven` and that the axioms are listed.
+steps:
+- objective: Propose the claim. Call `write` with the engine claim operation `Propose` and the claim id,
+    previewing first and resubmitting with the `plan_ref` and `execute=true`.
+  command: write
+  verify: The response returns the claim id in the engine's claim record.
+  on_failure: Call `find` with `intent="claim propose"` to read the exact operation id and use it.
+- objective: Write the formal statement as a small, named Lean declaration in a project under the connector's
+    workspace root, for example in `Claim.lean`.
+  command: Claim.lean
+  verify: '`grep -n "theorem\|lemma" Claim.lean` shows the named declaration and no `sorry`.'
+  on_failure: Align the `lean-toolchain` file in the project with the connector's toolchain version, then
+    call `lean_check` again with the same arguments.
+- objective: Check it with `act` calling `fleet.call`, server `lean-mcp`, tool `lean_check`, arguments
+    `project_dir`, `file` and `declaration`.
+  command: act
+  verify: The result carries a receipt with `checker_id`, `toolchain_version`, `declaration`, `artifact_digest`,
+    `axioms`, `has_sorry` and `verdict`. A refusal such as `TOOLCHAIN_MISMATCH` or `CHECK_TIMEOUT` returns
+    no receipt, so report the code and stop.
+  on_failure: Split the statement into smaller lemmas in `Claim.lean` and check the named final declaration.
+- objective: Record the receipt unchanged with `write` and the engine claim operation `RecordEvidence`,
+    channel `process`, `supports` true, receipt in the `proof` field, preview first.
+  command: write
+  verify: The returned evidence entry holds the same `artifact_digest` as the receipt.
+  on_failure: Call `find` with `intent="claim propose"` to read the exact operation id and use it.
+- objective: Link the declaration with `write` of the `formalizes` edge from the declaration to the claim.
+  command: write
+  verify: '`ask` on the claim shows the `formalizes` edge.'
+  on_failure: Stop, read the output of `write`, fix the input it names and run the step again.
+- objective: Read the standing with `ask` and the engine claim operation `Get`.
+  command: ask
+  verify: The reported standing is `proven` or `unproven` and that the axioms are listed.
+  on_failure: Call `find` with `intent="claim propose"` to read the exact operation id and use it.

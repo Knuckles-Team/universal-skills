@@ -4,6 +4,7 @@ description: >-
   Use when interacting with web pages: automate browser actions, run E2E web tests, fill forms, click, take screenshots, scrape dynamic content, log in to a site, or start a local dev server to test against. Do NOT use for static API JSON or simple HTTP requests; use web-search or web-crawler for those.
 license: MIT
 metadata:
+  spec_digest: 'b54583d42e9ca2ba92775b168804e41b306bb8db6797ae63cd7d98035c227ea7'
   version: '1.7.0'
   author: Knuckles-Team
   domain: web-development
@@ -131,13 +132,51 @@ agent-browser find placeholder "Search" type "query"
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Use when interacting with web pages: automate browser actions, run E2E web tests, fill forms, click, take screenshots, scrape dynamic content, log in to a site, or start a local dev server to test against.
+
 ## Steps
 
-1. Choose the approach with the Decision Tree below, inspecting a static page with `grep -n "<input\|<button" <file>.html`. Verify that you can state whether the target is static, dynamic or a running server.
-2. For interactive work run `agent-browser open <url>` and `agent-browser snapshot -i`. Verify that the snapshot lists `@e` refs for the elements you need.
-3. For local servers run `python scripts/with_server.py --help` first. Verify that the `--server`, `--port` and `--cwd` options are shown.
-4. Run the automation with `python scripts/with_server.py --server "npm run dev" --port 5173 -- python your_automation.py`. Verify that the script exits 0 and any screenshot file exists.
-5. Close the session with `agent-browser close`. Verify that the command reports the browser closed.
+1. Choose the approach with the Decision Tree below, inspecting a static page with `grep -n "<input\|<button" <file>.html`.
+   - Run: `grep -n "<input\|<button" <file>.html`
+   - Verify: You can state whether the target is static, dynamic or a running server.
+2. For interactive work run `agent-browser open <url>` and `agent-browser snapshot -i`.
+   - Run: `agent-browser open <url>`
+   - Verify: The snapshot lists `@e` refs for the elements you need.
+3. For local servers run `python scripts/with_server.py --help` first.
+   - Run: `python scripts/with_server.py --help`
+   - Verify: The `--server`, `--port` and `--cwd` options are shown.
+4. Run the automation with `python scripts/with_server.py --server "npm run dev" --port 5173 -- python your_automation.py`.
+   - Run: `python scripts/with_server.py --server "npm run dev" --port 5173 -- python your_automation.py`
+   - Verify: The script exits 0 and any screenshot file exists.
+5. Close the session with `agent-browser close`.
+   - Run: `agent-browser close`
+   - Verify: The command reports the browser closed.
+
+## Outputs
+
+- The command reports the browser closed.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: You can state whether the target is static, dynamic or a running server | Check the server command and port, and pass the correct workspace-relative `--cwd`. |
+| Step 2 fails | The check did not hold: The snapshot lists `@e` refs for the elements you need | Re-run `agent-browser snapshot -i` and use the new refs. |
+| Step 3 fails | The check did not hold: The `--server`, `--port` and `--cwd` options are shown | Check the server command and port, and pass the correct workspace-relative `--cwd`. |
+| Step 4 fails | The check did not hold: The script exits 0 and any screenshot file exists | Check the server command and port, and pass the correct workspace-relative `--cwd`. |
+| Step 5 fails | The check did not hold: The command reports the browser closed | Re-run `agent-browser snapshot -i` and use the new refs. |
+<!-- spec:end -->
 
 ## Failure recovery
 

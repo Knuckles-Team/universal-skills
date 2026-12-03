@@ -7,6 +7,7 @@ description: >-
   use the client's native command instead for Codex registration.
 license: MIT
 metadata:
+  spec_digest: 'ea1cec723da2dc64ef27a12501065afe94887781982c60e48a86138ad1072d70'
   version: '1.7.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -37,16 +38,47 @@ portable launcher without env, secrets, or machine paths:
 codex mcp add arbora -- arbora --transport stdio
 ```
 
+<!-- spec:begin -->
+## Goal
+
+Install and merge a pre-configured MCP JSON file for Windsurf, Claude Code, Claude Desktop, OpenCode, Antigravity, Devin, arbora, or an explicit JSON target.
+
 ## Steps
 
 1. Confirm the target client is a JSON target in the Supported Tools list (use `codex mcp add` for Codex) and that the source file exists with `ls ./mcp_config.json`.
-   Verify that the file parses with `python3 -c "import json; json.load(open('mcp_config.json'))"`.
+   - Run: `codex mcp add`
+   - Verify: The file parses with `python3 -c "import json; json.load(open('mcp_config.json'))"`.
 2. Back up the target config with `cp <target-path> <target-path>.bak` when it already exists.
-   Verify that `ls <target-path>.bak` lists the backup.
+   - Run: `cp <target-path> <target-path>.bak`
+   - Verify: `ls <target-path>.bak` lists the backup.
 3. Install with `python scripts/install.py --config ./mcp_config.json --tool <tool>` (add `--path` for a custom file, `--force` only to overwrite).
-   Verify that the command exits 0 and prints the target path it wrote.
+   - Run: `python scripts/install.py --config ./mcp_config.json --tool <tool>`
+   - Verify: The command exits 0 and prints the target path it wrote.
 4. Check the merged result with `python3 -c "import json; print(json.load(open('<target-path>')))"`.
-   Verify that both your existing servers and the newly installed ones are present.
+   - Run: `python3 -c "import json; print(json.load(open('<target-path>')))"`
+   - Verify: Both your existing servers and the newly installed ones are present.
+
+## Outputs
+
+- Both your existing servers and the newly installed ones are present.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The file parses with `python3 -c "import json; json.load(open('mcp_config.json'))"` | Fix the JSON syntax at the reported line, then re-run `scripts/install.py` |
+| Step 2 fails | The check did not hold: `ls <target-path>.bak` lists the backup | Stop, read the output of `cp <target-path> <target-path>.bak`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The command exits 0 and prints the target path it wrote | Fix the JSON syntax at the reported line, then re-run `scripts/install.py` |
+| Step 4 fails | The check did not hold: Both your existing servers and the newly installed ones are present | Register with `codex mcp add arbora -- arbora --transport stdio` instead |
+<!-- spec:end -->
 
 ## Failure recovery
 

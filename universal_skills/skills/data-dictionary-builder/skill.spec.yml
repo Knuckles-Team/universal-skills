@@ -1,0 +1,25 @@
+goal: Convert a dataset profile, declared schema, and domain-owner notes into a concise data dictionary
+  with field meanings, types, units, null semantics, sensitivity, provenance, and caveats.
+outputs:
+- Each unresolved question names an owner.
+steps:
+- objective: Collect the schema, profile, and owner notes. Run `ls` on the supplied files.
+  command: ls
+  verify: Dataset ID, version or fingerprint, owner, and source are recorded.
+  on_failure: Record both and list the discrepancy as an open question
+- objective: Extract physical fields from the profile. Run `python -c "import json;print(list(json.load(open('profile.json'))['columns']))"`
+    or read the schema file.
+  command: python -c "import json;print(list(json.load(open('profile.json'))['columns']))"
+  verify: The list is complete.
+  on_failure: Record both and list the discrepancy as an open question
+- objective: Write field entries from the Output contract using only owner-confirmed meaning.
+  command: grep -c "^| " dictionary.md
+  verify: '`grep -c "^| " dictionary.md` covers every field and that inferred items are labeled.'
+  on_failure: Stop, read the output of `grep -c "^| " dictionary.md`, fix the input it names and run the
+    step again.
+- objective: Add dataset-level grain, keys, time semantics, lineage, retention, and unresolved questions.
+    Run `grep -n -i "unresolved" dictionary.md`.
+  command: grep -n -i "unresolved" dictionary.md
+  verify: Each unresolved question names an owner.
+  on_failure: Stop, read the output of `grep -n -i "unresolved" dictionary.md`, fix the input it names
+    and run the step again.

@@ -1,0 +1,26 @@
+goal: Parallel execution workflow for strategy export using the Unified Parallel Engine
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: Select a validated strategy with `emerald_strategy_list()`.
+  command: emerald_strategy_list()
+  verify: The chosen strategy id appears in the returned list.
+  on_failure: Run `strategy-tournament` or `walk-forward-validation` first to validate one.
+- objective: Export it with `emerald_strategy_export(strategy_id=..., format="pinescript")`.
+  command: emerald_strategy_export(strategy_id=..., format="pinescript")
+  verify: The call returns non-empty source in the target format.
+  on_failure: Use one of PineScript, MQL5 or TDX as the `format` argument and call `emerald_strategy_export`
+    again.
+- objective: Deploy to freqtrade in dry-run mode via the freqtrade backend with `dry_run` enabled.
+  command: dry_run
+  verify: The freqtrade logs show dry-run and no live orders.
+  on_failure: Stop it and set `dry_run` to true in the freqtrade config before redeploying.
+- objective: Publish to the community registry via meristem `strategy_sharing.py`.
+  command: strategy_sharing.py
+  verify: The registry returns a published entry for the strategy id.
+  on_failure: Stop, read the output of `strategy_sharing.py`, fix the input it names and run the step
+    again.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

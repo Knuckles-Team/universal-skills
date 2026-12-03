@@ -4,6 +4,7 @@ description: >-
   Runs one propose-only self-evolution "golden loop" cycle over the Knowledge Graph. Use when the user wants to "run the research loop", "evolve the knowledge graph", "find and address open topics", "propose specs/teams from the KG", or "self-improve the codebase". Never auto-merges or executes anything — every artifact is a draft/proposal a human reviews.
 license: MIT
 metadata:
+  spec_digest: 'c157336595a492f14b70325e8be54fb0740b7c09d54238eeb54da3b6e78bc7d6'
   version: '1.7.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -46,12 +47,47 @@ KG_DAEMON_ROLE=client python -c \
    import json; print(json.dumps(run_golden_loop_cycle(max_topics=5), default=str, indent=2))"
 ```
 
+<!-- spec:begin -->
+## Goal
+
+Runs one propose-only self-evolution "golden loop" cycle over the Knowledge Graph.
+
 ## Steps
 
-1. Check the prerequisites by confirming the graph backend responds, for example with `graph_query` on a trivial label count. Verify that it returns without a connection error and that embeddings exist.
-2. Run one cycle with `graph_orchestrate(action="golden_loop", max_topics=5)`. Verify that the call returns the JSON report with `topics_intake` and `topics_resolved` fields.
-3. Inspect the report for `errors` and `spec_drafts`. Verify that `errors` is empty and any `spec_drafts` paths exist under `.specify/specs/kg-distilled/` with `ls`.
-4. Confirm the loop converged by re-running with `max_topics=5`. Verify that resolved topics no longer appear in `topics_intake`.
+1. Check the prerequisites by confirming the graph backend responds, for example with `graph_query` on a trivial label count.
+   - Run: `graph_query`
+   - Verify: It returns without a connection error and that embeddings exist.
+2. Run one cycle with `graph_orchestrate(action="golden_loop", max_topics=5)`.
+   - Run: `graph_orchestrate(action="golden_loop", max_topics=5)`
+   - Verify: The call returns the JSON report with `topics_intake` and `topics_resolved` fields.
+3. Inspect the report for `errors` and `spec_drafts`.
+   - Run: `errors`
+   - Verify: `errors` is empty and any `spec_drafts` paths exist under `.specify/specs/kg-distilled/` with `ls`.
+4. Confirm the loop converged by re-running with `max_topics=5`.
+   - Run: `max_topics=5`
+   - Verify: Resolved topics no longer appear in `topics_intake`.
+
+## Outputs
+
+- Resolved topics no longer appear in `topics_intake`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: It returns without a connection error and that embeddings exist | Export `KG_DAEMON_ROLE=client`, confirm the backend is up, and re-run the `run_golden_loop_cycle` command. |
+| Step 2 fails | The check did not hold: The call returns the JSON report with `topics_intake` and `topics_resolved` fields | Ingest new concepts into the KG, then re-run the cycle. |
+| Step 3 fails | The check did not hold: `errors` is empty and any `spec_drafts` paths exist under `.specify/specs/kg-distilled/` with `ls` | Set `KG_GOLDEN_DISTILL=1` and re-run. |
+| Step 4 fails | The check did not hold: Resolved topics no longer appear in `topics_intake` | Ingest new concepts into the KG, then re-run the cycle. |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -7,6 +7,7 @@ description: >-
   learning project in quant finance — teaches hypothesis testing, z-scores,
   position sizing, and risk management at once.
 metadata:
+  spec_digest: 'e5d4f3588b4f22dd1587be5ed8d1ce62cb590c242bc58abf3fcc51043edcd5dc'
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
@@ -23,15 +24,59 @@ Project 1 of the quant portfolio. Mean reversion on a correlated pair (e.g.
 Coca-Cola / Pepsi): when the spread diverges, bet on convergence. See
 `quant-career-docs/reference/backtesting.md` and `strategies.md`.
 
+<!-- spec:begin -->
+## Goal
+
+Build the pairs-trading portfolio project end-to-end: find two correlated stocks, test for cointegration, trade the z-score of their spread, backtest it leak-free, report full stats, and publish a GitHub repo.
+
 ## Steps
 
-1. Fetch two correlated stocks via yfinance with `data-science-mcp`. Verify that `aligned-price-series` shares one index with no forward fill.
-2. Run an Engle-Granger test. Verify that `cointegration-pvalue` is below 0.05 before continuing.
-3. Compute the rolling z-score and thresholds. Verify that `entry-exit-signals` uses |z|>2 entry and near-0 exit.
-4. Backtest in Backtrader or Zipline with fees and slippage. Verify that `backtest-equity-curve` is produced and a lookahead audit is noted.
-5. Compute Sharpe, max drawdown and CAGR. Verify that `performance-metrics` identifies failing regimes.
-6. Publish with `gh repo create`. Verify that `github-repo-url` loads with the README sections.
-7. Persist with `graph_write`. Verify that a `graph_query` returns the project node.
+1. Fetch two correlated stocks via yfinance with `data-science-mcp`.
+   - Run: `data-science-mcp`
+   - Verify: `aligned-price-series` shares one index with no forward fill.
+2. Run an Engle-Granger test.
+   - Run: `cointegration-pvalue`
+   - Verify: `cointegration-pvalue` is below 0.05 before continuing.
+3. Compute the rolling z-score and thresholds.
+   - Run: `entry-exit-signals`
+   - Verify: `entry-exit-signals` uses |z|>2 entry and near-0 exit.
+4. Backtest in Backtrader or Zipline with fees and slippage.
+   - Run: `backtest-equity-curve`
+   - Verify: `backtest-equity-curve` is produced and a lookahead audit is noted.
+5. Compute Sharpe, max drawdown and CAGR.
+   - Run: `performance-metrics`
+   - Verify: `performance-metrics` identifies failing regimes.
+6. Publish with `gh repo create`.
+   - Run: `gh repo create`
+   - Verify: `github-repo-url` loads with the README sections.
+7. Persist with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A `graph_query` returns the project node.
+
+## Outputs
+
+- A `graph_query` returns the project node.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `aligned-price-series` shares one index with no forward fill | Stop, read the output of `data-science-mcp`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `cointegration-pvalue` is below 0.05 before continuing | Stop, read the output of `cointegration-pvalue`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `entry-exit-signals` uses |z|>2 entry and near-0 exit | Stop, read the output of `entry-exit-signals`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `backtest-equity-curve` is produced and a lookahead audit is noted | Stop, read the output of `backtest-equity-curve`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: `performance-metrics` identifies failing regimes | Stop, read the output of `performance-metrics`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: `github-repo-url` loads with the README sections | Stop, read the output of `gh repo create`, fix the input it names and run the step again. |
+| Step 7 fails | The check did not hold: A `graph_query` returns the project node | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: fetch-pair-data
 **Agent**: `quant_developer`

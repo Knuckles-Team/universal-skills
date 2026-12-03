@@ -1,0 +1,31 @@
+goal: Use this skill whenever the user wants to connect to, query, or manage databases, including PostgreSQL,
+  MySQL, and MS SQL Server (MSSQL).
+outputs:
+- A follow-up `SELECT` shows only the intended rows changed.
+steps:
+- objective: Locate or create `connections.json`. Run `ls connections.json` and copy `connections.example.json`
+    if missing.
+  command: connections.json
+  verify: The needed alias exists and that credentials came from the user, not guesses.
+  on_failure: Run `--list`, then fix the alias or add the entry from `connections.example.json`
+- objective: List configured databases for the dialect. Run `python scripts/postgres_query.py --list`
+    (or `mysql_query.py` / `mssql_query.py`).
+  command: python scripts/postgres_query.py --list
+  verify: The target alias appears in the output.
+  on_failure: Stop, read the output of `python scripts/postgres_query.py --list`, fix the input it names
+    and run the step again.
+- objective: Explore the schema before querying. Run `python scripts/postgres_query.py --db <alias> --tables`.
+  command: python scripts/postgres_query.py --db <alias> --tables
+  verify: The expected tables are listed.
+  on_failure: Stop, read the output of `python scripts/postgres_query.py --db <alias> --tables`, fix the
+    input it names and run the step again.
+- objective: Run a bounded read query. Run `python scripts/postgres_query.py --db <alias> --query "SELECT
+    * FROM <table>" --limit 20`.
+  command: python scripts/postgres_query.py --db <alias> --query "SELECT * FROM <table>" --limit 20
+  verify: Rows return and the count respects the limit.
+  on_failure: Run `--list`, then fix the alias or add the entry from `connections.example.json`
+- objective: Gate any write query. Use the same script with `--query "UPDATE ... WHERE ..."` only after
+    confirming the `WHERE` clause.
+  command: --query "UPDATE ... WHERE ..."
+  verify: A follow-up `SELECT` shows only the intended rows changed.
+  on_failure: Follow the script's prompt, confirm with the user, and narrow the `WHERE` clause

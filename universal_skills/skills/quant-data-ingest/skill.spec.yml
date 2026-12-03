@@ -1,0 +1,21 @@
+goal: Ingest quantitative trading data via akshare into the Timeseries Memory backend.
+outputs:
+- A query for the symbol returns rows up to the latest requested date.
+steps:
+- objective: Identify the asset, timeframe and macro indicators requested.
+  command: akshare
+  verify: Each maps to an `akshare` function by running `python3 -c "import akshare as ak; print(hasattr(ak,
+    '<function>'))"`.
+  on_failure: Look the function up with `dir(akshare)` and correct the symbol format
+- objective: Formulate the `akshare` call with symbol, period and date arguments.
+  command: akshare
+  verify: A sample call returns a non-empty DataFrame.
+  on_failure: Look the function up with `dir(akshare)` and correct the symbol format
+- objective: Submit an `ingest_akshare` task through `graph_orchestrate`.
+  command: ingest_akshare
+  verify: The call returns a task id.
+  on_failure: Read the task status from `graph_orchestrate` and rerun with a smaller date range
+- objective: Query the Time-Series memory with `graph_query` for the new data.
+  command: graph_query
+  verify: A query for the symbol returns rows up to the latest requested date.
+  on_failure: Fetch the missing window separately and ingest it again

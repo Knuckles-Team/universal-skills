@@ -8,6 +8,7 @@ description: >-
   obvious from its one-line message.
 license: MIT
 metadata:
+  spec_digest: '926810214a7853579a72754b4d99eb3ce3d1da826625f752258171a5271844b2'
   version: '1.7.0'
   domain: development
   skill_type: skill
@@ -22,12 +23,47 @@ repository in the fleet consumes (`.pre-commit-hooks.yaml`; run one gate with
 What follows is read from the gate source and `.config/kiss.toml`, not
 restated from policy prose, so it stays correct when a cap changes.
 
+<!-- spec:begin -->
+## Goal
+
+What each shared pipelines quality gate actually enforces (complexity, KISS, clone, privacy, secret-history) as the hook source implements it, and the one-sentence rule for which repository new code belongs in.
+
 ## Steps
 
-1. Identify which gate failed from its id in the hook output and run it alone with `pipelines-hook <id>` (for example `pipelines-hook complexity-staged`). Verify that the exit code from `echo $?` is 0, 1 or 2 and map it to clean, findings or cannot-run.
-2. Read the section above that matches the gate and its source, for example `grep -n "CYCLOMATIC\|COGNITIVE" pipelines_hooks/complexity/__init__.py` in the pipelines repository. Verify that the cap you are over matches the numbers in this skill.
-3. Fix the code by splitting functions or removing the duplicate instead of raising a threshold or adding a suppression. Verify that rerunning `pipelines-hook <id>` returns exit code 0.
-4. Decide where new code lives by reading the owner repository's `AGENTS.md` with `grep -n -A5 "What this repository owns" AGENTS.md`. Verify that the capability you are adding is listed under that repository before writing it.
+1. Identify which gate failed from its id in the hook output and run it alone with `pipelines-hook <id>` (for example `pipelines-hook complexity-staged`).
+   - Run: `pipelines-hook <id>`
+   - Verify: The exit code from `echo $?` is 0, 1 or 2 and map it to clean, findings or cannot-run.
+2. Read the section above that matches the gate and its source, for example `grep -n "CYCLOMATIC\|COGNITIVE" pipelines_hooks/complexity/__init__.py` in the pipelines repository.
+   - Run: `grep -n "CYCLOMATIC\|COGNITIVE" pipelines_hooks/complexity/__init__.py`
+   - Verify: The cap you are over matches the numbers in this skill.
+3. Fix the code by splitting functions or removing the duplicate instead of raising a threshold or adding a suppression.
+   - Run: `pipelines-hook <id>`
+   - Verify: Rerunning `pipelines-hook <id>` returns exit code 0.
+4. Decide where new code lives by reading the owner repository's `AGENTS.md` with `grep -n -A5 "What this repository owns" AGENTS.md`.
+   - Run: `AGENTS.md`
+   - Verify: The capability you are adding is listed under that repository before writing it.
+
+## Outputs
+
+- The capability you are adding is listed under that repository before writing it.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The exit code from `echo $?` is 0, 1 or 2 and map it to clean, findings or cannot-run | Stop, read the output of `pipelines-hook <id>`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The cap you are over matches the numbers in this skill | Stop, read the output of `grep -n "CYCLOMATIC\|COGNITIVE" pipelines_hooks/complexity/__init__.py`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Rerunning `pipelines-hook <id>` returns exit code 0 | Stop, read the output of `pipelines-hook <id>`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The capability you are adding is listed under that repository before writing it | Stop, read the output of `AGENTS.md`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

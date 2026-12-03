@@ -8,6 +8,7 @@ description: >-
   editing, or publication.
 license: MIT
 metadata:
+  spec_digest: '747038d45a9655f7ae8b699303eedd653f448859be5ff089612826239eb6cd54'
   version: '1.7.0'
   author: Knuckles-Team
   domain: content
@@ -35,18 +36,51 @@ packet, and citation style. State any missing constraint before drafting.
 - Do not fabricate statistics, examples, testimonials, links, or citations.
 - Match the requested audience knowledge, vocabulary, tone, format, and length.
 
+<!-- spec:begin -->
+## Goal
+
+Write a complete first draft from an approved outline, source packet, audience, and voice constraints while preserving claim-to-source traceability.
+
 ## Steps
 
-1. Confirm all required inputs are present: outline, audience, format, length, voice guide, source packet, citation style.
-   Run `ls` on the supplied files. Verify that every missing item is stated to the user before drafting.
+1. Confirm all required inputs are present: outline, audience, format, length, voice guide, source packet, citation style. Run `ls` on the supplied files.
+   - Run: `ls`
+   - Verify: Every missing item is stated to the user before drafting.
 2. Draft each section in outline order, attaching source identifiers as you write.
-   Verify that each factual sentence carries an ID found by `grep -c "\[S[0-9]*\]" draft.md` or the citation style in use.
-3. Mark unresolved or weakly supported claims in place instead of asserting them.
-   Run `grep -n "TOD[O]\|UNSOURCED" draft.md`. Verify that every flagged item also appears in the editorial ledger.
-4. Check length and format against the target.
-   Run `wc -w draft.md`. Verify that the count is within the requested range.
-5. Append the editorial ledger and stop at the reviewable draft.
-   Run `grep -n "^## " draft.md` to find the ledger. Verify that the ledger lists unresolved claims, deviations, missing assets, word count, and citation assumptions, and that nothing was published.
+   - Run: `grep -c "\[S[0-9]*\]" draft.md`
+   - Verify: Each factual sentence carries an ID found by `grep -c "\[S[0-9]*\]" draft.md` or the citation style in use.
+3. Mark unresolved or weakly supported claims in place instead of asserting them. Run `grep -n "TOD[O]\|UNSOURCED" draft.md`.
+   - Run: `grep -n "TOD[O]\|UNSOURCED" draft.md`
+   - Verify: Every flagged item also appears in the editorial ledger.
+4. Check length and format against the target. Run `wc -w draft.md`.
+   - Run: `wc -w draft.md`
+   - Verify: The count is within the requested range.
+5. Append the editorial ledger and stop at the reviewable draft. Run `grep -n "^## " draft.md` to find the ledger.
+   - Run: `grep -n "^## " draft.md`
+   - Verify: The ledger lists unresolved claims, deviations, missing assets, word count, and citation assumptions, and that nothing was published.
+
+## Outputs
+
+- The ledger lists unresolved claims, deviations, missing assets, word count, and citation assumptions, and that nothing was published.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Every missing item is stated to the user before drafting | Leave the claim out or flag it in the ledger; do not invent a statistic or citation |
+| Step 2 fails | The check did not hold: Each factual sentence carries an ID found by `grep -c "\[S[0-9]*\]" draft.md` or the citation style in use | Draft as outlined, record the contradiction in the ledger deviations, and ask for a revised outline |
+| Step 3 fails | The check did not hold: Every flagged item also appears in the editorial ledger | Stop, read the output of `grep -n "TOD[O]\|UNSOURCED" draft.md`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The count is within the requested range | Trim to the outline's section purposes and list cut material in the ledger |
+| Step 5 fails | The check did not hold: The ledger lists unresolved claims, deviations, missing assets, word count, and citation assumptions, and that nothing was published | Stop, read the output of `grep -n "^## " draft.md`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

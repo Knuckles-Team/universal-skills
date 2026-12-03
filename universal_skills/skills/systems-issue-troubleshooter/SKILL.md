@@ -3,6 +3,7 @@ name: systems-issue-troubleshooter
 description: >-
   Inspect logs, find zombie/hung processes, disk space shortages, or corruptions, and remediate using Systems Manager
 metadata:
+  spec_digest: '19924e4a0cdfe482885ec93e90f6915e1eadd8ce0b0891e343b306a98cfe8748'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -31,15 +32,59 @@ metadata:
 
 Inspect logs, find zombie/hung processes, disk space shortages, or corruptions, and remediate using Systems Manager
 
+<!-- spec:begin -->
+## Goal
+
+Inspect logs, find zombie/hung processes, disk space shortages, or corruptions, and remediate using Systems Manager
+
 ## Steps
 
-1. Capture system health with `sm_system_operations` using `action='system_health_check'` and `action='get_os_statistics'`. Verify that both calls return data.
-2. Inspect processes with `sm_process_operations` and `action='list_processes'`. Verify that zombie or hung PIDs are listed or confirmed absent.
-3. Read disk and logs with `sm_disk_operations` (`action='get_disk_space_report'`) and `sm_file_operations` (`action='get_system_logs'`, `lines=150`). Verify that the disk report and log lines are returned.
-4. Present findings and ask the user (skill `user-interaction`) to approve a fix. Verify that the user's explicit choice is recorded before any change.
-5. Apply the approved fix with `sm_process_operations` (`action='kill_process'`) or `sm_system_operations` (`action='clean_temp_files'`). Verify that the call reports success.
-6. Re-run `sm_system_operations` with `action='system_health_check'`. Verify that the metrics improved compared with step 1.
-7. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. Capture system health with `sm_system_operations` using `action='system_health_check'` and `action='get_os_statistics'`.
+   - Run: `sm_system_operations`
+   - Verify: Both calls return data.
+2. Inspect processes with `sm_process_operations` and `action='list_processes'`.
+   - Run: `sm_process_operations`
+   - Verify: Zombie or hung PIDs are listed or confirmed absent.
+3. Read disk and logs with `sm_disk_operations` (`action='get_disk_space_report'`) and `sm_file_operations` (`action='get_system_logs'`, `lines=150`).
+   - Run: `sm_disk_operations`
+   - Verify: The disk report and log lines are returned.
+4. Present findings and ask the user (skill `user-interaction`) to approve a fix.
+   - Run: `user-interaction`
+   - Verify: The user's explicit choice is recorded before any change.
+5. Apply the approved fix with `sm_process_operations` (`action='kill_process'`) or `sm_system_operations` (`action='clean_temp_files'`).
+   - Run: `sm_process_operations`
+   - Verify: The call reports success.
+6. Re-run `sm_system_operations` with `action='system_health_check'`.
+   - Run: `sm_system_operations`
+   - Verify: The metrics improved compared with step 1.
+7. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Both calls return data | Stop, read the output of `sm_system_operations`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Zombie or hung PIDs are listed or confirmed absent | Stop, read the output of `sm_process_operations`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The disk report and log lines are returned | Use `get_disk_space_report` to find the largest consumers and target them. |
+| Step 4 fails | The check did not hold: The user's explicit choice is recorded before any change | Stop, read the output of `user-interaction`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: The call reports success | Re-list with `list_processes` for the current PID and run with a privileged user. |
+| Step 6 fails | The check did not hold: The metrics improved compared with step 1 | Stop, read the output of `sm_system_operations`, fix the input it names and run the step again. |
+| Step 7 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: collect-system-health [skill: systems-manager]
 **Agent**: `discovery-agent`

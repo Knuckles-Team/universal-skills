@@ -4,6 +4,7 @@ description: >-
   Gary Klein's and Daniel Kahneman's 30-year-old prospective hindsight technique to stress-test high-stakes decisions by time-traveling 6 months into the future when the plan is dead, reverse-engineering failure modes, spawning parallel investigators, and synthesizing revised plans/checklists.
 license: MIT
 metadata:
+  spec_digest: '2632500a156a4e87799b79ea366af16a8b3ac2292a4856f6ac1fa2a0c5559ce6'
   version: '1.7.0'
   author: Knuckles-Team
   domain: product
@@ -25,13 +26,51 @@ This cognitive shift bypasses groupthink, unlocks creative skepticism, and expos
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Gary Klein's and Daniel Kahneman's 30-year-old prospective hindsight technique to stress-test high-stakes decisions by time-traveling 6 months into the future when the plan is dead, reverse-engineering failure modes, spawning parallel investigators, and synthesizing revised plans/checklists.
+
 ## Steps
 
-1. Gather the plan context from the conversation and workspace with `ls` and `grep -n "goal" <plan-file>`. Verify that scope, audience, stack and success criteria are all identified, or ask the user focused questions one at a time.
-2. Generate 4 to 9 distinct failure modes written in the past tense in the `failure_generation` output. Verify that each failure mode is specific to the plan and names a different root cause.
-3. Spawn one investigator per failure mode in `parallel_investigators` to write the case study, hidden assumption and early warning signs. Verify that every failure mode has all three outputs.
-4. Synthesize in the `synthesis` output the most likely failure, most dangerous failure, root assumption, revised plan and pre-launch checklist. Verify that the revised plan differs concretely from the original and the checklist has 3 to 5 testable items.
-5. Write the HTML report and the markdown transcript, for example to `pre-mortem-report.html`. Verify that `ls pre-mortem-report.html` lists the file and that it contains the risk matrix and checklist.
+1. Gather the plan context from the conversation and workspace with `ls` and `grep -n "goal" <plan-file>`.
+   - Run: `ls`
+   - Verify: Scope, audience, stack and success criteria are all identified, or ask the user focused questions one at a time.
+2. Generate 4 to 9 distinct failure modes written in the past tense in the `failure_generation` output.
+   - Run: `failure_generation`
+   - Verify: Each failure mode is specific to the plan and names a different root cause.
+3. Spawn one investigator per failure mode in `parallel_investigators` to write the case study, hidden assumption and early warning signs.
+   - Run: `parallel_investigators`
+   - Verify: Every failure mode has all three outputs.
+4. Synthesize in the `synthesis` output the most likely failure, most dangerous failure, root assumption, revised plan and pre-launch checklist.
+   - Run: `synthesis`
+   - Verify: The revised plan differs concretely from the original and the checklist has 3 to 5 testable items.
+5. Write the HTML report and the markdown transcript, for example to `pre-mortem-report.html`.
+   - Run: `pre-mortem-report.html`
+   - Verify: `ls pre-mortem-report.html` lists the file and that it contains the risk matrix and checklist.
+
+## Outputs
+
+- `ls pre-mortem-report.html` lists the file and that it contains the risk matrix and checklist.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Scope, audience, stack and success criteria are all identified, or ask the user focused questions one at a time | Re-run Step 1 with `ls` and `grep -n "TODO" <plan-file>` over the plan docs, then ask the user focused questions one at a time. |
+| Step 2 fails | The check did not hold: Each failure mode is specific to the plan and names a different root cause | Merge overlapping modes so each names a distinct root cause before spawning investigators. |
+| Step 3 fails | The check did not hold: Every failure mode has all three outputs | Merge overlapping modes so each names a distinct root cause before spawning investigators. |
+| Step 4 fails | The check did not hold: The revised plan differs concretely from the original and the checklist has 3 to 5 testable items | Add at least one concrete change per failure mode and diff it against the original plan. |
+| Step 5 fails | The check did not hold: `ls pre-mortem-report.html` lists the file and that it contains the risk matrix and checklist | Stop, read the output of `pre-mortem-report.html`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: gather_context
 The agent scans the active conversation and the local workspace (including design documents, plans, and configuration files) to build a comprehensive understanding of the proposed plan:

@@ -1,0 +1,25 @@
+goal: Spawns 25 parallel parameter sweep configurations, extracts performance curves, plots response surfaces,
+  and designates optimal param configs.
+outputs:
+- A `graph_query` returns the new nodes.
+steps:
+- objective: Spawn 25 configurations with `graph_query` and `sx_search`.
+  command: graph_query
+  verify: '`multi-parameter-backtest-records` has 25 entries.'
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Extract metrics with `graph_analyze`.
+  command: graph_analyze
+  verify: '`extracted-response-metrics` covers each node.'
+  on_failure: Stop, read the output of `graph_analyze`, fix the input it names and run the step again.
+- objective: Plot the response surface with `graph_analyze`.
+  command: graph_analyze
+  verify: '`volatility-response-surface-plot` shows stable basins.'
+  on_failure: Stop, read the output of `graph_analyze`, fix the input it names and run the step again.
+- objective: Select parameters with `graph_write`.
+  command: graph_write
+  verify: '`finalized-parameter-configs` is registered.'
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.
+- objective: Persist with `graph_write`.
+  command: graph_write
+  verify: A `graph_query` returns the new nodes.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

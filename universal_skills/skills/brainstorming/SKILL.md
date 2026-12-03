@@ -8,6 +8,7 @@ description: >-
   bug fixes, or when the user explicitly wants immediate implementation.
 license: MIT
 metadata:
+  spec_digest: '58a8f2c1f2a8c8992a34e99ce1917039ceb7943914330fc66a43340e9ede9d02'
   version: '1.7.0'
   author: Knuckles-Team
   domain: research
@@ -110,14 +111,55 @@ After design approval:
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Structured ideation and design workflow for clarifying requirements before implementation.
+
 ## Steps
 
-1. Explore the context with `git log --oneline -n 20` and `ls docs/`. Verify that you can name the relevant modules, docs and recent commits.
-2. Scan the KG for analogies with `kg_analogy_search`. Verify that the results are summarized, or that an empty result is noted explicitly.
-3. Ask clarifying questions one at a time and record the answers with `grep -n "" docs/plans/<topic>-notes.md` style notes. Verify that purpose, constraints and success criteria are each confirmed by the user.
-4. Present 2-3 approaches with trade-offs and a recommendation, and get the design approved section by section via `git status` showing no code changes yet. Verify that the user explicitly approved the design before any code is written.
-5. Write the design with `docs/plans/YYYY-MM-DD-<topic>-design.md` and commit it. Verify that `git log -1 --stat` lists the design file.
-6. Save the decisions with `kg_memory_store` as semantic memory. Verify that the tool returns a stored memory id.
+1. Explore the context with `git log --oneline -n 20` and `ls docs/`.
+   - Run: `git log --oneline -n 20`
+   - Verify: You can name the relevant modules, docs and recent commits.
+2. Scan the KG for analogies with `kg_analogy_search`.
+   - Run: `kg_analogy_search`
+   - Verify: The results are summarized, or that an empty result is noted explicitly.
+3. Ask clarifying questions one at a time and record the answers with `grep -n "" docs/plans/<topic>-notes.md` style notes.
+   - Run: `grep -n "" docs/plans/<topic>-notes.md`
+   - Verify: Purpose, constraints and success criteria are each confirmed by the user.
+4. Present 2-3 approaches with trade-offs and a recommendation, and get the design approved section by section via `git status` showing no code changes yet.
+   - Run: `git status`
+   - Verify: The user explicitly approved the design before any code is written.
+5. Write the design with `docs/plans/YYYY-MM-DD-<topic>-design.md` and commit it.
+   - Run: `docs/plans/YYYY-MM-DD-<topic>-design.md`
+   - Verify: `git log -1 --stat` lists the design file.
+6. Save the decisions with `kg_memory_store` as semantic memory.
+   - Run: `kg_memory_store`
+   - Verify: The tool returns a stored memory id.
+
+## Outputs
+
+- The tool returns a stored memory id.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: You can name the relevant modules, docs and recent commits | Stop, read the output of `git log --oneline -n 20`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The results are summarized, or that an empty result is noted explicitly | Note the gap, proceed from repository evidence, and retry the scan later. |
+| Step 3 fails | The check did not hold: Purpose, constraints and success criteria are each confirmed by the user | Stop, read the output of `grep -n "" docs/plans/<topic>-notes.md`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The user explicitly approved the design before any code is written | Stop, present a short design, and get explicit approval before continuing. |
+| Step 5 fails | The check did not hold: `git log -1 --stat` lists the design file | Fix the reported issue and use the exact `docs/plans/YYYY-MM-DD-<topic>-design.md` path. |
+| Step 6 fails | The check did not hold: The tool returns a stored memory id | Stop, read the output of `kg_memory_store`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

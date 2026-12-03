@@ -1,0 +1,23 @@
+goal: Automatically lists active social integrations, discovers slot availabilities, prompts the user
+  for text/media content, and schedules posts via the Postiz MCP server.
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: List active integrations and recommended slots with `postiz_integrations` using the `list_integrations`
+    or `check_connection` actions.
+  command: postiz_integrations
+  verify: '`active_integrations` is non-empty.'
+  on_failure: Reconnect the channel in Postiz and confirm it with `postiz_integrations` using `check_connection`.
+- objective: Collect the post body, media URLs and schedule from the user after presenting the channels
+    and slots.
+  command: post_content
+  verify: '`post_content` and `release_time` are provided and the user approved them.'
+  on_failure: Ask the user for a future time from the recommended slots and schedule again with `postiz_posts`.
+- objective: Create and schedule the post with `postiz_posts` and `postiz_uploads`.
+  command: postiz_posts
+  verify: '`post_creation_result` contains a post identifier and the scheduled time.'
+  on_failure: Ask the user for a future time from the recommended slots and schedule again with `postiz_posts`.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

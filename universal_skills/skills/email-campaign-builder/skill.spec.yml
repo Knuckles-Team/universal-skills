@@ -1,0 +1,21 @@
+goal: Outline, draft, and edit sourced email campaign copy, then run a final readiness check.
+outputs:
+- '`readiness_decision` is recorded and that the campaign was neither sent nor scheduled.'
+steps:
+- objective: Build the outline with `$content-outline-builder` using the campaign objective and audience.
+  command: $content-outline-builder
+  verify: '`approved_outline` is non-empty and matches the objective.'
+  on_failure: Stop, read the output of `$content-outline-builder`, fix the input it names and run the
+    step again.
+- objective: Draft the campaign with `$content-draft-writer` using `approved_outline`.
+  command: $content-draft-writer
+  verify: '`campaign_draft` follows the voice guide.'
+  on_failure: Re-invoke `$content-draft-writer` with the voice guide and `approved_outline`.
+- objective: Edit the draft with `$copy-editor`.
+  command: $copy-editor
+  verify: '`edited_campaign` is returned with the edits applied.'
+  on_failure: Stop, read the output of `$copy-editor`, fix the input it names and run the step again.
+- objective: Run `$publication-preflight` on `edited_campaign`.
+  command: $publication-preflight
+  verify: '`readiness_decision` is recorded and that the campaign was neither sent nor scheduled.'
+  on_failure: Fix the cited items via `$copy-editor` and rerun `$publication-preflight`.

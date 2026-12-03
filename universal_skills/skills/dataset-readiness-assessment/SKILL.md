@@ -5,6 +5,7 @@ description: Profile a dataset, validate it against reviewed quality rules, and 
   dataset must be assessed before analysis, ingestion, governance review, or handoff.
 license: MIT
 metadata:
+  spec_digest: 'b8114791a3117802f40216391b53aa282184d71564366acfa968b56335311608'
   version: '1.7.0'
   author: Knuckles-Team
   domain: data-workflows
@@ -40,11 +41,43 @@ metadata:
 
 Profile a dataset, validate it against reviewed quality rules, and produce an owner-confirmed data dictionary. Use when a local CSV, TSV, JSON, or JSON Lines dataset must be assessed before analysis, ingestion, governance review, or handoff.
 
+<!-- spec:begin -->
+## Goal
+
+Profile a dataset, validate it against reviewed quality rules, and produce an owner-confirmed data dictionary.
+
 ## Steps
 
-1. Profile the dataset with the `dataset-profiler` skill (Step 1). Verify that the profile reports the row count, column names and inferred types, and that `ls` shows the dataset file exists.
-2. Validate the dataset against the reviewed quality rules with the `data-quality-auditor` skill (Step 2). Verify that the audit lists each rule with a pass or fail and the affected columns.
-3. Build the owner-confirmed data dictionary with the `data-dictionary-builder` skill (Step 3). Verify that every profiled column has a dictionary entry and an owner confirmation.
+1. Profile the dataset with the `dataset-profiler` skill (Step 1).
+   - Run: `dataset-profiler`
+   - Verify: The profile reports the row count, column names and inferred types, and that `ls` shows the dataset file exists.
+2. Validate the dataset against the reviewed quality rules with the `data-quality-auditor` skill (Step 2).
+   - Run: `data-quality-auditor`
+   - Verify: The audit lists each rule with a pass or fail and the affected columns.
+3. Build the owner-confirmed data dictionary with the `data-dictionary-builder` skill (Step 3).
+   - Run: `data-dictionary-builder`
+   - Verify: Every profiled column has a dictionary entry and an owner confirmation.
+
+## Outputs
+
+- Every profiled column has a dictionary entry and an owner confirmation.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The profile reports the row count, column names and inferred types, and that `ls` shows the dataset file exists | Check the file with `file <path>` and `head -n 3 <path>`, convert to UTF-8 CSV or JSON Lines, and profile again |
+| Step 2 fails | The check did not hold: The audit lists each rule with a pass or fail and the affected columns | Provide the reviewed rule set path to Step 2 and rerun the audit |
+| Step 3 fails | The check did not hold: Every profiled column has a dictionary entry and an owner confirmation | Send the draft to the data owner, record their answers, and regenerate the dictionary |
+<!-- spec:end -->
 
 ### Step 1: dataset-profiler [depends_on: none]
 **Agent**: `profiling-specialist`

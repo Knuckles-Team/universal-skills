@@ -1,0 +1,34 @@
+goal: 'Onboard, scope, and revoke clients of the MCP multiplexer: create a Keycloak client_credentials
+  identity, generate an Eunomia policy from a profile, merge it into the zero-trust policy, support TTL
+  clients with a reaper.'
+outputs:
+- '`grep -c "<client-id>" "$MCP_POLICY_FILE"` prints 0.'
+steps:
+- objective: Choose the profile (`full-access`, `read-only`, `server-scoped` or `role-based`) from the
+    Profiles table and export `KEYCLOAK_ADMIN_PASSWORD`.
+  command: full-access
+  verify: With `test -n "$KEYCLOAK_ADMIN_PASSWORD" && echo set` that the variable is set, and that `KEYCLOAK_URL`
+    is an HTTPS URL.
+  on_failure: Export the correct password and set `KEYCLOAK_ADMIN_REALM`, then re-run `onboard.py`, which
+    is idempotent
+- objective: Onboard the client with `python scripts/onboard.py <client-id> --profile <profile>` (add
+    `--servers`, `--role` or `--ttl` as needed).
+  command: python scripts/onboard.py <client-id> --profile <profile>
+  verify: The command exits 0 and `grep -n "<client-id>" "$MCP_POLICY_FILE"` shows the new rules.
+  on_failure: Export the correct password and set `KEYCLOAK_ADMIN_REALM`, then re-run `onboard.py`, which
+    is idempotent
+- objective: Restart the configured multiplexer so the embedded policy decision point reloads the policy.
+  command: find_tools
+  verify: A token for the new client can call `find_tools` and, for scoped profiles, is denied a tool
+    outside its servers.
+  on_failure: Restart the multiplexer so the policy file is reloaded, then re-test
+- objective: For ephemeral clients, check expiry with `python scripts/reap.py --dry-run`.
+  command: python scripts/reap.py --dry-run
+  verify: The dry run lists the client only after its TTL has passed.
+  on_failure: Export the correct password and set `KEYCLOAK_ADMIN_REALM`, then re-run `onboard.py`, which
+    is idempotent
+- objective: Revoke a client with `python scripts/reap.py` (expired) or the explicit revoke commands above.
+    Restart the multiplexer afterwards.
+  command: python scripts/reap.py
+  verify: '`grep -c "<client-id>" "$MCP_POLICY_FILE"` prints 0.'
+  on_failure: Restart the multiplexer so the policy file is reloaded, then re-test

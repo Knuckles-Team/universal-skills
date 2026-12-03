@@ -3,6 +3,7 @@ name: local-container-troubleshooter
 description: >-
   Automatically scans local containers, pulls crash logs, and designs remediation steps to resolve failures using container-manager-mcp.
 metadata:
+  spec_digest: 'b9b01bb375f518d5f2beccaca0cda056a64dd52307ba650e802d8ec820de5943'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -31,14 +32,55 @@ metadata:
 
 Automatically scans local containers, pulls crash logs, and designs remediation steps to resolve failures using container-manager-mcp.
 
+<!-- spec:begin -->
+## Goal
+
+Automatically scans local containers, pulls crash logs, and designs remediation steps to resolve failures using container-manager-mcp.
+
 ## Steps
 
-1. Scan containers with `cm_container_operations` `list_containers` using `all_containers`. Verify that `local_containers_list` includes stopped containers.
-2. Filter stopped or unhealthy containers and ask the user to confirm. Verify that `selected_containers` is recorded.
-3. Fetch logs with `cm_container_operations` `get_container_logs` using `tail`. Verify that `container_logs` is non-empty for each selected container.
-4. Check compose state with `cm_compose_operations` `ps`. Verify that `compose_states` lists each stack.
-5. Fuse logs and states into a remediation plan. Verify that `remediation_plan` names a root cause per failed container.
-6. Persist with `graph_write`. Verify that `graph_query` returns the new nodes.
+1. Scan containers with `cm_container_operations` `list_containers` using `all_containers`.
+   - Run: `cm_container_operations`
+   - Verify: `local_containers_list` includes stopped containers.
+2. Filter stopped or unhealthy containers and ask the user to confirm.
+   - Run: `selected_containers`
+   - Verify: `selected_containers` is recorded.
+3. Fetch logs with `cm_container_operations` `get_container_logs` using `tail`.
+   - Run: `cm_container_operations`
+   - Verify: `container_logs` is non-empty for each selected container.
+4. Check compose state with `cm_compose_operations` `ps`.
+   - Run: `cm_compose_operations`
+   - Verify: `compose_states` lists each stack.
+5. Fuse logs and states into a remediation plan.
+   - Run: `remediation_plan`
+   - Verify: `remediation_plan` names a root cause per failed container.
+6. Persist with `graph_write`.
+   - Run: `graph_write`
+   - Verify: `graph_query` returns the new nodes.
+
+## Outputs
+
+- `graph_query` returns the new nodes.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `local_containers_list` includes stopped containers | Stop, read the output of `cm_container_operations`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `selected_containers` is recorded | Stop, read the output of `selected_containers`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `container_logs` is non-empty for each selected container | Increase `tail` and inspect `docker inspect` for the exit code. |
+| Step 4 fails | The check did not hold: `compose_states` lists each stack | Stop, read the output of `cm_compose_operations`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: `remediation_plan` names a root cause per failed container | Increase `tail` and inspect `docker inspect` for the exit code. |
+| Step 6 fails | The check did not hold: `graph_query` returns the new nodes | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: scan-local-containers [skill: container-manager-mcp]
 **Agent**: `discovery-agent`

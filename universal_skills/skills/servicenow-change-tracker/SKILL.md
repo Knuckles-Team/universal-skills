@@ -3,6 +3,7 @@ name: servicenow-change-tracker
 description: >-
   Fetch active ServiceNow Change Requests sorted chronologically
 metadata:
+  spec_digest: 'ee3d5ef5ee8eb2da85b483d990ca64fe92a6db4f463e48234e009cd89e8002de'
   version: '1.7.0'
   skill_type: workflow
   domain: ops-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Fetch active ServiceNow Change Requests sorted chronologically
 
+<!-- spec:begin -->
+## Goal
+
+Fetch active ServiceNow Change Requests sorted chronologically
+
 ## Steps
 
-1. Fetch active change requests with `servicenow_get_change_requests` using `sysparm_query="active=true^ORDERBYdescsys_created_on"`. Verify that the returned list is ordered newest first.
-2. Show the change log and maintenance windows from `servicenow_get_change_requests` and ask which change to inspect. Verify that the user named a specific change ticket or declined to inspect.
-3. Retrieve details with `servicenow_get_change_request` and `servicenow_check_change_request_conflict` using `change_request_sys_id="<sys_id>"`. Verify that both calls succeeded and the conflict report is present.
-4. Present the `servicenow_get_change_request` payload, risk factors, conflict scan and approval paths to the user. Verify that the user confirmed the summary before any follow-up action.
-5. Persist the results as typed nodes and edges with `graph_write`. Verify that a follow-up `graph_query` returns the new nodes linked to existing domain entities.
+1. Fetch active change requests with `servicenow_get_change_requests` using `sysparm_query="active=true^ORDERBYdescsys_created_on"`.
+   - Run: `servicenow_get_change_requests`
+   - Verify: The returned list is ordered newest first.
+2. Show the change log and maintenance windows from `servicenow_get_change_requests` and ask which change to inspect.
+   - Run: `servicenow_get_change_requests`
+   - Verify: The user named a specific change ticket or declined to inspect.
+3. Retrieve details with `servicenow_get_change_request` and `servicenow_check_change_request_conflict` using `change_request_sys_id="<sys_id>"`.
+   - Run: `servicenow_get_change_request`
+   - Verify: Both calls succeeded and the conflict report is present.
+4. Present the `servicenow_get_change_request` payload, risk factors, conflict scan and approval paths to the user.
+   - Run: `servicenow_get_change_request`
+   - Verify: The user confirmed the summary before any follow-up action.
+5. Persist the results as typed nodes and edges with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Outputs
+
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The returned list is ordered newest first | Call again passing `change_request_sys_id="<sys_id>"`. |
+| Step 2 fails | The check did not hold: The user named a specific change ticket or declined to inspect | Stop, read the output of `servicenow_get_change_requests`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Both calls succeeded and the conflict report is present | Call again passing `change_request_sys_id="<sys_id>"`. |
+| Step 4 fails | The check did not hold: The user confirmed the summary before any follow-up action | Call again passing `change_request_sys_id="<sys_id>"`. |
+| Step 5 fails | The check did not hold: A follow-up `graph_query` returns the new nodes linked to existing domain entities | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+<!-- spec:end -->
 
 ### Step 0: ServiceNow Change-Request Query [skill: servicenow-api]
 **Agent**: `intake-agent`

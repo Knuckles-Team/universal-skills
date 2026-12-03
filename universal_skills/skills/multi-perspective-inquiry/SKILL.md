@@ -5,6 +5,7 @@ description: >-
   probes across their questions, map agreements/contradictions/blind-spots, and self-critique.
   Delegates to the native engine (research_artifact action=inquire) so the prompts never drift.
 metadata:
+  spec_digest: '914a43f36b436c78ff58400f85ce6eaafe1ba29affa20210a64bf40d4ba0b982'
   version: '1.7.0'
   skill_type: workflow
   domain: research-workflows
@@ -34,10 +35,39 @@ This workflow is the **on-demand twin** of the loop's default behaviour: it does
 re-implement the STORM prompts, it calls `research_artifact action=inquire` (which the loop
 also uses), so the two surfaces never drift.
 
+<!-- spec:begin -->
+## Goal
+
+On-demand multi-perspective (STORM) research inquiry — derive expert lenses, fan KG probes across their questions, map agreements/contradictions/blind-spots, and self-critique.
+
 ## Steps
 
-1. Call `research_artifact` with `action=inquire` and `topic=<topic>`. Verify that `inquiry_briefing` contains perspectives, agreements, divergences, `blind_spot` and `peer_review`.
-2. Read back with `graph_query` over the `research_inquiry`, `perspective`, `agreement`, `contradiction`, `blind_spot` and `peer_review` nodes. Verify that the frontier question appears as the queued next loop.
+1. Call `research_artifact` with `action=inquire` and `topic=<topic>`.
+   - Run: `research_artifact`
+   - Verify: `inquiry_briefing` contains perspectives, agreements, divergences, `blind_spot` and `peer_review`.
+2. Read back with `graph_query` over the `research_inquiry`, `perspective`, `agreement`, `contradiction`, `blind_spot` and `peer_review` nodes.
+   - Run: `graph_query`
+   - Verify: The frontier question appears as the queued next loop.
+
+## Outputs
+
+- The frontier question appears as the queued next loop.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `inquiry_briefing` contains perspectives, agreements, divergences, `blind_spot` and `peer_review` | Rephrase `topic` more specifically and call `research_artifact` again |
+| Step 2 fails | The check did not hold: The frontier question appears as the queued next loop | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Inquire
 **Agent**: `inquiry-agent`

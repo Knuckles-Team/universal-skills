@@ -1,0 +1,25 @@
+goal: Maps the full service dependency chain from MCP server to agent package to container to stack to
+  host, creating a queryable dependency graph in the Knowledge Graph.
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: List all stacks and their containers with service labels and network attachments using the
+    Portainer tools.
+  command: stack
+  verify: The `stack`, `container` and `label` outputs are non-empty.
+  on_failure: Report those containers as unmapped and add the labels to the stack definition.
+- objective: Inspect each container for Traefik labels, health checks and dependencies using the container
+    manager tools.
+  command: traefik
+  verify: Every container from the first step has a `traefik`, `label` or `health` result.
+  on_failure: Stop, read the output of `traefik`, fix the input it names and run the step again.
+- objective: Build the dependency graph from MCPServer to Container to ContainerStack to HardwareNode,
+    plus ProxyRoute to PlatformService, through the Arbora graph tools.
+  command: DEPLOYED_ON
+  verify: Each relationship is typed with `DEPLOYED_ON`, `BELONGS_TO_STACK`, `RUNS_ON` or `ROUTES_TO`.
+  on_failure: Skip the offload and execute the steps natively in dependency order as described under `##
+    Execution`.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

@@ -7,6 +7,7 @@ description: >-
   posts; this workflow never posts or schedules the campaign.
 license: MIT
 metadata:
+  spec_digest: '24cfa597a5cd2bfc28c079fc7495a8922395a3805ea322020d4c074a2e838982'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -36,13 +37,51 @@ here.
 
 Provide the campaign objective, audience, channel constraints, and voice guide.
 
+<!-- spec:begin -->
+## Goal
+
+Outline, draft, and edit sourced social post copy, render matching visual assets, and run a final readiness check.
+
 ## Steps
 
-1. Build the outline by invoking `$content-outline-builder` with the campaign inputs. Verify that `approved_outline` is returned.
-2. Draft posts by invoking `$content-draft-writer` with `approved_outline`. Verify that `post_drafts` has one draft per planned post.
-3. Edit the copy by invoking `$copy-editor` with `post_drafts`. Verify that `edited_posts` is returned for every draft.
-4. Render visuals by invoking `$canvas-design` with `edited_posts`. Verify that `campaign_visual_assets` lists one asset per post.
-5. Run `$publication-preflight` on the posts and assets. Verify that `readiness_decision` is returned and that nothing was posted or scheduled.
+1. Build the outline by invoking `$content-outline-builder` with the campaign inputs.
+   - Run: `$content-outline-builder`
+   - Verify: `approved_outline` is returned.
+2. Draft posts by invoking `$content-draft-writer` with `approved_outline`.
+   - Run: `$content-draft-writer`
+   - Verify: `post_drafts` has one draft per planned post.
+3. Edit the copy by invoking `$copy-editor` with `post_drafts`.
+   - Run: `$copy-editor`
+   - Verify: `edited_posts` is returned for every draft.
+4. Render visuals by invoking `$canvas-design` with `edited_posts`.
+   - Run: `$canvas-design`
+   - Verify: `campaign_visual_assets` lists one asset per post.
+5. Run `$publication-preflight` on the posts and assets.
+   - Run: `$publication-preflight`
+   - Verify: `readiness_decision` is returned and that nothing was posted or scheduled.
+
+## Outputs
+
+- `readiness_decision` is returned and that nothing was posted or scheduled.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `approved_outline` is returned | Supply the campaign objective, audience and voice guide, and re-invoke `$content-outline-builder`. |
+| Step 2 fails | The check did not hold: `post_drafts` has one draft per planned post | Supply the campaign objective, audience and voice guide, and re-invoke `$content-outline-builder`. |
+| Step 3 fails | The check did not hold: `edited_posts` is returned for every draft | Re-invoke `$copy-editor` to regenerate `edited_posts`, and pass its output to `$canvas-design`. |
+| Step 4 fails | The check did not hold: `campaign_visual_assets` lists one asset per post | Re-invoke `$copy-editor` to regenerate `edited_posts`, and pass its output to `$canvas-design`. |
+| Step 5 fails | The check did not hold: `readiness_decision` is returned and that nothing was posted or scheduled | Read the failed checks in the decision, fix the named posts with `$copy-editor`, and re-run `$publication-preflight`. |
+<!-- spec:end -->
 
 ### Step 0: content-outline-builder [skill: content-outline-builder]
 

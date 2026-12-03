@@ -6,6 +6,7 @@ description: >-
   implementations, or adhering to brand guidelines.
 license: MIT
 metadata:
+  spec_digest: '9b017cde742610f9a8a0de583572d222d07f998dbe3f020ad2fc7c63082da2c5'
   version: '1.7.0'
   author: Knuckles-Team
   domain: web-development
@@ -45,13 +46,51 @@ bash scripts/init-artifact.sh my-new-component
 bash scripts/bundle-artifact.sh my-new-component
 ```
 
+<!-- spec:begin -->
+## Goal
+
+Consolidated skill for frontend design, UI building, and artifact generation.
+
 ## Steps
 
-1. Record the design discovery answers (narrative, interactive depth, preset) in `DESIGN.md` at the project root. Verify that `grep -c -E "Core Narrative|Interactive Depth|Visual Aesthetic" DESIGN.md` prints 3.
-2. Scaffold the project with `bash scripts/init-artifact.sh my-new-component`. Verify that `ls my-new-component/package.json my-new-component/index.html` lists both files.
-3. Build the component from the design principles, keeping dependencies CDN-friendly. Verify that `cd my-new-component && pnpm exec tsc --noEmit` exits 0.
-4. Bundle the project from its root with `cd my-new-component && bash ../scripts/bundle-artifact.sh`. Verify that `ls -l bundle.html` shows a non-empty single HTML file.
-5. Open the bundle and check contrast and keyboard navigation. Verify that `grep -c "<script src=\"\\./" bundle.html` prints 0, so no external local assets remain.
+1. Record the design discovery answers (narrative, interactive depth, preset) in `DESIGN.md` at the project root.
+   - Run: `DESIGN.md`
+   - Verify: `grep -c -E "Core Narrative|Interactive Depth|Visual Aesthetic" DESIGN.md` prints 3.
+2. Scaffold the project with `bash scripts/init-artifact.sh my-new-component`.
+   - Run: `bash scripts/init-artifact.sh my-new-component`
+   - Verify: `ls my-new-component/package.json my-new-component/index.html` lists both files.
+3. Build the component from the design principles, keeping dependencies CDN-friendly.
+   - Run: `cd my-new-component && pnpm exec tsc --noEmit`
+   - Verify: `cd my-new-component && pnpm exec tsc --noEmit` exits 0.
+4. Bundle the project from its root with `cd my-new-component && bash ../scripts/bundle-artifact.sh`.
+   - Run: `cd my-new-component && bash ../scripts/bundle-artifact.sh`
+   - Verify: `ls -l bundle.html` shows a non-empty single HTML file.
+5. Open the bundle and check contrast and keyboard navigation.
+   - Run: `grep -c "<script src=\"\\./" bundle.html`
+   - Verify: `grep -c "<script src=\"\\./" bundle.html` prints 0, so no external local assets remain.
+
+## Outputs
+
+- `grep -c "<script src=\"\\./" bundle.html` prints 0, so no external local assets remain.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `grep -c -E "Core Narrative|Interactive Depth|Visual Aesthetic" DESIGN.md` prints 3 | `cd my-new-component` and run `bash ../scripts/bundle-artifact.sh` from there. |
+| Step 2 fails | The check did not hold: `ls my-new-component/package.json my-new-component/index.html` lists both files | `cd my-new-component` and run `bash ../scripts/bundle-artifact.sh` from there. |
+| Step 3 fails | The check did not hold: `cd my-new-component && pnpm exec tsc --noEmit` exits 0 | Stop, read the output of `cd my-new-component && pnpm exec tsc --noEmit`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `ls -l bundle.html` shows a non-empty single HTML file | `cd my-new-component` and run `bash ../scripts/bundle-artifact.sh` from there. |
+| Step 5 fails | The check did not hold: `grep -c "<script src=\"\\./" bundle.html` prints 0, so no external local assets remain | Stop, read the output of `grep -c "<script src=\"\\./" bundle.html`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

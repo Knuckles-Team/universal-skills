@@ -3,6 +3,7 @@ name: langfuse-agent-tracer
 description: >-
   Automatically queries Langfuse sessions and traces to isolate meristem execution runs and diagnose spawned agent orchestration errors or performance drops.
 metadata:
+  spec_digest: 'a55731c8050cf5fb5841a6611af1db5d4aa3ebf1fa5344e6e4c41668904a675c'
   version: '1.7.0'
   skill_type: workflow
   domain: development-workflows
@@ -29,12 +30,47 @@ metadata:
 
 Automatically queries Langfuse sessions and traces to isolate meristem execution runs and diagnose spawned agent orchestration errors or performance drops.
 
+<!-- spec:begin -->
+## Goal
+
+Automatically queries Langfuse sessions and traces to isolate meristem execution runs and diagnose spawned agent orchestration errors or performance drops.
+
 ## Steps
 
-1. List traces with `langfuse-mcp` using `trace_list` or `sessions_list` filtered by agent tags. Verify that `trace_list_data` is non-empty.
-2. Present the dashboard of executions highlighting warnings, high latencies and errors, and ask for a trace choice. Verify that `selected_trace_id` is recorded.
-3. Fetch details with the `trace_get` action for `selected_trace_id`. Verify that `trace_span_details` has the span tree with inputs and outputs.
-4. Persist findings with `graph_write`. Verify that `graph_query` returns the new nodes.
+1. List traces with `langfuse-mcp` using `trace_list` or `sessions_list` filtered by agent tags.
+   - Run: `langfuse-mcp`
+   - Verify: `trace_list_data` is non-empty.
+2. Present the dashboard of executions highlighting warnings, high latencies and errors, and ask for a trace choice.
+   - Run: `selected_trace_id`
+   - Verify: `selected_trace_id` is recorded.
+3. Fetch details with the `trace_get` action for `selected_trace_id`.
+   - Run: `trace_get`
+   - Verify: `trace_span_details` has the span tree with inputs and outputs.
+4. Persist findings with `graph_write`.
+   - Run: `graph_write`
+   - Verify: `graph_query` returns the new nodes.
+
+## Outputs
+
+- `graph_query` returns the new nodes.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `trace_list_data` is non-empty | Stop, read the output of `langfuse-mcp`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `selected_trace_id` is recorded | Extend the time window and list again. |
+| Step 3 fails | The check did not hold: `trace_span_details` has the span tree with inputs and outputs | Stop, read the output of `trace_get`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `graph_query` returns the new nodes | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: list-agent-traces [skill: langfuse-mcp]
 **Agent**: `scanner-agent`

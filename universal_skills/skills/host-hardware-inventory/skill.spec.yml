@@ -1,0 +1,13 @@
+goal: Collect hardware profile details (CPU, memory, disk, OS, GPU/accelerator) and current resource utilization
+  across reachable hardware nodes.
+outputs:
+- '`resource_sample` covers every node in `hardware_profile`.'
+steps:
+- objective: Collect hardware details by invoking `$hardware-profile-sweep` for the target nodes.
+  command: $hardware-profile-sweep
+  verify: '`hardware_profile` lists CPU, memory, disk, OS and GPU for each node.'
+  on_failure: Check connectivity to the node and rerun `$hardware-profile-sweep` for it.
+- objective: Sample utilization by invoking `$host-resource-sampler` for the same nodes.
+  command: $host-resource-sampler
+  verify: '`resource_sample` covers every node in `hardware_profile`.'
+  on_failure: Pass the node list from `hardware_profile` into `$host-resource-sampler` and rerun.

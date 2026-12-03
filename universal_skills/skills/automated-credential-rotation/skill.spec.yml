@@ -1,0 +1,35 @@
+goal: 'Rotate fleet secrets (PATs, Keycloak client secrets, database passwords, API keys, registry creds)
+  with OpenBao as source of truth: rotate at the provider, write to OpenBao, propagate, verify, revoke
+  the old.'
+outputs:
+- The run report lists rotated, partial and failed counts with names only.
+steps:
+- objective: Build the dry-run plan with `python scripts/rotation_lib.py plan --catalog catalog.json`.
+  command: python scripts/rotation_lib.py plan --catalog catalog.json
+  verify: The plan lists every consumer and contains no secret values.
+  on_failure: Stop, read the output of `python scripts/rotation_lib.py plan --catalog catalog.json`, fix
+    the input it names and run the step again.
+- objective: Rotate at the provider after approval, generating values with `python scripts/rotation_lib.py
+    gen --kind password`.
+  command: python scripts/rotation_lib.py gen --kind password
+  verify: The provider accepts the new credential.
+  on_failure: Stop, read the output of `python scripts/rotation_lib.py gen --kind password`, fix the input
+    it names and run the step again.
+- objective: Store it with `openbao_write_secret mount_path=secret secret_path=<bao_path> ...`.
+  command: openbao_write_secret mount_path=secret secret_path=<bao_path> ...
+  verify: '`kv2_get` returns a version greater than before.'
+  on_failure: Re-check `bao_path` in the catalog and re-run `openbao_write_secret`, then confirm with
+    `kv2_get`.
+- objective: Propagate to each consumer, for example `port__stack action=update_stack`.
+  command: port__stack action=update_stack
+  verify: Each consumer is recorded as updated or partial.
+  on_failure: Record it as partial, continue with the other consumers, and retry only the failed one.
+- objective: Check consumers with their auth path such as the MCP `/health` endpoint.
+  command: /health
+  verify: Each returns healthy with the new secret before continuing.
+  on_failure: Stop, read the output of `/health`, fix the input it names and run the step again.
+- objective: Revoke the old credential at the provider and write the audit with `rotation_lib.audit_record(...)`.
+  command: rotation_lib.audit_record(...)
+  verify: The run report lists rotated, partial and failed counts with names only.
+  on_failure: Stop, read the output of `rotation_lib.audit_record(...)`, fix the input it names and run
+    the step again.

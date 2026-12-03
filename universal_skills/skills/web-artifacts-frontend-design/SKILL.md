@@ -9,6 +9,7 @@ description: >-
   aesthetics.
 license: MIT
 metadata:
+  spec_digest: '7351c84c6139b703e69f76416672e8ef27619539d53cfc74e60d46e84bc503b8'
   version: '1.7.0'
   author: Knuckles-Team
   domain: web-development
@@ -35,12 +36,47 @@ Then implement working code (HTML/CSS/JS, React, Vue, etc.) that is:
 - Cohesive with a clear aesthetic point-of-view
 - Meticulously refined in every detail
 
+<!-- spec:begin -->
+## Goal
+
+Create distinctive, production-grade frontend interfaces with high design quality.
+
 ## Steps
 
-1. Write the aesthetic brief (purpose, tone, constraints, differentiation) to `DESIGN-BRIEF.md`. Verify that `grep -c -E "Purpose|Tone|Constraints|Differentiation" DESIGN-BRIEF.md` prints 4.
-2. Choose fonts, a palette and a motion approach that match the tone, declaring them as CSS variables in `styles.css`. Verify that `grep -n -E "^\s*--(font|color)" styles.css` lists the chosen tokens and none is a default such as Inter, Roboto or Arial.
-3. Implement the working page or component in the requested framework. Verify that `grep -n -i -E "font-family" styles.css` shows the distinctive fonts being applied.
-4. Run the project build or open the file in a browser. Verify that `npm run build` (or loading `index.html`) completes with no console errors.
+1. Write the aesthetic brief (purpose, tone, constraints, differentiation) to `DESIGN-BRIEF.md`.
+   - Run: `DESIGN-BRIEF.md`
+   - Verify: `grep -c -E "Purpose|Tone|Constraints|Differentiation" DESIGN-BRIEF.md` prints 4.
+2. Choose fonts, a palette and a motion approach that match the tone, declaring them as CSS variables in `styles.css`.
+   - Run: `styles.css`
+   - Verify: `grep -n -E "^\s*--(font|color)" styles.css` lists the chosen tokens and none is a default such as Inter, Roboto or Arial.
+3. Implement the working page or component in the requested framework.
+   - Run: `grep -n -i -E "font-family" styles.css`
+   - Verify: `grep -n -i -E "font-family" styles.css` shows the distinctive fonts being applied.
+4. Run the project build or open the file in a browser.
+   - Run: `npm run build`
+   - Verify: `npm run build` (or loading `index.html`) completes with no console errors.
+
+## Outputs
+
+- `npm run build` (or loading `index.html`) completes with no console errors.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `grep -c -E "Purpose|Tone|Constraints|Differentiation" DESIGN-BRIEF.md` prints 4 | Pick one tone from the brief, delete the effects that do not serve it, and keep one orchestrated page-load animation. |
+| Step 2 fails | The check did not hold: `grep -n -E "^\s*--(font|color)" styles.css` lists the chosen tokens and none is a default such as Inter, Roboto or Arial | Re-read the brief in `DESIGN-BRIEF.md`, replace the font and color variables in `styles.css` with choices from the chosen tone, and rebuild. |
+| Step 3 fails | The check did not hold: `grep -n -i -E "font-family" styles.css` shows the distinctive fonts being applied | Stop, read the output of `grep -n -i -E "font-family" styles.css`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `npm run build` (or loading `index.html`) completes with no console errors | Stop, read the output of `npm run build`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

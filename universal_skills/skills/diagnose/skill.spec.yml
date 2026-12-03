@@ -1,0 +1,40 @@
+goal: Disciplined diagnosis loop for hard bugs and performance regressions.
+outputs:
+- It returns nothing and the commit message names the correct hypothesis.
+steps:
+- objective: 'Build a fast, deterministic pass/fail feedback loop for the bug. Example: `pytest -x tests/path::test_name`.'
+  command: pytest -x tests/path::test_name
+  verify: It fails the same way on repeated runs.
+  on_failure: Stop, list what was tried, and ask the user for access, a captured artifact, or permission
+    for temporary instrumentation
+- objective: Reproduce the user's exact symptom. Run the loop three times, for example `for i in 1 2 3;
+    do pytest -x tests/path::test_name; done`, and record the error message.
+  command: for i in 1 2 3; do pytest -x tests/path::test_name; done
+  verify: The symptom matches the user's report.
+  on_failure: Stop, read the output of `for i in 1 2 3; do pytest -x tests/path::test_name; done`, fix
+    the input it names and run the step again.
+- objective: Gather KG context and blast radius. Call the `kg_blast_radius` and `kg_memory_recall` MCP
+    tools.
+  command: kg_blast_radius
+  verify: Downstream dependents and prior incidents are listed.
+  on_failure: Stop, read the output of `kg_blast_radius`, fix the input it names and run the step again.
+- objective: List 3 to 5 ranked, falsifiable hypotheses and show them to the user. Write them to `hypotheses.md`
+    and run `grep -c "If " hypotheses.md`.
+  command: hypotheses.md
+  verify: Each one states a prediction of the form "if X then changing Y".
+  on_failure: Stop, read the output of `hypotheses.md`, fix the input it names and run the step again.
+- objective: Instrument with tagged probes, one variable at a time. Use a prefix like `[DEBUG-a4f2]` and
+    locate with `grep -rn "DEBUG-a4f2" .`.
+  command: '[DEBUG-a4f2]'
+  verify: Each probe maps to a hypothesis.
+  on_failure: Stop, read the output of `[DEBUG-a4f2]`, fix the input it names and run the step again.
+- objective: Write the regression test, apply the fix, and rerun the loop. Run the test command from step
+    1, for example `pytest -x tests/path::test_name`.
+  command: pytest -x tests/path::test_name
+  verify: The test fails before the fix and passes after, and that the original scenario no longer reproduces.
+  on_failure: Move to a seam that reproduces the real call pattern, or record the missing seam as a finding
+- objective: Clean up and write the post-mortem. Run `grep -rn "DEBUG-" .`.
+  command: grep -rn "DEBUG-" .
+  verify: It returns nothing and the commit message names the correct hypothesis.
+  on_failure: Stop, read the output of `grep -rn "DEBUG-" .`, fix the input it names and run the step
+    again.

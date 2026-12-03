@@ -3,6 +3,7 @@ name: rustdesk-client
 description: >-
   Installs and configures the self-hosted RustDesk client on Debian/Ubuntu hosts. Triggers on "install rustdesk client", "setup remote desktop", "configure rustdesk", "deploy rustdesk client", "install remote access". Do NOT use for Windows or non-Debian environments.
 metadata:
+  spec_digest: '48ab8a07f3bddd1830ec7af81e1c432ca08f65be70b0faae82bcb930cc8a05eb'
   version: '1.7.0'
   domain: infrastructure
   skill_type: skill
@@ -31,13 +32,51 @@ The installation accepts custom rendezvous settings via parameters or environmen
 - **Relay Server**: Passed as the third argument or via `$RELAY_SERVER` (defaults to Rendezvous Server)
 - **Public Encryption Key**: Passed as the second argument or via `$PUBLIC_KEY`
 
+<!-- spec:begin -->
+## Goal
+
+Installs and configures the self-hosted RustDesk client on Debian/Ubuntu hosts.
+
 ## Steps
 
-1. Confirm the host is Debian or Ubuntu with `grep -E '^ID(_LIKE)?=' /etc/os-release` and read the architecture with `uname -m`. Verify that the output names debian or ubuntu and that the architecture is `x86_64` or `aarch64`.
-2. Collect the rendezvous server, public key and optional relay server (arguments or `$RENDEZVOUS_SERVER`, `$PUBLIC_KEY`, `$RELAY_SERVER`). Verify that `test -n "$RENDEZVOUS_SERVER" -a -n "$PUBLIC_KEY"` exits 0, since the installer aborts without both.
-3. Copy the inline installer to `/tmp/install_rustdesk_client.sh` and run it as root with `sudo bash /tmp/install_rustdesk_client.sh <rendezvous_server> <public_key> [relay_server]`. Verify that `dpkg -s rustdesk` reports `Status: install ok installed`.
-4. Check the generated profiles with `sudo ls -l /root/.config/rustdesk/RustDesk2.toml /home/*/.config/rustdesk/RustDesk2.toml`. Verify that each file is mode `-rw-------` and contains the rendezvous server.
-5. Check the service with `systemctl is-active rustdesk` and fetch the ID with `rustdesk --get-id`. Verify that the service prints `active` and that the ID is not `unknown`.
+1. Confirm the host is Debian or Ubuntu with `grep -E '^ID(_LIKE)?=' /etc/os-release` and read the architecture with `uname -m`.
+   - Run: `grep -E '^ID(_LIKE)?=' /etc/os-release`
+   - Verify: The output names debian or ubuntu and that the architecture is `x86_64` or `aarch64`.
+2. Collect the rendezvous server, public key and optional relay server (arguments or `$RENDEZVOUS_SERVER`, `$PUBLIC_KEY`, `$RELAY_SERVER`).
+   - Run: `$RENDEZVOUS_SERVER`
+   - Verify: `test -n "$RENDEZVOUS_SERVER" -a -n "$PUBLIC_KEY"` exits 0, since the installer aborts without both.
+3. Copy the inline installer to `/tmp/install_rustdesk_client.sh` and run it as root with `sudo bash /tmp/install_rustdesk_client.sh <rendezvous_server> <public_key> [relay_server]`.
+   - Run: `/tmp/install_rustdesk_client.sh`
+   - Verify: `dpkg -s rustdesk` reports `Status: install ok installed`.
+4. Check the generated profiles with `sudo ls -l /root/.config/rustdesk/RustDesk2.toml /home/*/.config/rustdesk/RustDesk2.toml`.
+   - Run: `sudo ls -l /root/.config/rustdesk/RustDesk2.toml /home/*/.config/rustdesk/RustDesk2.toml`
+   - Verify: Each file is mode `-rw-------` and contains the rendezvous server.
+5. Check the service with `systemctl is-active rustdesk` and fetch the ID with `rustdesk --get-id`.
+   - Run: `systemctl is-active rustdesk`
+   - Verify: The service prints `active` and that the ID is not `unknown`.
+
+## Outputs
+
+- The service prints `active` and that the ID is not `unknown`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The output names debian or ubuntu and that the architecture is `x86_64` or `aarch64` | Stop, because only those two `.deb` builds exist, and use a supported host |
+| Step 2 fails | The check did not hold: `test -n "$RENDEZVOUS_SERVER" -a -n "$PUBLIC_KEY"` exits 0, since the installer aborts without both | Export `RENDEZVOUS_SERVER` and `PUBLIC_KEY` or pass them as arguments, then rerun the script |
+| Step 3 fails | The check did not hold: `dpkg -s rustdesk` reports `Status: install ok installed` | Export `RENDEZVOUS_SERVER` and `PUBLIC_KEY` or pass them as arguments, then rerun the script |
+| Step 4 fails | The check did not hold: Each file is mode `-rw-------` and contains the rendezvous server | Export `RENDEZVOUS_SERVER` and `PUBLIC_KEY` or pass them as arguments, then rerun the script |
+| Step 5 fails | The check did not hold: The service prints `active` and that the ID is not `unknown` | Wait a few seconds after `systemctl start rustdesk` and read the ID from `/root/.config/rustdesk/RustDesk.toml` |
+<!-- spec:end -->
 
 ## Failure recovery
 

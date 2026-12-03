@@ -5,6 +5,7 @@ description: >-
   implementation, and testing for an approved change with a supplied design plan.
 license: MIT
 metadata:
+  spec_digest: '624995e9a5f883c672c8a4c0a1d378f1fe27cf6e0840a82fa6396d4c13c62ee9'
   version: '1.7.0'
   author: Knuckles-Team
   domain: development-workflows
@@ -28,14 +29,55 @@ metadata:
 
 # SDD Full Lifecycle Workflow
 
+<!-- spec:begin -->
+## Goal
+
+Compose intake, tracked Spec Kit specification, task planning, verification, implementation, and testing for an approved change with a supplied design plan.
+
 ## Steps
 
-1. Write the specification with `$speckit-specify` from the workflow request. Verify that `specification` exists under a tracked `specs/<stable-id>/` directory.
-2. Produce the design plan with `$speckit-plan` from `specification`. Verify that `specs/<stable-id>/plan.md` is present, since the workflow must stop before task planning if the design is absent.
-3. Generate tasks with `$speckit-tasks` from `specification`, `plan.md` and the design artifacts. Verify that `tasks` lists each requirement with an owner file.
-4. Analyze the artifacts for consistency with `$speckit-analyze`. Verify that `verified_specification` reports no unresolved gaps between spec, plan and tasks.
-5. Implement the tasks with `$sdd-implementer` using `verified_specification` and `tasks`. Verify that `implementation_result` lists each completed task.
-6. Run the tests with `$automated-test-runner` on `implementation_result`. Verify that `test_result` reports all tests passed.
+1. Write the specification with `$speckit-specify` from the workflow request.
+   - Run: `$speckit-specify`
+   - Verify: `specification` exists under a tracked `specs/<stable-id>/` directory.
+2. Produce the design plan with `$speckit-plan` from `specification`.
+   - Run: `$speckit-plan`
+   - Verify: `specs/<stable-id>/plan.md` is present, since the workflow must stop before task planning if the design is absent.
+3. Generate tasks with `$speckit-tasks` from `specification`, `plan.md` and the design artifacts.
+   - Run: `$speckit-tasks`
+   - Verify: `tasks` lists each requirement with an owner file.
+4. Analyze the artifacts for consistency with `$speckit-analyze`.
+   - Run: `$speckit-analyze`
+   - Verify: `verified_specification` reports no unresolved gaps between spec, plan and tasks.
+5. Implement the tasks with `$sdd-implementer` using `verified_specification` and `tasks`.
+   - Run: `$sdd-implementer`
+   - Verify: `implementation_result` lists each completed task.
+6. Run the tests with `$automated-test-runner` on `implementation_result`.
+   - Run: `$automated-test-runner`
+   - Verify: `test_result` reports all tests passed.
+
+## Outputs
+
+- `test_result` reports all tests passed.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `specification` exists under a tracked `specs/<stable-id>/` directory | Adjust the artifact to satisfy the cited article and repeat the step. |
+| Step 2 fails | The check did not hold: `specs/<stable-id>/plan.md` is present, since the workflow must stop before task planning if the design is absent | Run the repository's Spec Kit plan command to create `specs/<stable-id>/plan.md` and re-run `$speckit-tasks`. |
+| Step 3 fails | The check did not hold: `tasks` lists each requirement with an owner file | Run the repository's Spec Kit plan command to create `specs/<stable-id>/plan.md` and re-run `$speckit-tasks`. |
+| Step 4 fails | The check did not hold: `verified_specification` reports no unresolved gaps between spec, plan and tasks | Add the missing task through `$speckit-tasks` and re-run `$speckit-analyze`. |
+| Step 5 fails | The check did not hold: `implementation_result` lists each completed task | Read the failing test in `test_result`, fix the cited task with `$sdd-implementer`, and re-run `$automated-test-runner`. |
+| Step 6 fails | The check did not hold: `test_result` reports all tests passed | Read the failing test in `test_result`, fix the cited task with `$sdd-implementer`, and re-run `$automated-test-runner`. |
+<!-- spec:end -->
 
 ### Step 0: speckit-specify [skill: speckit-specify]
 

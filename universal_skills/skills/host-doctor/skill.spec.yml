@@ -1,0 +1,37 @@
+goal: Onboard-diagnose a host (or a whole fleet) and remediate under gate.
+outputs:
+- Load or swap has recovered and that `graph_query` returns the stored run.
+steps:
+- objective: Profile hardware by running the `hardware-profile-sweep` skill on each target.
+  command: hardware-profile-sweep
+  verify: OS, core count and accelerator data are returned for each host.
+  on_failure: Compare load with the core count from the sweep before flagging the host.
+- objective: Sample utilization by running the `host-resource-sampler` skill.
+  command: host-resource-sampler
+  verify: CPU, load, memory and disk values are listed and over-threshold nodes are flagged.
+  on_failure: Stop, read the output of `host-resource-sampler`, fix the input it names and run the step
+    again.
+- objective: Inspect processes by running the `host-process-inspector` skill with `sm_process_operations`.
+  command: host-process-inspector
+  verify: The output lists runaways, zombies, swap holders and a prioritized candidate list.
+  on_failure: Stop, read the output of `host-process-inspector`, fix the input it names and run the step
+    again.
+- objective: Check physical disks with `sm_storage_health` using action `report`.
+  command: sm_storage_health
+  verify: Every drive reports SMART status and that BMC drive faults are listed as replace candidates.
+  on_failure: Report as a reseat or replace candidate and do not auto-remediate.
+- objective: Present the dashboard through `tun_tm_remote` and ask which candidates to act on for each
+    host.
+  command: tun_tm_remote
+  verify: A per-host approval is recorded before any change.
+  on_failure: Stop, read the output of `tun_tm_remote`, fix the input it names and run the step again.
+- objective: Remediate approved items through the `systems-issue-troubleshooter` workflow.
+  command: systems-issue-troubleshooter
+  verify: Each PID cmdline was re-read before `kill_process` and that only approved actions ran.
+  on_failure: Stop, read the output of `systems-issue-troubleshooter`, fix the input it names and run
+    the step again.
+- objective: Re-run `host-resource-sampler` and persist the run with `graph_write`.
+  command: host-resource-sampler
+  verify: Load or swap has recovered and that `graph_query` returns the stored run.
+  on_failure: Stop, read the output of `host-resource-sampler`, fix the input it names and run the step
+    again.

@@ -3,6 +3,7 @@ name: polymarket-multi-strategy-arb
 description: Execute multiple Polymarket prediction strategies covering arbitrage,
   news sentiment, and traditional odds differences
 metadata:
+  spec_digest: '1f38fe4419758b2195a0383861bddc6e5bd0056fc85bb8b0f4850e1beea2d3d7'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -43,13 +44,51 @@ Expected: selected_arbitrage_target
 Route execution orders to capture the pricing discrepancy
 Expected: arbitrage_execution_result
 
+<!-- spec:begin -->
+## Goal
+
+Execute multiple Polymarket prediction strategies covering arbitrage, news sentiment, and traditional odds differences
+
 ## Steps
 
-1. Fetch current contract odds via `mcp_market_data`. Verify that `contract_odds` has a price for every outcome of the target market.
-2. Gather news and social sentiment with `web-search`. Verify that `sentiment_score` cites at least one source.
-3. Retrieve external prediction-market and sportsbook prices via `mcp_signals`. Verify that `external_market_odds` matches the same event as Step 1.
-4. Compare platforms with `mcp_strategy`. Verify that `selected_arbitrage_target` shows a positive expected value after fees.
-5. Route the orders with `mcp_orders`. Verify that `arbitrage_execution_result` shows all legs filled or cancelled together.
+1. Fetch current contract odds via `mcp_market_data`.
+   - Run: `mcp_market_data`
+   - Verify: `contract_odds` has a price for every outcome of the target market.
+2. Gather news and social sentiment with `web-search`.
+   - Run: `web-search`
+   - Verify: `sentiment_score` cites at least one source.
+3. Retrieve external prediction-market and sportsbook prices via `mcp_signals`.
+   - Run: `mcp_signals`
+   - Verify: `external_market_odds` matches the same event as Step 1.
+4. Compare platforms with `mcp_strategy`.
+   - Run: `mcp_strategy`
+   - Verify: `selected_arbitrage_target` shows a positive expected value after fees.
+5. Route the orders with `mcp_orders`.
+   - Run: `mcp_orders`
+   - Verify: `arbitrage_execution_result` shows all legs filled or cancelled together.
+
+## Outputs
+
+- `arbitrage_execution_result` shows all legs filled or cancelled together.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `contract_odds` has a price for every outcome of the target market | Stop, read the output of `mcp_market_data`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `sentiment_score` cites at least one source | Stop, read the output of `web-search`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `external_market_odds` matches the same event as Step 1 | Stop, read the output of `mcp_signals`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `selected_arbitrage_target` shows a positive expected value after fees | Stop, read the output of `mcp_strategy`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: `arbitrage_execution_result` shows all legs filled or cancelled together | Stop, read the output of `mcp_orders`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

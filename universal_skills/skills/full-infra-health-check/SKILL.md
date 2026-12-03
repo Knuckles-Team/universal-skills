@@ -8,6 +8,7 @@ description: >-
   every owned infrastructure health signal; this workflow is read-only.
 license: MIT
 metadata:
+  spec_digest: '68c4c4e75ed3f0960d263a1b4f32b436a9744e2722957d8a6198d45f8bb6e842'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -37,13 +38,51 @@ Compose the named atomic skills without adding new health-scoring logic here.
 Provide the fleet's host/stack/endpoint selection and the git configuration
 reference.
 
+<!-- spec:begin -->
+## Goal
+
+Run every health-relevant atomic skill this catalog owns — hardware profile, current resource utilization, compose configuration drift, and TLS expiry — in parallel across the fleet, then consolidate the findings into one formatted report.
+
 ## Steps
 
-1. Collect hardware details by invoking `$hardware-profile-sweep`. Verify that `hardware_profile` has an entry for each host.
-2. Sample utilization by invoking `$host-resource-sampler`. Verify that `resource_sample` includes CPU, memory and disk values.
-3. Detect drift by invoking `$docker-compose-drift-detector`. Verify that `drift_report` includes `drift_detected`.
-4. Check certificates by invoking `$ssl-expiry-checker`. Verify that `expiry_report` lists the expiry date of each endpoint.
-5. Render the report by invoking `$document-converter` with all four outputs. Verify that `health_check_document` opens and contains all four sections.
+1. Collect hardware details by invoking `$hardware-profile-sweep`.
+   - Run: `$hardware-profile-sweep`
+   - Verify: `hardware_profile` has an entry for each host.
+2. Sample utilization by invoking `$host-resource-sampler`.
+   - Run: `$host-resource-sampler`
+   - Verify: `resource_sample` includes CPU, memory and disk values.
+3. Detect drift by invoking `$docker-compose-drift-detector`.
+   - Run: `$docker-compose-drift-detector`
+   - Verify: `drift_report` includes `drift_detected`.
+4. Check certificates by invoking `$ssl-expiry-checker`.
+   - Run: `$ssl-expiry-checker`
+   - Verify: `expiry_report` lists the expiry date of each endpoint.
+5. Render the report by invoking `$document-converter` with all four outputs.
+   - Run: `$document-converter`
+   - Verify: `health_check_document` opens and contains all four sections.
+
+## Outputs
+
+- `health_check_document` opens and contains all four sections.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `hardware_profile` has an entry for each host | Check connectivity with `ssh <host> true` and rerun that sweep. |
+| Step 2 fails | The check did not hold: `resource_sample` includes CPU, memory and disk values | Stop, read the output of `$host-resource-sampler`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `drift_report` includes `drift_detected` | Stop, read the output of `$docker-compose-drift-detector`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `expiry_report` lists the expiry date of each endpoint | Add endpoints to the inputs and re-invoke `$ssl-expiry-checker`. |
+| Step 5 fails | The check did not hold: `health_check_document` opens and contains all four sections | Stop, read the output of `$document-converter`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: hardware-profile-sweep [skill: hardware-profile-sweep]
 

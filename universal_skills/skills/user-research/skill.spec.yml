@@ -1,0 +1,27 @@
+goal: Conducting user discovery, qualitative research, and persona development to understand customer
+  needs and pain points.
+outputs:
+- '`grep -c -i "confidence" research/memo.md` is at least 1 and that every theme cites a quote.'
+steps:
+- objective: Write the interview guide to a file with `cat > research/interview-guide.md`, covering hypothesis,
+    screener, opening, focus areas and closing.
+  command: cat > research/interview-guide.md
+  verify: '`grep -c -E "Hypothesis|Screener|Opening|Focus Areas|Closing" research/interview-guide.md`
+    prints at least 5.'
+  on_failure: Stop, read the output of `cat > research/interview-guide.md`, fix the input it names and
+    run the step again.
+- objective: Draft the job statements in `research/jtbd.md` using the formula "When I [situation], I want
+    to [motivation], so I can [expected outcome]".
+  command: research/jtbd.md
+  verify: '`grep -c "When I" research/jtbd.md` is at least the number of jobs you identified.'
+  on_failure: Stop, read the output of `research/jtbd.md`, fix the input it names and run the step again.
+- objective: Build the proto-personas and journey map in `research/personas.md` after the interviews.
+  command: research/personas.md
+  verify: '`grep -n -E "Top Goals|Top Frustrations|Phases" research/personas.md` lists every persona and
+    the journey phases.'
+  on_failure: Stop, read the output of `research/personas.md`, fix the input it names and run the step
+    again.
+- objective: Synthesize the memo into `research/memo.md` with themes, quotes and confidence scores.
+  command: research/memo.md
+  verify: '`grep -c -i "confidence" research/memo.md` is at least 1 and that every theme cites a quote.'
+  on_failure: Stop, read the output of `research/memo.md`, fix the input it names and run the step again.

@@ -1,0 +1,24 @@
+goal: Validate CSV, TSV, JSON, or JSON Lines data against an explicit JSON rule set and emit a redacted,
+  machine-readable pass/fail report.
+outputs:
+- No raw failing values are quoted in the summary.
+steps:
+- objective: Review the rule file and the authorization for the dataset. Run `python -c "import json;print(list(json.load(open('quality-rules.json'))))"`.
+  command: python -c "import json;print(list(json.load(open('quality-rules.json'))))"
+  verify: Only supported rule keys appear.
+  on_failure: Fix to the supported keys listed above and rerun
+- objective: Run the validator. Run `python scripts/validate_dataset.py data.csv --rules quality-rules.json
+    --output report.json`.
+  command: python scripts/validate_dataset.py data.csv --rules quality-rules.json --output report.json
+  verify: The command finishes and writes `report.json`.
+  on_failure: Fix to the supported keys listed above and rerun
+- objective: Read the exit status and report. Run `echo $?` and `python -c "import json;print(json.load(open('report.json')))"`.
+  command: echo $?
+  verify: A nonzero exit corresponds to listed violations.
+  on_failure: Report the violations with row numbers; do not repair data, and use `--warn-only` only when
+    a non-blocking audit was requested
+- objective: Summarize violations by rule with counts and row numbers. Run `grep -n "row" report.json`.
+  command: grep -n "row" report.json
+  verify: No raw failing values are quoted in the summary.
+  on_failure: Stop, read the output of `grep -n "row" report.json`, fix the input it names and run the
+    step again.

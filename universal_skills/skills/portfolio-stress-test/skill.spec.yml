@@ -1,0 +1,25 @@
+goal: Aggregates return curves, runs historical crash scenarios, computes rate shock exposures, and compiles
+  risk audits.
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: Gather historical holdings and benchmark returns with `graph_query` and `sx_search`.
+  command: graph_query
+  verify: '`historical-stress-pricing-data` covers each crisis window to be simulated.'
+  on_failure: Source the missing series with `sx_search` or drop that scenario and state it in the scorecard.
+- objective: Simulate returns for historical crisis events with `graph_analyze`.
+  command: graph_analyze
+  verify: '`crisis-returns-scenarios` has a result per scenario.'
+  on_failure: Source the missing series with `sx_search` or drop that scenario and state it in the scorecard.
+- objective: Apply treasury yield shocks to current pricing with `graph_query` and `graph_analyze`.
+  command: graph_query
+  verify: '`interest-rate-shock-scenarios` states the shock size used.'
+  on_failure: Finish the rate-shock step with `graph_analyze` and re-run the aggregation.
+- objective: Aggregate drawdowns into a compliance scorecard with `graph_write` and `document_tools`.
+  command: graph_write
+  verify: '`stress-metrics-scorecard` includes both the crash and rate-shock results.'
+  on_failure: Finish the rate-shock step with `graph_analyze` and re-run the aggregation.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

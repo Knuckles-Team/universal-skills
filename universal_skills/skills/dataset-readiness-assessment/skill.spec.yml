@@ -1,0 +1,21 @@
+goal: Profile a dataset, validate it against reviewed quality rules, and produce an owner-confirmed data
+  dictionary.
+outputs:
+- Every profiled column has a dictionary entry and an owner confirmation.
+steps:
+- objective: Profile the dataset with the `dataset-profiler` skill (Step 1).
+  command: dataset-profiler
+  verify: The profile reports the row count, column names and inferred types, and that `ls` shows the
+    dataset file exists.
+  on_failure: Check the file with `file <path>` and `head -n 3 <path>`, convert to UTF-8 CSV or JSON Lines,
+    and profile again
+- objective: Validate the dataset against the reviewed quality rules with the `data-quality-auditor` skill
+    (Step 2).
+  command: data-quality-auditor
+  verify: The audit lists each rule with a pass or fail and the affected columns.
+  on_failure: Provide the reviewed rule set path to Step 2 and rerun the audit
+- objective: Build the owner-confirmed data dictionary with the `data-dictionary-builder` skill (Step
+    3).
+  command: data-dictionary-builder
+  verify: Every profiled column has a dictionary entry and an owner confirmation.
+  on_failure: Send the draft to the data owner, record their answers, and regenerate the dictionary

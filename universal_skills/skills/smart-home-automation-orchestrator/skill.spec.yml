@@ -1,0 +1,25 @@
+goal: Interacts with Home Assistant using home-assistant-agent to read device states, query calendar schedules,
+  and trigger specific smart home services, scenes, scripts, or events.
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: Read device states and calendar events with `home_assistant_states` (`list_states`) and `home_assistant_calendar`
+    (`get_calendar_events`).
+  command: home_assistant_states
+  verify: '`sensor_states` and `calendar_schedules` are non-empty.'
+  on_failure: Set the Home Assistant URL and long-lived token in the agent environment and call `home_assistant_states`
+    again.
+- objective: Trigger the scene or service with `home_assistant_services` (`call_service`).
+  command: home_assistant_services
+  verify: '`service_call_logs` shows a success response for each call.'
+  on_failure: Look up the entity in `list_states`, correct the service data, and call `home_assistant_services`
+    with it.
+- objective: Re-read the affected entity with `home_assistant_states` (`list_states`).
+  command: home_assistant_states
+  verify: Its state matches the intended scene.
+  on_failure: Set the Home Assistant URL and long-lived token in the agent environment and call `home_assistant_states`
+    again.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

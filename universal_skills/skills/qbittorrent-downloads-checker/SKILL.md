@@ -3,6 +3,7 @@ name: qbittorrent-downloads-checker
 description: >-
   Connects to your qBittorrent server, lists active and completed torrents, and displays a comprehensive download progress dashboard.
 metadata:
+  spec_digest: '8cf5a53558d77ca4389cb8f98b0f011af112e37ac664e48417ead5cd53292201'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -29,12 +30,47 @@ metadata:
 
 Connects to your qBittorrent server, lists active and completed torrents, and displays a comprehensive download progress dashboard.
 
+<!-- spec:begin -->
+## Goal
+
+Connects to your qBittorrent server, lists active and completed torrents, and displays a comprehensive download progress dashboard.
+
 ## Steps
 
-1. List active and completed torrents with `qbittorrent_torrents` using the `get_torrent_list` action. Verify that `active_torrent_list` includes state and progress for every torrent.
-2. Query host disk capacity metrics through the systems manager tools. Verify that `disk_space_metrics` reports free space for the download volume.
-3. Present the progress and disk headroom dashboard as `view_confirmation` to the user. Verify that completed items and any low-headroom warning are highlighted.
-4. Persist the results as typed nodes and edges with `graph_write`. Verify that a follow-up `graph_query` returns the new nodes linked to existing domain entities.
+1. List active and completed torrents with `qbittorrent_torrents` using the `get_torrent_list` action.
+   - Run: `qbittorrent_torrents`
+   - Verify: `active_torrent_list` includes state and progress for every torrent.
+2. Query host disk capacity metrics through the systems manager tools.
+   - Run: `disk_space_metrics`
+   - Verify: `disk_space_metrics` reports free space for the download volume.
+3. Present the progress and disk headroom dashboard as `view_confirmation` to the user.
+   - Run: `view_confirmation`
+   - Verify: Completed items and any low-headroom warning are highlighted.
+4. Persist the results as typed nodes and edges with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Outputs
+
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `active_torrent_list` includes state and progress for every torrent | Check connectivity and credentials with `qbittorrent_torrents`, then list again. |
+| Step 2 fails | The check did not hold: `disk_space_metrics` reports free space for the download volume | Select the correct host in the systems manager and request the disk metrics again. |
+| Step 3 fails | The check did not hold: Completed items and any low-headroom warning are highlighted | Stop, read the output of `view_confirmation`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: A follow-up `graph_query` returns the new nodes linked to existing domain entities | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+<!-- spec:end -->
 
 ### Step 0: Qbittorrent Agent
 **Agent**: `discovery-agent`

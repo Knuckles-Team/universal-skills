@@ -8,6 +8,7 @@ description: >-
   capabilities; use skill-workflow-builder instead.
 license: MIT
 metadata:
+  spec_digest: 'ea7e856a56c6ed0d8180300dc1a0614d282f9b48424d29dc64f7d1801de77094'
   version: '1.7.0'
   author: Knuckles-Team
   domain: core
@@ -35,13 +36,51 @@ one procedure and a multi-skill workflow is unclear. Read
 [references/output-patterns.md](references/output-patterns.md) only when the skill
 needs a stable output format.
 
+<!-- spec:begin -->
+## Goal
+
+Scaffold and package one atomic skill in the universal-skills catalog with valid routing metadata and only the resource directories it needs.
+
 ## Steps
 
-1. Decide that the capability is one atomic skill and pick a kebab-case name of at most 64 characters. Verify with `ls universal_skills/*/<name>` that the name is not already taken.
-2. Scaffold with `python universal_skills/skills/skill-builder/scripts/init_skill.py <name> --path universal_skills/<domain> --description "<what it does. Use when ...>" --resources references`. Verify that `ls universal_skills/<domain>/<name>` shows `SKILL.md` and only the requested resource folders.
-3. Replace the generated instruction with the minimal domain procedure, and add scripts only for fragile operations. Verify that `grep -rn "TOD[O]\|depends_on\|### Step" universal_skills/<domain>/<name>` prints nothing.
-4. Package with `python universal_skills/skills/skill-builder/scripts/package_skill.py universal_skills/<domain>/<name> dist`. Verify that `ls dist` shows the new `.skill` archive and that the packager reported no validation errors.
-5. Run the repository atomicity and portability checks, for example `python scripts/check_atomicity.py --strict`. Verify that they exit 0.
+1. Decide that the capability is one atomic skill and pick a kebab-case name of at most 64 characters.
+   - Run: `ls universal_skills/*/<name>`
+   - Verify: With `ls universal_skills/*/<name>` that the name is not already taken.
+2. Scaffold with `python universal_skills/skills/skill-builder/scripts/init_skill.py <name> --path universal_skills/<domain> --description "<what it does. Use when ...>" --resources references`.
+   - Run: `python universal_skills/skills/skill-builder/scripts/init_skill.py <name> --path universal_skills/<domain> --description "<what it does. Use when ...>" --resources references`
+   - Verify: `ls universal_skills/<domain>/<name>` shows `SKILL.md` and only the requested resource folders.
+3. Replace the generated instruction with the minimal domain procedure, and add scripts only for fragile operations.
+   - Run: `grep -rn "TOD[O]\|depends_on\|### Step" universal_skills/<domain>/<name>`
+   - Verify: `grep -rn "TOD[O]\|depends_on\|### Step" universal_skills/<domain>/<name>` prints nothing.
+4. Package with `python universal_skills/skills/skill-builder/scripts/package_skill.py universal_skills/<domain>/<name> dist`.
+   - Run: `python universal_skills/skills/skill-builder/scripts/package_skill.py universal_skills/<domain>/<name> dist`
+   - Verify: `ls dist` shows the new `.skill` archive and that the packager reported no validation errors.
+5. Run the repository atomicity and portability checks, for example `python scripts/check_atomicity.py --strict`.
+   - Run: `python scripts/check_atomicity.py --strict`
+   - Verify: They exit 0.
+
+## Outputs
+
+- They exit 0.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: With `ls universal_skills/*/<name>` that the name is not already taken | Split it, and move the ordered composition to a `<domain>-workflows` skill |
+| Step 2 fails | The check did not hold: `ls universal_skills/<domain>/<name>` shows `SKILL.md` and only the requested resource folders | Use a direct child of `universal_skills` that is not a `-workflows` domain, or build a workflow with `skill-workflow-builder` |
+| Step 3 fails | The check did not hold: `grep -rn "TOD[O]\|depends_on\|### Step" universal_skills/<domain>/<name>` prints nothing | Stop, read the output of `grep -rn "TOD[O]\|depends_on\|### Step" universal_skills/<domain>/<name>`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `ls dist` shows the new `.skill` archive and that the packager reported no validation errors | Remove the offending items named in the error and package again |
+| Step 5 fails | The check did not hold: They exit 0 | Stop, read the output of `python scripts/check_atomicity.py --strict`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

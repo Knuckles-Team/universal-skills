@@ -3,6 +3,7 @@ name: polymarket-paired-arbitrage
 description: >-
   Scans contract books across Polymarket and other event platforms to identify correlated price anomalies, simulates execution impact, and routes arbitrage trades.
 metadata:
+  spec_digest: '89737de0a8a6ec8929fe211abbe6167e453b4932e2f772483f3c029c3a243130'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Scans contract books across Polymarket and other event platforms to identify correlated price anomalies, simulates execution impact, and routes arbitrage trades.
 
+<!-- spec:begin -->
+## Goal
+
+Scans contract books across Polymarket and other event platforms to identify correlated price anomalies, simulates execution impact, and routes arbitrage trades.
+
 ## Steps
 
-1. Scan Polymarket and other event platforms for correlated price anomalies with `graph_query` and `sx_search`. Verify that the output names at least one `arbitrage-opportunities` entry or states that none exist.
-2. Simulate liquidity, spreads and execution impact with `graph_analyze`. Verify that `simulated-execution-impacts` covers every scanned opportunity.
-3. Audit margin, collateral and drawdown limits with `graph_query` and `graph_analyze`. Verify that `margin-safety-bounds` is produced for each opportunity before any order is sent.
-4. Execute the vetted orders and record receipts using `graph_write`. Verify that every `arbitrage-execution-receipts` entry maps to an opportunity that passed both the simulation and the margin audit.
-5. Persist the results as typed nodes and edges with `graph_write`. Verify that a follow-up `graph_query` returns the new nodes linked to existing domain entities.
+1. Scan Polymarket and other event platforms for correlated price anomalies with `graph_query` and `sx_search`.
+   - Run: `graph_query`
+   - Verify: The output names at least one `arbitrage-opportunities` entry or states that none exist.
+2. Simulate liquidity, spreads and execution impact with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: `simulated-execution-impacts` covers every scanned opportunity.
+3. Audit margin, collateral and drawdown limits with `graph_query` and `graph_analyze`.
+   - Run: `graph_query`
+   - Verify: `margin-safety-bounds` is produced for each opportunity before any order is sent.
+4. Execute the vetted orders and record receipts using `graph_write`.
+   - Run: `graph_write`
+   - Verify: Every `arbitrage-execution-receipts` entry maps to an opportunity that passed both the simulation and the margin audit.
+5. Persist the results as typed nodes and edges with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Outputs
+
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The output names at least one `arbitrage-opportunities` entry or states that none exist | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `simulated-execution-impacts` covers every scanned opportunity | Stop, read the output of `graph_analyze`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `margin-safety-bounds` is produced for each opportunity before any order is sent | Reduce the order size to the bound reported by the risk step and re-submit only that order. |
+| Step 4 fails | The check did not hold: Every `arbitrage-execution-receipts` entry maps to an opportunity that passed both the simulation and the margin audit | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+| Step 5 fails | The check did not hold: A follow-up `graph_query` returns the new nodes linked to existing domain entities | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+<!-- spec:end -->
 
 ### Step 1: Paired Market Scanner
 **Agent**: `data-fetcher`

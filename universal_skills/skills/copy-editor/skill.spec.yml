@@ -1,0 +1,32 @@
+goal: Edit an existing draft for clarity, coherence, concision, grammar, terminology, and adherence to
+  a supplied voice or style guide without changing its supported meaning.
+outputs:
+- Every flagged factual concern is listed rather than rewritten.
+steps:
+- objective: Read the draft and the style guide before editing. Run `wc -w draft.md` and `ls`.
+  command: wc -w draft.md
+  verify: You know the voice rules and the sensitivity level.
+  on_failure: List the conflict in the change note and ask for a ruling before changing
+- objective: Apply edits within the boundaries to a working copy. Run `cp draft.md draft.edited.md` first.
+  command: cp draft.md draft.edited.md
+  verify: The original file is unchanged.
+  on_failure: Stop, read the output of `cp draft.md draft.edited.md`, fix the input it names and run the
+    step again.
+- objective: Normalize terminology and conventions. Use `grep -n -i "<variant spelling>" draft.edited.md`
+    for each inconsistent term.
+  command: grep -n -i "<variant spelling>" draft.edited.md
+  verify: Every variant resolves to one form.
+  on_failure: Stop, read the output of `grep -n -i "<variant spelling>" draft.edited.md`, fix the input
+    it names and run the step again.
+- objective: Confirm citations and quotations survived intact. Run `diff <(grep -o "\[[^]]*\]" draft.md)
+    <(grep -o "\[[^]]*\]" draft.edited.md)`.
+  command: diff <(grep -o "\[[^]]*\]" draft.md) <(grep -o "\[[^]]*\]" draft.edited.md)
+  verify: The diff is empty.
+  on_failure: Stop, read the output of `diff <(grep -o "\[[^]]*\]" draft.md) <(grep -o "\[[^]]*\]" draft.edited.md)`,
+    fix the input it names and run the step again.
+- objective: Write the change note listing structural edits, ambiguities, conflicts, and approvals needed.
+    Run `grep -n -i "flag" change-note.md`.
+  command: grep -n -i "flag" change-note.md
+  verify: Every flagged factual concern is listed rather than rewritten.
+  on_failure: Stop, read the output of `grep -n -i "flag" change-note.md`, fix the input it names and
+    run the step again.

@@ -1,0 +1,22 @@
+goal: Automatically queries Langfuse sessions and traces to isolate meristem execution runs and diagnose
+  spawned agent orchestration errors or performance drops.
+outputs:
+- '`graph_query` returns the new nodes.'
+steps:
+- objective: List traces with `langfuse-mcp` using `trace_list` or `sessions_list` filtered by agent tags.
+  command: langfuse-mcp
+  verify: '`trace_list_data` is non-empty.'
+  on_failure: Stop, read the output of `langfuse-mcp`, fix the input it names and run the step again.
+- objective: Present the dashboard of executions highlighting warnings, high latencies and errors, and
+    ask for a trace choice.
+  command: selected_trace_id
+  verify: '`selected_trace_id` is recorded.'
+  on_failure: Extend the time window and list again.
+- objective: Fetch details with the `trace_get` action for `selected_trace_id`.
+  command: trace_get
+  verify: '`trace_span_details` has the span tree with inputs and outputs.'
+  on_failure: Stop, read the output of `trace_get`, fix the input it names and run the step again.
+- objective: Persist findings with `graph_write`.
+  command: graph_write
+  verify: '`graph_query` returns the new nodes.'
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

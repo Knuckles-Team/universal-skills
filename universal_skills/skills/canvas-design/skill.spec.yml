@@ -1,0 +1,30 @@
+goal: Creates visual designs using HTML Canvas or SVG APIs for banners, social media assets, posters,
+  or UI components.
+outputs:
+- '`ls -l design.png` shows a non-empty file.'
+steps:
+- objective: Plan the composition by writing the canvas size and coordinate system, for example `grep
+    -n "const w\|const h" design.js`.
+  command: grep -n "const w\|const h" design.js
+  verify: Width, height and padding are defined once.
+  on_failure: Compute positions from `w`, `h` and `padding` as in the OG image example.
+- objective: Implement the background and foundational shapes in `design.js` or an `.svg` file.
+  command: design.js
+  verify: '`node --check design.js` reports no syntax errors for JavaScript output.'
+  on_failure: Stop, read the output of `design.js`, fix the input it names and run the step again.
+- objective: Layer in typography and final effects, checking font usage with `grep -n "font" design.js`.
+  command: grep -n "font" design.js
+  verify: Every text element uses a font and size defined in the design principles.
+  on_failure: Stop, read the output of `grep -n "font" design.js`, fix the input it names and run the
+    step again.
+- objective: Export a self-contained HTML or SVG file and preview it, for example `agent-browser open
+    file://$PWD/design.html`.
+  command: agent-browser open file://$PWD/design.html
+  verify: The rendered output matches the planned layout.
+  on_failure: Stop, read the output of `agent-browser open file://$PWD/design.html`, fix the input it
+    names and run the step again.
+- objective: Save a PNG with `agent-browser screenshot design.png`.
+  command: agent-browser screenshot design.png
+  verify: '`ls -l design.png` shows a non-empty file.'
+  on_failure: Stop, read the output of `agent-browser screenshot design.png`, fix the input it names and
+    run the step again.

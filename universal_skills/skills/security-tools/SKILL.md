@@ -6,6 +6,7 @@ description: >-
   factors, and applying security best practices.
 license: MIT
 metadata:
+  spec_digest: '77fa81bb89b6fdb0544a84b4e7b2f25c7aedc95c7b72be7a95e6b89d2cb9fe16'
   version: '1.7.0'
   author: Knuckles-Team
   domain: infrastructure
@@ -18,13 +19,51 @@ metadata:
 
 This skill consolidates tools and workflows for analyzing the security posture, operational errors, and ownership metrics of an application.
 
+<!-- spec:begin -->
+## Goal
+
+Security analysis tools including checking Sentry error logs, conducting threat models, analyzing source code git repositories for security ownership and bus factors, and applying security best practices.
+
 ## Steps
 
-1. Pick the analysis from the request (Sentry errors, ownership and bus factor, threat model, or false-positive filtering) with `ls scripts/`. Verify that the request names a project, repository or register to analyse, and ask for it if not.
-2. For Sentry, export `SENTRY_AUTH_TOKEN` and run `python scripts/sentry_api.py --project <project> list-issues`. Verify that the output lists issues, or drill in with the `issue-detail` subcommand on one issue id.
-3. For ownership, build the map with `python scripts/run_ownership_map.py --repo <repo> --out ownership-map-out`. Verify that `ls ownership-map-out` shows `people.csv`, `files.csv` and `edges.csv`.
-4. Query the map with `python scripts/query_ownership.py --data-dir ownership-map-out files --bus-factor-max 1`. Verify that the JSON lists the sensitive files held by a single maintainer.
-5. For a security register, run `filter_findings(register)` from `code-enhancer/scripts/findings_filter.py`. Verify that the returned `stats` accounts for each excluded finding.
+1. Pick the analysis from the request (Sentry errors, ownership and bus factor, threat model, or false-positive filtering) with `ls scripts/`.
+   - Run: `ls scripts/`
+   - Verify: The request names a project, repository or register to analyse, and ask for it if not.
+2. For Sentry, export `SENTRY_AUTH_TOKEN` and run `python scripts/sentry_api.py --project <project> list-issues`.
+   - Run: `SENTRY_AUTH_TOKEN`
+   - Verify: The output lists issues, or drill in with the `issue-detail` subcommand on one issue id.
+3. For ownership, build the map with `python scripts/run_ownership_map.py --repo <repo> --out ownership-map-out`.
+   - Run: `python scripts/run_ownership_map.py --repo <repo> --out ownership-map-out`
+   - Verify: `ls ownership-map-out` shows `people.csv`, `files.csv` and `edges.csv`.
+4. Query the map with `python scripts/query_ownership.py --data-dir ownership-map-out files --bus-factor-max 1`.
+   - Run: `python scripts/query_ownership.py --data-dir ownership-map-out files --bus-factor-max 1`
+   - Verify: The JSON lists the sensitive files held by a single maintainer.
+5. For a security register, run `filter_findings(register)` from `code-enhancer/scripts/findings_filter.py`.
+   - Run: `filter_findings(register)`
+   - Verify: The returned `stats` accounts for each excluded finding.
+
+## Outputs
+
+- The returned `stats` accounts for each excluded finding.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The request names a project, repository or register to analyse, and ask for it if not | Export a fresh token with read scope for the project and retry the same command |
+| Step 2 fails | The check did not hold: The output lists issues, or drill in with the `issue-detail` subcommand on one issue id | Export a fresh token with read scope for the project and retry the same command |
+| Step 3 fails | The check did not hold: `ls ownership-map-out` shows `people.csv`, `files.csv` and `edges.csv` | Point `--data-dir` at the build output or rebuild with `run_ownership_map.py` |
+| Step 4 fails | The check did not hold: The JSON lists the sensitive files held by a single maintainer | Point `--data-dir` at the build output or rebuild with `run_ownership_map.py` |
+| Step 5 fails | The check did not hold: The returned `stats` accounts for each excluded finding | Stop, read the output of `filter_findings(register)`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

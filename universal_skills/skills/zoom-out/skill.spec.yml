@@ -1,0 +1,24 @@
+goal: Tell the agent to zoom out and give broader context or a higher-level perspective.
+outputs:
+- Every term used exists in the glossary or is flagged as missing.
+steps:
+- objective: Identify the area in question with `grep -rn "<symbol or file name>" .`.
+  command: grep -rn "<symbol or file name>" .
+  verify: The output lists the definition and its call sites.
+  on_failure: Search for the re-exporting module name and for string references with `grep -rn "<name>"
+    --include=*.py --include=*.ts .`.
+- objective: List the modules around it with `ls <directory of the area>`.
+  command: ls <directory of the area>
+  verify: The neighbouring modules are named in your map.
+  on_failure: Stop, read the output of `ls <directory of the area>`, fix the input it names and run the
+    step again.
+- objective: Find the callers one layer up with `grep -rn "import <module>" .` (or the language's equivalent).
+  command: grep -rn "import <module>" .
+  verify: Each caller you report appears in the output.
+  on_failure: Stop, read the output of `grep -rn "import <module>" .`, fix the input it names and run
+    the step again.
+- objective: Write the map using the project's domain glossary vocabulary, checking terms with `grep -rn
+    -i "<term>" CONTEXT.md docs/`.
+  command: grep -rn -i "<term>" CONTEXT.md docs/
+  verify: Every term used exists in the glossary or is flagged as missing.
+  on_failure: Say so in the map and use the names found in the code, rather than inventing vocabulary.

@@ -1,0 +1,25 @@
+goal: Crawls web news, evaluates social posts sentiment spikes, fuses sentiment signals, and backtests
+  correlation results.
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: Scrape recent news, blogs and academic articles with `graph_query` and `sx_search`.
+  command: graph_query
+  verify: '`raw-news-and-publications-logs` has timestamps for each item.'
+  on_failure: Fix the tickers and query another source with `sx_search`.
+- objective: Monitor social platforms for ticker sentiment spikes with `graph_analyze`.
+  command: graph_analyze
+  verify: '`raw-social-mentions-counts` has counts per ticker and time bucket.'
+  on_failure: Stop, read the output of `graph_analyze`, fix the input it names and run the step again.
+- objective: Fuse the news and social signals into one sentiment score with `graph_query` and `graph_analyze`.
+  command: graph_query
+  verify: '`fused-sentiment-signals` covers each ticker present in both inputs.'
+  on_failure: Align the time buckets of both inputs and re-run the fusion with `graph_analyze`.
+- objective: Backtest the fused signal on history with `graph_write` and `document_tools`.
+  command: graph_write
+  verify: '`sentiment-backtest-metrics` reports Sharpe and drawdown.'
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

@@ -3,6 +3,7 @@ name: full-ecosystem-health
 description: >-
   End-to-end ecosystem health check across containers, system resources, workspace, and observability stack. This is the "canary" workflow that validates all infrastructure layers are operational.
 metadata:
+  spec_digest: '771708dfb7fb6a0497bbfd322085771d1012f0cfbc8f3253b0b985f14215d07e'
   version: '1.7.0'
   skill_type: workflow
   domain: ops-workflows
@@ -31,13 +32,51 @@ metadata:
 
 End-to-end ecosystem health check across containers, system resources, workspace, and observability stack. This is the "canary" workflow that validates all infrastructure layers are operational.
 
+<!-- spec:begin -->
+## Goal
+
+End-to-end ecosystem health check across containers, system resources, workspace, and observability stack.
+
 ## Steps
 
-1. Collect system stats with the `intake-agent` using `graph_query` and `nc_files`. Verify that `memory` and `cpu` values are returned.
-2. List containers with the `processor-agent` using `graph_analyze`. Verify that each running container reports a health status.
-3. Check Langfuse with the `validator-agent` using `graph_query`. Verify that a `health` value and recent traces are returned.
-4. Review the workspace with the `report-agent` using `document_tools`. Verify that the workspace list and configuration are returned.
-5. Persist results with `graph_write`. Verify that `graph_query` returns the new health nodes.
+1. Collect system stats with the `intake-agent` using `graph_query` and `nc_files`.
+   - Run: `intake-agent`
+   - Verify: `memory` and `cpu` values are returned.
+2. List containers with the `processor-agent` using `graph_analyze`.
+   - Run: `processor-agent`
+   - Verify: Each running container reports a health status.
+3. Check Langfuse with the `validator-agent` using `graph_query`.
+   - Run: `validator-agent`
+   - Verify: A `health` value and recent traces are returned.
+4. Review the workspace with the `report-agent` using `document_tools`.
+   - Run: `report-agent`
+   - Verify: The workspace list and configuration are returned.
+5. Persist results with `graph_write`.
+   - Run: `graph_write`
+   - Verify: `graph_query` returns the new health nodes.
+
+## Outputs
+
+- `graph_query` returns the new health nodes.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `memory` and `cpu` values are returned | Stop, read the output of `intake-agent`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Each running container reports a health status | Check the connection and rerun the container step. |
+| Step 3 fails | The check did not hold: A `health` value and recent traces are returned | Inspect the Langfuse endpoint, restore it and rerun the check. |
+| Step 4 fails | The check did not hold: The workspace list and configuration are returned | Stop, read the output of `report-agent`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: `graph_query` returns the new health nodes | Read the error, correct the node properties and rewrite. |
+<!-- spec:end -->
 
 ### Step 0: Systems Manager
 **Agent**: `intake-agent`

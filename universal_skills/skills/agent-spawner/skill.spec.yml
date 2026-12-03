@@ -1,0 +1,18 @@
+goal: Run one isolated delegated agent from the AgentConfig model, MCP, TLS, and skills catalogs.
+outputs:
+- The run does not report an unknown model.
+steps:
+- objective: Confirm the AgentConfig catalogs resolve by running `python scripts/spawn_agent.py --help`.
+  command: python scripts/spawn_agent.py --help
+  verify: Usage prints with `--prompt`, `--provider` and `--model-id` options.
+  on_failure: Pick an id that exists in the AgentConfig catalog, or omit the flags to use the default.
+- objective: Write a bounded prompt and run `python scripts/spawn_agent.py --prompt "<bounded task>"`.
+  command: python scripts/spawn_agent.py --prompt "<bounded task>"
+  verify: The child exits 0 and prints a result.
+  on_failure: Stop, read the output of `python scripts/spawn_agent.py --prompt "<bounded task>"`, fix
+    the input it names and run the step again.
+- objective: If a specific model is needed, run `python scripts/spawn_agent.py --provider <provider> --model-id
+    <id> --prompt "<task>"` using an id from the deployment catalog.
+  command: python scripts/spawn_agent.py --provider <provider> --model-id <id> --prompt "<task>"
+  verify: The run does not report an unknown model.
+  on_failure: Pick an id that exists in the AgentConfig catalog, or omit the flags to use the default.

@@ -1,0 +1,26 @@
+goal: Produce a read-only structural and statistical profile of CSV, TSV, JSON, or JSON Lines data without
+  emitting raw field values.
+outputs:
+- No raw values leaked into the report.
+steps:
+- objective: Confirm the dataset is local and its format is supported. Run `ls -l path/to/data.csv` and
+    `head -c 300 path/to/data.csv`.
+  command: ls -l path/to/data.csv
+  verify: It is CSV, TSV, JSON, JSONL, or NDJSON.
+  on_failure: Convert to JSONL of flat objects or an array of objects, then rerun
+- objective: Run the profile with a limit for large inputs. Run `python scripts/profile_dataset.py data.jsonl
+    --limit 50000 --output profile.json`.
+  command: python scripts/profile_dataset.py data.jsonl --limit 50000 --output profile.json
+  verify: '`profile.json` exists.'
+  on_failure: Rerun with `--limit` and note that the profile is sampled
+- objective: Check fingerprint and sampling. Run `python -c "import json;d=json.load(open('profile.json'));print(list(d))"`.
+  command: python -c "import json;d=json.load(open('profile.json'));print(list(d))"
+  verify: The SHA-256, row count, and columns are present and that sampling is recorded if `--limit` was
+    used.
+  on_failure: Stop, read the output of `python -c "import json;d=json.load(open('profile.json'));print(list(d))"`,
+    fix the input it names and run the step again.
+- objective: Store the profile according to the dataset's classification. Run `grep -c "@" profile.json`.
+  command: grep -c "@" profile.json
+  verify: No raw values leaked into the report.
+  on_failure: Stop, read the output of `grep -c "@" profile.json`, fix the input it names and run the
+    step again.

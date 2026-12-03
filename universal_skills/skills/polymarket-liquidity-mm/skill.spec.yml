@@ -1,0 +1,26 @@
+goal: Dual-sided market making with automated inventory skew balancing and capital recycling via position
+  merging
+outputs:
+- Stale orders are cancelled and `updated_market_making_state` lists only live quotes.
+steps:
+- objective: Read orderbook depth and spreads for the target market via `mcp_market_data`.
+  command: mcp_market_data
+  verify: '`bid_ask_depth` has a best bid below the best ask.'
+  on_failure: Stop, read the output of `mcp_market_data`, fix the input it names and run the step again.
+- objective: Measure inventory balance via `mcp_portfolio`.
+  command: mcp_portfolio
+  verify: '`inventory_weight` sums with the cash balance to the account total.'
+  on_failure: Stop, read the output of `mcp_portfolio`, fix the input it names and run the step again.
+- objective: Compute skew offsets via `mcp_risk`.
+  command: mcp_risk
+  verify: '`quoting_price_offsets` lower the ask when long and raise the bid when short.'
+  on_failure: Stop, read the output of `mcp_risk`, fix the input it names and run the step again.
+- objective: Place the dual-sided limit orders with `place-market-making-orders` (`mcp_orders`).
+  command: place-market-making-orders
+  verify: '`dual_limit_orders` lists one bid and one ask order id.'
+  on_failure: Stop, read the output of `place-market-making-orders`, fix the input it names and run the
+    step again.
+- objective: Refresh quotes with `refresh-market-making-orders` (`mcp_orders`).
+  command: refresh-market-making-orders
+  verify: Stale orders are cancelled and `updated_market_making_state` lists only live quotes.
+  on_failure: List open orders with `mcp_orders`, cancel by id explicitly, then repeat Step 5

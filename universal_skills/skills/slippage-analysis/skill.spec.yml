@@ -1,0 +1,18 @@
+goal: Ingest reference market data and execute a supplied strategy via paper trading with freqtrade to
+  capture its own fill/slippage report.
+outputs:
+- The freqtrade run was in dry-run mode (`dry_run` true in its config).
+steps:
+- objective: Ingest reference prices by invoking `$quant-data-ingest` with the strategy universe and window.
+  command: $quant-data-ingest
+  verify: '`normalized_market_dataset` is returned and non-empty.'
+  on_failure: Check the symbol list and dates in the inputs, fix them, and re-invoke `$quant-data-ingest`
+    with the corrected values.
+- objective: Paper-trade the strategy by invoking `$freqtrade-executor` with `normalized_market_dataset`.
+  command: $freqtrade-executor
+  verify: '`execution_report` contains fills with price and slippage fields.'
+  on_failure: Widen the execution window or inspect the strategy entry conditions, and re-invoke `$freqtrade-executor`.
+- objective: Return both artifacts and confirm no live orders were placed.
+  command: dry_run
+  verify: The freqtrade run was in dry-run mode (`dry_run` true in its config).
+  on_failure: Stop the run, set `dry_run` to true in the config, and restart the paper trade.

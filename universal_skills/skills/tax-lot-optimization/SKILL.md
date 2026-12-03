@@ -3,6 +3,7 @@ name: tax-lot-optimization
 description: >-
   Parses lot ledger dates, computes unrealized holding gains, harvests short/long term losses, and synthesizes lot trades.
 metadata:
+  spec_digest: 'b7c5550af719d6b8ee1adcba783af7cb8517c4f221d49483eb41468844ff344c'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Parses lot ledger dates, computes unrealized holding gains, harvests short/long term losses, and synthesizes lot trades.
 
+<!-- spec:begin -->
+## Goal
+
+Parses lot ledger dates, computes unrealized holding gains, harvests short/long term losses, and synthesizes lot trades.
+
 ## Steps
 
-1. Parse the lot ledger with `graph_query` and `sx_search`. Verify that `tax-lot-inventories` lists acquisition dates and cost basis for every lot.
-2. Compute unrealized gains with `graph_analyze`. Verify that `unrealized-capital-gains` separates short-term and long-term totals.
-3. Select harvest candidates under MinTax or FIFO with `graph_query` and `graph_analyze`. Verify that `harvest-lot-candidates` names the policy used.
-4. Synthesize order proposals with `graph_write` and `document_tools`. Verify that `tax-optimized-order-proposals` references only lots from the inventory.
-5. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. Parse the lot ledger with `graph_query` and `sx_search`.
+   - Run: `graph_query`
+   - Verify: `tax-lot-inventories` lists acquisition dates and cost basis for every lot.
+2. Compute unrealized gains with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: `unrealized-capital-gains` separates short-term and long-term totals.
+3. Select harvest candidates under MinTax or FIFO with `graph_query` and `graph_analyze`.
+   - Run: `graph_query`
+   - Verify: `harvest-lot-candidates` names the policy used.
+4. Synthesize order proposals with `graph_write` and `document_tools`.
+   - Run: `graph_write`
+   - Verify: `tax-optimized-order-proposals` references only lots from the inventory.
+5. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `tax-lot-inventories` lists acquisition dates and cost basis for every lot | Re-export the ledger with dates and cost basis and re-run the parse step. |
+| Step 2 fails | The check did not hold: `unrealized-capital-gains` separates short-term and long-term totals | Stop, read the output of `graph_analyze`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `harvest-lot-candidates` names the policy used | Report that no harvest is available and skip order synthesis. |
+| Step 4 fails | The check did not hold: `tax-optimized-order-proposals` references only lots from the inventory | Report that no harvest is available and skip order synthesis. |
+| Step 5 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Lot Ledger Parser
 **Agent**: `data-fetcher`

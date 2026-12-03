@@ -1,0 +1,27 @@
+goal: Scans contract books across Polymarket and other event platforms to identify correlated price anomalies,
+  simulates execution impact, and routes arbitrage trades.
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: Scan Polymarket and other event platforms for correlated price anomalies with `graph_query`
+    and `sx_search`.
+  command: graph_query
+  verify: The output names at least one `arbitrage-opportunities` entry or states that none exist.
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Simulate liquidity, spreads and execution impact with `graph_analyze`.
+  command: graph_analyze
+  verify: '`simulated-execution-impacts` covers every scanned opportunity.'
+  on_failure: Stop, read the output of `graph_analyze`, fix the input it names and run the step again.
+- objective: Audit margin, collateral and drawdown limits with `graph_query` and `graph_analyze`.
+  command: graph_query
+  verify: '`margin-safety-bounds` is produced for each opportunity before any order is sent.'
+  on_failure: Reduce the order size to the bound reported by the risk step and re-submit only that order.
+- objective: Execute the vetted orders and record receipts using `graph_write`.
+  command: graph_write
+  verify: Every `arbitrage-execution-receipts` entry maps to an opportunity that passed both the simulation
+    and the margin audit.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

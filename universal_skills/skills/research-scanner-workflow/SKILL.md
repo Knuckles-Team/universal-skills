@@ -3,6 +3,7 @@ name: research-scanner-workflow
 description: >-
   Discover research papers using ScholarX and bulk ingest them into the Arbora Knowledge Graph
 metadata:
+  spec_digest: '9694ead1aa52241bf29c9094c6eb4c591380ff405ce0f2f52c2d43ede4f54703'
   version: '1.7.0'
   skill_type: workflow
   domain: development-workflows
@@ -31,14 +32,55 @@ metadata:
 
 Discover research papers using ScholarX and bulk ingest them into the Arbora Knowledge Graph
 
+<!-- spec:begin -->
+## Goal
+
+Discover research papers using ScholarX and bulk ingest them into the Arbora Knowledge Graph
+
 ## Steps
 
-1. Ask the user for the research focus (`query`), lookback days, target sources and maximum results. Verify that each of those four parameters is stated before searching.
-2. Search papers with `scholarx_search` using `action='search'`. Verify that the results list matches the requested sources and lookback window.
-3. Submit the discovered paper IDs with `scholarx_download_papers` and poll `action='status'`. Verify that the queue status shows every ID as downloaded.
-4. Ingest the PDFs into the Knowledge Graph with `mcp_arbora_graph_ingest` using `action='ingest'`. Verify that the ingest result reports the number of documents added.
-5. Show the research summary and ingested paper details to the user as the `present-research-summary` output. Verify that each ingested paper appears in the summary.
-6. Persist the results as typed nodes and edges with `graph_write`. Verify that a follow-up `graph_query` returns the new nodes linked to existing domain entities.
+1. Ask the user for the research focus (`query`), lookback days, target sources and maximum results.
+   - Run: `query`
+   - Verify: Each of those four parameters is stated before searching.
+2. Search papers with `scholarx_search` using `action='search'`.
+   - Run: `scholarx_search`
+   - Verify: The results list matches the requested sources and lookback window.
+3. Submit the discovered paper IDs with `scholarx_download_papers` and poll `action='status'`.
+   - Run: `scholarx_download_papers`
+   - Verify: The queue status shows every ID as downloaded.
+4. Ingest the PDFs into the Knowledge Graph with `mcp_arbora_graph_ingest` using `action='ingest'`.
+   - Run: `mcp_arbora_graph_ingest`
+   - Verify: The ingest result reports the number of documents added.
+5. Show the research summary and ingested paper details to the user as the `present-research-summary` output.
+   - Run: `present-research-summary`
+   - Verify: Each ingested paper appears in the summary.
+6. Persist the results as typed nodes and edges with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Outputs
+
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Each of those four parameters is stated before searching | Widen the query or increase the lookback days and call `scholarx_search` again. |
+| Step 2 fails | The check did not hold: The results list matches the requested sources and lookback window | Widen the query or increase the lookback days and call `scholarx_search` again. |
+| Step 3 fails | The check did not hold: The queue status shows every ID as downloaded | Check `action='status'`, remove failed IDs, and resubmit them with `scholarx_download_papers`. |
+| Step 4 fails | The check did not hold: The ingest result reports the number of documents added | Confirm the downloads finished with `action='status'` before calling `mcp_arbora_graph_ingest` again. |
+| Step 5 fails | The check did not hold: Each ingested paper appears in the summary | Stop, read the output of `present-research-summary`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: A follow-up `graph_query` returns the new nodes linked to existing domain entities | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+<!-- spec:end -->
 
 ### Step 0: collect-research-request [skill: user-interaction]
 **Agent**: `scanner-agent`

@@ -1,0 +1,13 @@
+goal: Locate publicly reported macroeconomic indicator releases (CPI, GDP, rates, and similar) and ingest
+  them into the Timeseries Memory backend.
+outputs:
+- '`normalized_macro_series` is stored in Timeseries Memory with one series per indicator.'
+steps:
+- objective: Locate releases by invoking `$web-search` with the indicator list and lookback.
+  command: $web-search
+  verify: '`macro_source_packet` has a source and value for each indicator.'
+  on_failure: Stop, read the output of `$web-search`, fix the input it names and run the step again.
+- objective: Normalize releases by invoking `$quant-data-ingest` with `macro_source_packet`.
+  command: $quant-data-ingest
+  verify: '`normalized_macro_series` is stored in Timeseries Memory with one series per indicator.'
+  on_failure: Stop, read the output of `$quant-data-ingest`, fix the input it names and run the step again.

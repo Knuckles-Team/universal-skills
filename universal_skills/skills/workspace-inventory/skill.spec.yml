@@ -1,0 +1,17 @@
+goal: Full workspace discovery — list available workspace actions, repositories, and validate project
+  structure.
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: List workspace actions with the `rm_workspace_*` tools.
+  command: rm_workspace_*
+  verify: The action list is returned.
+  on_failure: Run the workspace setup action via `rm_workspace_*` and list again.
+- objective: List managed repositories using the `rep_rm_projects` tools.
+  command: rep_rm_projects
+  verify: Each repository is listed with a status.
+  on_failure: Run the workspace setup action via `rm_workspace_*` and list again.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

@@ -1,0 +1,31 @@
+goal: Strict Test-Driven Development (TDD) methodology guide using the Red-Green- Refactor cycle.
+outputs:
+- With `git show --stat HEAD` that the commit holds one tested behavior.
+steps:
+- objective: Break the task into the smallest testable behaviors and pick the simplest one.
+  command: git status --short
+  verify: With `git status --short` that the working tree is clean enough to see only this increment's
+    changes.
+  on_failure: Stop, read the output of `git status --short`, fix the input it names and run the step again.
+- objective: 'Red: write one failing test for that behavior and run it with the repository''s runner,
+    for example `pytest -x tests/<file>::<test_name>`.'
+  command: pytest -x tests/<file>::<test_name>
+  verify: It fails and that the failure message names the missing behavior.
+  on_failure: Fix the setup until the failure message describes the missing behavior
+- objective: 'Green: write the minimum code to pass and run `pytest -x tests/<file>::<test_name>` plus
+    the full suite with `pytest`.'
+  command: pytest -x tests/<file>::<test_name>
+  verify: The new test and the whole suite pass.
+  on_failure: Keep one test, delete or park the rest, and loop one test at a time
+- objective: 'Refactor: remove duplication and improve names in small steps, running `pytest` after each
+    change.'
+  command: pytest
+  verify: The suite stays green after every step.
+  on_failure: Revert the last small change with `git checkout -- <file>` for files you own and redo it
+    in a smaller step
+- objective: Commit the increment with `git add -- <exact files>` and `git commit`, and repeat from step
+    2 for the next behavior.
+  command: git add -- <exact files>
+  verify: With `git show --stat HEAD` that the commit holds one tested behavior.
+  on_failure: Stop, read the output of `git add -- <exact files>`, fix the input it names and run the
+    step again.

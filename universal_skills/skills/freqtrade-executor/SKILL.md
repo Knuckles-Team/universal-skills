@@ -2,6 +2,7 @@
 name: freqtrade-executor
 description: Execute paper-trading algorithms via freqtrader.
 metadata:
+  spec_digest: '38cb737ccc509d2e57c3657bba1f5a4314c5fb4275c6a06972a0d684ee09ebc0'
   version: '1.7.0'
   domain: finance
   skill_type: skill
@@ -17,12 +18,47 @@ Use this skill to convert a vetted trading hypothesis into an executable crypto 
 3. Validate against the Safety framework (Must be Paper-Trading Only).
 4. Use `graph_orchestrate` (`execute_freqtrade`) to deploy the signal generation locally.
 
+<!-- spec:begin -->
+## Goal
+
+Execute paper-trading algorithms via freqtrader.
+
 ## Steps
 
-1. Read the `ConsensusRound` from the Knowledge Graph with `graph_query` for the round id. Verify that the result returns the consensus fields (signal, pair, timeframe) and is not empty.
-2. Draft the `freqtrade` strategy from the consensus and save it as `user_data/strategies/<Name>.py`. Verify that `freqtrade list-strategies --userdir user_data` lists `<Name>` without errors.
-3. Validate the Safety framework constraint by checking `grep -n '"dry_run"' user_data/config.json`. Verify that the value is `true` and refuse to continue otherwise.
-4. Deploy with `graph_orchestrate` using `execute_freqtrade`. Verify that the run status reports success and that the bot log shows dry-run mode.
+1. Read the `ConsensusRound` from the Knowledge Graph with `graph_query` for the round id.
+   - Run: `ConsensusRound`
+   - Verify: The result returns the consensus fields (signal, pair, timeframe) and is not empty.
+2. Draft the `freqtrade` strategy from the consensus and save it as `user_data/strategies/<Name>.py`.
+   - Run: `freqtrade`
+   - Verify: `freqtrade list-strategies --userdir user_data` lists `<Name>` without errors.
+3. Validate the Safety framework constraint by checking `grep -n '"dry_run"' user_data/config.json`.
+   - Run: `grep -n '"dry_run"' user_data/config.json`
+   - Verify: The value is `true` and refuse to continue otherwise.
+4. Deploy with `graph_orchestrate` using `execute_freqtrade`.
+   - Run: `graph_orchestrate`
+   - Verify: The run status reports success and that the bot log shows dry-run mode.
+
+## Outputs
+
+- The run status reports success and that the bot log shows dry-run mode.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The result returns the consensus fields (signal, pair, timeframe) and is not empty | Run `graph_search` for recent `ConsensusRound` nodes, pick the correct id and rerun step 1. |
+| Step 2 fails | The check did not hold: `freqtrade list-strategies --userdir user_data` lists `<Name>` without errors | Open the traceback, fix the named line in the strategy file and rerun `freqtrade list-strategies`. |
+| Step 3 fails | The check did not hold: The value is `true` and refuse to continue otherwise | Stop, read the output of `grep -n '"dry_run"' user_data/config.json`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The run status reports success and that the bot log shows dry-run mode | Read the `graph_orchestrate` run trace for the failing call, restore the runtime, and redeploy. |
+<!-- spec:end -->
 
 ## Failure recovery
 

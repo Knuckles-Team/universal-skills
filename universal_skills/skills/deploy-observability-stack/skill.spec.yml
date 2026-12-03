@@ -1,0 +1,29 @@
+goal: Deploys Prometheus, Grafana, and Loki in parallel and synthesizes dashboard integrations.
+outputs:
+- '`graph_query` returns the stored observability node.'
+steps:
+- objective: Deploy the Prometheus container to scrape system and container metrics (Step 1).
+  command: docker ps
+  verify: '`docker ps` lists the Prometheus container as running and that `prometheus-running` is reported.'
+  on_failure: Stop, read the output of `docker ps`, fix the input it names and run the step again.
+- objective: Deploy Grafana with the Prometheus and Loki data sources auto-registered, through `pt_stack`
+    and `cnt_cm_compose_operations` (Step 2).
+  command: pt_stack
+  verify: '`docker ps` shows Grafana running and that its data sources list both.'
+  on_failure: Edit the data source to the service name on the shared network and use "Save and test" until
+    it reports success
+- objective: Deploy the Loki log aggregation server and sidecars with `pt_docker` and `cnt_cm_container_operations`
+    (Step 3).
+  command: pt_docker
+  verify: '`docker ps` shows Loki running and `loki-running` is reported.'
+  on_failure: Edit the data source to the service name on the shared network and use "Save and test" until
+    it reports success
+- objective: Configure the default health dashboards and alert rules in Grafana and Prometheus (Step 4,
+    `promtool check rules <file>`).
+  command: promtool check rules <file>
+  verify: A Grafana dashboard query returns Prometheus samples and that Loki returns recent log lines.
+  on_failure: Validate the file with `promtool check rules <file>` and reload Prometheus
+- objective: Persist the deployment with `graph_write` (Step 5).
+  command: graph_write
+  verify: '`graph_query` returns the stored observability node.'
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

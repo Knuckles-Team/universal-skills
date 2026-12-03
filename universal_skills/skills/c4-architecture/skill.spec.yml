@@ -1,0 +1,35 @@
+goal: Model AND decide software architecture.
+outputs:
+- The ADR names the trade-offs and the evidence that would flip the decision.
+steps:
+- objective: Query the graph for real components with `kg_query` or `kg_pillar_view` from the `meristem-kg`
+    MCP server.
+  command: kg_query
+  verify: The result lists the containers and components you will draw.
+  on_failure: Re-run `kg_query` or `kg_pillar_view` and regenerate the diagram from the returned nodes.
+- objective: Create the output directory with `mkdir -p docs/architecture`.
+  command: mkdir -p docs/architecture
+  verify: '`ls docs/architecture` succeeds.'
+  on_failure: Stop, read the output of `mkdir -p docs/architecture`, fix the input it names and run the
+    step again.
+- objective: Write the Level 1 and Level 2 diagrams to `docs/architecture/c4-context.md` and `docs/architecture/c4-containers.md`
+    using the Quick Start syntax.
+  command: docs/architecture/c4-context.md
+  verify: '`grep -l "C4Context\|C4Container" docs/architecture/*.md` lists both files.'
+  on_failure: Stop, read the output of `docs/architecture/c4-context.md`, fix the input it names and run
+    the step again.
+- objective: Add Component, Deployment or Dynamic diagrams only where they add value, named `c4-components-{feature}.md`,
+    `c4-deployment.md` or `c4-dynamic-{flow}.md`.
+  command: c4-components-{feature}.md
+  verify: '`ls docs/architecture` shows the naming convention.'
+  on_failure: Stop, read the output of `c4-components-{feature}.md`, fix the input it names and run the
+    step again.
+- objective: Check each diagram against Best Practices with `grep -c "Rel(" docs/architecture/c4-containers.md`.
+  command: grep -c "Rel(" docs/architecture/c4-containers.md
+  verify: Every diagram has a title, labeled arrows and under 20 elements.
+  on_failure: Split it into Context, Container and per-feature Component diagrams.
+- objective: For a forward-looking decision question, follow the Decision workflow in Architecture Decisions
+    and save the ADR with `ls docs/adr` to confirm its location.
+  command: ls docs/adr
+  verify: The ADR names the trade-offs and the evidence that would flip the decision.
+  on_failure: Redo the Decision workflow and load the matching file from `references/architecture-decisions/`.

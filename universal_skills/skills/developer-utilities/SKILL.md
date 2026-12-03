@@ -5,6 +5,7 @@ description: >-
   generation, cryptographic, and networking tools.
 license: MIT
 metadata:
+  spec_digest: '2b41a7e9d6593ee88c601e71d6e3387f92073b67697ef6840b7306e19a895867'
   version: '1.7.0'
   author: Knuckles-Team
   domain: system
@@ -67,16 +68,47 @@ python scripts/crypto_tools.py hash-text --text "hello world" --algorithm "sha25
 python scripts/network_tools.py subnet --cidr "192.168.1.0/24"
 ```
 
+<!-- spec:begin -->
+## Goal
+
+A consolidated suite of developer utilities including formatting, conversion, generation, cryptographic, and networking tools.
+
 ## Steps
 
-1. Choose the script that matches the task.
-   Run `ls scripts/`. Verify that the right one (`dev_tools.py`, `converter_tools.py`, `generator_tools.py`, `crypto_tools.py`, `network_tools.py`) exists.
-2. List the subcommands for the script.
-   Run `python scripts/dev_tools.py --help`. Verify that the subcommand you need appears.
-3. Run the subcommand with its flags.
-   Run for example `python scripts/network_tools.py subnet --cidr 192.168.1.0/24`. Verify that the output is the expected value.
-4. Cross-check the result for the task.
-   For a conversion, run the inverse command, such as `python scripts/converter_tools.py base64 --help`. Verify that the round trip returns the input.
+1. Choose the script that matches the task. Run `ls scripts/`.
+   - Run: `ls scripts/`
+   - Verify: The right one (`dev_tools.py`, `converter_tools.py`, `generator_tools.py`, `crypto_tools.py`, `network_tools.py`) exists.
+2. List the subcommands for the script. Run `python scripts/dev_tools.py --help`.
+   - Run: `python scripts/dev_tools.py --help`
+   - Verify: The subcommand you need appears.
+3. Run the subcommand with its flags. Run for example `python scripts/network_tools.py subnet --cidr 192.168.1.0/24`.
+   - Run: `python scripts/network_tools.py subnet --cidr 192.168.1.0/24`
+   - Verify: The output is the expected value.
+4. Cross-check the result for the task. For a conversion, run the inverse command, such as `python scripts/converter_tools.py base64 --help`.
+   - Run: `python scripts/converter_tools.py base64 --help`
+   - Verify: The round trip returns the input.
+
+## Outputs
+
+- The round trip returns the input.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The right one (`dev_tools.py`, `converter_tools.py`, `generator_tools.py`, `crypto_tools.py`, `network_tools.py`) exists | Stop, read the output of `ls scripts/`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The subcommand you need appears | Stop, read the output of `python scripts/dev_tools.py --help`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The output is the expected value | Stop, read the output of `python scripts/network_tools.py subnet --cidr 192.168.1.0/24`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The round trip returns the input | Stop, read the output of `python scripts/converter_tools.py base64 --help`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

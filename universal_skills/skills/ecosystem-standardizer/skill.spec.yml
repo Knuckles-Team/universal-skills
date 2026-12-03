@@ -1,0 +1,37 @@
+goal: Unified ecosystem standardization workflow for the agent-packages repository.
+outputs:
+- Every project reports passing lint, tests and pre-commit.
+steps:
+- objective: Choose mode and scope (`audit`, `fix`, `onboard` or `report-only`) as in Step 0 below and
+    run the audit with `python scripts/audit_ecosystem.py --agents-dir ${MERISTEM_WORKSPACE_ROOT}/agent-packages/agents
+    --output ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report.md`.
+  command: audit
+  verify: '`head -30 ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report.md` shows an overall score
+    and per-project scorecards.'
+  on_failure: Run `echo $MERISTEM_WORKSPACE_ROOT`, export the workspace root, and verify `ls $MERISTEM_WORKSPACE_ROOT/agent-packages/agents`
+    lists agents.
+- objective: Review the report with the user and stop here for `audit` or `report-only`.
+  command: audit
+  verify: The lowest-scoring projects and most common drift categories were presented with `grep -n "^#"
+    ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report.md`.
+  on_failure: Run `echo $MERISTEM_WORKSPACE_ROOT`, export the workspace root, and verify `ls $MERISTEM_WORKSPACE_ROOT/agent-packages/agents`
+    lists agents.
+- objective: 'For `fix` or `onboard`, run the generators in order: `python scripts/generate_concepts.py`,
+    `python scripts/migrate_env_vars.py`, `python scripts/create_mcp_subdirs.py`, `python scripts/generate_standard_tests.py`,
+    `python scripts/generate_changelogs.py` and `python scripts/cleanup_deprecated.py`.'
+  command: fix
+  verify: Each script prints a created or applied count and that `git status --short` in the target project
+    lists only the expected new files.
+  on_failure: Skip that project and record it as non-applicable in the report.
+- objective: Re-audit with `python scripts/audit_ecosystem.py --agents-dir ${MERISTEM_WORKSPACE_ROOT}/agent-packages/agents
+    --output ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report-post-fix.md`.
+  command: python scripts/audit_ecosystem.py --agents-dir ${MERISTEM_WORKSPACE_ROOT}/agent-packages/agents
+    --output ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report-post-fix.md
+  verify: The post-fix score is higher than the pre-fix score and report the delta.
+  on_failure: Run `echo $MERISTEM_WORKSPACE_ROOT`, export the workspace root, and verify `ls $MERISTEM_WORKSPACE_ROOT/agent-packages/agents`
+    lists agents.
+- objective: If the user asked for validation, call the `rm_projects_validate` MCP tool with `type="all"`.
+  command: rm_projects_validate
+  verify: Every project reports passing lint, tests and pre-commit.
+  on_failure: Read the per-project missing items in the post-fix report and create that file by hand or
+    fix the layout, then re-audit.

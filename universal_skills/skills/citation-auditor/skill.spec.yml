@@ -1,0 +1,36 @@
+goal: Audit whether each citation is reachable, authoritative enough, correctly attributed, and actually
+  supports the nearby claim, including qualifiers and freshness.
+outputs:
+- The counts sum to the number of claims and that replacement suggestions are labeled unreviewed.
+steps:
+- objective: Enumerate every factual claim with its attached citation into a working list. Run `grep -nE
+    '\[[0-9]+\]|https?://' draft.md` to locate citation markers.
+  command: grep -nE '\[[0-9]+\]|https?://' draft.md
+  verify: Each claim has an ID and at least one citation, or is marked uncited.
+  on_failure: Stop, read the output of `grep -nE '\[[0-9]+\]|https?://' draft.md`, fix the input it names
+    and run the step again.
+- objective: Retrieve each cited source and mark it reachable or unverified. Fetch it with `curl -sIL
+    -o /dev/null -w '%{http_code}' <url>` or the `WebFetch` tool.
+  command: curl -sIL -o /dev/null -w '%{http_code}' <url>
+  verify: Every URL has a recorded status and that inaccessible sources are labeled unverified, never
+    guessed from a title.
+  on_failure: Stop, read the output of `curl -sIL -o /dev/null -w '%{http_code}' <url>`, fix the input
+    it names and run the step again.
+- objective: 'Compare each full claim with what the source says: scope, date, quantity, causality, qualifiers.
+    Use `grep -n -i ''<key phrase>''` on the fetched text to find the supporting passage.'
+  command: grep -n -i '<key phrase>'
+  verify: 'Each claim has one status: direct support, inference, partial, contradiction, or no support.'
+  on_failure: Record support as partial, quote the visible text only, and ask the author for the full
+    source
+- objective: 'Check source quality and freshness: author or institution, date, version, corrections, and
+    whether a more primary source is required. Run `grep -c ''|'' audit.md` on the draft table.'
+  command: grep -c '|' audit.md
+  verify: Each row carries a source-quality note and a freshness value.
+  on_failure: Stop, read the output of `grep -c '|' audit.md`, fix the input it names and run the step
+    again.
+- objective: Emit the audit table with counts by status and the blocker list, as in the Output section.
+    Run `grep -c 'no support' audit.md` to confirm the counts.
+  command: grep -c 'no support' audit.md
+  verify: The counts sum to the number of claims and that replacement suggestions are labeled unreviewed.
+  on_failure: Stop, read the output of `grep -c 'no support' audit.md`, fix the input it names and run
+    the step again.

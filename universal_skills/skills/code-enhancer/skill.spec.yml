@@ -1,0 +1,41 @@
+goal: Comprehensive code analysis and enhancement skill that performs 31-domain deep- dive reviews of
+  any codebase.
+outputs:
+- '`python scripts/kg_query_runs.py list` runs and the new run is reported without an ingest error.'
+steps:
+- objective: Validate the analyzer toolchain before a batch with `python scripts/selftest.py`.
+  command: python scripts/selftest.py
+  verify: It exits with status 0.
+  on_failure: Read the failing script name in the output, install the missing tool, and rerun `python
+    scripts/selftest.py`
+- objective: Detect the language ecosystem and analyze the project structure with `python scripts/detect_language.py`
+    and `python scripts/analyze_project.py` (Steps 1-2).
+  command: python scripts/detect_language.py
+  verify: The output names the primary language and the project type.
+  on_failure: Stop, read the output of `python scripts/detect_language.py`, fix the input it names and
+    run the step again.
+- objective: Run linters and tests with `python scripts/run_linters.py` and `python scripts/run_tests.py`
+    (Steps 3-4).
+  command: python scripts/run_linters.py
+  verify: Each JSON output includes findings or a pass/fail ratio.
+  on_failure: Stop, read the output of `python scripts/run_linters.py`, fix the input it names and run
+    the step again.
+- objective: 'Run the deep audits: `python scripts/analyze_codebase.py`, `python scripts/analyze_security.py`,
+    `python scripts/audit_documentation.py`, `python scripts/trace_concepts.py` and `python scripts/analyze_ui.py`
+    (Steps 5-9).'
+  command: python scripts/analyze_codebase.py
+  verify: Each script writes a non-empty JSON result.
+  on_failure: Read the failing script name in the output, install the missing tool, and rerun `python
+    scripts/selftest.py`
+- objective: Generate the graded report and SDD handoff with `python scripts/generate_report.py` (Step
+    10).
+  command: python scripts/generate_report.py
+  verify: The report contains 0-100 scores and a TODO list.
+  on_failure: Stop, read the output of `python scripts/generate_report.py`, fix the input it names and
+    run the step again.
+- objective: Ingest the run into the KG with `python scripts/kg_ingest_run.py reports/repo.enhance.json`
+    (Step 11).
+  command: python scripts/kg_ingest_run.py reports/repo.enhance.json
+  verify: '`python scripts/kg_query_runs.py list` runs and the new run is reported without an ingest error.'
+  on_failure: Stop, read the output of `python scripts/kg_ingest_run.py reports/repo.enhance.json`, fix
+    the input it names and run the step again.

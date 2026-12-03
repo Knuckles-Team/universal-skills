@@ -1,0 +1,32 @@
+goal: 'Install and wire the fleet contribution surface into an agent tool in one step: skills, skill-graphs,
+  workflows, ontologies, prompts, plus MCP config for arbora.'
+outputs:
+- Each provider lists the artifact types and counts installed this run, and follow the printed `source_sync`
+  hint.
+steps:
+- objective: Install the providers with `pip install universal-skills skill-graphs`.
+  command: pip install universal-skills skill-graphs
+  verify: '`pip show universal-skills` prints a version and `install-universal --help` lists `--tool`,
+    `--symlink` and `--arbora`.'
+  on_failure: Run `pip install universal-skills`, or call `python scripts/install.py` from a checkout.
+- objective: Install skills, ontologies and prompts into the target tool with `install-universal --tool
+    claude --symlink --layer atomic --arbora stdio`.
+  command: install-universal --tool claude --symlink --layer atomic --arbora stdio
+  verify: '`ls -l ~/.claude/skills | head` shows symlinks into the installed package.'
+  on_failure: Run `pip install universal-skills`, or call `python scripts/install.py` from a checkout.
+- objective: Confirm the ontology and prompt legs landed with `ls "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/ontologies"
+    "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/prompts"`.
+  command: ls "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/ontologies" "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/prompts"
+  verify: Each lists one folder per provider.
+  on_failure: Install from the checkout with `install-universal --tool claude --from-package <path-to-agents-package>`.
+- objective: Check the MCP wiring with `grep -n '"arbora"' ~/.claude.json`.
+  command: grep -n '"arbora"' ~/.claude.json
+  verify: 'The entry shows `"command": "arbora"` with `--transport stdio`, or the remote `"url"` you passed
+    with `--arbora-url`.'
+  on_failure: Rerun with `--arbora remote --arbora-url https://arbora.example.com/mcp`.
+- objective: Check the manifest with `python3 -m json.tool "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/install-manifest.json"`.
+  command: python3 -m json.tool "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/install-manifest.json"
+  verify: Each provider lists the artifact types and counts installed this run, and follow the printed
+    `source_sync` hint.
+  on_failure: Move the change into `universal_skills/overlays/<skill>/` and run `python scripts/sync_upstream_skills.py
+    --update <source-id>` again.

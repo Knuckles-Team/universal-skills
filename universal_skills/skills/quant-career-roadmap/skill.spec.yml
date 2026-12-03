@@ -1,0 +1,34 @@
+goal: Zero-to-hired quant career roadmap as an executable DAG.
+outputs:
+- A `graph_query` returns the learner's projects linked to the quant role.
+steps:
+- objective: Build math foundations and the Python stack in parallel by consulting the `quant-career-docs`
+    skill-graph.
+  command: quant-career-docs
+  verify: '`math-readiness` and `python-fluency` are met, for example by pulling 5y of AAPL and plotting
+    a 30-day rolling mean in a notebook.'
+  on_failure: Stop, read the output of `quant-career-docs`, fix the input it names and run the step again.
+- objective: Learn the finance fundamentals covering markets, options, bonds and the three canonical edges.
+  command: finance-vocabulary
+  verify: '`finance-vocabulary` is demonstrated by explaining each edge in the learner''s own words.'
+  on_failure: Stop, read the output of `finance-vocabulary`, fix the input it names and run the step again.
+- objective: Build a leak-free first backtest in Backtrader or Zipline and audit for lookahead bias.
+  command: first-backtested-strategy
+  verify: The Sharpe, max drawdown and failure regimes are reported for `first-backtested-strategy`.
+  on_failure: Audit the timestamps for lookahead, add realistic fees and slippage, and recompute Sharpe.
+- objective: Build the portfolio projects after adding ML for finance (HMM regimes, gradient boosting,
+    FinBERT).
+  command: github-portfolio
+  verify: '`github-portfolio` has at least 3 projects with README, metrics and a "what didn''t work" section.'
+  on_failure: Add Sharpe, max drawdown and CAGR versus benchmark, plus a "what didn't work" section to
+    each repo.
+- objective: Pursue optional certifications alongside the portfolio and run the job search on the stated
+    channels.
+  command: offers-and-interview-readiness
+  verify: '`offers-and-interview-readiness` lists target roles and interview prep per role.'
+  on_failure: Stop, read the output of `offers-and-interview-readiness`, fix the input it names and run
+    the step again.
+- objective: Persist the progress, projects and metrics as typed nodes using `graph_write`.
+  command: graph_write
+  verify: A `graph_query` returns the learner's projects linked to the quant role.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

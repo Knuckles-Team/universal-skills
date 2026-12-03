@@ -3,6 +3,7 @@ name: servicenow-incident-tracker
 description: >-
   Fetch active ServiceNow incidents ordered with higher priority showing first
 metadata:
+  spec_digest: 'eec07deea121b1773590f3283176fe76c6646c106048360ec075ce42cb53ca78'
   version: '1.7.0'
   skill_type: workflow
   domain: ops-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Fetch active ServiceNow incidents ordered with higher priority showing first
 
+<!-- spec:begin -->
+## Goal
+
+Fetch active ServiceNow incidents ordered with higher priority showing first
+
 ## Steps
 
-1. Fetch active incidents with `servicenow_get_incidents` using `sysparm_query="active=true^ORDERBYpriority"`. Verify that critical priority incidents appear first.
-2. Present the prioritized incidents from `servicenow_get_incidents` and ask which to inspect. Verify that the user selected an incident or declined to inspect.
-3. Fetch full details with `servicenow_get_incident` using `incident_id="<sys_id>"`. Verify that the response contains history, comments and SLA fields.
-4. Display the `servicenow_get_incident` history, comments, SLA status and remediation plan to the user. Verify that the user confirmed the summary before any follow-up action.
-5. Persist the results as typed nodes and edges with `graph_write`. Verify that a follow-up `graph_query` returns the new nodes linked to existing domain entities.
+1. Fetch active incidents with `servicenow_get_incidents` using `sysparm_query="active=true^ORDERBYpriority"`.
+   - Run: `servicenow_get_incidents`
+   - Verify: Critical priority incidents appear first.
+2. Present the prioritized incidents from `servicenow_get_incidents` and ask which to inspect.
+   - Run: `servicenow_get_incidents`
+   - Verify: The user selected an incident or declined to inspect.
+3. Fetch full details with `servicenow_get_incident` using `incident_id="<sys_id>"`.
+   - Run: `servicenow_get_incident`
+   - Verify: The response contains history, comments and SLA fields.
+4. Display the `servicenow_get_incident` history, comments, SLA status and remediation plan to the user.
+   - Run: `servicenow_get_incident`
+   - Verify: The user confirmed the summary before any follow-up action.
+5. Persist the results as typed nodes and edges with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Outputs
+
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Critical priority incidents appear first | Stop, read the output of `servicenow_get_incidents`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The user selected an incident or declined to inspect | Stop, read the output of `servicenow_get_incidents`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The response contains history, comments and SLA fields | Call again passing `incident_id="<sys_id>"`. |
+| Step 4 fails | The check did not hold: The user confirmed the summary before any follow-up action | Stop, read the output of `servicenow_get_incident`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: A follow-up `graph_query` returns the new nodes linked to existing domain entities | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+<!-- spec:end -->
 
 ### Step 0: ServiceNow Incident Query [skill: servicenow-api]
 **Agent**: `intake-agent`

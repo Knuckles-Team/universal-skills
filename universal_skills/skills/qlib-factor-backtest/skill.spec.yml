@@ -1,0 +1,13 @@
+goal: Ingest market data for a supplied universe and backtest a supplied alpha-factor definition with
+  Qlib.
+outputs:
+- '`backtest_report` contains performance metrics for each factor.'
+steps:
+- objective: Ingest market data for the universe and date range with `$quant-data-ingest`.
+  command: $quant-data-ingest
+  verify: '`normalized_market_dataset` covers every asset in the universe for the full range.'
+  on_failure: Extend the date range in the inputs and repeat both steps.
+- objective: Backtest the supplied factor definitions with `$qlib-backtester` using `normalized_market_dataset`.
+  command: $qlib-backtester
+  verify: '`backtest_report` contains performance metrics for each factor.'
+  on_failure: Rewrite the factor to use fields listed in `normalized_market_dataset` and re-run `$qlib-backtester`.

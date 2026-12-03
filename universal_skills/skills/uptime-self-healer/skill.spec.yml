@@ -1,0 +1,32 @@
+goal: Detect down services in Uptime Kuma and automatically restore them using Container Manager or Portainer
+outputs:
+- It includes the timeline from detection to recovery.
+steps:
+- objective: Read all monitors with `uptime_kuma_get_monitors`.
+  command: uptime_kuma_get_monitors
+  verify: The response lists each monitor and its status.
+  on_failure: Stop, read the output of `uptime_kuma_get_monitors`, fix the input it names and run the
+    step again.
+- objective: Isolate down monitors and ask the user (skill `user-interaction`) to confirm healing.
+  command: user-interaction
+  verify: The user's explicit confirmation is recorded.
+  on_failure: Stop, read the output of `user-interaction`, fix the input it names and run the step again.
+- objective: Inspect the container and its event log with `container_manager_mcp`, and the stack with
+    `portainer-agent`.
+  command: container_manager_mcp
+  verify: The failure cause is identified.
+  on_failure: Stop, read the output of `container_manager_mcp`, fix the input it names and run the step
+    again.
+- objective: Restart with `docker_restart_container` or redeploy via `portainer-agent`.
+  command: docker_restart_container
+  verify: The container reports running.
+  on_failure: Stop, read the output of `docker_restart_container`, fix the input it names and run the
+    step again.
+- objective: Poll `uptime_kuma_get_heartbeats` for the monitor.
+  command: uptime_kuma_get_heartbeats
+  verify: The latest heartbeat status is up.
+  on_failure: Wait for the monitor interval and call `uptime_kuma_get_heartbeats` again.
+- objective: Deliver the recovery report with `user-interaction`.
+  command: user-interaction
+  verify: It includes the timeline from detection to recovery.
+  on_failure: Stop, read the output of `user-interaction`, fix the input it names and run the step again.

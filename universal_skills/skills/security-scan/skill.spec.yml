@@ -1,0 +1,54 @@
+goal: Run automated security scanning across codebases — Bandit for Python, cargo-deny for Rust, semgrep
+  for cross-language SAST, safety for dependency CVEs, and custom rules for the Knuckles-Team architecture.
+outputs:
+- The report lists at least one section per tool and counts by severity.
+steps:
+- objective: Verify the target is a git repository and identify its primary language.
+  command: pyproject.toml
+  verify: For `pyproject.toml` (Python), `Cargo.toml` (Rust), or `package.json` (JS/TS). Ask the caller
+    to specify the path if it cannot be determined.
+  on_failure: Stop, read the output of `pyproject.toml`, fix the input it names and run the step again.
+- objective: '**Stage 1: Bandit** — For Python repos, run `bandit -r -lll <repo>/` to find HIGH/CRITICAL
+    severity issues.'
+  command: bandit -r -lll <repo>/
+  verify: The output lists severity, filename, and line number. Save to `<repo>/security-bandit.txt`.
+  on_failure: Isolate the file, report it separately, continue scanning the rest
+- objective: '**Stage 2: Safety** — For Python repos, extract packages and run `safety check -i` against
+    known CVE databases.'
+  command: safety check -i
+  verify: The output lists CVE IDs and affected package versions. Save to `<repo>/safety-report.json`.
+  on_failure: Run `uv pip freeze > requirements.txt` first, or pass a `requirements.txt` path
+- objective: '**Stage 3: Semgrep** — Run `semgrep --config=auto --json <repo>/` for cross-language SAST.'
+  command: semgrep --config=auto --json <repo>/
+  verify: The JSON output lists `extra.message`, `extra.severity`, and `path` for each result. Save to
+    `<repo>/semgrep-report.json`.
+  on_failure: Run with `--timeout 60 --max-target-bytes 1048576`, or restrict to `--include=*.py,*.js,*.ts,*.rs`
+- objective: '**Stage 4: Ruff Security** — Run `ruff check --select=E,W,F,BLE,SQL,SSRF,PTH,H,S <repo>/`
+    for security-oriented lint rules.'
+  command: ruff check --select=E,W,F,BLE,SQL,SSRF,PTH,H,S <repo>/
+  verify: Each finding has a code prefix (S101, S301, etc.) and file location. Save to `<repo>/ruff-security.txt`.
+  on_failure: Run with `--timeout 60 --max-target-bytes 1048576`, or restrict to `--include=*.py,*.js,*.ts,*.rs`
+- objective: '**Stage 5: cargo-deny** — For Rust repos, run `cargo deny check` to catch vulnerable dependencies
+    and license issues.'
+  command: cargo deny check
+  verify: Each finding has a `CARGO_AUDIT_*` or `CARGO_DENY_*` code. Save to `<repo>/cargo-deny-report.txt`.
+  on_failure: Run `cargo build --workspace` first, or skip cargo-deny
+- objective: '**Stage 6: cargo-audit** — For Rust repos with `Cargo.lock`, run `cargo audit`.'
+  command: Cargo.lock
+  verify: Each advisory has a `name`, `version`, and `advisory.id`. Save to `<repo>/cargo-audit-report.txt`.
+  on_failure: Run `cargo build --workspace` first, or skip cargo-deny
+- objective: '**Stage 7: Secret scanning** — Grep for `api_key`, `password`, `secret`, `token`, `private_key`
+    across source files (excluding tests, fixtures, generated files).'
+  command: api_key
+  verify: Each match includes a file path and line number. Save to `<repo>/secret-scan.txt`.
+  on_failure: Verify the target path is a valid git repository with source files
+- objective: '**Stage 8: Dangerous code scan** — Grep for `eval(`, `exec(`, `os.system(`, `os.popen(`,
+    `pickle.load(` across source files.'
+  command: eval(
+  verify: Each match includes the function name and file location. Save to `<repo>/dangerous-code.txt`.
+  on_failure: Verify the target path is a valid git repository with source files
+- objective: '**Stage 9: Compile report** — Aggregate all findings into `<repo>/SECURITY_SCAN_REPORT.md`
+    with executive summary, severity-ranked findings with file:line references, and remediation recommendations.'
+  command: <repo>/SECURITY_SCAN_REPORT.md
+  verify: The report lists at least one section per tool and counts by severity.
+  on_failure: Verify the target path is a valid git repository with source files

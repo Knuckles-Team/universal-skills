@@ -1,0 +1,21 @@
+goal: Combined workspace + system health validation.
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: List workspace actions and configuration with the `rep_rm_workspace` tools.
+  command: rep_rm_workspace
+  verify: The action list is returned.
+  on_failure: Run the workspace setup action from `rep_rm_workspace` and list again.
+- objective: Read memory and CPU with the `systems-manager` tools.
+  command: systems-manager
+  verify: Both values are present.
+  on_failure: Stop, read the output of `systems-manager`, fix the input it names and run the step again.
+- objective: Check disk usage of the workspace partition with `df -h <workspace-path>`.
+  command: df -h <workspace-path>
+  verify: A usage percentage is reported.
+  on_failure: Stop, read the output of `df -h <workspace-path>`, fix the input it names and run the step
+    again.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

@@ -7,6 +7,7 @@ description: >-
   never deletes anything outside the reclaimer's own safety checks.
 license: MIT
 metadata:
+  spec_digest: '2a84cbb8fffdaaa54ab14ae75cfcabf354a7dae928f3fb2b15280eaef0b837a7'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -32,10 +33,39 @@ Compose the named atomic skills without adding new deletion logic here.
 
 Provide the target host(s) and the reclamation risk tolerance.
 
+<!-- spec:begin -->
+## Goal
+
+Sample a host's current resource utilization and then discover and safely reclaim disk space where it is under pressure.
+
 ## Steps
 
-1. Sample the target host with `$host-resource-sampler` using the workflow inputs. Verify that the `resource_sample` output lists CPU, memory, disk and load values for every target host.
-2. Reclaim space with `$host-disk-reclaimer` by passing `resource_sample` into it. Verify that the returned `reclamation_report` names each path it reclaimed and that every action stayed inside the reclaimer's own safety checks.
+1. Sample the target host with `$host-resource-sampler` using the workflow inputs.
+   - Run: `$host-resource-sampler`
+   - Verify: The `resource_sample` output lists CPU, memory, disk and load values for every target host.
+2. Reclaim space with `$host-disk-reclaimer` by passing `resource_sample` into it.
+   - Run: `$host-disk-reclaimer`
+   - Verify: The returned `reclamation_report` names each path it reclaimed and that every action stayed inside the reclaimer's own safety checks.
+
+## Outputs
+
+- The returned `reclamation_report` names each path it reclaimed and that every action stayed inside the reclaimer's own safety checks.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The `resource_sample` output lists CPU, memory, disk and load values for every target host | Confirm connectivity with `ssh <host> true` and re-invoke `$host-resource-sampler` against the reachable hosts only. |
+| Step 2 fails | The check did not hold: The returned `reclamation_report` names each path it reclaimed and that every action stayed inside the reclaimer's own safety checks | Inspect the disk figures in `resource_sample` and raise the stated risk tolerance input before re-invoking `$host-disk-reclaimer`. |
+<!-- spec:end -->
 
 ### Step 0: host-resource-sampler [skill: host-resource-sampler]
 

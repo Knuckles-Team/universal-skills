@@ -1,0 +1,39 @@
+goal: Agent workflow for validating the workspace using repository-manager MCP tools, fixing issues concurrently
+  across all projects until 0 errors remain, and optionally bumping versions and pushing.
+outputs:
+- The push results list every project and that all were on `main` beforehand.
+steps:
+- objective: Clarify the run parameters with the user, deciding whether `rm_projects_validate` runs validate-only
+    or with `auto_bump`.
+  command: rm_projects_validate
+  verify: The choice is recorded before submitting anything.
+  on_failure: Stop, read the output of `rm_projects_validate`, fix the input it names and run the step
+    again.
+- objective: Submit validation with the `rm_projects_validate` tool, adding `auto_bump=true`, `auto_push=true`
+    and `bump_part` only when requested.
+  command: rm_projects_validate
+  verify: The response returns a job id.
+  on_failure: Check that `repository-manager-mcp` is configured in the client, reconnect it, and resubmit
+    `rm_projects_validate`.
+- objective: Poll with `rm_projects_validate_status` using `job_id` and inspect `ls ${MERISTEM_WORKSPACE_ROOT}/reports/`
+    for the newest `validation-reports-<ts>` folder.
+  command: rm_projects_validate_status
+  verify: Per-project `summary_*.md` files appear and triage them while the run continues.
+  on_failure: Stop, read the output of `rm_projects_validate_status`, fix the input it names and run the
+    step again.
+- objective: Remediate findings with `rm_projects_validate(failed_only=true)` reruns and root-cause fixes.
+  command: rm_projects_validate(failed_only=true)
+  verify: The failed set shrinks to 0.
+  on_failure: Stop, read the output of `rm_projects_validate(failed_only=true)`, fix the input it names
+    and run the step again.
+- objective: Run the final regression sweep with `rm_projects_validate` on all repositories with no filtering.
+  command: rm_projects_validate
+  verify: The report shows 0 failures.
+  on_failure: Read `failed_details`, fix the dependent, rerun with `failed_only=true`, then repeat the
+    full sweep.
+- objective: When approved, call `rm_workspace_maintain` for the bump and `rm_git_phased_push` for the
+    push.
+  command: rm_workspace_maintain
+  verify: The push results list every project and that all were on `main` beforehand.
+  on_failure: List branches with `rm_workspace_list_branches`, ask the user how to proceed, and only then
+    rerun the release.

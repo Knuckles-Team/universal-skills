@@ -1,0 +1,31 @@
+goal: 'Defensive market-surveillance pipeline: pull a trailing order-flow/book window for a symbol, compute
+  Kyle insider/stealth-trading scores (informed-flow share, detection hazard, legal-risk) via the engine
+  surveillance_risk kernel, register and backtest the signal so it self-weights, evaluate the adverse-selection
+  quoting posture, and persist a SurveillanceSignal report into the knowledge graph.'
+outputs:
+- A `SurveillanceSignal` node exists with a `grounded_in` edge to the source paper.
+steps:
+- objective: Pull the trailing window with `emerald_exchange_get_historical`.
+  command: emerald_exchange_get_historical
+  verify: '`surveillance-window` has `buy_vol`, `sell_vol`, `p_mean`, `signed_flow`, `price_changes` and
+    `baseline_sigma`.'
+  on_failure: Rebuild the window with all six fields and pass `baseline_sigma` of 0 to use the sample
+    std
+- objective: Score the window with `emerald_signals_surveillance`.
+  command: emerald_signals_surveillance
+  verify: The response includes `legal_risk_score` in [0,1] and a `registered-signal-id`.
+  on_failure: Report the block only and leave the stage unchanged for a human decision
+- objective: Backtest the signal with `emerald_strategy_*` action `backtest`.
+  command: emerald_strategy_*
+  verify: '`pbo` is reported and signals with `pbo > 0.5` are discarded.'
+  on_failure: Stop, read the output of `emerald_strategy_*`, fix the input it names and run the step again.
+- objective: Evaluate the quoting posture with `MarketMakingController.decide` and `RiskGuard.evaluate_graduation`.
+  command: MarketMakingController.decide
+  verify: The report names a posture (quote, widen or withdraw) and graduation eligibility without changing
+    the stage.
+  on_failure: Stop, read the output of `MarketMakingController.decide`, fix the input it names and run
+    the step again.
+- objective: Persist the report with `graph_write`.
+  command: graph_write
+  verify: A `SurveillanceSignal` node exists with a `grounded_in` edge to the source paper.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

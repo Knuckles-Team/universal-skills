@@ -1,0 +1,27 @@
+goal: Git operations that are safe in a personal checkout but corrupt or leak work in a repository shared
+  by multiple concurrent worktrees or sessions — harness-managed worktree isolation, git stash, and git
+  add -A/-.
+outputs:
+- Only the files you intended appear before you commit.
+steps:
+- objective: Inspect the checkout before acting with `git worktree list`.
+  command: git worktree list
+  verify: You know every linked worktree and treat each one other than yours as possibly in use.
+  on_failure: Stop, read the output of `git worktree list`, fix the input it names and run the step again.
+- objective: Create isolation with `git worktree add <path> -b <branch> <base>` instead of a harness worktree
+    tool.
+  command: git worktree add <path> -b <branch> <base>
+  verify: '`git -C <path> rev-parse --is-bare-repository` prints `false` and `git config core.bare` prints
+    `false`.'
+  on_failure: Run `git config core.bare false` and confirm with `git status`.
+- objective: Compare or park work with `git diff <base> -- <path>` or `git show <base>:<path>`, never
+    `git stash`.
+  command: git diff <base> -- <path>
+  verify: '`git stash list` shows no new entry.'
+  on_failure: Stop, run `git fsck --unreachable` to find the stash commit, and reapply by SHA to the owner's
+    worktree.
+- objective: Stage with `git add -- path/to/file` and review with `git diff --cached --name-status` and
+    `git diff --cached`.
+  command: git add -- path/to/file
+  verify: Only the files you intended appear before you commit.
+  on_failure: Run `git restore --staged .` then stage again with explicit paths.

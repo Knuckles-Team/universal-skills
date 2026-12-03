@@ -1,0 +1,30 @@
+goal: Formulates new trading strategies, runs a swarm debate to vet them, backtests them, and rolls out
+  from paper trade to live capital endpoints.
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: Generate hypotheses with `graph_query` and `sx_search` over regimes and anomalies.
+  command: graph_query
+  verify: '`strategy-blueprint` is returned.'
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Vet the logic through the swarm debate with `graph_analyze`.
+  command: graph_analyze
+  verify: '`debate-transcript-and-feedback` records a verdict.'
+  on_failure: Revise the blueprint using the feedback and repeat the debate step.
+- objective: Backtest over the historical window with `graph_query` and `graph_analyze`.
+  command: graph_query
+  verify: '`backtest-performance-metrics` includes return and drawdown.'
+  on_failure: Check the data window and parameters, and re-run the backtest before advancing.
+- objective: Run the paper-trade period using `graph_write` and `document_tools`.
+  command: graph_write
+  verify: '`paper-trade-forward-tearsheet` covers the full period.'
+  on_failure: Do not advance to live. Analyze the tearsheet and return to the hypothesis step.
+- objective: Deploy with restricted capital limits only after the paper results pass.
+  command: live-deployment-receipt
+  verify: '`live-deployment-receipt` shows the capital cap applied.'
+  on_failure: Stop, read the output of `live-deployment-receipt`, fix the input it names and run the step
+    again.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

@@ -1,0 +1,24 @@
+goal: 'Process a payroll cycle: compute pay and taxes, check compliance, and disburse payments.'
+outputs:
+- KPIs are updated.
+steps:
+- objective: Query payroll data via `graph_query`.
+  command: graph_query
+  verify: Employees, hours, PTO and deductions are returned.
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Compute withholdings with `data_science_mcp`.
+  command: data_science_mcp
+  verify: Federal, state, FICA and FUTA/SUTA figures exist for each employee.
+  on_failure: Stop, read the output of `data_science_mcp`, fix the input it names and run the step again.
+- objective: Validate FLSA rules with `graph_query`.
+  command: graph_query
+  verify: The compliance result flags no violations.
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Execute payroll with `graph_write` after human sign-off.
+  command: graph_write
+  verify: Paystubs and `PayrollRecord` nodes exist.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.
+- objective: Report with the `arbora` agent.
+  command: arbora
+  verify: KPIs are updated.
+  on_failure: Stop, read the output of `arbora`, fix the input it names and run the step again.

@@ -4,6 +4,7 @@ description: >-
   Run Claude Code unattended ("while you sleep") to drive the arbora Loop engine — feature extraction + innovation distillation — behind a governance-derived permission fence. Use when the user wants to "run the loop overnight", "let Claude work unattended", "run while I sleep", "set up an autonomous build session", or "drive the evolution loop without babysitting".
 license: MIT
 metadata:
+  spec_digest: '57d1974701b16ec65d2df5984c11ce5cc0e175a6404df39134066d5241c403fb'
   version: '1.7.0'
   author: Knuckles-Team
   concepts: [OS-5.40, OS-5.41, ECO-4.47, SAFE-1.8]
@@ -47,13 +48,51 @@ meristem harness-fence --target ~/.claude --dry-run
 Confirm `defaultMode == "acceptEdits"`, `bypassPermissions` absent, and the deny
 list contains the irreversible + secret rules.
 
+<!-- spec:begin -->
+## Goal
+
+Run Claude Code unattended ("while you sleep") to drive the arbora Loop engine — feature extraction + innovation distillation — behind a governance-derived permission fence.
+
 ## Steps
 
-1. Preview the fence with `meristem harness-fence --target ~/.claude --dry-run`. Verify that the output shows `defaultMode` as `acceptEdits`, no `bypassPermissions`, and a deny list that includes force-push, hard reset and secret files.
-2. Write the fence with `meristem harness-fence --target ~/.claude`. Verify with `grep -c bypassPermissions ~/.claude/settings.json` that the count is 0 and that `.claudeignore` exists next to it.
-3. Start the run with `meristem sleep-run --max-cycles 6 --max-topics 5 --workspace .`, or hand Claude the goal prompt from section 2. Verify that it prints a JSON report containing `cycles_run` and `stop_reason`.
-4. Review the morning summary with `git log --oneline -n 10` and `grep -n "" MEMORY.md | tail -40`. Verify that `commits` in the report matches the new commits and that `summary_path` points to the written `MEMORY.md`.
-5. Approve or reject the `ask`-list actions that the gate halted. Verify that each halted action is recorded in the summary before you approve it.
+1. Preview the fence with `meristem harness-fence --target ~/.claude --dry-run`.
+   - Run: `meristem harness-fence --target ~/.claude --dry-run`
+   - Verify: The output shows `defaultMode` as `acceptEdits`, no `bypassPermissions`, and a deny list that includes force-push, hard reset and secret files.
+2. Write the fence with `meristem harness-fence --target ~/.claude`.
+   - Run: `meristem harness-fence --target ~/.claude`
+   - Verify: With `grep -c bypassPermissions ~/.claude/settings.json` that the count is 0 and that `.claudeignore` exists next to it.
+3. Start the run with `meristem sleep-run --max-cycles 6 --max-topics 5 --workspace .`, or hand Claude the goal prompt from section 2.
+   - Run: `meristem sleep-run --max-cycles 6 --max-topics 5 --workspace .`
+   - Verify: It prints a JSON report containing `cycles_run` and `stop_reason`.
+4. Review the morning summary with `git log --oneline -n 10` and `grep -n "" MEMORY.md | tail -40`.
+   - Run: `git log --oneline -n 10`
+   - Verify: `commits` in the report matches the new commits and that `summary_path` points to the written `MEMORY.md`.
+5. Approve or reject the `ask`-list actions that the gate halted.
+   - Run: `ask`
+   - Verify: Each halted action is recorded in the summary before you approve it.
+
+## Outputs
+
+- Each halted action is recorded in the summary before you approve it.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The output shows `defaultMode` as `acceptEdits`, no `bypassPermissions`, and a deny list that includes force-push, hard reset and secret files | Rerun `meristem harness-fence --target ~/.claude` once arbora responds, and recheck with `--dry-run` before leaving |
+| Step 2 fails | The check did not hold: With `grep -c bypassPermissions ~/.claude/settings.json` that the count is 0 and that `.claudeignore` exists next to it | Rerun `meristem harness-fence --target ~/.claude` once arbora responds, and recheck with `--dry-run` before leaving |
+| Step 3 fails | The check did not hold: It prints a JSON report containing `cycles_run` and `stop_reason` | Review the summary and start another run with a larger `--max-cycles` |
+| Step 4 fails | The check did not hold: `commits` in the report matches the new commits and that `summary_path` points to the written `MEMORY.md` | Stop, read the output of `git log --oneline -n 10`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Each halted action is recorded in the summary before you approve it | Review it in the morning and run the action yourself, or move it to `allow` through governance policy |
+<!-- spec:end -->
 
 ## Failure recovery
 

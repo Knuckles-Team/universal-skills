@@ -1,0 +1,20 @@
+goal: Audit active SSH tunnels and network connectivity alongside system network interface status.
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: List active tunnels with `tun_tm_hosts` and `tun_tm_system`.
+  command: tun_tm_hosts
+  verify: The tunnel list is returned.
+  on_failure: Stop, read the output of `tun_tm_hosts`, fix the input it names and run the step again.
+- objective: Collect interface stats and connections using the `systems-manager` network tools.
+  command: systems-manager
+  verify: Interfaces and connection counts are present.
+  on_failure: Stop, read the output of `systems-manager`, fix the input it names and run the step again.
+- objective: Get the firewall rule summary using the `systems-manager` firewall tool.
+  command: systems-manager
+  verify: The rule list is returned.
+  on_failure: Stop, read the output of `systems-manager`, fix the input it names and run the step again.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

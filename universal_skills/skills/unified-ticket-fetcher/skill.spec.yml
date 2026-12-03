@@ -1,0 +1,16 @@
+goal: Unified Ticket Fetcher atomic skill.
+outputs:
+- '`status` is SUCCESS and `task_count` equals the length of `normalized_tasks`.'
+steps:
+- objective: Resolve credentials and poll Jira, Plane and ServiceNow for assigned tickets.
+  command: raw_payloads
+  verify: '`raw_payloads` has an entry per configured provider.'
+  on_failure: Fix that provider's credentials with the environment variables it uses and poll it again.
+- objective: Aggregate the payloads and drop completed items.
+  command: aggregated_list
+  verify: '`aggregated_list` is non-empty and `failed_providers` names any failures.'
+  on_failure: Fix that provider's credentials with the environment variables it uses and poll it again.
+- objective: Normalize to the unified schema and sort by priority.
+  command: status
+  verify: '`status` is SUCCESS and `task_count` equals the length of `normalized_tasks`.'
+  on_failure: Check the provider query filters, for example `assignee = currentUser()`.

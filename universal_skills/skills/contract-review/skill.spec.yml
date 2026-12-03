@@ -1,0 +1,32 @@
+goal: 'Review a contract for risk and compliance: parse the document, extract and assess clauses, research
+  legal context, check compliance, and produce a risk report.'
+outputs:
+- '`graph_query` returns the Contract node with `hasClause` edges and that the report carries a 0.0-1.0
+  risk score.'
+steps:
+- objective: Parse the contract PDF or DOCX into structured text with `document_tools` (Step 0).
+  command: document_tools
+  verify: The parsed output lists section headings, numbered clauses and definitions.
+  on_failure: Run OCR on the file with `document_tools` and parse the OCR output instead
+- objective: Extract and classify clauses against `ontology_legal.ttl:ContractClause` with `graph_analyze`
+    (Step 1).
+  command: ontology_legal.ttl:ContractClause
+  verify: Each clause carries a HIGH, MEDIUM or LOW risk label.
+  on_failure: Classify it manually against the ten listed clause types and mark it for human review
+- objective: Check precedent with `graph_query` and `sx_search` for similar contracts, case law and statutes
+    (Step 2).
+  command: graph_query
+  verify: Each cited precedent resolves to a KG node or a search result.
+  on_failure: Widen the query to the clause type alone, check the search server is up, and record "no
+    precedent" in the report
+- objective: Validate the clauses against applicable law and governance documents using `graph_query`
+    (Step 3).
+  command: graph_query
+  verify: The output is a compliance checklist with a pass or fail per requirement.
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Generate the review report and persist the Contract node with `graph_write` (Step 4).
+  command: graph_write
+  verify: '`graph_query` returns the Contract node with `hasClause` edges and that the report carries
+    a 0.0-1.0 risk score.'
+  on_failure: Fix the node properties to match `ontology_legal.ttl`, confirm access with `graph_query`,
+    and resubmit

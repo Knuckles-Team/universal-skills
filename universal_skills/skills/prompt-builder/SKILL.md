@@ -4,6 +4,7 @@ description: >-
   Author and validate canonical system-prompt JSON blueprints for meristem agents and agent-packages. Use when creating or fixing a main_agent.json / a prompts directory JSON system prompt, when an agent-package needs its system prompt, or when a prompt must conform to the StructuredPrompt canonical schema. Do NOT use for content-generation templates or for authoring skills (use skill-builder).
 license: MIT
 metadata:
+  spec_digest: '8e36af375cc34e35c687e71603a6becf11ea5b4820a075a5967df53dd2f949ec'
   version: '1.7.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -66,12 +67,47 @@ The validator fails on any non-canonical field. It is the same
 `validate_canonical` used by the CI gate (`check_prompt_schema.py`) and
 per-package `test_prompt_parity.py`, so "valid here" means "valid in CI".
 
+<!-- spec:begin -->
+## Goal
+
+Author and validate canonical system-prompt JSON blueprints for meristem agents and agent-packages.
+
 ## Steps
 
-1. Choose the `task` slug, `source` namespace, role and directive for the agent. Verify that `ls scripts/` shows `build_prompt.py` and `validate_prompt.py`.
-2. Generate the blueprint with `python scripts/build_prompt.py --task <slug> --source <source> --directive "<text>" -o prompts/main_agent.json`. Verify that the output file exists and holds `instructions.core_directive`.
-3. Validate it with `python scripts/validate_prompt.py prompts/main_agent.json`. Verify that the validator exits with status 0.
-4. Check the contract fields with `grep -n '"schema_version"\|"type"' prompts/main_agent.json`. Verify that `schema_version` is `1.0` and `type` is `prompt`.
+1. Choose the `task` slug, `source` namespace, role and directive for the agent.
+   - Run: `task`
+   - Verify: `ls scripts/` shows `build_prompt.py` and `validate_prompt.py`.
+2. Generate the blueprint with `python scripts/build_prompt.py --task <slug> --source <source> --directive "<text>" -o prompts/main_agent.json`.
+   - Run: `python scripts/build_prompt.py --task <slug> --source <source> --directive "<text>" -o prompts/main_agent.json`
+   - Verify: The output file exists and holds `instructions.core_directive`.
+3. Validate it with `python scripts/validate_prompt.py prompts/main_agent.json`.
+   - Run: `python scripts/validate_prompt.py prompts/main_agent.json`
+   - Verify: The validator exits with status 0.
+4. Check the contract fields with `grep -n '"schema_version"\|"type"' prompts/main_agent.json`.
+   - Run: `grep -n '"schema_version"\|"type"' prompts/main_agent.json`
+   - Verify: `schema_version` is `1.0` and `type` is `prompt`.
+
+## Outputs
+
+- `schema_version` is `1.0` and `type` is `prompt`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `ls scripts/` shows `build_prompt.py` and `validate_prompt.py` | Stop, read the output of `task`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The output file exists and holds `instructions.core_directive` | Stop, read the output of `python scripts/build_prompt.py --task <slug> --source <source> --directive "<text>" -o prompts/main_agent.json`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The validator exits with status 0 | Stop, read the output of `python scripts/validate_prompt.py prompts/main_agent.json`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `schema_version` is `1.0` and `type` is `prompt` | Stop, read the output of `grep -n '"schema_version"\|"type"' prompts/main_agent.json`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

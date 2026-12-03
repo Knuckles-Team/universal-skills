@@ -4,6 +4,7 @@ description: >-
   Audit a skill catalog for routing quality, atomicity, workflow DAG integrity, placeholder content, team-config drift, broken resource links, and taxonomy consistency. Use when reviewing all SKILL.md files in a repository, deciding which skills to refine or retire, checking a catalog migration, or producing a complete per-skill quality report for canonical catalog entries.
 license: MIT
 metadata:
+  spec_digest: '668fef00f716eff637fb3039e29c250ca89e523230df39596fc532c1356b96f4'
   version: '1.7.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -35,13 +36,51 @@ Use `--format json` for automation or `--format markdown --output <path>` for a
 reviewable catalog report. The default exit policy fails only on structural
 errors. Use `--fail-on warning` when establishing a fully clean catalog.
 
+<!-- spec:begin -->
+## Goal
+
+Audit a skill catalog for routing quality, atomicity, workflow DAG integrity, placeholder content, team-config drift, broken resource links, and taxonomy consistency.
+
 ## Steps
 
-1. Change to the universal-skills repository root with `cd <repo root>`. Verify that `ls universal_skills` lists the domain directories.
-2. Run `python universal_skills/skills/skill-catalog-auditor/scripts/audit_catalog.py universal_skills`. Verify that it prints a findings summary and exits 0 unless a structural error exists.
-3. Produce a reviewable report with `python universal_skills/skills/skill-catalog-auditor/scripts/audit_catalog.py universal_skills --format markdown --output <path>`. Verify that the file at `<path>` exists and lists findings per skill path.
-4. Triage each reported path with `grep -n "error" <report path>` and fix errors before warnings. Verify that every error is fixed or has a written reason.
-5. Re-run with `--fail-on warning` after fixes. Verify that it exits 0, and regenerate `.bumpversion.cfg` if any `SKILL.md` was added or removed.
+1. Change to the universal-skills repository root with `cd <repo root>`.
+   - Run: `cd <repo root>`
+   - Verify: `ls universal_skills` lists the domain directories.
+2. Run `python universal_skills/skills/skill-catalog-auditor/scripts/audit_catalog.py universal_skills`.
+   - Run: `python universal_skills/skills/skill-catalog-auditor/scripts/audit_catalog.py universal_skills`
+   - Verify: It prints a findings summary and exits 0 unless a structural error exists.
+3. Produce a reviewable report with `python universal_skills/skills/skill-catalog-auditor/scripts/audit_catalog.py universal_skills --format markdown --output <path>`.
+   - Run: `python universal_skills/skills/skill-catalog-auditor/scripts/audit_catalog.py universal_skills --format markdown --output <path>`
+   - Verify: The file at `<path>` exists and lists findings per skill path.
+4. Triage each reported path with `grep -n "error" <report path>` and fix errors before warnings.
+   - Run: `grep -n "error" <report path>`
+   - Verify: Every error is fixed or has a written reason.
+5. Re-run with `--fail-on warning` after fixes.
+   - Run: `--fail-on warning`
+   - Verify: It exits 0, and regenerate `.bumpversion.cfg` if any `SKILL.md` was added or removed.
+
+## Outputs
+
+- It exits 0, and regenerate `.bumpversion.cfg` if any `SKILL.md` was added or removed.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `ls universal_skills` lists the domain directories | Stop, read the output of `cd <repo root>`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: It prints a findings summary and exits 0 unless a structural error exists | Open the path in the finding, fix that contract, and re-run the audit |
+| Step 3 fails | The check did not hold: The file at `<path>` exists and lists findings per skill path | Open the path in the finding, fix that contract, and re-run the audit |
+| Step 4 fails | The check did not hold: Every error is fixed or has a written reason | Stop, read the output of `grep -n "error" <report path>`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: It exits 0, and regenerate `.bumpversion.cfg` if any `SKILL.md` was added or removed | Stop, read the output of `--fail-on warning`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

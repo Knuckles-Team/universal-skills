@@ -3,6 +3,7 @@ name: capability-discovery
 description: >-
   Discovery workflow that probes available capabilities across MCP servers. Tests tool introspection, not execution — useful for building capability maps.
 metadata:
+  spec_digest: '9a43c13ad097fd3feb3cf66bda47e3f6ca1938365f369b6a17d1f600fb2aa80c'
   version: '1.7.0'
   skill_type: workflow
   domain: system-workflows
@@ -29,12 +30,47 @@ metadata:
 
 Discovery workflow that probes available capabilities across MCP servers. Tests tool introspection, not execution — useful for building capability maps.
 
+<!-- spec:begin -->
+## Goal
+
+Discovery workflow that probes available capabilities across MCP servers.
+
 ## Steps
 
-1. Probe the transcription capability of the audio transcriber server by asking for the `transcribe_audio` tool description (Step 0). Verify that the reply mentions both `transcribe` and `audio`.
-2. Probe the data science server for its tools and parameters through the `analyzer-agent` tools `graph_analyze` and `tun_tm_security` (Step 1). Verify that the reply names a `dataset` parameter and at least one tool.
-3. Probe the research paper server for its available sources via `tun_tm_remote` and `tun_tm_inventory` (Step 2). Verify that the reply lists at least one `source`.
-4. Persist the discovered capability map with `graph_write` (Step 3). Verify that the written nodes are returned by a `graph_query` lookup for the workflow run.
+1. Probe the transcription capability of the audio transcriber server by asking for the `transcribe_audio` tool description (Step 0).
+   - Run: `transcribe_audio`
+   - Verify: The reply mentions both `transcribe` and `audio`.
+2. Probe the data science server for its tools and parameters through the `analyzer-agent` tools `graph_analyze` and `tun_tm_security` (Step 1).
+   - Run: `analyzer-agent`
+   - Verify: The reply names a `dataset` parameter and at least one tool.
+3. Probe the research paper server for its available sources via `tun_tm_remote` and `tun_tm_inventory` (Step 2).
+   - Run: `tun_tm_remote`
+   - Verify: The reply lists at least one `source`.
+4. Persist the discovered capability map with `graph_write` (Step 3).
+   - Run: `graph_write`
+   - Verify: The written nodes are returned by a `graph_query` lookup for the workflow run.
+
+## Outputs
+
+- The written nodes are returned by a `graph_query` lookup for the workflow run.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The reply mentions both `transcribe` and `audio` | Compare against the server's tool list, update the expected keywords in the Step to the real tool name, and record the mismatch in the report |
+| Step 2 fails | The check did not hold: The reply names a `dataset` parameter and at least one tool | Compare against the server's tool list, update the expected keywords in the Step to the real tool name, and record the mismatch in the report |
+| Step 3 fails | The check did not hold: The reply lists at least one `source` | Compare against the server's tool list, update the expected keywords in the Step to the real tool name, and record the mismatch in the report |
+| Step 4 fails | The check did not hold: The written nodes are returned by a `graph_query` lookup for the workflow run | Confirm arbora is reachable with `graph_query`, grant the write scope, and resubmit Step 3 |
+<!-- spec:end -->
 
 ### Step 0: Audio Transcriber
 **Agent**: `scanner-agent`

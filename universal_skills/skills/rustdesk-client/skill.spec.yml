@@ -1,0 +1,28 @@
+goal: Installs and configures the self-hosted RustDesk client on Debian/Ubuntu hosts.
+outputs:
+- The service prints `active` and that the ID is not `unknown`.
+steps:
+- objective: Confirm the host is Debian or Ubuntu with `grep -E '^ID(_LIKE)?=' /etc/os-release` and read
+    the architecture with `uname -m`.
+  command: grep -E '^ID(_LIKE)?=' /etc/os-release
+  verify: The output names debian or ubuntu and that the architecture is `x86_64` or `aarch64`.
+  on_failure: Stop, because only those two `.deb` builds exist, and use a supported host
+- objective: Collect the rendezvous server, public key and optional relay server (arguments or `$RENDEZVOUS_SERVER`,
+    `$PUBLIC_KEY`, `$RELAY_SERVER`).
+  command: $RENDEZVOUS_SERVER
+  verify: '`test -n "$RENDEZVOUS_SERVER" -a -n "$PUBLIC_KEY"` exits 0, since the installer aborts without
+    both.'
+  on_failure: Export `RENDEZVOUS_SERVER` and `PUBLIC_KEY` or pass them as arguments, then rerun the script
+- objective: Copy the inline installer to `/tmp/install_rustdesk_client.sh` and run it as root with `sudo
+    bash /tmp/install_rustdesk_client.sh <rendezvous_server> <public_key> [relay_server]`.
+  command: /tmp/install_rustdesk_client.sh
+  verify: '`dpkg -s rustdesk` reports `Status: install ok installed`.'
+  on_failure: Export `RENDEZVOUS_SERVER` and `PUBLIC_KEY` or pass them as arguments, then rerun the script
+- objective: Check the generated profiles with `sudo ls -l /root/.config/rustdesk/RustDesk2.toml /home/*/.config/rustdesk/RustDesk2.toml`.
+  command: sudo ls -l /root/.config/rustdesk/RustDesk2.toml /home/*/.config/rustdesk/RustDesk2.toml
+  verify: Each file is mode `-rw-------` and contains the rendezvous server.
+  on_failure: Export `RENDEZVOUS_SERVER` and `PUBLIC_KEY` or pass them as arguments, then rerun the script
+- objective: Check the service with `systemctl is-active rustdesk` and fetch the ID with `rustdesk --get-id`.
+  command: systemctl is-active rustdesk
+  verify: The service prints `active` and that the ID is not `unknown`.
+  on_failure: Wait a few seconds after `systemctl start rustdesk` and read the ID from `/root/.config/rustdesk/RustDesk.toml`

@@ -3,6 +3,7 @@ name: deploy-platform-stack
 description: >-
   End-to-end deployment of an infrastructure platform using docker-compose files and Portainer MCP.
 metadata:
+  spec_digest: '4e929b3895efe2ce270c6c14e9a069a026a672090987d06ff9e02b78d821bcf7'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -27,11 +28,43 @@ metadata:
 
 End-to-end deployment of an infrastructure platform using docker-compose files and Portainer MCP.
 
+<!-- spec:begin -->
+## Goal
+
+End-to-end deployment of an infrastructure platform using docker-compose files and Portainer MCP.
+
 ## Steps
 
-1. Resolve the target endpoint ID with `portainer_get_endpoints` (Step 0). Verify that the response contains an endpoint with a numeric `id` and the expected name.
-2. Create the standalone stack from the docker-compose file with `portainer_stack` (Step 1). Verify that the stack appears in `portainer_stack` list output with status active and that its services are running.
-3. Persist the deployment record with `graph_write` (Step 2). Verify that `graph_query` returns the stored stack node linked to the endpoint.
+1. Resolve the target endpoint ID with `portainer_get_endpoints` (Step 0).
+   - Run: `portainer_get_endpoints`
+   - Verify: The response contains an endpoint with a numeric `id` and the expected name.
+2. Create the standalone stack from the docker-compose file with `portainer_stack` (Step 1).
+   - Run: `portainer_stack`
+   - Verify: The stack appears in `portainer_stack` list output with status active and that its services are running.
+3. Persist the deployment record with `graph_write` (Step 2).
+   - Run: `graph_write`
+   - Verify: `graph_query` returns the stored stack node linked to the endpoint.
+
+## Outputs
+
+- `graph_query` returns the stored stack node linked to the endpoint.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The response contains an endpoint with a numeric `id` and the expected name | Check the Portainer URL and token configuration and call the tool again with a valid token |
+| Step 2 fails | The check did not hold: The stack appears in `portainer_stack` list output with status active and that its services are running | Run `docker compose -f <file> config` to find the error, fix it, and recreate the stack |
+| Step 3 fails | The check did not hold: `graph_query` returns the stored stack node linked to the endpoint | Update the existing stack through `portainer_stack` instead, or choose a new stack name |
+<!-- spec:end -->
 
 ### Step 0: resolve-portainer-endpoint [skill: portainer-mcp]
 **Agent**: `discovery-agent`

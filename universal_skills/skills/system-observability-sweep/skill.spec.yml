@@ -1,0 +1,20 @@
+goal: Cross-system health and resource check combining system metrics with Langfuse observability status.
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: Collect memory, CPU and disk with `tun_tm_system`.
+  command: tun_tm_system
+  verify: The output contains memory and CPU readings.
+  on_failure: Stop, read the output of `tun_tm_system`, fix the input it names and run the step again.
+- objective: Check Langfuse health and list datasets using the `langfuse-mcp` tools.
+  command: langfuse-mcp
+  verify: The health endpoint reports OK.
+  on_failure: Fix the Langfuse host and API keys in the agent environment and call the health tool again.
+- objective: List recent traces with the `langfuse-mcp` trace tool.
+  command: langfuse-mcp
+  verify: At least one trace with a status is returned.
+  on_failure: Select the correct project or widen the time range and list traces again.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

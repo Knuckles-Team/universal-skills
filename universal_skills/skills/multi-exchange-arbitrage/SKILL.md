@@ -3,6 +3,7 @@ name: multi-exchange-arbitrage
 description: >-
   Scans feeds across spot and derivative exchanges concurrently, computes fee-adjusted spread funding margins, and executes both legs.
 metadata:
+  spec_digest: '1e986c78ef5cbcaeb686011e9f05940040a69412a7fdba01c9d3d29df99bf330'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Scans feeds across spot and derivative exchanges concurrently, computes fee-adjusted spread funding margins, and executes both legs.
 
+<!-- spec:begin -->
+## Goal
+
+Scans feeds across spot and derivative exchanges concurrently, computes fee-adjusted spread funding margins, and executes both legs.
+
 ## Steps
 
-1. Pull feeds with `graph_query` and `sx_search` concurrently. Verify that `real-time-ticker-feeds` includes every target exchange.
-2. Compute fee-adjusted spreads with `graph_analyze`. Verify that `arbitrage-spread-metrics` lists net spread after fees per pair.
-3. Route both legs with `graph_query` and `graph_analyze` as `risk-assessor`. Verify that `order-execution-status` shows both legs filled or both cancelled.
-4. Settle PnL with `graph_write` and `document_tools`. Verify that `settlement-ledger-entries` reconcile to the fills.
-5. Persist results with `graph_write`. Verify that a `graph_query` returns the new nodes.
+1. Pull feeds with `graph_query` and `sx_search` concurrently.
+   - Run: `graph_query`
+   - Verify: `real-time-ticker-feeds` includes every target exchange.
+2. Compute fee-adjusted spreads with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: `arbitrage-spread-metrics` lists net spread after fees per pair.
+3. Route both legs with `graph_query` and `graph_analyze` as `risk-assessor`.
+   - Run: `graph_query`
+   - Verify: `order-execution-status` shows both legs filled or both cancelled.
+4. Settle PnL with `graph_write` and `document_tools`.
+   - Run: `graph_write`
+   - Verify: `settlement-ledger-entries` reconcile to the fills.
+5. Persist results with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A `graph_query` returns the new nodes.
+
+## Outputs
+
+- A `graph_query` returns the new nodes.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `real-time-ticker-feeds` includes every target exchange | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `arbitrage-spread-metrics` lists net spread after fees per pair | Update fee schedule and recompute with `graph_analyze` |
+| Step 3 fails | The check did not hold: `order-execution-status` shows both legs filled or both cancelled | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `settlement-ledger-entries` reconcile to the fills | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: A `graph_query` returns the new nodes | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Ticker Scanner
 **Agent**: `data-fetcher`

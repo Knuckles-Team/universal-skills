@@ -1,0 +1,14 @@
+goal: On-demand multi-perspective (STORM) research inquiry — derive expert lenses, fan KG probes across
+  their questions, map agreements/contradictions/blind-spots, and self-critique.
+outputs:
+- The frontier question appears as the queued next loop.
+steps:
+- objective: Call `research_artifact` with `action=inquire` and `topic=<topic>`.
+  command: research_artifact
+  verify: '`inquiry_briefing` contains perspectives, agreements, divergences, `blind_spot` and `peer_review`.'
+  on_failure: Rephrase `topic` more specifically and call `research_artifact` again
+- objective: Read back with `graph_query` over the `research_inquiry`, `perspective`, `agreement`, `contradiction`,
+    `blind_spot` and `peer_review` nodes.
+  command: graph_query
+  verify: The frontier question appears as the queued next loop.
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.

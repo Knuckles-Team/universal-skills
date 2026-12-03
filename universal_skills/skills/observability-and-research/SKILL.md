@@ -3,6 +3,7 @@ name: observability-and-research
 description: >-
   Combined observability check with research discovery. Validates Langfuse is healthy while concurrently searching for papers on agent observability.
 metadata:
+  spec_digest: '35e1a9a139080a8ab499a78caafb5738f98e89510e921203b2282194e200277e'
   version: '1.7.0'
   skill_type: workflow
   domain: research-workflows
@@ -29,12 +30,47 @@ metadata:
 
 Combined observability check with research discovery. Validates Langfuse is healthy while concurrently searching for papers on agent observability.
 
+<!-- spec:begin -->
+## Goal
+
+Combined observability check with research discovery.
+
 ## Steps
 
-1. Inventory Langfuse with the `langfuse-mcp` tools for health, score configs and datasets. Verify that `health`, `score` and `dataset` are returned.
-2. Search for papers with `sx_search` and the scholarx MCP on LLM observability. Verify that `paper` entries are returned.
-3. List Langfuse projects with the `langfuse-mcp` tools. Verify that `project` is non-empty.
-4. Persist results with `graph_write`. Verify that a `graph_query` returns the new nodes.
+1. Inventory Langfuse with the `langfuse-mcp` tools for health, score configs and datasets.
+   - Run: `langfuse-mcp`
+   - Verify: `health`, `score` and `dataset` are returned.
+2. Search for papers with `sx_search` and the scholarx MCP on LLM observability.
+   - Run: `sx_search`
+   - Verify: `paper` entries are returned.
+3. List Langfuse projects with the `langfuse-mcp` tools.
+   - Run: `langfuse-mcp`
+   - Verify: `project` is non-empty.
+4. Persist results with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A `graph_query` returns the new nodes.
+
+## Outputs
+
+- A `graph_query` returns the new nodes.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `health`, `score` and `dataset` are returned | Check the Langfuse endpoint and keys, then call the health tool again |
+| Step 2 fails | The check did not hold: `paper` entries are returned | Stop, read the output of `sx_search`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `project` is non-empty | Replace the Langfuse key with an organization-level key and list projects again |
+| Step 4 fails | The check did not hold: A `graph_query` returns the new nodes | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: Langfuse Configuration Inventory [skill: langfuse-mcp]
 **Agent**: `search-agent`

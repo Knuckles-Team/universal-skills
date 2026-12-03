@@ -1,0 +1,33 @@
+goal: Use when executing implementation plans with independent tasks in the current session
+outputs:
+- Every plan task has a matching commit.
+steps:
+- objective: Confirm you are not on main by running `git branch --show-current`.
+  command: git branch --show-current
+  verify: The output is a feature branch, otherwise set up an isolated worktree first.
+  on_failure: Stop, read the output of `git branch --show-current`, fix the input it names and run the
+    step again.
+- objective: Read the plan with `grep -n "^### Task" <plan-file>` to extract every task.
+  command: grep -n "^### Task" <plan-file>
+  verify: Each task is listed and recorded in the todo list with its full text.
+  on_failure: Re-dispatch with the full task text and scene-setting context pasted into the prompt.
+- objective: Check the three prompt templates exist with `ls implementer-prompt.md spec-reviewer-prompt.md
+    code-quality-reviewer-prompt.md`.
+  command: ls implementer-prompt.md spec-reviewer-prompt.md code-quality-reviewer-prompt.md
+  verify: All three are listed.
+  on_failure: Stop, read the output of `ls implementer-prompt.md spec-reviewer-prompt.md code-quality-reviewer-prompt.md`,
+    fix the input it names and run the step again.
+- objective: Dispatch one implementer subagent for the next task using `implementer-prompt.md` with the
+    full task text pasted in.
+  command: implementer-prompt.md
+  verify: The subagent reports tests passing and a commit before you continue.
+  on_failure: Re-dispatch with the full task text and scene-setting context pasted into the prompt.
+- objective: Dispatch the spec reviewer using `spec-reviewer-prompt.md`, and only after it approves dispatch
+    the quality reviewer using `code-quality-reviewer-prompt.md`.
+  command: spec-reviewer-prompt.md
+  verify: Both reviews end approved, and loop the fixes until they do.
+  on_failure: Have the same implementer fix the issues and re-run the spec review before the quality review.
+- objective: After the last task, dispatch a final reviewer and inspect the history with `git log --oneline`.
+  command: git log --oneline
+  verify: Every plan task has a matching commit.
+  on_failure: Re-dispatch with the full task text and scene-setting context pasted into the prompt.

@@ -5,6 +5,7 @@ description: >
   test suite with timeouts, and compiles execution outcomes.
 license: MIT
 metadata:
+  spec_digest: 'ff0a506541fb121c441837219aeb9e68a6d1e691f7579b6801c36a6d3d85acb9'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: skill
@@ -22,12 +23,43 @@ Stateless atomic operation to discover the build environment of a target project
 
 - `rep_rm_projects` — for bulk workspace operations, dependency tracking, and cross-project package orchestration.
 
+<!-- spec:begin -->
+## Goal
+
+Universal automated testing atomic skill.
+
 ## Steps
 
-1. Detect the project ecosystem by running `ls` on the project root for `pyproject.toml`, `package.json`, `Cargo.toml` or `go.mod`. Verify that exactly one runner (`pytest`, `npm test`, `cargo test` or `go test ./...`) is selected from the manifest found.
-2. Execute the suite by running the selected command under a 300 second timeout, such as `timeout 300 pytest --verbose`. Verify that the exit code and the captured stdout and stderr are recorded.
-3. Compile the results by parsing the captured output into the JSON object with `status`, `metrics` and `failures`. Verify that `metrics.total` equals passed plus failed plus skipped.
+1. Detect the project ecosystem by running `ls` on the project root for `pyproject.toml`, `package.json`, `Cargo.toml` or `go.mod`.
+   - Run: `ls`
+   - Verify: Exactly one runner (`pytest`, `npm test`, `cargo test` or `go test ./...`) is selected from the manifest found.
+2. Execute the suite by running the selected command under a 300 second timeout, such as `timeout 300 pytest --verbose`.
+   - Run: `timeout 300 pytest --verbose`
+   - Verify: The exit code and the captured stdout and stderr are recorded.
+3. Compile the results by parsing the captured output into the JSON object with `status`, `metrics` and `failures`.
+   - Run: `status`
+   - Verify: `metrics.total` equals passed plus failed plus skipped.
 
+## Outputs
+
+- `metrics.total` equals passed plus failed plus skipped.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Exactly one runner (`pytest`, `npm test`, `cargo test` or `go test ./...`) is selected from the manifest found | Re-run `ls` on the correct root directory and pass that path to the runner |
+| Step 2 fails | The check did not hold: The exit code and the captured stdout and stderr are recorded | Re-run a narrower subset such as `pytest path/to/tests` and report the hanging test |
+| Step 3 fails | The check did not hold: `metrics.total` equals passed plus failed plus skipped | Re-run a narrower subset such as `pytest path/to/tests` and report the hanging test |
+<!-- spec:end -->
 
 ### Step 1: discover_build_environment
 Analyze the project workspace directory to detect the engineering ecosystem and select the matching testing runner:

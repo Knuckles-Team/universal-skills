@@ -1,0 +1,16 @@
+goal: Draft caption copy and render it composed onto a visual asset, then run a final readiness check.
+outputs:
+- The result contains a non-empty `readiness_decision`.
+steps:
+- objective: Invoke `$content-draft-writer` with the topic, reference and voice guide.
+  command: $content-draft-writer
+  verify: The result contains a non-empty `caption_draft`.
+  on_failure: Provide the voice guide and re-invoke `$content-draft-writer`
+- objective: Invoke `$canvas-design` with `caption_draft`.
+  command: $canvas-design
+  verify: The result contains a non-empty `meme_image`.
+  on_failure: Shorten `caption_draft` and re-invoke `$canvas-design`
+- objective: Invoke `$publication-preflight` with `meme_image` and the publication requirements.
+  command: $publication-preflight
+  verify: The result contains a non-empty `readiness_decision`.
+  on_failure: Read the objections in `readiness_decision`, fix the named items, and re-run `$publication-preflight`

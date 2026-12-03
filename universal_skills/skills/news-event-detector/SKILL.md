@@ -7,6 +7,7 @@ description: >-
   not classify sentiment or place trades.
 license: MIT
 metadata:
+  spec_digest: '3a77bae068470b7c616bdbd2fdcd81c1a6051d2e52b72b5a749f6e78c5cdb67a'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -33,11 +34,43 @@ Compose the named atomic skills without adding sentiment-scoring logic here.
 
 Provide the ticker/universe and the lookback window.
 
+<!-- spec:begin -->
+## Goal
+
+Search and crawl the web for market-relevant news events for a supplied universe, then audit the citations for reachability and sourcing.
+
 ## Steps
 
-1. Invoke `$web-search` with the ticker or universe and lookback window. Verify that the result contains a non-empty `news_source_packet`.
-2. Invoke `$web-crawler` with `news_source_packet`. Verify that the result contains a non-empty `raw_news_documents`.
-3. Invoke `$citation-auditor` with `raw_news_documents`. Verify that the result contains a non-empty `citation_audit`.
+1. Invoke `$web-search` with the ticker or universe and lookback window.
+   - Run: `$web-search`
+   - Verify: The result contains a non-empty `news_source_packet`.
+2. Invoke `$web-crawler` with `news_source_packet`.
+   - Run: `$web-crawler`
+   - Verify: The result contains a non-empty `raw_news_documents`.
+3. Invoke `$citation-auditor` with `raw_news_documents`.
+   - Run: `$citation-auditor`
+   - Verify: The result contains a non-empty `citation_audit`.
+
+## Outputs
+
+- The result contains a non-empty `citation_audit`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The result contains a non-empty `news_source_packet` | Widen the lookback window, verify the ticker spelling, and re-invoke `$web-search` |
+| Step 2 fails | The check did not hold: The result contains a non-empty `raw_news_documents` | Drop the unreachable URLs from `news_source_packet` and crawl the remaining sources with `$web-crawler` |
+| Step 3 fails | The check did not hold: The result contains a non-empty `citation_audit` | Replace the flagged sources with alternatives from the search packet and re-run `$citation-auditor` |
+<!-- spec:end -->
 
 ### Step 0: web-search [skill: web-search]
 

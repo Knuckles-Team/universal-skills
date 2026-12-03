@@ -4,6 +4,7 @@ description: >-
   Read-only host process inspector for a hot, slow, or swap-thrashing machine. Produces a ranked hog report with kill/reap candidates and a load-vs-cores verdict. Use when a host's load is high, a box feels sluggish, or leaked/zombie processes are suspected. Not for disk cleanup (use host-disk-reclaimer) or plain resource sampling (use host-resource-sampler).
 license: MIT
 metadata:
+  spec_digest: 'f7a6ebc9917c60445b4480f7effac0219e6e5c3348a1c920f3a0ebeb78576f0d'
   version: '1.7.0'
   author: Knuckles-Team
   domain: system
@@ -98,13 +99,51 @@ pstree -s -p <pid>
 If `pstree -s -p <pid>` reaches a `bash` whose pid equals a `pane_pid`, the hog belongs to
 that session. An orphan (ppid 1) belongs to **no** pane — say so explicitly.
 
+<!-- spec:begin -->
+## Goal
+
+Read-only host process inspector for a hot, slow, or swap-thrashing machine.
+
 ## Steps
 
-1. Compare load to cores with `cat /proc/loadavg; nproc`. Verify that you computed `load_1m / nproc` and recorded whether it exceeds 1.0.
-2. Rank hogs with `ps -eo pid,ppid,user,pcpu,pmem,etime,args -ww --sort=-pcpu | head -15` and read full cmdlines with `tr "\0" " " < /proc/<pid>/cmdline`. Verify that every flagged row with `ppid` 1, high `pcpu` and long `etime` has its real command identified.
-3. Check zombies, swap and D-state with `ps -eo stat=,ppid,pid,user,args | grep -E "^Z"`, `free -m` and `ps -eo stat=,pid,args | grep -E "^D"`. Verify that each zombie is paired with its parent and swap usage is expressed as a percentage.
-4. Attribute hogs to sessions with `tmux list-panes -a -F "S=#{session_name} pane_pid=#{pane_pid}"` and `pstree -s -p <pid>`. Verify that each hog is mapped to a pane or labelled unattributed.
-5. Write the ranked report with a candidate list and take no action, re-reading each candidate with `tr "\0" " " < /proc/<pid>/cmdline`. Verify that the report re-reads each candidate's cmdline just before listing it.
+1. Compare load to cores with `cat /proc/loadavg; nproc`.
+   - Run: `cat /proc/loadavg; nproc`
+   - Verify: You computed `load_1m / nproc` and recorded whether it exceeds 1.0.
+2. Rank hogs with `ps -eo pid,ppid,user,pcpu,pmem,etime,args -ww --sort=-pcpu | head -15` and read full cmdlines with `tr "\0" " " < /proc/<pid>/cmdline`.
+   - Run: `ps -eo pid,ppid,user,pcpu,pmem,etime,args -ww --sort=-pcpu | head -15`
+   - Verify: Every flagged row with `ppid` 1, high `pcpu` and long `etime` has its real command identified.
+3. Check zombies, swap and D-state with `ps -eo stat=,ppid,pid,user,args | grep -E "^Z"`, `free -m` and `ps -eo stat=,pid,args | grep -E "^D"`.
+   - Run: `ps -eo stat=,ppid,pid,user,args | grep -E "^Z"`
+   - Verify: Each zombie is paired with its parent and swap usage is expressed as a percentage.
+4. Attribute hogs to sessions with `tmux list-panes -a -F "S=#{session_name} pane_pid=#{pane_pid}"` and `pstree -s -p <pid>`.
+   - Run: `tmux list-panes -a -F "S=#{session_name} pane_pid=#{pane_pid}"`
+   - Verify: Each hog is mapped to a pane or labelled unattributed.
+5. Write the ranked report with a candidate list and take no action, re-reading each candidate with `tr "\0" " " < /proc/<pid>/cmdline`.
+   - Run: `tr "\0" " " < /proc/<pid>/cmdline`
+   - Verify: The report re-reads each candidate's cmdline just before listing it.
+
+## Outputs
+
+- The report re-reads each candidate's cmdline just before listing it.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: You computed `load_1m / nproc` and recorded whether it exceeds 1.0 | Stop, read the output of `cat /proc/loadavg; nproc`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Every flagged row with `ppid` 1, high `pcpu` and long `etime` has its real command identified | Stop, read the output of `ps -eo pid,ppid,user,pcpu,pmem,etime,args -ww --sort=-pcpu | head -15`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Each zombie is paired with its parent and swap usage is expressed as a percentage | Stop, read the output of `ps -eo stat=,ppid,pid,user,args | grep -E "^Z"`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Each hog is mapped to a pane or labelled unattributed | Report it as unattributed instead of guessing the session. |
+| Step 5 fails | The check did not hold: The report re-reads each candidate's cmdline just before listing it | Stop, read the output of `tr "\0" " " < /proc/<pid>/cmdline`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -7,6 +7,7 @@ description: >-
   needs.
 license: MIT
 metadata:
+  spec_digest: '384baddc70063014843266738cc447b26c82cd0c6da4fd1c0a7eaae860e8743f'
   version: '1.7.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -120,16 +121,47 @@ python -m universal_skills.skills.mcp-client.scripts.mcp_client --config mcp_con
 python -m universal_skills.skills.mcp-client.scripts.mcp_client --config mcp_config.json --action list-mcp-prompts
 ```
 
+<!-- spec:begin -->
+## Goal
+
+Universal MCP client for connecting to any MCP server directly from a skill.
+
 ## Steps
 
 1. List the server's tools with `python -m universal_skills.skills.mcp-client.scripts.mcp_client --url http://github-mcp:8787/mcp --action list-mcp-tools` (or `--command <server>` for stdio).
-   Verify that stdout is a JSON listing that includes the tool you plan to call.
+   - Run: `python -m universal_skills.skills.mcp-client.scripts.mcp_client --url http://github-mcp:8787/mcp --action list-mcp-tools`
+   - Verify: Stdout is a JSON listing that includes the tool you plan to call.
 2. Write the tool arguments as JSON, inline or in a file with `echo '{"sysparm_limit": "5"}' > args.json`.
-   Verify with `python3 -c "import json; json.load(open('args.json'))"` that the file parses.
+   - Run: `echo '{"sysparm_limit": "5"}' > args.json`
+   - Verify: With `python3 -c "import json; json.load(open('args.json'))"` that the file parses.
 3. Call the tool with `--action call-mcp-tool --tool-name <tool> --tool-args args.json` and the same connection flags.
-   Verify that stdout is a JSON result and that `stderr` shows no error.
+   - Run: `--action call-mcp-tool --tool-name <tool> --tool-args args.json`
+   - Verify: Stdout is a JSON result and that `stderr` shows no error.
 4. For repeated use, generate a focused config with `--action generate-mcp-config --mcp-command <server> --enable-tag <TAG> --all-tags "<TAG1,TAG2>" -o mcp_config.json`.
-   Verify that `python3 -c "import json; print(json.load(open('mcp_config.json')))"` prints a config naming the server.
+   - Run: `--action generate-mcp-config --mcp-command <server> --enable-tag <TAG> --all-tags "<TAG1,TAG2>" -o mcp_config.json`
+   - Verify: `python3 -c "import json; print(json.load(open('mcp_config.json')))"` prints a config naming the server.
+
+## Outputs
+
+- `python3 -c "import json; print(json.load(open('mcp_config.json')))"` prints a config naming the server.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Stdout is a JSON listing that includes the tool you plan to call | Re-run with `--timeout 120` (or higher) and `--debug` to see where it stalls |
+| Step 2 fails | The check did not hold: With `python3 -c "import json; json.load(open('args.json'))"` that the file parses | Stop, read the output of `echo '{"sysparm_limit": "5"}' > args.json`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Stdout is a JSON result and that `stderr` shows no error | Read `stderr` and re-run with `--debug` to see the import or protocol error; check that `fastmcp` is installed with `pip show fastmcp` |
+| Step 4 fails | The check did not hold: `python3 -c "import json; print(json.load(open('mcp_config.json')))"` prints a config naming the server | Start the server, confirm the URL or command against the matching file in `references/`, then repeat step 1 |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -7,6 +7,7 @@ description: >-
   broken/throwing/failing, or describes a performance regression.
 license: MIT
 metadata:
+  spec_digest: '2515181f2b3fd5d99639f002811a7b4ee805edcf7956da2a18c8289c4a06f7f5'
   version: '1.7.0'
   author: Knuckles-Team
   domain: development
@@ -134,22 +135,59 @@ Required before declaring done:
 
 **Then ask: what would have prevented this bug?** If the answer involves architectural change (no good test seam, tangled callers, hidden coupling) hand off to the `/improve-codebase-architecture` skill with the specifics. Make the recommendation **after** the fix is in, not before — you have more information now than when you started.
 
+<!-- spec:begin -->
+## Goal
+
+Disciplined diagnosis loop for hard bugs and performance regressions.
+
 ## Steps
 
-1. Build a fast, deterministic pass/fail feedback loop for the bug.
-   Example: `pytest -x tests/path::test_name`. Verify that it fails the same way on repeated runs.
-2. Reproduce the user's exact symptom.
-   Run the loop three times, for example `for i in 1 2 3; do pytest -x tests/path::test_name; done`, and record the error message. Verify that the symptom matches the user's report.
-3. Gather KG context and blast radius.
-   Call the `kg_blast_radius` and `kg_memory_recall` MCP tools. Verify that downstream dependents and prior incidents are listed.
-4. List 3 to 5 ranked, falsifiable hypotheses and show them to the user.
-   Write them to `hypotheses.md` and run `grep -c "If " hypotheses.md`. Verify that each one states a prediction of the form "if X then changing Y".
-5. Instrument with tagged probes, one variable at a time.
-   Use a prefix like `[DEBUG-a4f2]` and locate with `grep -rn "DEBUG-a4f2" .`. Verify that each probe maps to a hypothesis.
-6. Write the regression test, apply the fix, and rerun the loop.
-   Run the test command from step 1, for example `pytest -x tests/path::test_name`. Verify that the test fails before the fix and passes after, and that the original scenario no longer reproduces.
-7. Clean up and write the post-mortem.
-   Run `grep -rn "DEBUG-" .`. Verify that it returns nothing and the commit message names the correct hypothesis.
+1. Build a fast, deterministic pass/fail feedback loop for the bug. Example: `pytest -x tests/path::test_name`.
+   - Run: `pytest -x tests/path::test_name`
+   - Verify: It fails the same way on repeated runs.
+2. Reproduce the user's exact symptom. Run the loop three times, for example `for i in 1 2 3; do pytest -x tests/path::test_name; done`, and record the error message.
+   - Run: `for i in 1 2 3; do pytest -x tests/path::test_name; done`
+   - Verify: The symptom matches the user's report.
+3. Gather KG context and blast radius. Call the `kg_blast_radius` and `kg_memory_recall` MCP tools.
+   - Run: `kg_blast_radius`
+   - Verify: Downstream dependents and prior incidents are listed.
+4. List 3 to 5 ranked, falsifiable hypotheses and show them to the user. Write them to `hypotheses.md` and run `grep -c "If " hypotheses.md`.
+   - Run: `hypotheses.md`
+   - Verify: Each one states a prediction of the form "if X then changing Y".
+5. Instrument with tagged probes, one variable at a time. Use a prefix like `[DEBUG-a4f2]` and locate with `grep -rn "DEBUG-a4f2" .`.
+   - Run: `[DEBUG-a4f2]`
+   - Verify: Each probe maps to a hypothesis.
+6. Write the regression test, apply the fix, and rerun the loop. Run the test command from step 1, for example `pytest -x tests/path::test_name`.
+   - Run: `pytest -x tests/path::test_name`
+   - Verify: The test fails before the fix and passes after, and that the original scenario no longer reproduces.
+7. Clean up and write the post-mortem. Run `grep -rn "DEBUG-" .`.
+   - Run: `grep -rn "DEBUG-" .`
+   - Verify: It returns nothing and the commit message names the correct hypothesis.
+
+## Outputs
+
+- It returns nothing and the commit message names the correct hypothesis.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: It fails the same way on repeated runs | Stop, list what was tried, and ask the user for access, a captured artifact, or permission for temporary instrumentation |
+| Step 2 fails | The check did not hold: The symptom matches the user's report | Stop, read the output of `for i in 1 2 3; do pytest -x tests/path::test_name; done`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Downstream dependents and prior incidents are listed | Stop, read the output of `kg_blast_radius`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Each one states a prediction of the form "if X then changing Y" | Stop, read the output of `hypotheses.md`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Each probe maps to a hypothesis | Stop, read the output of `[DEBUG-a4f2]`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: The test fails before the fix and passes after, and that the original scenario no longer reproduces | Move to a seam that reproduces the real call pattern, or record the missing seam as a finding |
+| Step 7 fails | The check did not hold: It returns nothing and the commit message names the correct hypothesis | Stop, read the output of `grep -rn "DEBUG-" .`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -3,6 +3,7 @@ name: sdd-implementer
 description: Implements verified Spec Kit tasks from tracked specs/<stable-id>/tasks.md and records test-backed completion.
 license: MIT
 metadata:
+  spec_digest: 'c49513d5002527e18da9e62774d3a001169ecab4dcdcfbc9281814aae52c101a'
   version: '1.7.0'
   author: Knuckles-Team
   domain: development
@@ -24,13 +25,51 @@ Use the verified `spec.md`, `plan.md`, applicable design artifacts, and `tasks.m
 
 Select a reachable pending task and honor its dependency and file-path constraints. Use `SDDManager.get_parallel_opportunities()` only when it is available; never run tasks concurrently when they edit the same files. Implement the stated acceptance behavior through existing entry points and contracts, run the mapped tests and quality checks, then mark the task `[X]` only after its evidence passes. Record a failed task and its evidence without claiming it complete.
 
+<!-- spec:begin -->
+## Goal
+
+Implements verified Spec Kit tasks from tracked specs/<stable-id>/tasks.md and records test-backed completion.
+
 ## Steps
 
-1. List pending work with `grep -n '^- \[ \]' specs/<stable-id>/tasks.md`. Verify that the chosen task has all its dependencies marked `[X]` and does not share files with another task you run concurrently.
-2. Read the constitution with `kg_get_constitution` and search for existing analogues with `kg_analogy_search`. Verify that the planned change complies with the returned policies and extends an existing concept where one matches.
-3. Implement the task through existing entry points, tagging code and tests with `CONCEPT:[ID]` found by `kg_concept_search`. Verify that `grep -rn "CONCEPT:" <changed files>` shows the tag on every changed module.
-4. Run the task's mapped tests and quality checks, for example `pytest <mapped test path>`. Verify that they pass and that the new code is reachable from an entry point within three hops.
-5. Mark the task `[X]` in `specs/<stable-id>/tasks.md` with its evidence and commit reference. Verify that `grep -n '\[X\]' specs/<stable-id>/tasks.md` shows the line and that the docs (`CHANGELOG.md`, `AGENTS.md`, `README.md`) were updated.
+1. List pending work with `grep -n '^- \[ \]' specs/<stable-id>/tasks.md`.
+   - Run: `grep -n '^- \[ \]' specs/<stable-id>/tasks.md`
+   - Verify: The chosen task has all its dependencies marked `[X]` and does not share files with another task you run concurrently.
+2. Read the constitution with `kg_get_constitution` and search for existing analogues with `kg_analogy_search`.
+   - Run: `kg_get_constitution`
+   - Verify: The planned change complies with the returned policies and extends an existing concept where one matches.
+3. Implement the task through existing entry points, tagging code and tests with `CONCEPT:[ID]` found by `kg_concept_search`.
+   - Run: `CONCEPT:[ID]`
+   - Verify: `grep -rn "CONCEPT:" <changed files>` shows the tag on every changed module.
+4. Run the task's mapped tests and quality checks, for example `pytest <mapped test path>`.
+   - Run: `pytest <mapped test path>`
+   - Verify: They pass and that the new code is reachable from an entry point within three hops.
+5. Mark the task `[X]` in `specs/<stable-id>/tasks.md` with its evidence and commit reference.
+   - Run: `[X]`
+   - Verify: `grep -n '\[X\]' specs/<stable-id>/tasks.md` shows the line and that the docs (`CHANGELOG.md`, `AGENTS.md`, `README.md`) were updated.
+
+## Outputs
+
+- `grep -n '\[X\]' specs/<stable-id>/tasks.md` shows the line and that the docs (`CHANGELOG.md`, `AGENTS.md`, `README.md`) were updated.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The chosen task has all its dependencies marked `[X]` and does not share files with another task you run concurrently | Treat the tracked file as authoritative, re-ingest it, and report the sync failure separately |
+| Step 2 fails | The check did not hold: The planned change complies with the returned policies and extends an existing concept where one matches | Extend the existing implementation instead of adding a parallel one, or discard the new code |
+| Step 3 fails | The check did not hold: `grep -rn "CONCEPT:" <changed files>` shows the tag on every changed module | Extend the existing implementation instead of adding a parallel one, or discard the new code |
+| Step 4 fails | The check did not hold: They pass and that the new code is reachable from an entry point within three hops | Wire it into the hot path or delete it, because dead code is prohibited |
+| Step 5 fails | The check did not hold: `grep -n '\[X\]' specs/<stable-id>/tasks.md` shows the line and that the docs (`CHANGELOG.md`, `AGENTS.md`, `README.md`) were updated | Treat the tracked file as authoritative, re-ingest it, and report the sync failure separately |
+<!-- spec:end -->
 
 ## Failure recovery
 

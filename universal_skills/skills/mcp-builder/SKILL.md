@@ -8,6 +8,7 @@ description: >-
   package content, ingestion contracts, and repository scaffolding.
 license: MIT
 metadata:
+  spec_digest: 'de3051b301e258686444b8a7fa1b9e04d7f4e448c804165eccc39a16e3bec24a'
   version: '1.7.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -143,18 +144,51 @@ the connector offers is served over MCP.
    Check a new connector with `connector-name --strict`, the `connector-standard` file
    check and `connector-ontology-map graph-check` before the first push.
 
+<!-- spec:begin -->
+## Goal
+
+Build or update an SDK-only MCP connector package: it depends on scion-sdk alone (never the agent control plane) and follows shared pipelines standards.
+
 ## Steps
 
 1. Scaffold the project with `python3 scripts/scaffold_connector.py example-mcp --output-dir /path/to/output`.
-   Verify that `ls /path/to/output/example-mcp` lists `pyproject.toml`, `example_mcp/` and `specs/`.
+   - Run: `python3 scripts/scaffold_connector.py example-mcp --output-dir /path/to/output`
+   - Verify: `ls /path/to/output/example-mcp` lists `pyproject.toml`, `example_mcp/` and `specs/`.
 2. Write one public `Api` method per API operation in `example_mcp/api_client.py` and declare data sources in `example_mcp/connector_sources.py`.
-   Verify that `python3 scripts/check_tool_parity.py /path/to/output/example-mcp --package example_mcp` reports the served tool count equal to the API operation count.
+   - Run: `Api`
+   - Verify: `python3 scripts/check_tool_parity.py /path/to/output/example-mcp --package example_mcp` reports the served tool count equal to the API operation count.
 3. Add the ontology, contracts, prompts and skills (parts 3 to 5 below).
-   Verify that `pipelines-hook connector-ontology-map graph-check` passes for the new `ontology/<domain>.ttl`.
+   - Run: `pipelines-hook connector-ontology-map graph-check`
+   - Verify: `pipelines-hook connector-ontology-map graph-check` passes for the new `ontology/<domain>.ttl`.
 4. Run the contract check with `python3 scripts/check_connector_contract.py /path/to/output/example-mcp --package example_mcp`.
-   Verify that it exits 0 with no import of, or dependency on, the retired control-plane package.
+   - Run: `python3 scripts/check_connector_contract.py /path/to/output/example-mcp --package example_mcp`
+   - Verify: It exits 0 with no import of, or dependency on, the retired control-plane package.
 5. Run the repository gates with `pre-commit run --all-files` and `connector-name --strict`.
-   Verify that every hook passes before the first push, and report any unavailable check accurately.
+   - Run: `pre-commit run --all-files`
+   - Verify: Every hook passes before the first push, and report any unavailable check accurately.
+
+## Outputs
+
+- Every hook passes before the first push, and report any unavailable check accurately.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `ls /path/to/output/example-mcp` lists `pyproject.toml`, `example_mcp/` and `specs/` | Remove the import and dependency and use the `scion_sdk` equivalent, leaving `scion-sdk[mcp]` as the one SDK dependency |
+| Step 2 fails | The check did not hold: `python3 scripts/check_tool_parity.py /path/to/output/example-mcp --package example_mcp` reports the served tool count equal to the API operation count | Add one public `Api` method per missing endpoint and remove any `action` or `params_json` dispatch tool, then re-run the parity script |
+| Step 3 fails | The check did not hold: `pipelines-hook connector-ontology-map graph-check` passes for the new `ontology/<domain>.ttl` | Add `rdfs:subClassOf :Concept` (or a narrower core class) to each class and remove the `owl:imports` line |
+| Step 4 fails | The check did not hold: It exits 0 with no import of, or dependency on, the retired control-plane package | Remove the import and dependency and use the `scion_sdk` equivalent, leaving `scion-sdk[mcp]` as the one SDK dependency |
+| Step 5 fails | The check did not hold: Every hook passes before the first push, and report any unavailable check accurately | Remove the import and dependency and use the `scion_sdk` equivalent, leaving `scion-sdk[mcp]` as the one SDK dependency |
+<!-- spec:end -->
 
 ## Failure recovery
 

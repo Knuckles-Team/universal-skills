@@ -6,6 +6,7 @@ description: >-
   when a new service must be provisioned end-to-end from AgentConfig profile
   references. Do not use for an ad hoc local container or raw endpoint setup.
 metadata:
+  spec_digest: '352b91c8fb9dcdb1c8110dd05e0bd3b3ed8f706ac2b4856fc840db29b6ccfc77'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -66,13 +67,51 @@ Expected: service_health_report
 Discover the Caddy front-end routing entry and provision a corresponding HTTP health monitor in the Uptime Kuma monitoring service.
 Expected: uptime_kuma_sync_status
 
+<!-- spec:begin -->
+## Goal
+
+Deploy a containerized service through configured source-control, DNS, routing, OIDC, registry, orchestrator, observability, and health-monitor providers.
+
 ## Steps
 
-1. Gather the service contract and the named AgentConfig profile references (`profile_ref`) for source control, DNS, routing, identity, registry, orchestrator and monitoring. Verify that no raw endpoint, credential, hostname or local path appears in the request.
-2. Run Step 0 to Step 4 in parallel with the skills `gitlab-repository-seeder`, `dns-record-manager`, `caddy-route-manager` and `keycloak-client-onboarder`. Verify that each returns its expected output (repository URL, DNS status, route status, OIDC client reference).
-3. Deploy the stack with `portainer-sync-agent` after all four finish. Verify that the stack status reports the service running on the configured orchestrator and that no insecure registry fallback was used.
-4. Wire observability and monitoring with `service-observability-provisioner` and `uptime-kuma-sync`. Verify that the health sweep passes and that an HTTP monitor exists for the Caddy route.
-5. Offload the whole DAG with `graph_orchestrate action=execute_workflow` when arbora is reachable. Verify that the run trace shows every step finished with its expected output.
+1. Gather the service contract and the named AgentConfig profile references (`profile_ref`) for source control, DNS, routing, identity, registry, orchestrator and monitoring.
+   - Run: `profile_ref`
+   - Verify: No raw endpoint, credential, hostname or local path appears in the request.
+2. Run Step 0 to Step 4 in parallel with the skills `gitlab-repository-seeder`, `dns-record-manager`, `caddy-route-manager` and `keycloak-client-onboarder`.
+   - Run: `gitlab-repository-seeder`
+   - Verify: Each returns its expected output (repository URL, DNS status, route status, OIDC client reference).
+3. Deploy the stack with `portainer-sync-agent` after all four finish.
+   - Run: `portainer-sync-agent`
+   - Verify: The stack status reports the service running on the configured orchestrator and that no insecure registry fallback was used.
+4. Wire observability and monitoring with `service-observability-provisioner` and `uptime-kuma-sync`.
+   - Run: `service-observability-provisioner`
+   - Verify: The health sweep passes and that an HTTP monitor exists for the Caddy route.
+5. Offload the whole DAG with `graph_orchestrate action=execute_workflow` when arbora is reachable.
+   - Run: `graph_orchestrate action=execute_workflow`
+   - Verify: The run trace shows every step finished with its expected output.
+
+## Outputs
+
+- The run trace shows every step finished with its expected output.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: No raw endpoint, credential, hostname or local path appears in the request | Correct the registry profile reference, and never enable an insecure fallback |
+| Step 2 fails | The check did not hold: Each returns its expected output (repository URL, DNS status, route status, OIDC client reference) | Re-run `dns-record-manager` with the correct zone profile and verify with `dig <service host>` |
+| Step 3 fails | The check did not hold: The stack status reports the service running on the configured orchestrator and that no insecure registry fallback was used | Check the route with `caddy-route-manager` and the stack status, and let the monitor recheck after both pass |
+| Step 4 fails | The check did not hold: The health sweep passes and that an HTTP monitor exists for the Caddy route | Check the route with `caddy-route-manager` and the stack status, and let the monitor recheck after both pass |
+| Step 5 fails | The check did not hold: The run trace shows every step finished with its expected output | Stop, read the output of `graph_orchestrate action=execute_workflow`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

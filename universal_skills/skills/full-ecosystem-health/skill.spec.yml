@@ -1,0 +1,25 @@
+goal: End-to-end ecosystem health check across containers, system resources, workspace, and observability
+  stack.
+outputs:
+- '`graph_query` returns the new health nodes.'
+steps:
+- objective: Collect system stats with the `intake-agent` using `graph_query` and `nc_files`.
+  command: intake-agent
+  verify: '`memory` and `cpu` values are returned.'
+  on_failure: Stop, read the output of `intake-agent`, fix the input it names and run the step again.
+- objective: List containers with the `processor-agent` using `graph_analyze`.
+  command: processor-agent
+  verify: Each running container reports a health status.
+  on_failure: Check the connection and rerun the container step.
+- objective: Check Langfuse with the `validator-agent` using `graph_query`.
+  command: validator-agent
+  verify: A `health` value and recent traces are returned.
+  on_failure: Inspect the Langfuse endpoint, restore it and rerun the check.
+- objective: Review the workspace with the `report-agent` using `document_tools`.
+  command: report-agent
+  verify: The workspace list and configuration are returned.
+  on_failure: Stop, read the output of `report-agent`, fix the input it names and run the step again.
+- objective: Persist results with `graph_write`.
+  command: graph_write
+  verify: '`graph_query` returns the new health nodes.'
+  on_failure: Read the error, correct the node properties and rewrite.

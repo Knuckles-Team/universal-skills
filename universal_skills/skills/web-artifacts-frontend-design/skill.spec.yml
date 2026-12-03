@@ -1,0 +1,25 @@
+goal: Create distinctive, production-grade frontend interfaces with high design quality.
+outputs:
+- '`npm run build` (or loading `index.html`) completes with no console errors.'
+steps:
+- objective: Write the aesthetic brief (purpose, tone, constraints, differentiation) to `DESIGN-BRIEF.md`.
+  command: DESIGN-BRIEF.md
+  verify: '`grep -c -E "Purpose|Tone|Constraints|Differentiation" DESIGN-BRIEF.md` prints 4.'
+  on_failure: Pick one tone from the brief, delete the effects that do not serve it, and keep one orchestrated
+    page-load animation.
+- objective: Choose fonts, a palette and a motion approach that match the tone, declaring them as CSS
+    variables in `styles.css`.
+  command: styles.css
+  verify: '`grep -n -E "^\s*--(font|color)" styles.css` lists the chosen tokens and none is a default
+    such as Inter, Roboto or Arial.'
+  on_failure: Re-read the brief in `DESIGN-BRIEF.md`, replace the font and color variables in `styles.css`
+    with choices from the chosen tone, and rebuild.
+- objective: Implement the working page or component in the requested framework.
+  command: grep -n -i -E "font-family" styles.css
+  verify: '`grep -n -i -E "font-family" styles.css` shows the distinctive fonts being applied.'
+  on_failure: Stop, read the output of `grep -n -i -E "font-family" styles.css`, fix the input it names
+    and run the step again.
+- objective: Run the project build or open the file in a browser.
+  command: npm run build
+  verify: '`npm run build` (or loading `index.html`) completes with no console errors.'
+  on_failure: Stop, read the output of `npm run build`, fix the input it names and run the step again.

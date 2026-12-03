@@ -1,0 +1,34 @@
+goal: Gary Klein's and Daniel Kahneman's 30-year-old prospective hindsight technique to stress-test high-stakes
+  decisions by time-traveling 6 months into the future when the plan is dead, reverse-engineering failure
+  modes, spawning parallel investigators, and synthesizing revised plans/checklists.
+outputs:
+- '`ls pre-mortem-report.html` lists the file and that it contains the risk matrix and checklist.'
+steps:
+- objective: Gather the plan context from the conversation and workspace with `ls` and `grep -n "goal"
+    <plan-file>`.
+  command: ls
+  verify: Scope, audience, stack and success criteria are all identified, or ask the user focused questions
+    one at a time.
+  on_failure: Re-run Step 1 with `ls` and `grep -n "TODO" <plan-file>` over the plan docs, then ask the
+    user focused questions one at a time.
+- objective: Generate 4 to 9 distinct failure modes written in the past tense in the `failure_generation`
+    output.
+  command: failure_generation
+  verify: Each failure mode is specific to the plan and names a different root cause.
+  on_failure: Merge overlapping modes so each names a distinct root cause before spawning investigators.
+- objective: Spawn one investigator per failure mode in `parallel_investigators` to write the case study,
+    hidden assumption and early warning signs.
+  command: parallel_investigators
+  verify: Every failure mode has all three outputs.
+  on_failure: Merge overlapping modes so each names a distinct root cause before spawning investigators.
+- objective: Synthesize in the `synthesis` output the most likely failure, most dangerous failure, root
+    assumption, revised plan and pre-launch checklist.
+  command: synthesis
+  verify: The revised plan differs concretely from the original and the checklist has 3 to 5 testable
+    items.
+  on_failure: Add at least one concrete change per failure mode and diff it against the original plan.
+- objective: Write the HTML report and the markdown transcript, for example to `pre-mortem-report.html`.
+  command: pre-mortem-report.html
+  verify: '`ls pre-mortem-report.html` lists the file and that it contains the risk matrix and checklist.'
+  on_failure: Stop, read the output of `pre-mortem-report.html`, fix the input it names and run the step
+    again.

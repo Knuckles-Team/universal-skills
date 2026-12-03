@@ -2,6 +2,7 @@
 name: uptime-self-healer
 description: Detect down services in Uptime Kuma and automatically restore them using Container Manager or Portainer
 metadata:
+  spec_digest: '863b3f2ffc87f5c00d01bc4adcde349f65c3671c1b787959313083feb48c3e99'
   version: '1.7.0'
   domain: infrastructure-workflows
   skill_type: workflow
@@ -20,14 +21,55 @@ metadata:
 
 Query Uptime Kuma monitor lists for inactive/down status metrics, auto-resolve targeting strategies, and invoke container, stack, or host interventions to heal services.
 
+<!-- spec:begin -->
+## Goal
+
+Detect down services in Uptime Kuma and automatically restore them using Container Manager or Portainer
+
 ## Steps
 
-1. Read all monitors with `uptime_kuma_get_monitors`. Verify that the response lists each monitor and its status.
-2. Isolate down monitors and ask the user (skill `user-interaction`) to confirm healing. Verify that the user's explicit confirmation is recorded.
-3. Inspect the container and its event log with `container_manager_mcp`, and the stack with `portainer-agent`. Verify that the failure cause is identified.
-4. Restart with `docker_restart_container` or redeploy via `portainer-agent`. Verify that the container reports running.
-5. Poll `uptime_kuma_get_heartbeats` for the monitor. Verify that the latest heartbeat status is up.
-6. Deliver the recovery report with `user-interaction`. Verify that it includes the timeline from detection to recovery.
+1. Read all monitors with `uptime_kuma_get_monitors`.
+   - Run: `uptime_kuma_get_monitors`
+   - Verify: The response lists each monitor and its status.
+2. Isolate down monitors and ask the user (skill `user-interaction`) to confirm healing.
+   - Run: `user-interaction`
+   - Verify: The user's explicit confirmation is recorded.
+3. Inspect the container and its event log with `container_manager_mcp`, and the stack with `portainer-agent`.
+   - Run: `container_manager_mcp`
+   - Verify: The failure cause is identified.
+4. Restart with `docker_restart_container` or redeploy via `portainer-agent`.
+   - Run: `docker_restart_container`
+   - Verify: The container reports running.
+5. Poll `uptime_kuma_get_heartbeats` for the monitor.
+   - Run: `uptime_kuma_get_heartbeats`
+   - Verify: The latest heartbeat status is up.
+6. Deliver the recovery report with `user-interaction`.
+   - Run: `user-interaction`
+   - Verify: It includes the timeline from detection to recovery.
+
+## Outputs
+
+- It includes the timeline from detection to recovery.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The response lists each monitor and its status | Stop, read the output of `uptime_kuma_get_monitors`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The user's explicit confirmation is recorded | Stop, read the output of `user-interaction`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The failure cause is identified | Stop, read the output of `container_manager_mcp`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The container reports running | Stop, read the output of `docker_restart_container`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: The latest heartbeat status is up | Wait for the monitor interval and call `uptime_kuma_get_heartbeats` again. |
+| Step 6 fails | The check did not hold: It includes the timeline from detection to recovery | Stop, read the output of `user-interaction`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: read-monitor-states [skill: uptime-kuma-agent]
 Retrieve current states for all configured system monitors using `uptime_kuma_get_monitors`.

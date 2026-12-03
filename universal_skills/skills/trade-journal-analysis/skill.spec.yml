@@ -1,0 +1,13 @@
+goal: Execute a supplied strategy via paper trading with freqtrade to produce a trade execution log, then
+  profile that log's structure and statistics.
+outputs:
+- '`trade_journal_profile` has structure and statistics.'
+steps:
+- objective: Paper-trade the strategy by invoking `$freqtrade-executor` with the workflow inputs.
+  command: $freqtrade-executor
+  verify: '`trade_execution_log` contains executed trades.'
+  on_failure: Widen the window or check the strategy entry rules and re-invoke `$freqtrade-executor`.
+- objective: Profile the log by invoking `$dataset-profiler` with `trade_execution_log`.
+  command: $dataset-profiler
+  verify: '`trade_journal_profile` has structure and statistics.'
+  on_failure: Widen the window or check the strategy entry rules and re-invoke `$freqtrade-executor`.

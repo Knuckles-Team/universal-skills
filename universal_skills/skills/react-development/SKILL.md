@@ -4,6 +4,7 @@ description: >-
   Type-safe React development with TypeScript covering components, hooks, events, Server Components, routing, performance optimization, and architectural best practices. Use when building React applications, optimizing rendering/bundle size, refactoring component APIs, or working with React 18/19 features. Do NOT use for non-React TypeScript or vanilla JavaScript projects.
 license: MIT
 metadata:
+  spec_digest: '0cc4c0b6828f69c6efa9bd9be6728ddcc28ed453291cde2b31ac204d7300f635'
   version: '1.7.0'
   author: Knuckles-Team
   domain: web-development
@@ -18,13 +19,51 @@ Type-safe React patterns for React 18 and 19. Compile-time guarantees enable con
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Type-safe React development with TypeScript covering components, hooks, events, Server Components, routing, performance optimization, and architectural best practices.
+
 ## Steps
 
-1. Locate the relevant guidance. Verify with `ls references/ rules/ | head` that the topic file exists (hooks, events, React 19, or a rule prefix such as `async-` or `rerender-`).
-2. Read the matching rule or reference file, for example `sed -n 1,60p rules/async-parallel.md`. Verify that you can state its incorrect and correct code patterns.
-3. Implement the change in typed TypeScript following the rule. Verify with `npx tsc --noEmit` that there are no type errors.
-4. Run the project tests and linter with `npm test` and `npm run lint`. Verify that both exit with status 0.
-5. Check performance-sensitive changes against the CRITICAL rules with `grep -n "CRITICAL" SKILL.md`. Verify that no CRITICAL rule from the Quick Reference is violated.
+1. Locate the relevant guidance.
+   - Run: `ls references/ rules/ | head`
+   - Verify: With `ls references/ rules/ | head` that the topic file exists (hooks, events, React 19, or a rule prefix such as `async-` or `rerender-`).
+2. Read the matching rule or reference file, for example `sed -n 1,60p rules/async-parallel.md`.
+   - Run: `sed -n 1,60p rules/async-parallel.md`
+   - Verify: You can state its incorrect and correct code patterns.
+3. Implement the change in typed TypeScript following the rule.
+   - Run: `npx tsc --noEmit`
+   - Verify: With `npx tsc --noEmit` that there are no type errors.
+4. Run the project tests and linter with `npm test` and `npm run lint`.
+   - Run: `npm test`
+   - Verify: Both exit with status 0.
+5. Check performance-sensitive changes against the CRITICAL rules with `grep -n "CRITICAL" SKILL.md`.
+   - Run: `grep -n "CRITICAL" SKILL.md`
+   - Verify: No CRITICAL rule from the Quick Reference is violated.
+
+## Outputs
+
+- No CRITICAL rule from the Quick Reference is violated.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: With `ls references/ rules/ | head` that the topic file exists (hooks, events, React 19, or a rule prefix such as `async-` or `rerender-`) | Stop, read the output of `ls references/ rules/ | head`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: You can state its incorrect and correct code patterns | Stop, read the output of `sed -n 1,60p rules/async-parallel.md`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: With `npx tsc --noEmit` that there are no type errors | Stop, read the output of `npx tsc --noEmit`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Both exit with status 0 | Stop, read the output of `npm test`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: No CRITICAL rule from the Quick Reference is violated | Stop, read the output of `grep -n "CRITICAL" SKILL.md`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

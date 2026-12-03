@@ -1,0 +1,29 @@
+goal: 'Build the volatility-forecasting portfolio project: fit GARCH models to forecast daily volatility,
+  compare the forecast against realized volatility, evaluate the fit, and publish a GitHub repo.'
+outputs:
+- A `graph_query` returns the new nodes.
+steps:
+- objective: Pull prices with yfinance and compute daily returns with `data-science-mcp`.
+  command: data-science-mcp
+  verify: '`daily-returns` has no missing values.'
+  on_failure: Check the ticker symbol and retry with a different date range.
+- objective: Fit GARCH(1,1) with the `arch` library.
+  command: arch
+  verify: The fit summary shows converged estimates.
+  on_failure: Stop, read the output of `arch`, fix the input it names and run the step again.
+- objective: Produce out-of-sample forecasts and align them to realized volatility.
+  command: forecast-realized-pairs
+  verify: '`forecast-realized-pairs` has matching dates.'
+  on_failure: Reindex both series to the same dates before evaluating.
+- objective: Evaluate with `RMSE` and `QLIKE`.
+  command: RMSE
+  verify: Both metrics are reported along with where the model under- or over-predicts.
+  on_failure: Stop, read the output of `RMSE`, fix the input it names and run the step again.
+- objective: Publish the repo with README, plots and metrics via `gh repo create`.
+  command: gh repo create
+  verify: '`github-repo-url` opens the repo.'
+  on_failure: Stop, read the output of `gh repo create`, fix the input it names and run the step again.
+- objective: Persist the project using `graph_write`.
+  command: graph_write
+  verify: A `graph_query` returns the new nodes.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

@@ -1,0 +1,29 @@
+goal: Run every health-relevant atomic skill this catalog owns — hardware profile, current resource utilization,
+  compose configuration drift, and TLS expiry — in parallel across the fleet, then consolidate the findings
+  into one formatted report.
+outputs:
+- '`health_check_document` opens and contains all four sections.'
+steps:
+- objective: Collect hardware details by invoking `$hardware-profile-sweep`.
+  command: $hardware-profile-sweep
+  verify: '`hardware_profile` has an entry for each host.'
+  on_failure: Check connectivity with `ssh <host> true` and rerun that sweep.
+- objective: Sample utilization by invoking `$host-resource-sampler`.
+  command: $host-resource-sampler
+  verify: '`resource_sample` includes CPU, memory and disk values.'
+  on_failure: Stop, read the output of `$host-resource-sampler`, fix the input it names and run the step
+    again.
+- objective: Detect drift by invoking `$docker-compose-drift-detector`.
+  command: $docker-compose-drift-detector
+  verify: '`drift_report` includes `drift_detected`.'
+  on_failure: Stop, read the output of `$docker-compose-drift-detector`, fix the input it names and run
+    the step again.
+- objective: Check certificates by invoking `$ssl-expiry-checker`.
+  command: $ssl-expiry-checker
+  verify: '`expiry_report` lists the expiry date of each endpoint.'
+  on_failure: Add endpoints to the inputs and re-invoke `$ssl-expiry-checker`.
+- objective: Render the report by invoking `$document-converter` with all four outputs.
+  command: $document-converter
+  verify: '`health_check_document` opens and contains all four sections.'
+  on_failure: Stop, read the output of `$document-converter`, fix the input it names and run the step
+    again.

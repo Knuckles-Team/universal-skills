@@ -3,6 +3,7 @@ name: portfolio-stress-test
 description: >-
   Aggregates return curves, runs historical crash scenarios, computes rate shock exposures, and compiles risk audits.
 metadata:
+  spec_digest: 'd467fd14c6ed75d6b9e2d4e5efaf69209216aa906f0aa27892f5959be899ba7e'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Aggregates return curves, runs historical crash scenarios, computes rate shock exposures, and compiles risk audits.
 
+<!-- spec:begin -->
+## Goal
+
+Aggregates return curves, runs historical crash scenarios, computes rate shock exposures, and compiles risk audits.
+
 ## Steps
 
-1. Gather historical holdings and benchmark returns with `graph_query` and `sx_search`. Verify that `historical-stress-pricing-data` covers each crisis window to be simulated.
-2. Simulate returns for historical crisis events with `graph_analyze`. Verify that `crisis-returns-scenarios` has a result per scenario.
-3. Apply treasury yield shocks to current pricing with `graph_query` and `graph_analyze`. Verify that `interest-rate-shock-scenarios` states the shock size used.
-4. Aggregate drawdowns into a compliance scorecard with `graph_write` and `document_tools`. Verify that `stress-metrics-scorecard` includes both the crash and rate-shock results.
-5. Persist the results as typed nodes and edges with `graph_write`. Verify that a follow-up `graph_query` returns the new nodes linked to existing domain entities.
+1. Gather historical holdings and benchmark returns with `graph_query` and `sx_search`.
+   - Run: `graph_query`
+   - Verify: `historical-stress-pricing-data` covers each crisis window to be simulated.
+2. Simulate returns for historical crisis events with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: `crisis-returns-scenarios` has a result per scenario.
+3. Apply treasury yield shocks to current pricing with `graph_query` and `graph_analyze`.
+   - Run: `graph_query`
+   - Verify: `interest-rate-shock-scenarios` states the shock size used.
+4. Aggregate drawdowns into a compliance scorecard with `graph_write` and `document_tools`.
+   - Run: `graph_write`
+   - Verify: `stress-metrics-scorecard` includes both the crash and rate-shock results.
+5. Persist the results as typed nodes and edges with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Outputs
+
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `historical-stress-pricing-data` covers each crisis window to be simulated | Source the missing series with `sx_search` or drop that scenario and state it in the scorecard. |
+| Step 2 fails | The check did not hold: `crisis-returns-scenarios` has a result per scenario | Source the missing series with `sx_search` or drop that scenario and state it in the scorecard. |
+| Step 3 fails | The check did not hold: `interest-rate-shock-scenarios` states the shock size used | Finish the rate-shock step with `graph_analyze` and re-run the aggregation. |
+| Step 4 fails | The check did not hold: `stress-metrics-scorecard` includes both the crash and rate-shock results | Finish the rate-shock step with `graph_analyze` and re-run the aggregation. |
+| Step 5 fails | The check did not hold: A follow-up `graph_query` returns the new nodes linked to existing domain entities | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+<!-- spec:end -->
 
 ### Step 1: Returns Data Crawlers
 **Agent**: `data-fetcher`

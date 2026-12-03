@@ -1,0 +1,18 @@
+goal: Ingest market data for a supplied existing portfolio's holdings, backtest that portfolio with Qlib,
+  and render the resulting performance metrics as a formatted tearsheet document.
+outputs:
+- '`tearsheet_document` opens and contains the metrics from `backtest_report`.'
+steps:
+- objective: Ingest market data for the holdings and date range with `$quant-data-ingest`.
+  command: $quant-data-ingest
+  verify: '`normalized_market_dataset` covers every holding for the full range.'
+  on_failure: Correct the symbol in the workflow inputs and re-run `$quant-data-ingest` for that holding.
+- objective: Backtest the portfolio with `$qlib-backtester` using `normalized_market_dataset`.
+  command: $qlib-backtester
+  verify: '`backtest_report` includes performance metrics and the benchmark comparison.'
+  on_failure: Re-ingest through `$quant-data-ingest` so `normalized_market_dataset` is regenerated, then
+    pass it unchanged.
+- objective: Render the report with `$document-converter` into a Markdown or PDF tearsheet.
+  command: $document-converter
+  verify: '`tearsheet_document` opens and contains the metrics from `backtest_report`.'
+  on_failure: Re-run `$document-converter` with the full `backtest_report` file rather than a summary.

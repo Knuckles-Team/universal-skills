@@ -1,0 +1,26 @@
+goal: Use this skill whenever the user wants to read, edit, analyze, or create document files.
+outputs:
+- The script reports zero formula errors (`#REF!`, `#DIV/0!`).
+steps:
+- objective: Identify the format of the target with `file <path>` and pick the matching `scripts/` subfolder
+    from the sections above.
+  command: file <path>
+  verify: The `file` output names PDF, Excel, Word, PowerPoint or Markdown content and that `ls scripts/<format>_scripts`
+    lists the helper scripts.
+  on_failure: Stop, read the output of `file <path>`, fix the input it names and run the step again.
+- objective: Probe the input before changing it, for example `pdftotext <file>.pdf - | head -40` for PDFs
+    or `python -c "import openpyxl; print(openpyxl.load_workbook('<file>.xlsx').sheetnames)"` for spreadsheets.
+  command: pdftotext <file>.pdf - | head -40
+  verify: The output is readable text or a sheet list, and treat empty PDF output as a scanned document
+    that needs OCR.
+  on_failure: Rasterize pages with `pdfimages -png <file>.pdf out` and run `pytesseract` on them, then
+    re-extract.
+- objective: Perform the edit or creation with the library named for that format (`pypdf`, `openpyxl`,
+    `python-docx`, `python-pptx`, `pypandoc`), keeping existing templates.
+  command: pypdf
+  verify: The output file exists with `ls -l <output>` and reopens without error in the same library.
+  on_failure: Run `pip install python-docx python-pptx` and rerun the script.
+- objective: For spreadsheets, recalculate with `python scripts/xlsx_scripts/recalc.py <file>.xlsx`.
+  command: python scripts/xlsx_scripts/recalc.py <file>.xlsx
+  verify: The script reports zero formula errors (`#REF!`, `#DIV/0!`).
+  on_failure: Open the named cell, fix the reference or guard the divisor with `IF`, and rerun `scripts/xlsx_scripts/recalc.py`.

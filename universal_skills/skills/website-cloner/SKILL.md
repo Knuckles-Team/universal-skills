@@ -8,6 +8,7 @@ description: >-
   this page", "pixel-perfect clone". Provide one or more target URLs as arguments.
 license: MIT
 metadata:
+  spec_digest: '441de9f53dbe26e36743788925c36b88f212f8008f9d36ad41fbde3feff288a1'
   version: '1.7.0'
   author: Knuckles-Team
   domain: web-development
@@ -30,14 +31,55 @@ You act as a foreman walking the job site. As you inspect each section of the pa
 - **In scope:** Visual layout, component structure, interactions, responsive design, and mock data.
 - **Out of scope:** Real backend/DB, authentication, or live real-time features.
 
+<!-- spec:begin -->
+## Goal
+
+High-fidelity website reverse-engineering and cloning into a Next.js/Tailwind v4/shadcn codebase.
+
 ## Steps
 
-1. Prepare the browser and scaffold per Workflow Step 1 by running `python scripts/init_scaffold.py` in an empty project directory. Verify that `npm run build` exits 0 and `ls src/app/layout.tsx` lists the file.
-2. Audit the target URL per Workflow Steps 2-3 and record the sections in `docs/research/PAGE_TOPOLOGY.md`. Verify that `grep -c "^#" docs/research/PAGE_TOPOLOGY.md` is at least the number of visual sections found.
-3. Extract fonts, colors, assets and icons per Workflow Steps 4-6 into `src/app/globals.css`, `public/` and `src/components/icons.tsx`. Verify that `ls public src/components/icons.tsx` lists the downloaded assets and the icon file.
-4. Write one spec per section per Workflow Step 7 using `references/component_spec_template.md`. Verify that `ls docs/research/components/*.spec.md` lists a spec for every section in the topology.
-5. Build each section per Workflow Step 8 and type-check with `npx tsc --noEmit`. Verify that the command exits 0 after every section.
-6. Compare the clone against the target with side-by-side screenshots per Workflow Step 9, served by `npm run dev`. Verify that spacing, hover transitions and font weights match for each section, and note any difference in the spec file.
+1. Prepare the browser and scaffold per Workflow Step 1 by running `python scripts/init_scaffold.py` in an empty project directory.
+   - Run: `python scripts/init_scaffold.py`
+   - Verify: `npm run build` exits 0 and `ls src/app/layout.tsx` lists the file.
+2. Audit the target URL per Workflow Steps 2-3 and record the sections in `docs/research/PAGE_TOPOLOGY.md`.
+   - Run: `docs/research/PAGE_TOPOLOGY.md`
+   - Verify: `grep -c "^#" docs/research/PAGE_TOPOLOGY.md` is at least the number of visual sections found.
+3. Extract fonts, colors, assets and icons per Workflow Steps 4-6 into `src/app/globals.css`, `public/` and `src/components/icons.tsx`.
+   - Run: `src/app/globals.css`
+   - Verify: `ls public src/components/icons.tsx` lists the downloaded assets and the icon file.
+4. Write one spec per section per Workflow Step 7 using `references/component_spec_template.md`.
+   - Run: `references/component_spec_template.md`
+   - Verify: `ls docs/research/components/*.spec.md` lists a spec for every section in the topology.
+5. Build each section per Workflow Step 8 and type-check with `npx tsc --noEmit`.
+   - Run: `npx tsc --noEmit`
+   - Verify: The command exits 0 after every section.
+6. Compare the clone against the target with side-by-side screenshots per Workflow Step 9, served by `npm run dev`.
+   - Run: `npm run dev`
+   - Verify: Spacing, hover transitions and font weights match for each section, and note any difference in the spec file.
+
+## Outputs
+
+- Spacing, hover transitions and font weights match for each section, and note any difference in the spec file.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `npm run build` exits 0 and `ls src/app/layout.tsx` lists the file | Run it in a new empty directory, or answer `y` only when overwriting is intended. |
+| Step 2 fails | The check did not hold: `grep -c "^#" docs/research/PAGE_TOPOLOGY.md` is at least the number of visual sections found | Stop, read the output of `docs/research/PAGE_TOPOLOGY.md`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `ls public src/components/icons.tsx` lists the downloaded assets and the icon file | Stop, read the output of `src/app/globals.css`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `ls docs/research/components/*.spec.md` lists a spec for every section in the topology | Stop, read the output of `references/component_spec_template.md`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: The command exits 0 after every section | Stop, read the output of `npx tsc --noEmit`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: Spacing, hover transitions and font weights match for each section, and note any difference in the spec file | Re-extract with `getComputedStyle()` using the snippets in `references/extraction_scripts.md` and update the spec file. |
+<!-- spec:end -->
 
 ## Failure recovery
 

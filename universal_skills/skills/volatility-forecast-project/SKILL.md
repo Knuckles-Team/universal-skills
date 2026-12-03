@@ -5,6 +5,7 @@ description: >-
   daily volatility, compare the forecast against realized volatility, evaluate the
   fit, and publish a GitHub repo. This is literally what risk desks do.
 metadata:
+  spec_digest: '2e727f39431e1ecb4f9654a5bbab296bd26950b1fc593c689d409dc4a956daf7'
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
@@ -21,14 +22,55 @@ Project 3 of the quant portfolio. Forecast daily volatility with GARCH and grade
 it against realized vol. See `quant-career-docs/reference/ml-for-finance.md` and
 the Risk Analyst persona.
 
+<!-- spec:begin -->
+## Goal
+
+Build the volatility-forecasting portfolio project: fit GARCH models to forecast daily volatility, compare the forecast against realized volatility, evaluate the fit, and publish a GitHub repo.
+
 ## Steps
 
-1. Pull prices with yfinance and compute daily returns with `data-science-mcp`. Verify that `daily-returns` has no missing values.
-2. Fit GARCH(1,1) with the `arch` library. Verify that the fit summary shows converged estimates.
-3. Produce out-of-sample forecasts and align them to realized volatility. Verify that `forecast-realized-pairs` has matching dates.
-4. Evaluate with `RMSE` and `QLIKE`. Verify that both metrics are reported along with where the model under- or over-predicts.
-5. Publish the repo with README, plots and metrics via `gh repo create`. Verify that `github-repo-url` opens the repo.
-6. Persist the project using `graph_write`. Verify that a `graph_query` returns the new nodes.
+1. Pull prices with yfinance and compute daily returns with `data-science-mcp`.
+   - Run: `data-science-mcp`
+   - Verify: `daily-returns` has no missing values.
+2. Fit GARCH(1,1) with the `arch` library.
+   - Run: `arch`
+   - Verify: The fit summary shows converged estimates.
+3. Produce out-of-sample forecasts and align them to realized volatility.
+   - Run: `forecast-realized-pairs`
+   - Verify: `forecast-realized-pairs` has matching dates.
+4. Evaluate with `RMSE` and `QLIKE`.
+   - Run: `RMSE`
+   - Verify: Both metrics are reported along with where the model under- or over-predicts.
+5. Publish the repo with README, plots and metrics via `gh repo create`.
+   - Run: `gh repo create`
+   - Verify: `github-repo-url` opens the repo.
+6. Persist the project using `graph_write`.
+   - Run: `graph_write`
+   - Verify: A `graph_query` returns the new nodes.
+
+## Outputs
+
+- A `graph_query` returns the new nodes.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `daily-returns` has no missing values | Check the ticker symbol and retry with a different date range. |
+| Step 2 fails | The check did not hold: The fit summary shows converged estimates | Stop, read the output of `arch`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `forecast-realized-pairs` has matching dates | Reindex both series to the same dates before evaluating. |
+| Step 4 fails | The check did not hold: Both metrics are reported along with where the model under- or over-predicts | Stop, read the output of `RMSE`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: `github-repo-url` opens the repo | Stop, read the output of `gh repo create`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: A `graph_query` returns the new nodes | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: fetch-price-data
 **Agent**: `quant_developer`

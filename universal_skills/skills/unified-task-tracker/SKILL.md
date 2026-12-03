@@ -3,6 +3,7 @@ name: unified-task-tracker
 description: >-
   Automatically discovers and queries configured trackers (Jira/atlassian-agent, Plane/plane-agent, or both) to retrieve assigned and stale issues, present a unified schedule dashboard, and push synced updates.
 metadata:
+  spec_digest: 'c104c4da1afdb6ad9e10f742385e616e6f3bb443e3bccd8d1e562bdf3aa4263c'
   version: '1.7.0'
   skill_type: workflow
   domain: ops-workflows
@@ -31,14 +32,55 @@ metadata:
 
 Automatically discovers and queries configured trackers (Jira/atlassian-agent, Plane/plane-agent, or both) to retrieve assigned and stale issues, present a unified schedule dashboard, and push synced updates.
 
+<!-- spec:begin -->
+## Goal
+
+Automatically discovers and queries configured trackers (Jira/atlassian-agent, Plane/plane-agent, or both) to retrieve assigned and stale issues, present a unified schedule dashboard, and push synced updates.
+
 ## Steps
 
-1. Query Jira with `atlassian_jira_issue` for `assignee = currentUser()` that are active or stale. Verify that `jira_issues` is returned.
-2. Query Plane with `plane_list_work_items`. Verify that `plane_work_items` is returned.
-3. Present a combined dashboard and collect the user's updates. Verify that `progress_updates` is recorded.
-4. Push Jira changes with `atlassian_jira_comment` and `atlassian_jira_issue`. Verify that `jira_update_results` reports success.
-5. Push Plane changes with `plane_create_work_item_comment`. Verify that `plane_update_results` reports success.
-6. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. Query Jira with `atlassian_jira_issue` for `assignee = currentUser()` that are active or stale.
+   - Run: `atlassian_jira_issue`
+   - Verify: `jira_issues` is returned.
+2. Query Plane with `plane_list_work_items`.
+   - Run: `plane_list_work_items`
+   - Verify: `plane_work_items` is returned.
+3. Present a combined dashboard and collect the user's updates.
+   - Run: `progress_updates`
+   - Verify: `progress_updates` is recorded.
+4. Push Jira changes with `atlassian_jira_comment` and `atlassian_jira_issue`.
+   - Run: `atlassian_jira_comment`
+   - Verify: `jira_update_results` reports success.
+5. Push Plane changes with `plane_create_work_item_comment`.
+   - Run: `plane_create_work_item_comment`
+   - Verify: `plane_update_results` reports success.
+6. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `jira_issues` is returned | Refresh the API token and Jira URL in the agent environment and call `atlassian_jira_issue` again. |
+| Step 2 fails | The check did not hold: `plane_work_items` is returned | Set the workspace slug and project id, and call `plane_list_work_items` again. |
+| Step 3 fails | The check did not hold: `progress_updates` is recorded | Stop, read the output of `progress_updates`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `jira_update_results` reports success | Look up the allowed transitions and choose a valid status. |
+| Step 5 fails | The check did not hold: `plane_update_results` reports success | Stop, read the output of `plane_create_work_item_comment`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Refresh the API token and Jira URL in the agent environment and call `atlassian_jira_issue` again. |
+<!-- spec:end -->
 
 ### Step 0: Atlassian Issue Discovery [skill: atlassian-agent]
 **Agent**: `intake-agent`

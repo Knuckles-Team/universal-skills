@@ -4,6 +4,7 @@ description: >-
   Model AND decide software architecture. (1) Generate C4 documentation with Mermaid (Context/Container/Component/Deployment) — triggers "architecture diagram", "C4 diagram", "system context", "container/component/deployment diagram", "document architecture". Do NOT use for general flowcharts or ERD (use mermaid-diagrams), code-level refactoring, or framework picks (React vs Vue).
 license: MIT
 metadata:
+  spec_digest: '8e3d3a73cbce715638b68ad45b0161ae6b0411e9e444be1a653b3e61d39e5104'
   version: '1.7.0'
   author: Knuckles-Team
   domain: development
@@ -36,14 +37,55 @@ To ensure 100% accuracy, you MUST build your C4 diagrams using real data from th
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Model AND decide software architecture.
+
 ## Steps
 
-1. Query the graph for real components with `kg_query` or `kg_pillar_view` from the `meristem-kg` MCP server. Verify that the result lists the containers and components you will draw.
-2. Create the output directory with `mkdir -p docs/architecture`. Verify that `ls docs/architecture` succeeds.
-3. Write the Level 1 and Level 2 diagrams to `docs/architecture/c4-context.md` and `docs/architecture/c4-containers.md` using the Quick Start syntax. Verify that `grep -l "C4Context\|C4Container" docs/architecture/*.md` lists both files.
-4. Add Component, Deployment or Dynamic diagrams only where they add value, named `c4-components-{feature}.md`, `c4-deployment.md` or `c4-dynamic-{flow}.md`. Verify that `ls docs/architecture` shows the naming convention.
-5. Check each diagram against Best Practices with `grep -c "Rel(" docs/architecture/c4-containers.md`. Verify that every diagram has a title, labeled arrows and under 20 elements.
-6. For a forward-looking decision question, follow the Decision workflow in Architecture Decisions and save the ADR with `ls docs/adr` to confirm its location. Verify that the ADR names the trade-offs and the evidence that would flip the decision.
+1. Query the graph for real components with `kg_query` or `kg_pillar_view` from the `meristem-kg` MCP server.
+   - Run: `kg_query`
+   - Verify: The result lists the containers and components you will draw.
+2. Create the output directory with `mkdir -p docs/architecture`.
+   - Run: `mkdir -p docs/architecture`
+   - Verify: `ls docs/architecture` succeeds.
+3. Write the Level 1 and Level 2 diagrams to `docs/architecture/c4-context.md` and `docs/architecture/c4-containers.md` using the Quick Start syntax.
+   - Run: `docs/architecture/c4-context.md`
+   - Verify: `grep -l "C4Context\|C4Container" docs/architecture/*.md` lists both files.
+4. Add Component, Deployment or Dynamic diagrams only where they add value, named `c4-components-{feature}.md`, `c4-deployment.md` or `c4-dynamic-{flow}.md`.
+   - Run: `c4-components-{feature}.md`
+   - Verify: `ls docs/architecture` shows the naming convention.
+5. Check each diagram against Best Practices with `grep -c "Rel(" docs/architecture/c4-containers.md`.
+   - Run: `grep -c "Rel(" docs/architecture/c4-containers.md`
+   - Verify: Every diagram has a title, labeled arrows and under 20 elements.
+6. For a forward-looking decision question, follow the Decision workflow in Architecture Decisions and save the ADR with `ls docs/adr` to confirm its location.
+   - Run: `ls docs/adr`
+   - Verify: The ADR names the trade-offs and the evidence that would flip the decision.
+
+## Outputs
+
+- The ADR names the trade-offs and the evidence that would flip the decision.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The result lists the containers and components you will draw | Re-run `kg_query` or `kg_pillar_view` and regenerate the diagram from the returned nodes. |
+| Step 2 fails | The check did not hold: `ls docs/architecture` succeeds | Stop, read the output of `mkdir -p docs/architecture`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `grep -l "C4Context\|C4Container" docs/architecture/*.md` lists both files | Stop, read the output of `docs/architecture/c4-context.md`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `ls docs/architecture` shows the naming convention | Stop, read the output of `c4-components-{feature}.md`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Every diagram has a title, labeled arrows and under 20 elements | Split it into Context, Container and per-feature Component diagrams. |
+| Step 6 fails | The check did not hold: The ADR names the trade-offs and the evidence that would flip the decision | Redo the Decision workflow and load the matching file from `references/architecture-decisions/`. |
+<!-- spec:end -->
 
 ## Failure recovery
 

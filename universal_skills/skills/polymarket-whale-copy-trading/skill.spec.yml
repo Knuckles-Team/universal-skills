@@ -1,0 +1,24 @@
+goal: Mirror leaderboard whale wallet trades in real-time syncing activity to a local database ledger
+outputs:
+- The row now holds the execution price and order status.
+steps:
+- objective: Poll the tracked wallet addresses via `mcp_signals`.
+  command: mcp_signals
+  verify: '`whale_trade_event` contains a wallet, market, side and size.'
+  on_failure: Stop, read the output of `mcp_signals`, fix the input it names and run the step again.
+- objective: Record the detection with `record-detected-trade` (`database-tools`).
+  command: record-detected-trade
+  verify: A query on the trades table returns exactly one row for the event id.
+  on_failure: Check for the existing row from Step 2 before sizing, and cancel the extra order
+- objective: Size the copy trade with `mcp_risk`.
+  command: mcp_risk
+  verify: '`validated_trade_sizing` stays within the balance and allocation percentage.'
+  on_failure: Review the limits in `mcp_risk` and skip the event if capital is insufficient
+- objective: Place the mirrored order via `mcp_orders`.
+  command: mcp_orders
+  verify: '`submitted_copy_order` has an order id and status.'
+  on_failure: Check for the existing row from Step 2 before sizing, and cancel the extra order
+- objective: Update the ledger with `record-copy-execution` (`database-tools`).
+  command: record-copy-execution
+  verify: The row now holds the execution price and order status.
+  on_failure: Verify credentials with `database-tools`, then rewrite the row from the saved order result

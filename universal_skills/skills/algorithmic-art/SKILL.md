@@ -8,6 +8,7 @@ description: >-
   design, data visualization charts, or photo editing.
 license: MIT
 metadata:
+  spec_digest: '70c44fad49713025c90b781a96ad2a0af164606f347ff6c9da82a1c3fa58e503'
   version: '1.7.0'
   author: Knuckles-Team
   domain: creative
@@ -151,13 +152,51 @@ Build a **single self-contained HTML file** with everything inline. No external 
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Creates generative algorithmic art using p5.js with seeded randomness and interactive HTML artifacts.
+
 ## Steps
 
-1. Write the philosophy file with `cat > philosophy.md` (or your editor) following Step 1. Verify that `grep -c "" philosophy.md` shows a name line plus 4-6 paragraphs.
-2. Implement the sketch in p5.js with seeded `randomSeed` and `noiseSeed` as in Step 2. Verify that `grep -n "randomSeed\|noiseSeed" <sketch>` finds both calls.
-3. Assemble the single HTML file from the Step 3 structure with `<name>.html`. Verify that `grep -c "p5.min.js" <name>.html` returns 1 and no other external files are referenced.
-4. Check the required controls with `grep -n "prevSeed\|nextSeed\|randomSeed\|downloadPNG\|regenerate\|resetParams" <name>.html`. Verify that each control function is both defined and wired to a button.
-5. Open the HTML in a browser, for example with `agent-browser open file://$PWD/<name>.html`. Verify that the canvas renders and changing the seed produces a different output.
+1. Write the philosophy file with `cat > philosophy.md` (or your editor) following Step 1.
+   - Run: `cat > philosophy.md`
+   - Verify: `grep -c "" philosophy.md` shows a name line plus 4-6 paragraphs.
+2. Implement the sketch in p5.js with seeded `randomSeed` and `noiseSeed` as in Step 2.
+   - Run: `randomSeed`
+   - Verify: `grep -n "randomSeed\|noiseSeed" <sketch>` finds both calls.
+3. Assemble the single HTML file from the Step 3 structure with `<name>.html`.
+   - Run: `<name>.html`
+   - Verify: `grep -c "p5.min.js" <name>.html` returns 1 and no other external files are referenced.
+4. Check the required controls with `grep -n "prevSeed\|nextSeed\|randomSeed\|downloadPNG\|regenerate\|resetParams" <name>.html`.
+   - Run: `grep -n "prevSeed\|nextSeed\|randomSeed\|downloadPNG\|regenerate\|resetParams" <name>.html`
+   - Verify: Each control function is both defined and wired to a button.
+5. Open the HTML in a browser, for example with `agent-browser open file://$PWD/<name>.html`.
+   - Run: `agent-browser open file://$PWD/<name>.html`
+   - Verify: The canvas renders and changing the seed produces a different output.
+
+## Outputs
+
+- The canvas renders and changing the seed produces a different output.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `grep -c "" philosophy.md` shows a name line plus 4-6 paragraphs | Stop, read the output of `cat > philosophy.md`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `grep -n "randomSeed\|noiseSeed" <sketch>` finds both calls | Call both with the seed at the start of `setup()` and regenerate. |
+| Step 3 fails | The check did not hold: `grep -c "p5.min.js" <name>.html` returns 1 and no other external files are referenced | Stop, read the output of `<name>.html`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Each control function is both defined and wired to a button | Call both with the seed at the start of `setup()` and regenerate. |
+| Step 5 fails | The check did not hold: The canvas renders and changing the seed produces a different output | Call both with the seed at the start of `setup()` and regenerate. |
+<!-- spec:end -->
 
 ## Failure recovery
 

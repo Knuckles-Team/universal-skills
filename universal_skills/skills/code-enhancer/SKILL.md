@@ -4,6 +4,7 @@ description: >-
   Comprehensive code analysis and enhancement skill that performs 31-domain deep- dive reviews of any codebase. Language-agnostic: supports Python, Go, Node, Rust, Java. Use when tasked with "auditing", "optimizing", "updating", "improving", "reviewing", "grading", or "enhancing" an agent, repository, or codebase. Replaces self-improver.
 license: MIT
 metadata:
+  spec_digest: '097c0b65cbe9ae799c43e91d401157063060cf30b38c5dca6847ffd8c588ca1d'
   version: '1.7.0'
   author: Knuckles-Team
   domain: core
@@ -149,14 +150,55 @@ properties — not branch counts, docstrings, or full expression trees). Porting
 schema would silently change their grades, which the KG-native conversion is explicitly not meant
 to do — see `kg_native.py`'s module docstring for the full rationale.
 
+<!-- spec:begin -->
+## Goal
+
+Comprehensive code analysis and enhancement skill that performs 31-domain deep- dive reviews of any codebase.
+
 ## Steps
 
-1. Validate the analyzer toolchain before a batch with `python scripts/selftest.py`. Verify that it exits with status 0.
-2. Detect the language ecosystem and analyze the project structure with `python scripts/detect_language.py` and `python scripts/analyze_project.py` (Steps 1-2). Verify that the output names the primary language and the project type.
-3. Run linters and tests with `python scripts/run_linters.py` and `python scripts/run_tests.py` (Steps 3-4). Verify that each JSON output includes findings or a pass/fail ratio.
-4. Run the deep audits: `python scripts/analyze_codebase.py`, `python scripts/analyze_security.py`, `python scripts/audit_documentation.py`, `python scripts/trace_concepts.py` and `python scripts/analyze_ui.py` (Steps 5-9). Verify that each script writes a non-empty JSON result.
-5. Generate the graded report and SDD handoff with `python scripts/generate_report.py` (Step 10). Verify that the report contains 0-100 scores and a TODO list.
-6. Ingest the run into the KG with `python scripts/kg_ingest_run.py reports/repo.enhance.json` (Step 11). Verify that `python scripts/kg_query_runs.py list` runs and the new run is reported without an ingest error.
+1. Validate the analyzer toolchain before a batch with `python scripts/selftest.py`.
+   - Run: `python scripts/selftest.py`
+   - Verify: It exits with status 0.
+2. Detect the language ecosystem and analyze the project structure with `python scripts/detect_language.py` and `python scripts/analyze_project.py` (Steps 1-2).
+   - Run: `python scripts/detect_language.py`
+   - Verify: The output names the primary language and the project type.
+3. Run linters and tests with `python scripts/run_linters.py` and `python scripts/run_tests.py` (Steps 3-4).
+   - Run: `python scripts/run_linters.py`
+   - Verify: Each JSON output includes findings or a pass/fail ratio.
+4. Run the deep audits: `python scripts/analyze_codebase.py`, `python scripts/analyze_security.py`, `python scripts/audit_documentation.py`, `python scripts/trace_concepts.py` and `python scripts/analyze_ui.py` (Steps 5-9).
+   - Run: `python scripts/analyze_codebase.py`
+   - Verify: Each script writes a non-empty JSON result.
+5. Generate the graded report and SDD handoff with `python scripts/generate_report.py` (Step 10).
+   - Run: `python scripts/generate_report.py`
+   - Verify: The report contains 0-100 scores and a TODO list.
+6. Ingest the run into the KG with `python scripts/kg_ingest_run.py reports/repo.enhance.json` (Step 11).
+   - Run: `python scripts/kg_ingest_run.py reports/repo.enhance.json`
+   - Verify: `python scripts/kg_query_runs.py list` runs and the new run is reported without an ingest error.
+
+## Outputs
+
+- `python scripts/kg_query_runs.py list` runs and the new run is reported without an ingest error.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: It exits with status 0 | Read the failing script name in the output, install the missing tool, and rerun `python scripts/selftest.py` |
+| Step 2 fails | The check did not hold: The output names the primary language and the project type | Stop, read the output of `python scripts/detect_language.py`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Each JSON output includes findings or a pass/fail ratio | Stop, read the output of `python scripts/run_linters.py`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Each script writes a non-empty JSON result | Read the failing script name in the output, install the missing tool, and rerun `python scripts/selftest.py` |
+| Step 5 fails | The check did not hold: The report contains 0-100 scores and a TODO list | Stop, read the output of `python scripts/generate_report.py`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: `python scripts/kg_query_runs.py list` runs and the new run is reported without an ingest error | Stop, read the output of `python scripts/kg_ingest_run.py reports/repo.enhance.json`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: detect_language
 Language ecosystem detection. Auto-detect primary/secondary languages, build system, available linters, and test frameworks to adapt downstream analysis:

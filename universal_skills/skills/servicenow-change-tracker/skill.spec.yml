@@ -1,0 +1,28 @@
+goal: Fetch active ServiceNow Change Requests sorted chronologically
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: Fetch active change requests with `servicenow_get_change_requests` using `sysparm_query="active=true^ORDERBYdescsys_created_on"`.
+  command: servicenow_get_change_requests
+  verify: The returned list is ordered newest first.
+  on_failure: Call again passing `change_request_sys_id="<sys_id>"`.
+- objective: Show the change log and maintenance windows from `servicenow_get_change_requests` and ask
+    which change to inspect.
+  command: servicenow_get_change_requests
+  verify: The user named a specific change ticket or declined to inspect.
+  on_failure: Stop, read the output of `servicenow_get_change_requests`, fix the input it names and run
+    the step again.
+- objective: Retrieve details with `servicenow_get_change_request` and `servicenow_check_change_request_conflict`
+    using `change_request_sys_id="<sys_id>"`.
+  command: servicenow_get_change_request
+  verify: Both calls succeeded and the conflict report is present.
+  on_failure: Call again passing `change_request_sys_id="<sys_id>"`.
+- objective: Present the `servicenow_get_change_request` payload, risk factors, conflict scan and approval
+    paths to the user.
+  command: servicenow_get_change_request
+  verify: The user confirmed the summary before any follow-up action.
+  on_failure: Call again passing `change_request_sys_id="<sys_id>"`.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

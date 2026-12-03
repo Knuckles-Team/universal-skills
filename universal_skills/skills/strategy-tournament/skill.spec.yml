@@ -1,0 +1,25 @@
+goal: Performs concurrent backtests across 10 distinct algorithmic strategies, evaluates risk-adjusted
+  metrics, ranks return profiles, and selects the top models.
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: Run concurrent backtests for the candidate strategies with `graph_query` and `sx_search`.
+  command: graph_query
+  verify: '`batch-backtest-outputs` has one result per strategy.'
+  on_failure: Check its error in the batch output, fix it, and re-run only that strategy.
+- objective: Compute Sharpe, Sortino, Calmar and max drawdown with `graph_analyze`.
+  command: graph_analyze
+  verify: '`strategy-performance-scorecards` has all four metrics per strategy.'
+  on_failure: Stop, read the output of `graph_analyze`, fix the input it names and run the step again.
+- objective: Rank and select the top models with `graph_query` and `graph_analyze`.
+  command: graph_query
+  verify: '`winning-strategies-selection` lists exactly the top 3.'
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Compile the tearsheet with `graph_write` and `document_tools`.
+  command: graph_write
+  verify: '`tournament-summary-report` is produced.'
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

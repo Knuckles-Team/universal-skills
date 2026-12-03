@@ -5,6 +5,7 @@ description: >
   Compares running state against git configuration.
 license: MIT
 metadata:
+  spec_digest: '7abbbda6cd17ff1b57d8848d580127e55cad93d0439838becabaf03f685fcc0c'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: skill
@@ -22,11 +23,43 @@ Stateless atomic operation to query Docker containers/Swarm services, retrieve a
 
 - `container-manager-mcp` — for inspecting active containers, query image manifests, list service definitions, and inspect active cluster configurations.
 
+<!-- spec:begin -->
+## Goal
+
+Docker Compose and Swarm configuration drift detection atomic skill.
+
 ## Steps
 
-1. Retrieve the running topology using `container-manager-mcp` with the `list_containers` action. Verify that `active_containers` contains an entry for each targeted container or service with image, env, mounts and replicas.
-2. Diff against the reference templates by scanning for `docker-compose.yml` or stack files and comparing resolved values. Verify that `drift_matrix` maps every mismatched attribute to its `template` and `running` values.
-3. Classify and report the drift as `IMAGE_DRIFT`, `ENV_DRIFT` or `SCALE_DRIFT`. Verify that the report carries a `severity` of NONE, LOW, MEDIUM or HIGH and a `drift_summary`.
+1. Retrieve the running topology using `container-manager-mcp` with the `list_containers` action.
+   - Run: `container-manager-mcp`
+   - Verify: `active_containers` contains an entry for each targeted container or service with image, env, mounts and replicas.
+2. Diff against the reference templates by scanning for `docker-compose.yml` or stack files and comparing resolved values.
+   - Run: `docker-compose.yml`
+   - Verify: `drift_matrix` maps every mismatched attribute to its `template` and `running` values.
+3. Classify and report the drift as `IMAGE_DRIFT`, `ENV_DRIFT` or `SCALE_DRIFT`.
+   - Run: `IMAGE_DRIFT`
+   - Verify: The report carries a `severity` of NONE, LOW, MEDIUM or HIGH and a `drift_summary`.
+
+## Outputs
+
+- The report carries a `severity` of NONE, LOW, MEDIUM or HIGH and a `drift_summary`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `active_containers` contains an entry for each targeted container or service with image, env, mounts and replicas | Check the filter value and run `docker ps` on the host, then re-run the retrieval with the correct stack name. |
+| Step 2 fails | The check did not hold: `drift_matrix` maps every mismatched attribute to its `template` and `running` values | Confirm the compose file path with `ls` in the repository and re-run the diff against the right file. |
+| Step 3 fails | The check did not hold: The report carries a `severity` of NONE, LOW, MEDIUM or HIGH and a `drift_summary` | Stop, read the output of `IMAGE_DRIFT`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: retrieve_active_topology
 Fetch real-time execution telemetry and configuration parameters from running containers:

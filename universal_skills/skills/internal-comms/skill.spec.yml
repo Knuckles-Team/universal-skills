@@ -1,0 +1,24 @@
+goal: Creates internal communications including all-hands presentations, team announcements, project status
+  updates, async memos, meeting agendas, and executive briefings.
+outputs:
+- With `tail -n 5 draft.md` that the last lines state what the reader should do.
+steps:
+- objective: Pick the communication type (announcement, all-hands agenda, status update, decision memo
+    or follow-up) from the Communication Types below.
+  command: grep -n "^### [1-5]\." internal-comms/SKILL.md
+  verify: With `grep -n "^### [1-5]\." internal-comms/SKILL.md` that you are using that type's structure
+    block.
+  on_failure: Stop, read the output of `grep -n "^### [1-5]\." internal-comms/SKILL.md`, fix the input
+    it names and run the step again.
+- objective: Draft the message into `draft.md` using the matching structure block.
+  command: draft.md
+  verify: '`grep -c "\[" draft.md` returns 0, which means no template placeholders remain.'
+  on_failure: Fill each field from the source facts, or delete the field if it does not apply
+- objective: Apply the General Writing Principles at the end of this skill and trim the draft.
+  command: wc -w draft.md
+  verify: '`wc -w draft.md` is within the length the type allows (one page for executive memos).'
+  on_failure: Stop, read the output of `wc -w draft.md`, fix the input it names and run the step again.
+- objective: Confirm the draft ends with a clear next step, owner or date.
+  command: tail -n 5 draft.md
+  verify: With `tail -n 5 draft.md` that the last lines state what the reader should do.
+  on_failure: Stop, read the output of `tail -n 5 draft.md`, fix the input it names and run the step again.

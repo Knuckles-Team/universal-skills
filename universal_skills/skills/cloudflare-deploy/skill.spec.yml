@@ -1,0 +1,33 @@
+goal: Deploy applications and infrastructure to Cloudflare using Workers, Pages, and related platform
+  services.
+outputs:
+- The response status is 200 or the route's expected status.
+steps:
+- objective: Confirm Cloudflare authentication before any deploy. Run `npx wrangler whoami`.
+  command: npx wrangler whoami
+  verify: The output names the expected account, otherwise follow `references/wrangler/auth.md`.
+  on_failure: Run `npx wrangler login` interactively, or export `CLOUDFLARE_API_TOKEN` for CI, then repeat
+    `npx wrangler whoami`
+- objective: Pick the product using the decision trees below and open its reference folder. Run `ls references/<product>/`
+    (for example `references/workers/`).
+  command: ls references/<product>/
+  verify: The folder exists and read its `README.md` and `configuration.md` first.
+  on_failure: Compare the file to `references/<product>/configuration.md` and correct the binding name
+    or `compatibility_date`
+- objective: Validate the project configuration against the product reference. Run `npx wrangler deploy
+    --dry-run` for Workers.
+  command: npx wrangler deploy --dry-run
+  verify: The dry run exits 0 and lists the expected bindings.
+  on_failure: Compare the file to `references/<product>/configuration.md` and correct the binding name
+    or `compatibility_date`
+- objective: Deploy with the matching command. Use `npx wrangler deploy` for Workers or `npx wrangler
+    pages deploy <dir>` for Pages, with a generous timeout.
+  command: npx wrangler deploy
+  verify: The output prints a deployment URL.
+  on_failure: Compare the file to `references/<product>/configuration.md` and correct the binding name
+    or `compatibility_date`
+- objective: Smoke-test the live deployment. Run `curl -sI <deployment-url>`.
+  command: curl -sI <deployment-url>
+  verify: The response status is 200 or the route's expected status.
+  on_failure: Stop, read the output of `curl -sI <deployment-url>`, fix the input it names and run the
+    step again.

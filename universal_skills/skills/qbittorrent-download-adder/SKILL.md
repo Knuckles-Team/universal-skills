@@ -3,6 +3,7 @@ name: qbittorrent-download-adder
 description: >-
   Prompts the user for a torrent/magnet download link and custom save parameters, then schedules and starts the download on qBittorrent.
 metadata:
+  spec_digest: '62d5f24bb6c8c039bc65026af961a65544420218112847614e163095dbab4e61'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -27,11 +28,43 @@ metadata:
 
 Prompts the user for a torrent/magnet download link and custom save parameters, then schedules and starts the download on qBittorrent.
 
+<!-- spec:begin -->
+## Goal
+
+Prompts the user for a torrent/magnet download link and custom save parameters, then schedules and starts the download on qBittorrent.
+
 ## Steps
 
-1. Ask the user for the magnet link or torrent URL, save category and queue priority. Verify that `download_link` and `save_category` are provided and confirmed.
-2. Add the torrent with `qbittorrent_torrents` using the `add_new_torrent` action. Verify that `addition_result` reports success and that `get_torrent_list` shows the new torrent.
-3. Persist the results as typed nodes and edges with `graph_write`. Verify that a follow-up `graph_query` returns the new nodes linked to existing domain entities.
+1. Ask the user for the magnet link or torrent URL, save category and queue priority.
+   - Run: `download_link`
+   - Verify: `download_link` and `save_category` are provided and confirmed.
+2. Add the torrent with `qbittorrent_torrents` using the `add_new_torrent` action.
+   - Run: `qbittorrent_torrents`
+   - Verify: `addition_result` reports success and that `get_torrent_list` shows the new torrent.
+3. Persist the results as typed nodes and edges with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Outputs
+
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `download_link` and `save_category` are provided and confirmed | Create or correct the category and repeat the add. |
+| Step 2 fails | The check did not hold: `addition_result` reports success and that `get_torrent_list` shows the new torrent | Create or correct the category and repeat the add. |
+| Step 3 fails | The check did not hold: A follow-up `graph_query` returns the new nodes linked to existing domain entities | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+<!-- spec:end -->
 
 ### Step 0: User Interaction
 **Agent**: `discovery-agent`

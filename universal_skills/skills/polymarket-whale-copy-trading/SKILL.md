@@ -3,6 +3,7 @@ name: polymarket-whale-copy-trading
 description: Mirror leaderboard whale wallet trades in real-time syncing activity
   to a local database ledger
 metadata:
+  spec_digest: '45bff07e316ba4f769e8d572857be7fe9aff42b2a2389388e4d51161e26a8469'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -42,13 +43,51 @@ Expected: submitted_copy_order
 Update Supabase historical trade ledger with local execution prices and order status
 Expected: updated_ledger_record
 
+<!-- spec:begin -->
+## Goal
+
+Mirror leaderboard whale wallet trades in real-time syncing activity to a local database ledger
+
 ## Steps
 
-1. Poll the tracked wallet addresses via `mcp_signals`. Verify that `whale_trade_event` contains a wallet, market, side and size.
-2. Record the detection with `record-detected-trade` (`database-tools`). Verify that a query on the trades table returns exactly one row for the event id.
-3. Size the copy trade with `mcp_risk`. Verify that `validated_trade_sizing` stays within the balance and allocation percentage.
-4. Place the mirrored order via `mcp_orders`. Verify that `submitted_copy_order` has an order id and status.
-5. Update the ledger with `record-copy-execution` (`database-tools`). Verify that the row now holds the execution price and order status.
+1. Poll the tracked wallet addresses via `mcp_signals`.
+   - Run: `mcp_signals`
+   - Verify: `whale_trade_event` contains a wallet, market, side and size.
+2. Record the detection with `record-detected-trade` (`database-tools`).
+   - Run: `record-detected-trade`
+   - Verify: A query on the trades table returns exactly one row for the event id.
+3. Size the copy trade with `mcp_risk`.
+   - Run: `mcp_risk`
+   - Verify: `validated_trade_sizing` stays within the balance and allocation percentage.
+4. Place the mirrored order via `mcp_orders`.
+   - Run: `mcp_orders`
+   - Verify: `submitted_copy_order` has an order id and status.
+5. Update the ledger with `record-copy-execution` (`database-tools`).
+   - Run: `record-copy-execution`
+   - Verify: The row now holds the execution price and order status.
+
+## Outputs
+
+- The row now holds the execution price and order status.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `whale_trade_event` contains a wallet, market, side and size | Stop, read the output of `mcp_signals`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: A query on the trades table returns exactly one row for the event id | Check for the existing row from Step 2 before sizing, and cancel the extra order |
+| Step 3 fails | The check did not hold: `validated_trade_sizing` stays within the balance and allocation percentage | Review the limits in `mcp_risk` and skip the event if capital is insufficient |
+| Step 4 fails | The check did not hold: `submitted_copy_order` has an order id and status | Check for the existing row from Step 2 before sizing, and cancel the extra order |
+| Step 5 fails | The check did not hold: The row now holds the execution price and order status | Verify credentials with `database-tools`, then rewrite the row from the saved order result |
+<!-- spec:end -->
 
 ## Failure recovery
 

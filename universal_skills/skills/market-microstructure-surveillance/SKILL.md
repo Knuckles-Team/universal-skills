@@ -3,6 +3,7 @@ name: market-microstructure-surveillance
 description: >-
   Defensive market-surveillance pipeline: pull a trailing order-flow/book window for a symbol, compute Kyle insider/stealth-trading scores (informed-flow share, detection hazard, legal-risk) via the engine surveillance_risk kernel, register and backtest the signal so it self-weights, evaluate the adverse-selection quoting posture, and persist a SurveillanceSignal report into the knowledge graph.
 metadata:
+  spec_digest: '8eb6b68453c05b683b770014dab2c043f12d6a9fc948029f19214f18f5859150'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -41,13 +42,51 @@ decision-only, gated by `RiskGuard`).
 The steps form a linear chain: each consumes the prior stage's output, so the
 detector is registered before it is backtested and weighted before it gates.
 
+<!-- spec:begin -->
+## Goal
+
+Defensive market-surveillance pipeline: pull a trailing order-flow/book window for a symbol, compute Kyle insider/stealth-trading scores (informed-flow share, detection hazard, legal-risk) via the engine surveillance_risk kernel, register and backtest the signal so it self-weights, evaluate the adverse-selection quoting posture, and persist a SurveillanceSignal report into the knowledge graph.
+
 ## Steps
 
-1. Pull the trailing window with `emerald_exchange_get_historical`. Verify that `surveillance-window` has `buy_vol`, `sell_vol`, `p_mean`, `signed_flow`, `price_changes` and `baseline_sigma`.
-2. Score the window with `emerald_signals_surveillance`. Verify that the response includes `legal_risk_score` in [0,1] and a `registered-signal-id`.
-3. Backtest the signal with `emerald_strategy_*` action `backtest`. Verify that `pbo` is reported and signals with `pbo > 0.5` are discarded.
-4. Evaluate the quoting posture with `MarketMakingController.decide` and `RiskGuard.evaluate_graduation`. Verify that the report names a posture (quote, widen or withdraw) and graduation eligibility without changing the stage.
-5. Persist the report with `graph_write`. Verify that a `SurveillanceSignal` node exists with a `grounded_in` edge to the source paper.
+1. Pull the trailing window with `emerald_exchange_get_historical`.
+   - Run: `emerald_exchange_get_historical`
+   - Verify: `surveillance-window` has `buy_vol`, `sell_vol`, `p_mean`, `signed_flow`, `price_changes` and `baseline_sigma`.
+2. Score the window with `emerald_signals_surveillance`.
+   - Run: `emerald_signals_surveillance`
+   - Verify: The response includes `legal_risk_score` in [0,1] and a `registered-signal-id`.
+3. Backtest the signal with `emerald_strategy_*` action `backtest`.
+   - Run: `emerald_strategy_*`
+   - Verify: `pbo` is reported and signals with `pbo > 0.5` are discarded.
+4. Evaluate the quoting posture with `MarketMakingController.decide` and `RiskGuard.evaluate_graduation`.
+   - Run: `MarketMakingController.decide`
+   - Verify: The report names a posture (quote, widen or withdraw) and graduation eligibility without changing the stage.
+5. Persist the report with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A `SurveillanceSignal` node exists with a `grounded_in` edge to the source paper.
+
+## Outputs
+
+- A `SurveillanceSignal` node exists with a `grounded_in` edge to the source paper.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `surveillance-window` has `buy_vol`, `sell_vol`, `p_mean`, `signed_flow`, `price_changes` and `baseline_sigma` | Rebuild the window with all six fields and pass `baseline_sigma` of 0 to use the sample std |
+| Step 2 fails | The check did not hold: The response includes `legal_risk_score` in [0,1] and a `registered-signal-id` | Report the block only and leave the stage unchanged for a human decision |
+| Step 3 fails | The check did not hold: `pbo` is reported and signals with `pbo > 0.5` are discarded | Stop, read the output of `emerald_strategy_*`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The report names a posture (quote, widen or withdraw) and graduation eligibility without changing the stage | Stop, read the output of `MarketMakingController.decide`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: A `SurveillanceSignal` node exists with a `grounded_in` edge to the source paper | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: pull-order-flow
 **Agent**: `quant_analyst`

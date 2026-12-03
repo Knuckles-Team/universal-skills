@@ -1,0 +1,27 @@
+goal: Generate or update a robust AGENTS.md file (the "README for AI coding agents") for a project.
+outputs:
+- The project name matches `pyproject.toml` and that no noise directories such as `.git` or `__pycache__`
+  appear.
+steps:
+- objective: Confirm the target is a project root with `ls <project-path>/pyproject.toml`.
+  command: ls <project-path>/pyproject.toml
+  verify: The file is listed, since metadata extraction reads it.
+  on_failure: Pass the directory that contains `pyproject.toml`, or add a minimal one before re-running
+    the script.
+- objective: Generate the file with `python scripts/generate_agents_md.py <project-path>`.
+  command: python scripts/generate_agents_md.py <project-path>
+  verify: The command exits 0 and prints no traceback.
+  on_failure: Pass the directory that contains `pyproject.toml`, or add a minimal one before re-running
+    the script.
+- objective: Inspect the result with `grep -n "^## " <project-path>/AGENTS.md`.
+  command: grep -n "^## " <project-path>/AGENTS.md
+  verify: The sections from the AGENTS.md Standard below (commands, structure, boundaries, When Stuck)
+    are present.
+  on_failure: Pass the directory that contains `pyproject.toml`, or add a minimal one before re-running
+    the script.
+- objective: Review the file tree and commands by reading `<project-path>/AGENTS.md`.
+  command: <project-path>/AGENTS.md
+  verify: The project name matches `pyproject.toml` and that no noise directories such as `.git` or `__pycache__`
+    appear.
+  on_failure: Pass the directory that contains `pyproject.toml`, or add a minimal one before re-running
+    the script.

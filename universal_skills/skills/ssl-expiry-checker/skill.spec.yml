@@ -1,0 +1,19 @@
+goal: Network SSL/TLS expiry checker atomic skill.
+outputs:
+- The JSON report holds `domain`, `status`, `days_remaining` and `valid_to` for every target.
+steps:
+- objective: Parse the `domains`, `port` and `timeout_seconds` inputs and resolve each name with `dig
+    +short <domain>`.
+  command: domains
+  verify: Every domain either resolves or is logged as a DNS error.
+  on_failure: Mark the target ERROR with the message in `error_message`, and add the CA to the trust store
+    to get a grade.
+- objective: Fetch each certificate with `openssl s_client -connect <domain>:<port> -servername <domain>`.
+  command: openssl s_client -connect <domain>:<port> -servername <domain>
+  verify: The output contains a `notAfter` date for each reachable target.
+  on_failure: Mark the target ERROR with the message in `error_message`, and add the CA to the trust store
+    to get a grade.
+- objective: Compute `days_remaining` and assign EXPIRED, CRITICAL, WARNING or OK as defined above.
+  command: days_remaining
+  verify: The JSON report holds `domain`, `status`, `days_remaining` and `valid_to` for every target.
+  on_failure: Stop, read the output of `days_remaining`, fix the input it names and run the step again.

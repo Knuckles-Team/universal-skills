@@ -3,6 +3,7 @@ name: atlassian-assigned-issues-manager
 description: >-
   Automatically retrieves issues assigned to the current user, flags tickets older than 7 days, and maps current coding progress to suggest new ticket backlogs.
 metadata:
+  spec_digest: '4b498b71007ab53ea12b0af484bd808d736a712db888fa822425db3332f5cdb1'
   version: '1.7.0'
   skill_type: workflow
   domain: ops-workflows
@@ -29,13 +30,47 @@ metadata:
 
 Automatically retrieves issues assigned to the current user, flags tickets older than 7 days, and maps current coding progress to suggest new ticket backlogs.
 
+<!-- spec:begin -->
+## Goal
+
+Automatically retrieves issues assigned to the current user, flags tickets older than 7 days, and maps current coding progress to suggest new ticket backlogs.
+
 ## Steps
 
-1. Query assigned and stale issues with the `atlassian_jira_issue` tool using JQL `assignee = currentUser() AND statusCategory != Done` and `assignee = currentUser() AND updated <= -7d`. Verify that `assigned_issues` and `stale_issues` each contain keys, summaries and updated dates.
-2. Present the dashboard of active and stale issues to the user and ask for progress notes. Verify that `progress_inputs` records a user reply for each stale issue or an explicit skip.
-3. Draft updates with the `atlassian_jira_comment` tool, or draft new backlog tickets. Verify that `update_results` shows each comment as created or as a draft awaiting approval.
-4. Persist the results with `graph_write`. Verify that a `graph_query` for the new nodes returns the issue keys.
+1. Query assigned and stale issues with the `atlassian_jira_issue` tool using JQL `assignee = currentUser() AND statusCategory != Done` and `assignee = currentUser() AND updated <= -7d`.
+   - Run: `atlassian_jira_issue`
+   - Verify: `assigned_issues` and `stale_issues` each contain keys, summaries and updated dates.
+2. Present the dashboard of active and stale issues to the user and ask for progress notes.
+   - Run: `progress_inputs`
+   - Verify: `progress_inputs` records a user reply for each stale issue or an explicit skip.
+3. Draft updates with the `atlassian_jira_comment` tool, or draft new backlog tickets.
+   - Run: `atlassian_jira_comment`
+   - Verify: `update_results` shows each comment as created or as a draft awaiting approval.
+4. Persist the results with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A `graph_query` for the new nodes returns the issue keys.
 
+## Outputs
+
+- A `graph_query` for the new nodes returns the issue keys.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `assigned_issues` and `stale_issues` each contain keys, summaries and updated dates | Run the query with an explicit assignee account id instead of `currentUser()` |
+| Step 2 fails | The check did not hold: `progress_inputs` records a user reply for each stale issue or an explicit skip | Run the query with an explicit assignee account id instead of `currentUser()` |
+| Step 3 fails | The check did not hold: `update_results` shows each comment as created or as a draft awaiting approval | Stop, read the output of `atlassian_jira_comment`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: A `graph_query` for the new nodes returns the issue keys | Add the issue key and status fields and repeat the write |
+<!-- spec:end -->
 
 ### Step 0: Atlassian Assigned-Issue Query [skill: atlassian-agent]
 **Agent**: `intake-agent`

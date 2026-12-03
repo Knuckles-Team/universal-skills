@@ -4,6 +4,7 @@ description: 'Review legal and regulatory compliance: research applicable regula
   contracts and policies, and check compliance. Use for legal compliance and regulatory
   review tasks.'
 metadata:
+  spec_digest: 'e988ec22f48bccddb46aaa9e032401c247056bc7caeb7e120e275e794ced415c'
   version: '1.7.0'
   skill_type: workflow
   domain: ops-workflows
@@ -30,13 +31,51 @@ metadata:
 Coordinates legal compliance review including statute research, regulatory
 tracking, and compliance validation against the KG ontology_legal.ttl.
 
+<!-- spec:begin -->
+## Goal
+
+Review legal and regulatory compliance: research applicable regulations, analyze contracts and policies, and check compliance.
+
 ## Steps
 
-1. Research law with the `legal-research-agent` using `graph_search`, `graph_query` and `sx_search`. Verify that relevant statutes and precedents are returned with citations.
-2. Analyze contracts with the `contract-analyzer` using `document_tools` and `graph_analyze`. Verify that extracted clauses and risk factors are listed.
-3. Validate compliance with the `compliance-checker` using `graph_query` against `FederalStatute`, `StateStatute` and `MunicipalCode`. Verify that non-compliance flags are listed.
-4. Persist findings with `graph_write` as `LegalMatter`, `CaseLaw` and `RegulatoryFiling` nodes linked by `governedByStatute`. Verify that `graph_query` returns the `LegalMatter` node.
-5. Escalate binding determinations on the `LegalMatter` to a human with a summary report. Verify that the report states recommendations and that no final decision was made automatically.
+1. Research law with the `legal-research-agent` using `graph_search`, `graph_query` and `sx_search`.
+   - Run: `legal-research-agent`
+   - Verify: Relevant statutes and precedents are returned with citations.
+2. Analyze contracts with the `contract-analyzer` using `document_tools` and `graph_analyze`.
+   - Run: `contract-analyzer`
+   - Verify: Extracted clauses and risk factors are listed.
+3. Validate compliance with the `compliance-checker` using `graph_query` against `FederalStatute`, `StateStatute` and `MunicipalCode`.
+   - Run: `compliance-checker`
+   - Verify: Non-compliance flags are listed.
+4. Persist findings with `graph_write` as `LegalMatter`, `CaseLaw` and `RegulatoryFiling` nodes linked by `governedByStatute`.
+   - Run: `graph_write`
+   - Verify: `graph_query` returns the `LegalMatter` node.
+5. Escalate binding determinations on the `LegalMatter` to a human with a summary report.
+   - Run: `LegalMatter`
+   - Verify: The report states recommendations and that no final decision was made automatically.
+
+## Outputs
+
+- The report states recommendations and that no final decision was made automatically.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Relevant statutes and precedents are returned with citations | Broaden the `sx_search` and `graph_search` terms and the jurisdiction. |
+| Step 2 fails | The check did not hold: Extracted clauses and risk factors are listed | Stop, read the output of `contract-analyzer`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Non-compliance flags are listed | Stop, read the output of `compliance-checker`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `graph_query` returns the `LegalMatter` node | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: The report states recommendations and that no final decision was made automatically | Refuse and route to the human escalation step. |
+<!-- spec:end -->
 
 ### Step 0: Legal Research
 **Agent**: `legal-research-agent`

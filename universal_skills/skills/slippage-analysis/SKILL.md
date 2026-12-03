@@ -7,6 +7,7 @@ description: >-
   strategy; this workflow only paper-trades and never places live orders.
 license: MIT
 metadata:
+  spec_digest: 'b4d56ae2e844c4b3070253a6a2d65c4264c992cb803df0bdbb854004cb1740d8'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -32,11 +33,43 @@ Compose the named atomic skills without adding new slippage math here.
 
 Provide the strategy definition, asset universe, and execution window.
 
+<!-- spec:begin -->
+## Goal
+
+Ingest reference market data and execute a supplied strategy via paper trading with freqtrade to capture its own fill/slippage report.
+
 ## Steps
 
-1. Ingest reference prices by invoking `$quant-data-ingest` with the strategy universe and window. Verify that `normalized_market_dataset` is returned and non-empty.
-2. Paper-trade the strategy by invoking `$freqtrade-executor` with `normalized_market_dataset`. Verify that `execution_report` contains fills with price and slippage fields.
-3. Return both artifacts and confirm no live orders were placed. Verify that the freqtrade run was in dry-run mode (`dry_run` true in its config).
+1. Ingest reference prices by invoking `$quant-data-ingest` with the strategy universe and window.
+   - Run: `$quant-data-ingest`
+   - Verify: `normalized_market_dataset` is returned and non-empty.
+2. Paper-trade the strategy by invoking `$freqtrade-executor` with `normalized_market_dataset`.
+   - Run: `$freqtrade-executor`
+   - Verify: `execution_report` contains fills with price and slippage fields.
+3. Return both artifacts and confirm no live orders were placed.
+   - Run: `dry_run`
+   - Verify: The freqtrade run was in dry-run mode (`dry_run` true in its config).
+
+## Outputs
+
+- The freqtrade run was in dry-run mode (`dry_run` true in its config).
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `normalized_market_dataset` is returned and non-empty | Check the symbol list and dates in the inputs, fix them, and re-invoke `$quant-data-ingest` with the corrected values. |
+| Step 2 fails | The check did not hold: `execution_report` contains fills with price and slippage fields | Widen the execution window or inspect the strategy entry conditions, and re-invoke `$freqtrade-executor`. |
+| Step 3 fails | The check did not hold: The freqtrade run was in dry-run mode (`dry_run` true in its config) | Stop the run, set `dry_run` to true in the config, and restart the paper trade. |
+<!-- spec:end -->
 
 ### Step 0: quant-data-ingest [skill: quant-data-ingest]
 

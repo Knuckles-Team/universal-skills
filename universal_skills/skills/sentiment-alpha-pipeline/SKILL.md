@@ -3,6 +3,7 @@ name: sentiment-alpha-pipeline
 description: >-
   Crawls web news, evaluates social posts sentiment spikes, fuses sentiment signals, and backtests correlation results.
 metadata:
+  spec_digest: '1c5d363bddf9f428e248c850ad04e3b759430679101b8616256678c2746c3f4a'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Crawls web news, evaluates social posts sentiment spikes, fuses sentiment signals, and backtests correlation results.
 
+<!-- spec:begin -->
+## Goal
+
+Crawls web news, evaluates social posts sentiment spikes, fuses sentiment signals, and backtests correlation results.
+
 ## Steps
 
-1. Scrape recent news, blogs and academic articles with `graph_query` and `sx_search`. Verify that `raw-news-and-publications-logs` has timestamps for each item.
-2. Monitor social platforms for ticker sentiment spikes with `graph_analyze`. Verify that `raw-social-mentions-counts` has counts per ticker and time bucket.
-3. Fuse the news and social signals into one sentiment score with `graph_query` and `graph_analyze`. Verify that `fused-sentiment-signals` covers each ticker present in both inputs.
-4. Backtest the fused signal on history with `graph_write` and `document_tools`. Verify that `sentiment-backtest-metrics` reports Sharpe and drawdown.
-5. Persist the results as typed nodes and edges with `graph_write`. Verify that a follow-up `graph_query` returns the new nodes linked to existing domain entities.
+1. Scrape recent news, blogs and academic articles with `graph_query` and `sx_search`.
+   - Run: `graph_query`
+   - Verify: `raw-news-and-publications-logs` has timestamps for each item.
+2. Monitor social platforms for ticker sentiment spikes with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: `raw-social-mentions-counts` has counts per ticker and time bucket.
+3. Fuse the news and social signals into one sentiment score with `graph_query` and `graph_analyze`.
+   - Run: `graph_query`
+   - Verify: `fused-sentiment-signals` covers each ticker present in both inputs.
+4. Backtest the fused signal on history with `graph_write` and `document_tools`.
+   - Run: `graph_write`
+   - Verify: `sentiment-backtest-metrics` reports Sharpe and drawdown.
+5. Persist the results as typed nodes and edges with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Outputs
+
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `raw-news-and-publications-logs` has timestamps for each item | Fix the tickers and query another source with `sx_search`. |
+| Step 2 fails | The check did not hold: `raw-social-mentions-counts` has counts per ticker and time bucket | Stop, read the output of `graph_analyze`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `fused-sentiment-signals` covers each ticker present in both inputs | Align the time buckets of both inputs and re-run the fusion with `graph_analyze`. |
+| Step 4 fails | The check did not hold: `sentiment-backtest-metrics` reports Sharpe and drawdown | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+| Step 5 fails | The check did not hold: A follow-up `graph_query` returns the new nodes linked to existing domain entities | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+<!-- spec:end -->
 
 ### Step 1: Web News Scraper
 **Agent**: `data-fetcher`

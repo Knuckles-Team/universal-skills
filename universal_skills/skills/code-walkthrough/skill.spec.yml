@@ -1,0 +1,27 @@
+goal: Generates code walkthroughs
+outputs:
+- '`grep -c "\.py:\|:L[0-9]" walkthrough.md` is nonzero and that each cited line range exists via `sed
+  -n ''<a>,<b>p'' <file>`.'
+steps:
+- objective: Locate the target path and list its entry points. Run `ls -R <path> | head -50` and `grep
+    -rn "def main\|if __name__" <path>`.
+  command: ls -R <path> | head -50
+  verify: At least one entry point or public module is identified.
+  on_failure: Rerun the `grep` for classes and functions, add the missing component, and re-trace the
+    data flow
+- objective: Identify the core components and read each one. Use `grep -rn "^class \|^def " <path>` to
+    enumerate them.
+  command: grep -rn "^class \|^def " <path>
+  verify: Every component you will describe has a file and line reference.
+  on_failure: Reopen the file with `sed -n` for the range, correct the reference, and re-check each citation
+- objective: Trace the data flow from entry point to output. Use `grep -rn "<function name>" <path>` to
+    follow each call.
+  command: grep -rn "<function name>" <path>
+  verify: Each hop in the narrative maps to a real call site.
+  on_failure: Rerun the `grep` for classes and functions, add the missing component, and re-trace the
+    data flow
+- objective: Write the linear markdown walkthrough with file and line links. Save it as `walkthrough.md`.
+  command: walkthrough.md
+  verify: '`grep -c "\.py:\|:L[0-9]" walkthrough.md` is nonzero and that each cited line range exists
+    via `sed -n ''<a>,<b>p'' <file>`.'
+  on_failure: Reopen the file with `sed -n` for the range, correct the reference, and re-check each citation

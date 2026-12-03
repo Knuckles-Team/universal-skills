@@ -1,0 +1,27 @@
+goal: 'Review legal and regulatory compliance: research applicable regulations, analyze contracts and
+  policies, and check compliance.'
+outputs:
+- The report states recommendations and that no final decision was made automatically.
+steps:
+- objective: Research law with the `legal-research-agent` using `graph_search`, `graph_query` and `sx_search`.
+  command: legal-research-agent
+  verify: Relevant statutes and precedents are returned with citations.
+  on_failure: Broaden the `sx_search` and `graph_search` terms and the jurisdiction.
+- objective: Analyze contracts with the `contract-analyzer` using `document_tools` and `graph_analyze`.
+  command: contract-analyzer
+  verify: Extracted clauses and risk factors are listed.
+  on_failure: Stop, read the output of `contract-analyzer`, fix the input it names and run the step again.
+- objective: Validate compliance with the `compliance-checker` using `graph_query` against `FederalStatute`,
+    `StateStatute` and `MunicipalCode`.
+  command: compliance-checker
+  verify: Non-compliance flags are listed.
+  on_failure: Stop, read the output of `compliance-checker`, fix the input it names and run the step again.
+- objective: Persist findings with `graph_write` as `LegalMatter`, `CaseLaw` and `RegulatoryFiling` nodes
+    linked by `governedByStatute`.
+  command: graph_write
+  verify: '`graph_query` returns the `LegalMatter` node.'
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.
+- objective: Escalate binding determinations on the `LegalMatter` to a human with a summary report.
+  command: LegalMatter
+  verify: The report states recommendations and that no final decision was made automatically.
+  on_failure: Refuse and route to the human escalation step.

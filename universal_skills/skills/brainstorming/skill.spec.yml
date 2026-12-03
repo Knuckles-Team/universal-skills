@@ -1,0 +1,32 @@
+goal: Structured ideation and design workflow for clarifying requirements before implementation.
+outputs:
+- The tool returns a stored memory id.
+steps:
+- objective: Explore the context with `git log --oneline -n 20` and `ls docs/`.
+  command: git log --oneline -n 20
+  verify: You can name the relevant modules, docs and recent commits.
+  on_failure: Stop, read the output of `git log --oneline -n 20`, fix the input it names and run the step
+    again.
+- objective: Scan the KG for analogies with `kg_analogy_search`.
+  command: kg_analogy_search
+  verify: The results are summarized, or that an empty result is noted explicitly.
+  on_failure: Note the gap, proceed from repository evidence, and retry the scan later.
+- objective: Ask clarifying questions one at a time and record the answers with `grep -n "" docs/plans/<topic>-notes.md`
+    style notes.
+  command: grep -n "" docs/plans/<topic>-notes.md
+  verify: Purpose, constraints and success criteria are each confirmed by the user.
+  on_failure: Stop, read the output of `grep -n "" docs/plans/<topic>-notes.md`, fix the input it names
+    and run the step again.
+- objective: Present 2-3 approaches with trade-offs and a recommendation, and get the design approved
+    section by section via `git status` showing no code changes yet.
+  command: git status
+  verify: The user explicitly approved the design before any code is written.
+  on_failure: Stop, present a short design, and get explicit approval before continuing.
+- objective: Write the design with `docs/plans/YYYY-MM-DD-<topic>-design.md` and commit it.
+  command: docs/plans/YYYY-MM-DD-<topic>-design.md
+  verify: '`git log -1 --stat` lists the design file.'
+  on_failure: Fix the reported issue and use the exact `docs/plans/YYYY-MM-DD-<topic>-design.md` path.
+- objective: Save the decisions with `kg_memory_store` as semantic memory.
+  command: kg_memory_store
+  verify: The tool returns a stored memory id.
+  on_failure: Stop, read the output of `kg_memory_store`, fix the input it names and run the step again.

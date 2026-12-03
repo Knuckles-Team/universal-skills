@@ -7,6 +7,7 @@ description: >-
   does not backtest or place trades.
 license: MIT
 metadata:
+  spec_digest: '422d6dd2710f28dfb2775c4f5017d1cdc987d8ee0c376582f6664df4024a93ac'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -33,11 +34,43 @@ Compose the named atomic skills without adding backtest logic here.
 
 Provide the asset universe, date range, and data-quality rule set.
 
+<!-- spec:begin -->
+## Goal
+
+Ingest quantitative market data for a supplied universe, validate it against a declared rule set, and profile its structure.
+
 ## Steps
 
-1. Invoke `$quant-data-ingest` with the asset universe, date range and rule set. Verify that the result contains a non-empty `normalized_market_dataset`.
-2. Invoke `$data-quality-auditor` with `normalized_market_dataset` and the declared rule set. Verify that the result contains a non-empty `quality_report`.
-3. Invoke `$dataset-profiler` with `normalized_market_dataset`. Verify that the result contains a non-empty `dataset_profile`.
+1. Invoke `$quant-data-ingest` with the asset universe, date range and rule set.
+   - Run: `$quant-data-ingest`
+   - Verify: The result contains a non-empty `normalized_market_dataset`.
+2. Invoke `$data-quality-auditor` with `normalized_market_dataset` and the declared rule set.
+   - Run: `$data-quality-auditor`
+   - Verify: The result contains a non-empty `quality_report`.
+3. Invoke `$dataset-profiler` with `normalized_market_dataset`.
+   - Run: `$dataset-profiler`
+   - Verify: The result contains a non-empty `dataset_profile`.
+
+## Outputs
+
+- The result contains a non-empty `dataset_profile`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The result contains a non-empty `normalized_market_dataset` | Re-check the workflow inputs against the supplied universe and date range, correct the symbol list, and re-invoke `$quant-data-ingest` with the fixed inputs |
+| Step 2 fails | The check did not hold: The result contains a non-empty `quality_report` | Inspect the failing rows in `quality_report`, narrow the date range or drop the offending symbols, and re-ingest before profiling |
+| Step 3 fails | The check did not hold: The result contains a non-empty `dataset_profile` | Pass `normalized_market_dataset` from Step 0 rather than the raw feed to `$dataset-profiler` |
+<!-- spec:end -->
 
 ### Step 0: quant-data-ingest [skill: quant-data-ingest]
 

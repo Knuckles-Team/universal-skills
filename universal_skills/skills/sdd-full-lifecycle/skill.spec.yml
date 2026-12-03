@@ -1,0 +1,34 @@
+goal: Compose intake, tracked Spec Kit specification, task planning, verification, implementation, and
+  testing for an approved change with a supplied design plan.
+outputs:
+- '`test_result` reports all tests passed.'
+steps:
+- objective: Write the specification with `$speckit-specify` from the workflow request.
+  command: $speckit-specify
+  verify: '`specification` exists under a tracked `specs/<stable-id>/` directory.'
+  on_failure: Adjust the artifact to satisfy the cited article and repeat the step.
+- objective: Produce the design plan with `$speckit-plan` from `specification`.
+  command: $speckit-plan
+  verify: '`specs/<stable-id>/plan.md` is present, since the workflow must stop before task planning if
+    the design is absent.'
+  on_failure: Run the repository's Spec Kit plan command to create `specs/<stable-id>/plan.md` and re-run
+    `$speckit-tasks`.
+- objective: Generate tasks with `$speckit-tasks` from `specification`, `plan.md` and the design artifacts.
+  command: $speckit-tasks
+  verify: '`tasks` lists each requirement with an owner file.'
+  on_failure: Run the repository's Spec Kit plan command to create `specs/<stable-id>/plan.md` and re-run
+    `$speckit-tasks`.
+- objective: Analyze the artifacts for consistency with `$speckit-analyze`.
+  command: $speckit-analyze
+  verify: '`verified_specification` reports no unresolved gaps between spec, plan and tasks.'
+  on_failure: Add the missing task through `$speckit-tasks` and re-run `$speckit-analyze`.
+- objective: Implement the tasks with `$sdd-implementer` using `verified_specification` and `tasks`.
+  command: $sdd-implementer
+  verify: '`implementation_result` lists each completed task.'
+  on_failure: Read the failing test in `test_result`, fix the cited task with `$sdd-implementer`, and
+    re-run `$automated-test-runner`.
+- objective: Run the tests with `$automated-test-runner` on `implementation_result`.
+  command: $automated-test-runner
+  verify: '`test_result` reports all tests passed.'
+  on_failure: Read the failing test in `test_result`, fix the cited task with `$sdd-implementer`, and
+    re-run `$automated-test-runner`.

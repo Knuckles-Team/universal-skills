@@ -1,0 +1,18 @@
+goal: Ingest market data, backtest a supplied strategy to surface its maximum-drawdown episodes, and run
+  the TradingAgents swarm debate to vet a candidate recovery hypothesis for the observed drawdown.
+outputs:
+- The result contains a non-empty `recovery_hypothesis_verdict`.
+steps:
+- objective: Invoke `$quant-data-ingest` with the universe and date range.
+  command: $quant-data-ingest
+  verify: The result contains a non-empty `normalized_market_dataset`.
+  on_failure: Re-check the workflow inputs against the supplied universe and date range, correct the symbol
+    list, and re-invoke `$quant-data-ingest` with the fixed inputs
+- objective: Invoke `$qlib-backtester` with `normalized_market_dataset` and the strategy definition.
+  command: $qlib-backtester
+  verify: The result contains a non-empty `backtest_report`.
+  on_failure: Supply the hypothesis as an explicit sentence and pass the full `backtest_report` to `$trading-debate`
+- objective: Invoke `$trading-debate` with `backtest_report` and the candidate recovery hypothesis.
+  command: $trading-debate
+  verify: The result contains a non-empty `recovery_hypothesis_verdict`.
+  on_failure: Supply the hypothesis as an explicit sentence and pass the full `backtest_report` to `$trading-debate`

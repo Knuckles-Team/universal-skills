@@ -3,6 +3,7 @@ name: ssh-bootstrap-workflow
 description: >-
   Interactive SSH key bootstrap for new infrastructure hosts. Checks existing connectivity, generates RSA keys if missing, and distributes them via tunnel-manager to establish passwordless SSH access for future discovery scans.
 metadata:
+  spec_digest: '83d7aebe15fddd0792f952305b5ec0353dfe25642a1a140f9ac5ae80228e6544'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Interactive SSH key bootstrap for new infrastructure hosts. Checks existing connectivity, generates RSA keys if missing, and distributes them via tunnel-manager to establish passwordless SSH access for future discovery scans.
 
+<!-- spec:begin -->
+## Goal
+
+Interactive SSH key bootstrap for new infrastructure hosts.
+
 ## Steps
 
-1. List hosts and test connectivity with `tun_tm_hosts` and `tun_tm_system`. Verify that each host reports a reachable or failed status.
-2. Check for a key with `ls ~/.ssh/id_rsa` and, if absent, generate one with `ssh-keygen -t rsa -b 4096 -f ~/.ssh/id_rsa`. Verify that `ls ~/.ssh/id_rsa.pub` lists the public key.
-3. Distribute the key to each failed host using the `tunnel-manager-mcp` passwordless SSH setup tool. Verify that the tool reports success for every host.
-4. Re-test connectivity with `tun_tm_hosts`. Verify that all hosts now report a connected status.
-5. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. List hosts and test connectivity with `tun_tm_hosts` and `tun_tm_system`.
+   - Run: `tun_tm_hosts`
+   - Verify: Each host reports a reachable or failed status.
+2. Check for a key with `ls ~/.ssh/id_rsa` and, if absent, generate one with `ssh-keygen -t rsa -b 4096 -f ~/.ssh/id_rsa`.
+   - Run: `ls ~/.ssh/id_rsa`
+   - Verify: `ls ~/.ssh/id_rsa.pub` lists the public key.
+3. Distribute the key to each failed host using the `tunnel-manager-mcp` passwordless SSH setup tool.
+   - Run: `tunnel-manager-mcp`
+   - Verify: The tool reports success for every host.
+4. Re-test connectivity with `tun_tm_hosts`.
+   - Run: `tun_tm_hosts`
+   - Verify: All hosts now report a connected status.
+5. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Each host reports a reachable or failed status | Stop, read the output of `tun_tm_hosts`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `ls ~/.ssh/id_rsa.pub` lists the public key | Stop, read the output of `ls ~/.ssh/id_rsa`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The tool reports success for every host | Stop, read the output of `tunnel-manager-mcp`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: All hosts now report a connected status | Stop, read the output of `tun_tm_hosts`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: inspect-ssh-connectivity [skill: tunnel-manager-mcp]
 **Agent**: `discovery-agent`

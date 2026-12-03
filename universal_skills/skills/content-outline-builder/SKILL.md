@@ -8,6 +8,7 @@ description: >-
   or publish content.
 license: MIT
 metadata:
+  spec_digest: '5329aa2d7bdebd1e3e8043e78d11a79d720b2558fcf04fc7eec2b5835e8b72c5'
   version: '1.7.0'
   author: Knuckles-Team
   domain: content
@@ -43,18 +44,51 @@ Return:
 Map each factual claim to at least one source ID. Label interpretation, prediction,
 and opinion distinctly from sourced fact.
 
+<!-- spec:begin -->
+## Goal
+
+Turn an approved content brief and source packet into a structured, evidence-aware outline with a thesis, section purposes, claim placement, and source mapping.
+
 ## Steps
 
-1. Check that the brief and source packet are complete.
-   Run `ls` on the supplied files. Verify that audience, objective, format, length, voice, and call to action are each present or listed as open questions.
-2. State the thesis and the logical progression.
-   Run `grep -n -i "thesis" outline.md`. Verify that the thesis is one sentence and every section below traces to it.
+1. Check that the brief and source packet are complete. Run `ls` on the supplied files.
+   - Run: `ls`
+   - Verify: Audience, objective, format, length, voice, and call to action are each present or listed as open questions.
+2. State the thesis and the logical progression. Run `grep -n -i "thesis" outline.md`.
+   - Run: `grep -n -i "thesis" outline.md`
+   - Verify: The thesis is one sentence and every section below traces to it.
 3. Build ordered sections with purpose, key claims, source IDs, evidence, and transition intent.
-   Verify that `grep -c "Source IDs" outline.md` equals the number of sections.
-4. Map each factual claim to a source ID and label interpretation, prediction, and opinion.
-   Run `grep -n "UNSUPPORTED" outline.md`. Verify that every unmapped claim appears in the open-questions list.
-5. Run the quality checks and finish the output contract.
-   Run `grep -c -i "title option" outline.md`. Verify that there are three title options, a closing strategy, and scope cuts, and that no full draft prose is embedded.
+   - Run: `grep -c "Source IDs" outline.md`
+   - Verify: `grep -c "Source IDs" outline.md` equals the number of sections.
+4. Map each factual claim to a source ID and label interpretation, prediction, and opinion. Run `grep -n "UNSUPPORTED" outline.md`.
+   - Run: `grep -n "UNSUPPORTED" outline.md`
+   - Verify: Every unmapped claim appears in the open-questions list.
+5. Run the quality checks and finish the output contract. Run `grep -c -i "title option" outline.md`.
+   - Run: `grep -c -i "title option" outline.md`
+   - Verify: There are three title options, a closing strategy, and scope cuts, and that no full draft prose is embedded.
+
+## Outputs
+
+- There are three title options, a closing strategy, and scope cuts, and that no full draft prose is embedded.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Audience, objective, format, length, voice, and call to action are each present or listed as open questions | Mark it unsupported in open questions and do not research new sources |
+| Step 2 fails | The check did not hold: The thesis is one sentence and every section below traces to it | Stop, read the output of `grep -n -i "thesis" outline.md`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `grep -c "Source IDs" outline.md` equals the number of sections | List scope cuts in the output and drop the weakest section |
+| Step 4 fails | The check did not hold: Every unmapped claim appears in the open-questions list | Mark it unsupported in open questions and do not research new sources |
+| Step 5 fails | The check did not hold: There are three title options, a closing strategy, and scope cuts, and that no full draft prose is embedded | Stop, read the output of `grep -c -i "title option" outline.md`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -3,6 +3,7 @@ name: paper-scan
 description: >-
   Parallel execution workflow for paper scan using the Unified Parallel Engine
 metadata:
+  spec_digest: 'b2b8af3d3154cb26013bd684c0b941803839b35dd6a488d31699f7c5b5d06dee'
   version: '1.7.0'
   skill_type: workflow
   domain: research-workflows
@@ -31,13 +32,51 @@ metadata:
 
 >-
 
+<!-- spec:begin -->
+## Goal
+
+Parallel execution workflow for paper scan using the Unified Parallel Engine
+
 ## Steps
 
-1. Extract topics with `sx_search` and `graph_query`. Verify that a relevance taxonomy is returned.
-2. Fetch daily papers with the `scholarx-paper-search` skill and scholarx MCP using the taxonomy. Verify that the paper list is non-empty.
-3. Score papers with `graph_analyze`. Verify that each paper has a relevance score.
-4. Download top papers with `kg_graph_ingest`. Verify that the downloads appear in `graph_query`.
-5. Persist with `graph_write`. Verify that a `graph_query` returns the new nodes.
+1. Extract topics with `sx_search` and `graph_query`.
+   - Run: `sx_search`
+   - Verify: A relevance taxonomy is returned.
+2. Fetch daily papers with the `scholarx-paper-search` skill and scholarx MCP using the taxonomy.
+   - Run: `scholarx-paper-search`
+   - Verify: The paper list is non-empty.
+3. Score papers with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: Each paper has a relevance score.
+4. Download top papers with `kg_graph_ingest`.
+   - Run: `kg_graph_ingest`
+   - Verify: The downloads appear in `graph_query`.
+5. Persist with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A `graph_query` returns the new nodes.
+
+## Outputs
+
+- A `graph_query` returns the new nodes.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: A relevance taxonomy is returned | Pass a hand-written list of focus topics as the taxonomy and re-run Step 2 |
+| Step 2 fails | The check did not hold: The paper list is non-empty | Check the scholarx MCP health via its status tool and re-run the fetch once it answers |
+| Step 3 fails | The check did not hold: Each paper has a relevance score | Stop, read the output of `graph_analyze`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The downloads appear in `graph_query` | Stop, read the output of `kg_graph_ingest`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: A `graph_query` returns the new nodes | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Topic Extractor
 **Agent**: `search-agent`

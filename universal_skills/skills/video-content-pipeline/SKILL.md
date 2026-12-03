@@ -7,6 +7,7 @@ description: >-
   publishes or uploads it.
 license: MIT
 metadata:
+  spec_digest: '7763d408a5bae63a98f7887d13bd6dc8c63f38cce5eb18a32e13592015a119cf'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -34,12 +35,47 @@ Compose the named atomic skills without adding publishing logic here.
 
 Provide the topic, audience, length constraints, and voice guide.
 
+<!-- spec:begin -->
+## Goal
+
+Outline and draft a video script, produce the edited video asset, and run a final readiness check.
+
 ## Steps
 
-1. Build the outline by invoking `$content-outline-builder`. Verify that `approved_outline` is returned.
-2. Write the script by invoking `$content-draft-writer` with `approved_outline`. Verify that `video_script` is returned.
-3. Produce the video by invoking `$creative-media` with `video_script`. Verify that `video_asset` is a playable file.
-4. Run `$publication-preflight` on the asset. Verify that `readiness_decision` is returned and nothing was uploaded.
+1. Build the outline by invoking `$content-outline-builder`.
+   - Run: `$content-outline-builder`
+   - Verify: `approved_outline` is returned.
+2. Write the script by invoking `$content-draft-writer` with `approved_outline`.
+   - Run: `$content-draft-writer`
+   - Verify: `video_script` is returned.
+3. Produce the video by invoking `$creative-media` with `video_script`.
+   - Run: `$creative-media`
+   - Verify: `video_asset` is a playable file.
+4. Run `$publication-preflight` on the asset.
+   - Run: `$publication-preflight`
+   - Verify: `readiness_decision` is returned and nothing was uploaded.
+
+## Outputs
+
+- `readiness_decision` is returned and nothing was uploaded.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `approved_outline` is returned | Stop, read the output of `$content-outline-builder`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `video_script` is returned | Re-invoke `$content-draft-writer` with the length limit stated. |
+| Step 3 fails | The check did not hold: `video_asset` is a playable file | Check the tool error, adjust the script media, and re-invoke `$creative-media`. |
+| Step 4 fails | The check did not hold: `readiness_decision` is returned and nothing was uploaded | Fix the cited issues in the script or asset and re-run `$publication-preflight`. |
+<!-- spec:end -->
 
 ### Step 0: content-outline-builder [skill: content-outline-builder]
 

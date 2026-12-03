@@ -1,0 +1,31 @@
+goal: Hardware and OS-level operations including capturing screenshots, webcam photos, Bluetooth management,
+  and remote-controlling tmux sessions.
+outputs:
+- You read that output before claiming a GUI or session state.
+steps:
+- objective: Pick the capability (tmux, screenshot, webcam or Bluetooth) and confirm its script exists
+    with `ls scripts/`.
+  command: ls scripts/
+  verify: The named script is listed, such as `find-sessions.sh`, `wait-for-text.sh` or `take_screenshot.py`.
+  on_failure: Pass `-L <socket-name>` or `-S <socket-path>`, or scan with `-A`
+- objective: For tmux, list sessions with `scripts/find-sessions.sh -q <name>`.
+  command: scripts/find-sessions.sh -q <name>
+  verify: The target session appears in the output before sending keystrokes.
+  on_failure: Pass `-L <socket-name>` or `-S <socket-path>`, or scan with `-A`
+- objective: Wait for output instead of sleeping with `scripts/wait-for-text.sh -t <session:window.pane>
+    -p '<pattern>' -T 30`.
+  command: scripts/wait-for-text.sh -t <session:window.pane> -p '<pattern>' -T 30
+  verify: The script exits 0 on a match.
+  on_failure: Raise `-T`, widen `-l`, or use `-F` for a literal string, after checking the pane text
+- objective: For a screenshot, run `python3 scripts/take_screenshot.py --path /var/tmp/shot.png --mode
+    temp`.
+  command: python3 scripts/take_screenshot.py --path /var/tmp/shot.png --mode temp
+  verify: With `ls -l /var/tmp/shot.png` that a non-empty PNG was written.
+  on_failure: Stop, read the output of `python3 scripts/take_screenshot.py --path /var/tmp/shot.png --mode
+    temp`, fix the input it names and run the step again.
+- objective: Inspect the result with `tmux capture-pane -p -t <session:window.pane>` for a session, or
+    open the saved PNG for a screenshot.
+  command: tmux capture-pane -p -t <session:window.pane>
+  verify: You read that output before claiming a GUI or session state.
+  on_failure: Stop, read the output of `tmux capture-pane -p -t <session:window.pane>`, fix the input
+    it names and run the step again.

@@ -1,0 +1,29 @@
+goal: Research, outline, draft, verify, edit, and preflight a sourced blog post by composing the catalog's
+  atomic research and content skills.
+outputs:
+- '`readiness_decision` is recorded and the post was not published.'
+steps:
+- objective: Gather sources by invoking `$web-search` with the workflow inputs.
+  command: $web-search
+  verify: '`source_packet` lists sources that respect the approved sources and exclusions.'
+  on_failure: Broaden the query terms or relax an exclusion and re-invoke `$web-search`
+- objective: Build the outline by invoking `$content-outline-builder` with `source_packet`.
+  command: $content-outline-builder
+  verify: '`approved_outline` fits the audience and length constraints.'
+  on_failure: Broaden the query terms or relax an exclusion and re-invoke `$web-search`
+- objective: Write the draft by invoking `$content-draft-writer` with the outline and sources.
+  command: $content-draft-writer
+  verify: '`sourced_draft` cites sources from `source_packet`.'
+  on_failure: Return the flagged claims to `$content-draft-writer` to cite or remove them
+- objective: Audit citations by invoking `$citation-auditor` with `sourced_draft`.
+  command: $citation-auditor
+  verify: '`citation_audit` flags any unsupported claim.'
+  on_failure: Return the flagged claims to `$content-draft-writer` to cite or remove them
+- objective: Edit the draft by invoking `$copy-editor` with the draft and audit.
+  command: $copy-editor
+  verify: '`edited_draft` follows the voice guide.'
+  on_failure: Re-invoke `$copy-editor` with the explicit length constraint from the inputs
+- objective: Check readiness by invoking `$publication-preflight` with `edited_draft`.
+  command: $publication-preflight
+  verify: '`readiness_decision` is recorded and the post was not published.'
+  on_failure: Add the missing item such as a disclosure and re-run `$publication-preflight`

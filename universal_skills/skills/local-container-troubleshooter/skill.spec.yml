@@ -1,0 +1,32 @@
+goal: Automatically scans local containers, pulls crash logs, and designs remediation steps to resolve
+  failures using container-manager-mcp.
+outputs:
+- '`graph_query` returns the new nodes.'
+steps:
+- objective: Scan containers with `cm_container_operations` `list_containers` using `all_containers`.
+  command: cm_container_operations
+  verify: '`local_containers_list` includes stopped containers.'
+  on_failure: Stop, read the output of `cm_container_operations`, fix the input it names and run the step
+    again.
+- objective: Filter stopped or unhealthy containers and ask the user to confirm.
+  command: selected_containers
+  verify: '`selected_containers` is recorded.'
+  on_failure: Stop, read the output of `selected_containers`, fix the input it names and run the step
+    again.
+- objective: Fetch logs with `cm_container_operations` `get_container_logs` using `tail`.
+  command: cm_container_operations
+  verify: '`container_logs` is non-empty for each selected container.'
+  on_failure: Increase `tail` and inspect `docker inspect` for the exit code.
+- objective: Check compose state with `cm_compose_operations` `ps`.
+  command: cm_compose_operations
+  verify: '`compose_states` lists each stack.'
+  on_failure: Stop, read the output of `cm_compose_operations`, fix the input it names and run the step
+    again.
+- objective: Fuse logs and states into a remediation plan.
+  command: remediation_plan
+  verify: '`remediation_plan` names a root cause per failed container.'
+  on_failure: Increase `tail` and inspect `docker inspect` for the exit code.
+- objective: Persist with `graph_write`.
+  command: graph_write
+  verify: '`graph_query` returns the new nodes.'
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

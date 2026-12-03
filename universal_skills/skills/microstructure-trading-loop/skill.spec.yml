@@ -1,0 +1,38 @@
+goal: 'Orchestrates the KG-driven microstructure trading loop end-to-end: curate trading books/research
+  into the knowledge graph, backtest microstructure signals and write priors back, seed Bayesian signal
+  fusion from those priors, run paper-first trading decisions via the curated trading team, journal each
+  decision, and evaluate (human-gated) stage graduation.'
+outputs:
+- The report states eligibility and the stage is unchanged.
+steps:
+- objective: Ingest knowledge and research with `organize_trading_knowledge` and the research golden-loop.
+  command: organize_trading_knowledge
+  verify: '`trading-knowledge-nodes` and `ingested-research-concepts` are non-empty.'
+  on_failure: Stop, read the output of `organize_trading_knowledge`, fix the input it names and run the
+    step again.
+- objective: Register the substrate with `seed_trading_team`.
+  command: seed_trading_team
+  verify: '`teamcfg:trading_paper_v1` and the `MicrostructureSignal` candidates exist via `graph_query`.'
+  on_failure: Stop, read the output of `seed_trading_team`, fix the input it names and run the step again.
+- objective: Backtest each signal with `emerald_strategy_*` `backtest` and write priors with `record_backtest_outcome`.
+  command: emerald_strategy_*
+  verify: '`signal-priors-written` excludes signals with `pbo > 0.5`.'
+  on_failure: Ingest more research via the golden-loop and repeat registration
+- objective: Seed fusion with `seed_from_kg` and fuse via `emerald_signals_*` `fuse`.
+  command: seed_from_kg
+  verify: The convergence gate result is passing before any decision is emitted.
+  on_failure: Stop before decisions and re-run the backtest with more data
+- objective: Run paper-first decisions with `emerald_orders_submit` and `emerald_market_making_*`.
+  command: emerald_orders_submit
+  verify: Every order routes to the PAPER backend per `execution_policy.json`.
+  on_failure: Stop, read the output of `emerald_orders_submit`, fix the input it names and run the step
+    again.
+- objective: Journal each decision with `graph_write` as a `TradeJournalNode`.
+  command: graph_write
+  verify: '`graph_query` returns one node per decision.'
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.
+- objective: Report graduation with `RiskGuard.evaluate_graduation`.
+  command: RiskGuard.evaluate_graduation
+  verify: The report states eligibility and the stage is unchanged.
+  on_failure: Stop, read the output of `RiskGuard.evaluate_graduation`, fix the input it names and run
+    the step again.

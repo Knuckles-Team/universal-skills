@@ -1,0 +1,19 @@
+goal: Generates a customized healthy meal plan, adds selected recipes, and compiles an organized, scaled
+  household shopping list in Mealie using mealie-mcp tools.
+outputs:
+- '`graph_query` returns the stored meal plan node.'
+steps:
+- objective: Generate the weekly meal plan for the calorie targets and add the recipes to Mealie with
+    `mealie_recipes` and `mealie_organizer` (Step 0).
+  command: mealie_recipes
+  verify: '`mealplan` lists every planned day and that each recipe is found in Mealie.'
+  on_failure: Search the existing recipes with `mealie_recipes`, reuse the match, or rename the recipe
+    and add it again
+- objective: Compile the household shopping list with the `mealie_households` tools (Step 1).
+  command: mealie_households
+  verify: '`shopping_list` contains the scaled ingredients of every planned recipe, in categories.'
+  on_failure: Edit the recipe to add structured ingredients and regenerate the list in Step 1
+- objective: Persist the plan and list with `graph_write` (Step 2).
+  command: graph_write
+  verify: '`graph_query` returns the stored meal plan node.'
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

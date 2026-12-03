@@ -6,6 +6,7 @@ description: >-
   web-crawler for new work.
 license: MIT
 metadata:
+  spec_digest: 'ea124c5b436fdb740cf943dc5477d3d95e61175e091655623fc3afed27719992'
   version: '1.7.0'
   author: Knuckles-Team
   domain: research
@@ -26,10 +27,39 @@ The command runs `web-crawler` with that one URL and `max_pages` 1, so it makes
 one `research.web` call and prints the Document ID with its citations. It needs
 the same `ARBORA_URL` and `ARBORA_TOKEN` as `web-crawler`.
 
+<!-- spec:begin -->
+## Goal
+
+Compatibility alias that forwards one URL to the web-crawler skill with a page limit of one.
+
 ## Steps
 
-1. Fetch a single page with `python scripts/fetch.py --url "https://example.org/page"`. Verify that the command exits 0 and prints one Document ID with its `cite` lines.
-2. Check that the sibling crawler is present with `ls ../web-crawler/scripts/crawl.py`. Verify that the file is listed, since this alias loads it at run time.
+1. Fetch a single page with `python scripts/fetch.py --url "https://example.org/page"`.
+   - Run: `python scripts/fetch.py --url "https://example.org/page"`
+   - Verify: The command exits 0 and prints one Document ID with its `cite` lines.
+2. Check that the sibling crawler is present with `ls ../web-crawler/scripts/crawl.py`.
+   - Run: `ls ../web-crawler/scripts/crawl.py`
+   - Verify: The file is listed, since this alias loads it at run time.
+
+## Outputs
+
+- The file is listed, since this alias loads it at run time.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The command exits 0 and prints one Document ID with its `cite` lines | Stop, read the output of `python scripts/fetch.py --url "https://example.org/page"`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The file is listed, since this alias loads it at run time | Restore the real `web-crawler` skill folder next to `web-fetch` and rerun. |
+<!-- spec:end -->
 
 ## Failure recovery
 

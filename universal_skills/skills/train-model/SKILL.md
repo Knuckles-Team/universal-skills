@@ -3,6 +3,7 @@ name: train-model
 description: >-
   Agent-driven LLM training workflow: curate a corpus, train (fine-tune or pretrain from scratch), align, evaluate-gate, and register the checkpoint.
 metadata:
+  spec_digest: '3eae2503485a5180c4eb5cfb1486bd1e01c197ee5e2cff4915b0778b56627ed8'
   version: '1.7.0'
   skill_type: workflow
   domain: machine-learning-workflows
@@ -35,16 +36,63 @@ fine-tuning, pretraining from random init, or the full **RLHF** stack — reward
 goes live. Backed by the `data-science-mcp` trainer + corpus engine and the
 `model_training_team` personas.
 
+<!-- spec:begin -->
+## Goal
+
+Agent-driven LLM training workflow: curate a corpus, train (fine-tune or pretrain from scratch), align, evaluate-gate, and register the checkpoint.
+
 ## Steps
 
-1. Gather objective, base model, corpus and eval sets with `graph_orchestrate`. Verify that `pre_flight_config_artifacts` names a model and a serving role.
-2. Build, curate and decontaminate the corpus with `build_training_dataset`, `curate_corpus`, `dedup_corpus` and `decontaminate_corpus`. Verify that `dataset_lineage` emits a `DatasetVersion` with a fingerprint.
-3. Train the tokenizer if pretraining, using `train_tokenizer`. Verify that a saved tokenizer file exists, or the step was skipped for fine-tuning.
-4. Run base training with `train_sft` or `pretrain_model`. Verify that `train_model_artifacts` reports a checkpoint path.
-5. Evaluate with `run_interpretability_suite` and `evaluate_model`. Verify that the gate decision is advance, repeat or abort.
-6. Align with `train_dpo` or `train_grpo`, or use `train_reward` and `train_ppo`. Verify that the evaluation shows no safety or grounding regression.
-7. Merge adapters with `merge_adapters_ties` and run the final evaluation. Verify that the final gate decision is advance.
-8. Register the checkpoint with `graph_orchestrate` as a `ModelDefinition`. Verify that the model is bound to its serving role.
+1. Gather objective, base model, corpus and eval sets with `graph_orchestrate`.
+   - Run: `graph_orchestrate`
+   - Verify: `pre_flight_config_artifacts` names a model and a serving role.
+2. Build, curate and decontaminate the corpus with `build_training_dataset`, `curate_corpus`, `dedup_corpus` and `decontaminate_corpus`.
+   - Run: `build_training_dataset`
+   - Verify: `dataset_lineage` emits a `DatasetVersion` with a fingerprint.
+3. Train the tokenizer if pretraining, using `train_tokenizer`.
+   - Run: `train_tokenizer`
+   - Verify: A saved tokenizer file exists, or the step was skipped for fine-tuning.
+4. Run base training with `train_sft` or `pretrain_model`.
+   - Run: `train_sft`
+   - Verify: `train_model_artifacts` reports a checkpoint path.
+5. Evaluate with `run_interpretability_suite` and `evaluate_model`.
+   - Run: `run_interpretability_suite`
+   - Verify: The gate decision is advance, repeat or abort.
+6. Align with `train_dpo` or `train_grpo`, or use `train_reward` and `train_ppo`.
+   - Run: `train_dpo`
+   - Verify: The evaluation shows no safety or grounding regression.
+7. Merge adapters with `merge_adapters_ties` and run the final evaluation.
+   - Run: `merge_adapters_ties`
+   - Verify: The final gate decision is advance.
+8. Register the checkpoint with `graph_orchestrate` as a `ModelDefinition`.
+   - Run: `graph_orchestrate`
+   - Verify: The model is bound to its serving role.
+
+## Outputs
+
+- The model is bound to its serving role.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `pre_flight_config_artifacts` names a model and a serving role | Source new data or choose different held-out eval sets, and re-run `decontaminate_corpus`. |
+| Step 2 fails | The check did not hold: `dataset_lineage` emits a `DatasetVersion` with a fingerprint | Stop, read the output of `build_training_dataset`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: A saved tokenizer file exists, or the step was skipped for fine-tuning | Stop, read the output of `train_tokenizer`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `train_model_artifacts` reports a checkpoint path | Use QLoRA, reduce the batch size, or enable gradient checkpointing and restart. |
+| Step 5 fails | The check did not hold: The gate decision is advance, repeat or abort | Inspect the evaluation report, fix the data or hyperparameters, and repeat the training step. |
+| Step 6 fails | The check did not hold: The evaluation shows no safety or grounding regression | Stop, read the output of `train_dpo`, fix the input it names and run the step again. |
+| Step 7 fails | The check did not hold: The final gate decision is advance | Stop, read the output of `merge_adapters_ties`, fix the input it names and run the step again. |
+| Step 8 fails | The check did not hold: The model is bound to its serving role | Stop, read the output of `graph_orchestrate`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Pre Flight Config
 **Agent**: `ml_orchestrator`

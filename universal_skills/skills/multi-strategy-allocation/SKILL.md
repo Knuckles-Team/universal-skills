@@ -8,6 +8,7 @@ description: >-
   allocation or place trades.
 license: MIT
 metadata:
+  spec_digest: '4b95daa76e4014aca4b7c243b472986e349a2c42d98f168d8c5ad6acd363a573'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -34,11 +35,43 @@ Compose the named atomic skills without adding execution logic here.
 
 Provide the candidate strategy definitions, asset universe, and date range.
 
+<!-- spec:begin -->
+## Goal
+
+Ingest market data, backtest a supplied set of candidate strategies with Qlib, and run the TradingAgents swarm debate to vet the backtested evidence as input to an allocation decision.
+
 ## Steps
 
-1. Invoke `$quant-data-ingest` with the universe and date range. Verify that the result contains a non-empty `normalized_market_dataset`.
-2. Invoke `$qlib-backtester` with `normalized_market_dataset` and each candidate strategy definition. Verify that the result contains a non-empty `strategy_backtest_reports`.
-3. Invoke `$trading-debate` with `strategy_backtest_reports`. Verify that the result contains a non-empty `allocation_evidence_verdict`.
+1. Invoke `$quant-data-ingest` with the universe and date range.
+   - Run: `$quant-data-ingest`
+   - Verify: The result contains a non-empty `normalized_market_dataset`.
+2. Invoke `$qlib-backtester` with `normalized_market_dataset` and each candidate strategy definition.
+   - Run: `$qlib-backtester`
+   - Verify: The result contains a non-empty `strategy_backtest_reports`.
+3. Invoke `$trading-debate` with `strategy_backtest_reports`.
+   - Run: `$trading-debate`
+   - Verify: The result contains a non-empty `allocation_evidence_verdict`.
+
+## Outputs
+
+- The result contains a non-empty `allocation_evidence_verdict`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The result contains a non-empty `normalized_market_dataset` | Re-check the workflow inputs against the supplied universe and date range, correct the symbol list, and re-invoke `$quant-data-ingest` with the fixed inputs |
+| Step 2 fails | The check did not hold: The result contains a non-empty `strategy_backtest_reports` | Identify the missing strategy in `strategy_backtest_reports`, fix its definition, and re-invoke `$qlib-backtester` for that strategy |
+| Step 3 fails | The check did not hold: The result contains a non-empty `allocation_evidence_verdict` | Pass the complete `strategy_backtest_reports` set to `$trading-debate` |
+<!-- spec:end -->
 
 ### Step 0: quant-data-ingest [skill: quant-data-ingest]
 

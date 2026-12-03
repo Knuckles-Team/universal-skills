@@ -1,0 +1,24 @@
+goal: Parallel execution workflow for paper scan using the Unified Parallel Engine
+outputs:
+- A `graph_query` returns the new nodes.
+steps:
+- objective: Extract topics with `sx_search` and `graph_query`.
+  command: sx_search
+  verify: A relevance taxonomy is returned.
+  on_failure: Pass a hand-written list of focus topics as the taxonomy and re-run Step 2
+- objective: Fetch daily papers with the `scholarx-paper-search` skill and scholarx MCP using the taxonomy.
+  command: scholarx-paper-search
+  verify: The paper list is non-empty.
+  on_failure: Check the scholarx MCP health via its status tool and re-run the fetch once it answers
+- objective: Score papers with `graph_analyze`.
+  command: graph_analyze
+  verify: Each paper has a relevance score.
+  on_failure: Stop, read the output of `graph_analyze`, fix the input it names and run the step again.
+- objective: Download top papers with `kg_graph_ingest`.
+  command: kg_graph_ingest
+  verify: The downloads appear in `graph_query`.
+  on_failure: Stop, read the output of `kg_graph_ingest`, fix the input it names and run the step again.
+- objective: Persist with `graph_write`.
+  command: graph_write
+  verify: A `graph_query` returns the new nodes.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

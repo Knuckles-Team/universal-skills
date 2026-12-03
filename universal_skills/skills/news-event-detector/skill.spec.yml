@@ -1,0 +1,18 @@
+goal: Search and crawl the web for market-relevant news events for a supplied universe, then audit the
+  citations for reachability and sourcing.
+outputs:
+- The result contains a non-empty `citation_audit`.
+steps:
+- objective: Invoke `$web-search` with the ticker or universe and lookback window.
+  command: $web-search
+  verify: The result contains a non-empty `news_source_packet`.
+  on_failure: Widen the lookback window, verify the ticker spelling, and re-invoke `$web-search`
+- objective: Invoke `$web-crawler` with `news_source_packet`.
+  command: $web-crawler
+  verify: The result contains a non-empty `raw_news_documents`.
+  on_failure: Drop the unreachable URLs from `news_source_packet` and crawl the remaining sources with
+    `$web-crawler`
+- objective: Invoke `$citation-auditor` with `raw_news_documents`.
+  command: $citation-auditor
+  verify: The result contains a non-empty `citation_audit`.
+  on_failure: Replace the flagged sources with alternatives from the search packet and re-run `$citation-auditor`

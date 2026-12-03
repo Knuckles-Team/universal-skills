@@ -1,0 +1,30 @@
+goal: 'Unattended overnight research loop: Generate → Backtest → Debate → Report.'
+outputs:
+- Every persisted `BacktestResult` appears in the report's ranking table.
+steps:
+- objective: Generate the hypotheses from KG signals by calling `emerald_signals_alpha()` plus a KG research
+    query.
+  command: emerald_signals_alpha()
+  verify: The result holds at least one hypothesis with a name and signal definition before continuing.
+  on_failure: Stop, read the output of `emerald_signals_alpha()`, fix the input it names and run the step
+    again.
+- objective: Backtest every hypothesis by routing the batch to `data-science-mcp`.
+  command: data-science-mcp
+  verify: Each hypothesis has a returned metrics record (Sharpe, return) and none are left queued.
+  on_failure: Check the MCP server health, restart the backtest batch on the CPU fallback node, and rerun
+    Step 2 only for hypotheses without results
+- objective: Debate the top performers with `graph_orchestrate(action="start_debate", task=top_hypothesis)`.
+  command: graph_orchestrate(action="start_debate", task=top_hypothesis)
+  verify: The debate output names a keep or reject verdict per hypothesis.
+  on_failure: Resubmit with `task` set to the ranked top hypothesis text from Step 2 output
+- objective: Persist the validated strategies with `graph_write(action="add_node", node_type="BacktestResult",
+    ...)`.
+  command: graph_write(action="add_node", node_type="BacktestResult", ...)
+  verify: A `graph_query` for `BacktestResult` nodes returns the new entries.
+  on_failure: Inspect the error, add the missing properties, and rewrite the node; fall back to native
+    step execution if arbora is down
+- objective: Write the ranked research report with recommendations.
+  command: BacktestResult
+  verify: Every persisted `BacktestResult` appears in the report's ranking table.
+  on_failure: Inspect the error, add the missing properties, and rewrite the node; fall back to native
+    step execution if arbora is down

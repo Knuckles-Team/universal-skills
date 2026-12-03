@@ -3,6 +3,7 @@ name: nextcloud-time-manager
 description: >-
   Connects to Nextcloud using nextcloud-agent, retrieves latest calendar events and task files, interacts with the user to discover scheduling modifications, and applies updates/adds/removes to synchronize their personal schedule.
 metadata:
+  spec_digest: 'ef2638ec5c9144698014ed78daab80a9fa80017c9f1ea2710399b91475a10571'
   version: '1.7.0'
   skill_type: workflow
   domain: ops-workflows
@@ -29,12 +30,47 @@ metadata:
 
 Connects to Nextcloud using nextcloud-agent, retrieves latest calendar events and task files, interacts with the user to discover scheduling modifications, and applies updates/adds/removes to synchronize their personal schedule.
 
+<!-- spec:begin -->
+## Goal
+
+Connects to Nextcloud using nextcloud-agent, retrieves latest calendar events and task files, interacts with the user to discover scheduling modifications, and applies updates/adds/removes to synchronize their personal schedule.
+
 ## Steps
 
-1. Retrieve calendars and tasks with `nextcloud_calendar` `list_calendars`, `list_calendar_events` and `nextcloud_files` `list_files`. Verify that `calendars`, `events` and `tasks` are returned.
-2. Summarize the schedule to the user and ask for changes. Verify that `user_schedule_instructions` is recorded with the user's confirmation.
-3. Apply changes with `nextcloud_calendar` `create_calendar_event` and `nextcloud_files` write tools. Verify that re-listing with `list_calendar_events` shows the change.
-4. Persist the results with `graph_write`. Verify that a `graph_query` returns the new nodes.
+1. Retrieve calendars and tasks with `nextcloud_calendar` `list_calendars`, `list_calendar_events` and `nextcloud_files` `list_files`.
+   - Run: `nextcloud_calendar`
+   - Verify: `calendars`, `events` and `tasks` are returned.
+2. Summarize the schedule to the user and ask for changes.
+   - Run: `user_schedule_instructions`
+   - Verify: `user_schedule_instructions` is recorded with the user's confirmation.
+3. Apply changes with `nextcloud_calendar` `create_calendar_event` and `nextcloud_files` write tools.
+   - Run: `nextcloud_calendar`
+   - Verify: Re-listing with `list_calendar_events` shows the change.
+4. Persist the results with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A `graph_query` returns the new nodes.
+
+## Outputs
+
+- A `graph_query` returns the new nodes.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `calendars`, `events` and `tasks` are returned | Check the nextcloud-agent credentials and reconnect |
+| Step 2 fails | The check did not hold: `user_schedule_instructions` is recorded with the user's confirmation | Stop, read the output of `user_schedule_instructions`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Re-listing with `list_calendar_events` shows the change | Check the nextcloud-agent credentials and reconnect |
+| Step 4 fails | The check did not hold: A `graph_query` returns the new nodes | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: Nextcloud Schedule Retrieval [skill: nextcloud-agent]
 **Agent**: `intake-agent`

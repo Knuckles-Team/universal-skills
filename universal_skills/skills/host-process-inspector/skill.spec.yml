@@ -1,0 +1,32 @@
+goal: Read-only host process inspector for a hot, slow, or swap-thrashing machine.
+outputs:
+- The report re-reads each candidate's cmdline just before listing it.
+steps:
+- objective: Compare load to cores with `cat /proc/loadavg; nproc`.
+  command: cat /proc/loadavg; nproc
+  verify: You computed `load_1m / nproc` and recorded whether it exceeds 1.0.
+  on_failure: Stop, read the output of `cat /proc/loadavg; nproc`, fix the input it names and run the
+    step again.
+- objective: Rank hogs with `ps -eo pid,ppid,user,pcpu,pmem,etime,args -ww --sort=-pcpu | head -15` and
+    read full cmdlines with `tr "\0" " " < /proc/<pid>/cmdline`.
+  command: ps -eo pid,ppid,user,pcpu,pmem,etime,args -ww --sort=-pcpu | head -15
+  verify: Every flagged row with `ppid` 1, high `pcpu` and long `etime` has its real command identified.
+  on_failure: Stop, read the output of `ps -eo pid,ppid,user,pcpu,pmem,etime,args -ww --sort=-pcpu | head
+    -15`, fix the input it names and run the step again.
+- objective: Check zombies, swap and D-state with `ps -eo stat=,ppid,pid,user,args | grep -E "^Z"`, `free
+    -m` and `ps -eo stat=,pid,args | grep -E "^D"`.
+  command: ps -eo stat=,ppid,pid,user,args | grep -E "^Z"
+  verify: Each zombie is paired with its parent and swap usage is expressed as a percentage.
+  on_failure: Stop, read the output of `ps -eo stat=,ppid,pid,user,args | grep -E "^Z"`, fix the input
+    it names and run the step again.
+- objective: Attribute hogs to sessions with `tmux list-panes -a -F "S=#{session_name} pane_pid=#{pane_pid}"`
+    and `pstree -s -p <pid>`.
+  command: tmux list-panes -a -F "S=#{session_name} pane_pid=#{pane_pid}"
+  verify: Each hog is mapped to a pane or labelled unattributed.
+  on_failure: Report it as unattributed instead of guessing the session.
+- objective: Write the ranked report with a candidate list and take no action, re-reading each candidate
+    with `tr "\0" " " < /proc/<pid>/cmdline`.
+  command: tr "\0" " " < /proc/<pid>/cmdline
+  verify: The report re-reads each candidate's cmdline just before listing it.
+  on_failure: Stop, read the output of `tr "\0" " " < /proc/<pid>/cmdline`, fix the input it names and
+    run the step again.

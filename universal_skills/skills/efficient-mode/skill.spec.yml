@@ -1,0 +1,29 @@
+goal: Ultra-compressed communication mode.
+outputs:
+- Each new reply still follows the `[thing] [action] [reason]. [next step].` pattern.
+steps:
+- objective: Confirm the trigger by matching the user message against the phrases in the description with
+    `grep -n "efficient mode" SKILL.md`.
+  command: grep -n "efficient mode" SKILL.md
+  verify: The request names "efficient mode", "compressed mode", "less tokens", "be brief" or `/efficient`
+    before activating.
+  on_failure: Stop, read the output of `grep -n "efficient mode" SKILL.md`, fix the input it names and
+    run the step again.
+- objective: 'Rewrite the next response under the Rules section: drop articles, filler, pleasantries and
+    hedging, keep technical terms and code blocks exact.'
+  command: grep -Eiw "just|really|basically|actually|simply|sure" draft.txt
+  verify: The draft contains none of the words just, really, basically, actually, simply or sure, for
+    example with `grep -Eiw "just|really|basically|actually|simply|sure" draft.txt` returning nothing.
+  on_failure: Stop, read the output of `grep -Eiw "just|really|basically|actually|simply|sure" draft.txt`,
+    fix the input it names and run the step again.
+- objective: Check for an Auto-Clarity trigger such as a destructive command or a security warning, and
+    write that part in full sentences.
+  command: DROP
+  verify: Any `DROP`, `rm -rf` or similar command is preceded by an explicit warning line.
+  on_failure: Stop, read the output of `DROP`, fix the input it names and run the step again.
+- objective: Keep the mode active on every later reply until the user says "stop efficient" or "normal
+    mode".
+  command: '[thing] [action] [reason]. [next step].'
+  verify: Each new reply still follows the `[thing] [action] [reason]. [next step].` pattern.
+  on_failure: Stop, read the output of `[thing] [action] [reason]. [next step].`, fix the input it names
+    and run the step again.

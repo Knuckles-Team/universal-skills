@@ -3,6 +3,7 @@ name: portfolio-rebalance-cycle
 description: >-
   Audits current portfolio position ledger weights, calculates MVO targets, sizers trades, and routes rebalances.
 metadata:
+  spec_digest: 'fa65240cc17880092ff0f0ea499cf04a5f3acc69ac981ba5bd9904dfbb0d1e64'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Audits current portfolio position ledger weights, calculates MVO targets, sizers trades, and routes rebalances.
 
+<!-- spec:begin -->
+## Goal
+
+Audits current portfolio position ledger weights, calculates MVO targets, sizers trades, and routes rebalances.
+
 ## Steps
 
-1. Fetch current holdings and currency weights with `graph_query` and `sx_search`. Verify that `current-portfolio-holdings` weights sum to roughly 100 percent.
-2. Run the mean-variance and Black-Litterman allocation with `graph_analyze`. Verify that `target-portfolio-allocations` sums to 100 percent and respects stated constraints.
-3. Convert target weights to buy and sell lots with `graph_query` and `graph_analyze`. Verify that `sized-rebalancing-orders` net to the difference between current and target weights.
-4. Dispatch the orders and check settlement feeds using `graph_write`. Verify that each `execution-rebalancing-receipts` entry matches a sized order.
-5. Persist the results as typed nodes and edges with `graph_write`. Verify that a follow-up `graph_query` returns the new nodes linked to existing domain entities.
+1. Fetch current holdings and currency weights with `graph_query` and `sx_search`.
+   - Run: `graph_query`
+   - Verify: `current-portfolio-holdings` weights sum to roughly 100 percent.
+2. Run the mean-variance and Black-Litterman allocation with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: `target-portfolio-allocations` sums to 100 percent and respects stated constraints.
+3. Convert target weights to buy and sell lots with `graph_query` and `graph_analyze`.
+   - Run: `graph_query`
+   - Verify: `sized-rebalancing-orders` net to the difference between current and target weights.
+4. Dispatch the orders and check settlement feeds using `graph_write`.
+   - Run: `graph_write`
+   - Verify: Each `execution-rebalancing-receipts` entry matches a sized order.
+5. Persist the results as typed nodes and edges with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Outputs
+
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `current-portfolio-holdings` weights sum to roughly 100 percent | Re-run the audit with `graph_query` including cash balances before optimizing. |
+| Step 2 fails | The check did not hold: `target-portfolio-allocations` sums to 100 percent and respects stated constraints | Relax the conflicting constraint in the `graph_analyze` inputs and record the change in the report. |
+| Step 3 fails | The check did not hold: `sized-rebalancing-orders` net to the difference between current and target weights | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+| Step 4 fails | The check did not hold: Each `execution-rebalancing-receipts` entry matches a sized order | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+| Step 5 fails | The check did not hold: A follow-up `graph_query` returns the new nodes linked to existing domain entities | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+<!-- spec:end -->
 
 ### Step 1: Position Auditor
 **Agent**: `data-fetcher`

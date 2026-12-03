@@ -1,0 +1,40 @@
+goal: 'Discover research papers: extract focus topics from the Knowledge Graph, build a relevance taxonomy,
+  fetch daily papers via the scholarx MCP, sweep web and social sources via PulseLink, score locally,
+  and ingest the best.'
+outputs:
+- A `kg_search` for one ingested paper title returns its `Document` node.
+steps:
+- objective: Query the Knowledge Graph for focus topics with `mcp_meristem-kg_kg_query` using `MATCH (c:ConceptNode)
+    RETURN c.id, c.description LIMIT 10`.
+  command: mcp_meristem-kg_kg_query
+  verify: At least one concept row returns, since an empty result means the graph is not ingested.
+  on_failure: Call `search_papers` with a topic from Step 1 of the Steps list, or widen `days`, and confirm
+    the server answers a `list_downloads` call
+- objective: Fetch recent papers with the `scholarx` tool `get_recent_papers` and save the JSON to `papers.json`.
+  command: scholarx
+  verify: '`python3 -c "import json;print(len(json.load(open(''papers.json''))))"` prints a count above
+    zero.'
+  on_failure: Call `search_papers` with a topic from Step 1 of the Steps list, or widen `days`, and confirm
+    the server answers a `list_downloads` call
+- objective: Optionally sweep reach sources with `pulse_status()` followed by `pulse_search(source="hackernews",
+    query=<topic>)`.
+  command: pulse_status()
+  verify: '`pulse_status()` reports the chosen source as ready before trusting empty results.'
+  on_failure: Run `pulse_status()`, use only sources it reports as ready (hackernews, web, news), and
+    ask the operator to configure the credential
+- objective: Score the papers with `python scripts/dynamic_scorer.py --papers papers.json --min-score
+    3.0 --output top_papers.json`.
+  command: python scripts/dynamic_scorer.py --papers papers.json --min-score 3.0 --output top_papers.json
+  verify: '`top_papers.json` exists and lists the IDs that cleared the minimum score.'
+  on_failure: Lower `--min-score` (for example 1.5) and check `references/relevance_taxonomy.json` exists
+    as the fallback taxonomy
+- objective: Deduplicate against the graph with `kg_search` and queue the new IDs with the `scholarx`
+    download tool.
+  command: kg_search
+  verify: '`list_downloads` shows each new ID as queued or complete.'
+  on_failure: Run `pulse_status()`, use only sources it reports as ready (hackernews, web, news), and
+    ask the operator to configure the credential
+- objective: Ingest the downloaded files with `mcp_meristem-kg_kg_ingest`.
+  command: mcp_meristem-kg_kg_ingest
+  verify: A `kg_search` for one ingested paper title returns its `Document` node.
+  on_failure: Wait until `download_status` reports completion, then ingest again

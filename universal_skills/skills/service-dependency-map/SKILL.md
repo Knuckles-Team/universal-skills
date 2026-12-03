@@ -3,6 +3,7 @@ name: service-dependency-map
 description: >-
   Maps the full service dependency chain from MCP server to agent package to container to stack to host, creating a queryable dependency graph in the Knowledge Graph.
 metadata:
+  spec_digest: '277af56674aa7cb1e43d5a70bc888cee961429a2695fb967359204234e88b0d3'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -29,12 +30,47 @@ metadata:
 
 Maps the full service dependency chain from MCP server to agent package to container to stack to host, creating a queryable dependency graph in the Knowledge Graph.
 
+<!-- spec:begin -->
+## Goal
+
+Maps the full service dependency chain from MCP server to agent package to container to stack to host, creating a queryable dependency graph in the Knowledge Graph.
+
 ## Steps
 
-1. List all stacks and their containers with service labels and network attachments using the Portainer tools. Verify that the `stack`, `container` and `label` outputs are non-empty.
-2. Inspect each container for Traefik labels, health checks and dependencies using the container manager tools. Verify that every container from the first step has a `traefik`, `label` or `health` result.
-3. Build the dependency graph from MCPServer to Container to ContainerStack to HardwareNode, plus ProxyRoute to PlatformService, through the Arbora graph tools. Verify that each relationship is typed with `DEPLOYED_ON`, `BELONGS_TO_STACK`, `RUNS_ON` or `ROUTES_TO`.
-4. Persist the results as typed nodes and edges with `graph_write`. Verify that a follow-up `graph_query` returns the new nodes linked to existing domain entities.
+1. List all stacks and their containers with service labels and network attachments using the Portainer tools.
+   - Run: `stack`
+   - Verify: The `stack`, `container` and `label` outputs are non-empty.
+2. Inspect each container for Traefik labels, health checks and dependencies using the container manager tools.
+   - Run: `traefik`
+   - Verify: Every container from the first step has a `traefik`, `label` or `health` result.
+3. Build the dependency graph from MCPServer to Container to ContainerStack to HardwareNode, plus ProxyRoute to PlatformService, through the Arbora graph tools.
+   - Run: `DEPLOYED_ON`
+   - Verify: Each relationship is typed with `DEPLOYED_ON`, `BELONGS_TO_STACK`, `RUNS_ON` or `ROUTES_TO`.
+4. Persist the results as typed nodes and edges with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Outputs
+
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The `stack`, `container` and `label` outputs are non-empty | Report those containers as unmapped and add the labels to the stack definition. |
+| Step 2 fails | The check did not hold: Every container from the first step has a `traefik`, `label` or `health` result | Stop, read the output of `traefik`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Each relationship is typed with `DEPLOYED_ON`, `BELONGS_TO_STACK`, `RUNS_ON` or `ROUTES_TO` | Skip the offload and execute the steps natively in dependency order as described under `## Execution`. |
+| Step 4 fails | The check did not hold: A follow-up `graph_query` returns the new nodes linked to existing domain entities | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+<!-- spec:end -->
 
 ### Step 0: Portainer Mcp
 **Agent**: `discovery-agent`

@@ -4,6 +4,7 @@ description: >-
   Validate the workspace with repository-manager MCP tools, fix issues concurrently across projects until zero errors remain, optionally bump versions and push, and audit worktree state (merged, in flight, dangling). Use to validate projects, fix all project errors, or check which worktrees are safe to prune. Do NOT use for single-repository changes.
 license: MIT
 metadata:
+  spec_digest: '178134365c2932b475bd467167a72d435858e3595ff9984a33e5d8f84d9e1253'
   version: '1.7.0'
   author: Knuckles-Team
   domain: development
@@ -55,14 +56,55 @@ error: Workspace member `/path/to/broken-project` is missing a `pyproject.toml`
 3. Fix or create the `pyproject.toml`, then re-run validation.
 4. **Do NOT waste time fixing individual project pytest errors when the root cause is a poison pill.** Fix the pill first; the cascading errors will disappear.
 
+<!-- spec:begin -->
+## Goal
+
+Validate the workspace with repository-manager MCP tools, fix issues concurrently across projects until zero errors remain, optionally bump versions and push, and audit worktree state (merged, in flight, dangling).
+
 ## Steps
 
-1. Confirm scope with the user by asking whether to run `rm_projects_validate` for validation and fixes only, or also bump and push. Verify that the answer is recorded, defaulting to validate and fix only.
-2. Submit validation by calling `rm_projects_validate` with no `repositories` argument on the first run. Verify that the response returns `queued_count` and `queued_projects`.
-3. Poll with `rm_projects_validate_status` until `summary.running` is 0. Verify that `failed_projects_csv` and `failed_details` identify the failing repos, checking for a poison pill when one workspace member error repeats everywhere.
-4. Fix each failure at its root cause per the Error Resolution Policy and rerun with `rm_projects_validate(failed_only=true)`. Verify that `summary.failed` decreases until it reaches 0.
-5. Run the final gate with `rm_projects_validate` on all repositories with `force_revalidate=true`. Verify that `summary.failed` is 0 for the whole workspace.
-6. When bump and push were approved, call `rm_workspace_list_branches` first and add `auto_bump=true` and `auto_push=true` to the final run. Verify that every project reports branch `main` and that the results contain the `bump` and `push` entries.
+1. Confirm scope with the user by asking whether to run `rm_projects_validate` for validation and fixes only, or also bump and push.
+   - Run: `rm_projects_validate`
+   - Verify: The answer is recorded, defaulting to validate and fix only.
+2. Submit validation by calling `rm_projects_validate` with no `repositories` argument on the first run.
+   - Run: `rm_projects_validate`
+   - Verify: The response returns `queued_count` and `queued_projects`.
+3. Poll with `rm_projects_validate_status` until `summary.running` is 0.
+   - Run: `rm_projects_validate_status`
+   - Verify: `failed_projects_csv` and `failed_details` identify the failing repos, checking for a poison pill when one workspace member error repeats everywhere.
+4. Fix each failure at its root cause per the Error Resolution Policy and rerun with `rm_projects_validate(failed_only=true)`.
+   - Run: `rm_projects_validate(failed_only=true)`
+   - Verify: `summary.failed` decreases until it reaches 0.
+5. Run the final gate with `rm_projects_validate` on all repositories with `force_revalidate=true`.
+   - Run: `rm_projects_validate`
+   - Verify: `summary.failed` is 0 for the whole workspace.
+6. When bump and push were approved, call `rm_workspace_list_branches` first and add `auto_bump=true` and `auto_push=true` to the final run.
+   - Run: `rm_workspace_list_branches`
+   - Verify: Every project reports branch `main` and that the results contain the `bump` and `push` entries.
+
+## Outputs
+
+- Every project reports branch `main` and that the results contain the `bump` and `push` entries.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The answer is recorded, defaulting to validate and fix only | Fix the regressions with `failed_only=true` reruns, or switch the project to `main` after asking the user, then rerun the final gate. |
+| Step 2 fails | The check did not hold: The response returns `queued_count` and `queued_projects` | Stop, read the output of `rm_projects_validate`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `failed_projects_csv` and `failed_details` identify the failing repos, checking for a poison pill when one workspace member error repeats everywhere | Fix that project's `pyproject.toml` (`[build-system]` with `setuptools.build_meta` and a `[project]` with `name` and `version`) and rerun validation. |
+| Step 4 fails | The check did not hold: `summary.failed` decreases until it reaches 0 | Revert the rename, find the intended use of the variable, and complete the code or delete it. |
+| Step 5 fails | The check did not hold: `summary.failed` is 0 for the whole workspace | Fix that project's `pyproject.toml` (`[build-system]` with `setuptools.build_meta` and a `[project]` with `name` and `version`) and rerun validation. |
+| Step 6 fails | The check did not hold: Every project reports branch `main` and that the results contain the `bump` and `push` entries | Fix the regressions with `failed_only=true` reruns, or switch the project to `main` after asking the user, then rerun the final gate. |
+<!-- spec:end -->
 
 ## Failure recovery
 

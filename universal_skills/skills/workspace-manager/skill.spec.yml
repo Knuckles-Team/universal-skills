@@ -1,0 +1,30 @@
+goal: Bootstraps the exact .specify/ folder layout for 1:1 spec-kit compatibility
+outputs:
+- '`find .specify -maxdepth 2` matches the summary you output.'
+steps:
+- objective: Check whether a spec-kit folder already exists with `ls -d .specify`.
+  command: ls -d .specify
+  verify: The command reports the folder or "No such file", which decides whether to bootstrap.
+  on_failure: Locate it with `find . -type d -name templates -path '*sdd*'`, copy from there, or skip
+    this optional step.
+- objective: Create the directory tree with `mkdir -p .specify/memory .specify/specs .specify/templates`.
+  command: mkdir -p .specify/memory .specify/specs .specify/templates
+  verify: '`ls .specify` lists `memory`, `specs` and `templates`.'
+  on_failure: Locate it with `find . -type d -name templates -path '*sdd*'`, copy from there, or skip
+    this optional step.
+- objective: Write a skeleton constitution if missing with `test -f .specify/memory/constitution.md ||
+    printf '# Constitution\n' > .specify/memory/constitution.md`.
+  command: test -f .specify/memory/constitution.md || printf '# Constitution\n' > .specify/memory/constitution.md
+  verify: '`ls .specify/memory/constitution.md` lists the file.'
+  on_failure: Restore it from version control with `git checkout -- .specify/memory/constitution.md` and
+    keep the `test -f` guard.
+- objective: Optionally copy templates with `cp -n skills/sdd/templates/* .specify/templates/`.
+  command: cp -n skills/sdd/templates/* .specify/templates/
+  verify: '`ls .specify/templates` lists the copied files.'
+  on_failure: Locate it with `find . -type d -name templates -path '*sdd*'`, copy from there, or skip
+    this optional step.
+- objective: Report the created paths.
+  command: find .specify -maxdepth 2
+  verify: '`find .specify -maxdepth 2` matches the summary you output.'
+  on_failure: Stop, read the output of `find .specify -maxdepth 2`, fix the input it names and run the
+    step again.

@@ -1,0 +1,26 @@
+goal: Retrieves reported issues for a repository from GitHub, validates their correctness, investigates
+  their root cause, and generates high-fidelity Spec-Driven Development (SDD) specifications and implementation
+  plans within the project's .specify/ workspace directory.
+outputs:
+- '`graph_query` returns the new nodes.'
+steps:
+- objective: Retrieve open issues with the `scanner-agent` using `rep_rm_workspace` and `rep_rm_git`.
+  command: scanner-agent
+  verify: '`issues` lists the repository''s open issues.'
+  on_failure: Check the target `{{task}}` value and rerun the retrieval.
+- objective: Validate issues with the `builder-agent` using `rep_rm_projects`.
+  command: builder-agent
+  verify: '`root_cause_analysis` exists for each valid issue.'
+  on_failure: Stop, read the output of `builder-agent`, fix the input it names and run the step again.
+- objective: Generate specs with the `validator-agent`.
+  command: validator-agent
+  verify: '`ls .specify/` shows a `spec.md` per validated issue.'
+  on_failure: Stop, read the output of `validator-agent`, fix the input it names and run the step again.
+- objective: Create the plan with the `publisher-agent`.
+  command: publisher-agent
+  verify: '`tasks_md` is present with dependencies and test tasks.'
+  on_failure: Stop, read the output of `publisher-agent`, fix the input it names and run the step again.
+- objective: Persist to the Knowledge Graph with `graph_write`.
+  command: graph_write
+  verify: '`graph_query` returns the new nodes.'
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

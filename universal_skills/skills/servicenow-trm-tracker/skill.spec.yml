@@ -1,0 +1,27 @@
+goal: Fetch active ServiceNow TRM (Technology Reference Model) Requests
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: Query the TRM requests table with `servicenow_get_table` using `sysparm_query="active=true^ORDERBYdescsys_created_on"`
+    and `sysparm_limit=20`.
+  command: servicenow_get_table
+  verify: The records are newest first and at most 20.
+  on_failure: Query the alternative `dmn_demand` table with `servicenow_get_table`.
+- objective: Present the TRM compliance queue from `servicenow_get_table` and ask which request to analyze.
+  command: servicenow_get_table
+  verify: The user selected a request or declined.
+  on_failure: Query the alternative `dmn_demand` table with `servicenow_get_table`.
+- objective: Fetch full fields for the selected record with `servicenow_get_table_record`.
+  command: servicenow_get_table_record
+  verify: The response includes the developer requirements fields.
+  on_failure: Re-select the record from the queue and check access rights.
+- objective: Display the `servicenow_get_table_record` evaluation logs, software category status and next
+    assessment steps to the user.
+  command: servicenow_get_table_record
+  verify: The user confirmed the summary before any follow-up action.
+  on_failure: Stop, read the output of `servicenow_get_table_record`, fix the input it names and run the
+    step again.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

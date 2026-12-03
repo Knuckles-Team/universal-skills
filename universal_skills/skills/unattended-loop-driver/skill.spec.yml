@@ -1,0 +1,34 @@
+goal: Run Claude Code unattended ("while you sleep") to drive the arbora Loop engine — feature extraction
+  + innovation distillation — behind a governance-derived permission fence.
+outputs:
+- Each halted action is recorded in the summary before you approve it.
+steps:
+- objective: Preview the fence with `meristem harness-fence --target ~/.claude --dry-run`.
+  command: meristem harness-fence --target ~/.claude --dry-run
+  verify: The output shows `defaultMode` as `acceptEdits`, no `bypassPermissions`, and a deny list that
+    includes force-push, hard reset and secret files.
+  on_failure: Rerun `meristem harness-fence --target ~/.claude` once arbora responds, and recheck with
+    `--dry-run` before leaving
+- objective: Write the fence with `meristem harness-fence --target ~/.claude`.
+  command: meristem harness-fence --target ~/.claude
+  verify: With `grep -c bypassPermissions ~/.claude/settings.json` that the count is 0 and that `.claudeignore`
+    exists next to it.
+  on_failure: Rerun `meristem harness-fence --target ~/.claude` once arbora responds, and recheck with
+    `--dry-run` before leaving
+- objective: Start the run with `meristem sleep-run --max-cycles 6 --max-topics 5 --workspace .`, or hand
+    Claude the goal prompt from section 2.
+  command: meristem sleep-run --max-cycles 6 --max-topics 5 --workspace .
+  verify: It prints a JSON report containing `cycles_run` and `stop_reason`.
+  on_failure: Review the summary and start another run with a larger `--max-cycles`
+- objective: Review the morning summary with `git log --oneline -n 10` and `grep -n "" MEMORY.md | tail
+    -40`.
+  command: git log --oneline -n 10
+  verify: '`commits` in the report matches the new commits and that `summary_path` points to the written
+    `MEMORY.md`.'
+  on_failure: Stop, read the output of `git log --oneline -n 10`, fix the input it names and run the step
+    again.
+- objective: Approve or reject the `ask`-list actions that the gate halted.
+  command: ask
+  verify: Each halted action is recorded in the summary before you approve it.
+  on_failure: Review it in the morning and run the action yourself, or move it to `allow` through governance
+    policy

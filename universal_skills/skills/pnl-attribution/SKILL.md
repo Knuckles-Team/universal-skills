@@ -7,6 +7,7 @@ description: >-
   PnL attribution report; this workflow does not place trades.
 license: MIT
 metadata:
+  spec_digest: '64dec2c2bb154b7a29c0dfabf19b27c32879e07012618e80193e296e6015d297'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -33,11 +34,43 @@ Compose the named atomic skills without adding new attribution math here.
 
 Provide the multi-factor strategy definition, asset universe, and date range.
 
+<!-- spec:begin -->
+## Goal
+
+Ingest market data, backtest a supplied multi-factor strategy with Qlib, and render the per-factor performance breakdown in `backtest_report` as a formatted attribution document.
+
 ## Steps
 
-1. Invoke `$quant-data-ingest` with the universe and date range. Verify that the result contains a non-empty `normalized_market_dataset`.
-2. Invoke `$qlib-backtester` with `normalized_market_dataset` and the multi-factor strategy definition. Verify that the result contains a non-empty `backtest_report`.
-3. Invoke `$document-converter` with `backtest_report`. Verify that the result contains a non-empty `attribution_document`.
+1. Invoke `$quant-data-ingest` with the universe and date range.
+   - Run: `$quant-data-ingest`
+   - Verify: The result contains a non-empty `normalized_market_dataset`.
+2. Invoke `$qlib-backtester` with `normalized_market_dataset` and the multi-factor strategy definition.
+   - Run: `$qlib-backtester`
+   - Verify: The result contains a non-empty `backtest_report`.
+3. Invoke `$document-converter` with `backtest_report`.
+   - Run: `$document-converter`
+   - Verify: The result contains a non-empty `attribution_document`.
+
+## Outputs
+
+- The result contains a non-empty `attribution_document`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The result contains a non-empty `normalized_market_dataset` | Re-check the workflow inputs against the supplied universe and date range, correct the symbol list, and re-invoke `$quant-data-ingest` with the fixed inputs |
+| Step 2 fails | The check did not hold: The result contains a non-empty `backtest_report` | Declare each factor separately in the strategy definition and re-invoke `$qlib-backtester` |
+| Step 3 fails | The check did not hold: The result contains a non-empty `attribution_document` | Confirm Step 1 output is non-empty, and re-invoke `$document-converter` with it |
+<!-- spec:end -->
 
 ### Step 0: quant-data-ingest [skill: quant-data-ingest]
 

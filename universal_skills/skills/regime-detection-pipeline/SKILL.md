@@ -3,6 +3,7 @@ name: regime-detection-pipeline
 description: >-
   Collects pricing indicators, extracts structural features, fits Hidden Markov Model classifiers, and adapts strategy params to structural shifts.
 metadata:
+  spec_digest: '9c700cecc6713c415815f984b5b99fbadae072b1a5192b5046b66d6ea84bac0c'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Collects pricing indicators, extracts structural features, fits Hidden Markov Model classifiers, and adapts strategy params to structural shifts.
 
+<!-- spec:begin -->
+## Goal
+
+Collects pricing indicators, extracts structural features, fits Hidden Markov Model classifiers, and adapts strategy params to structural shifts.
+
 ## Steps
 
-1. Collect tick volumes, bid-ask spreads and rolling volatilities with `graph_query` and `sx_search`. Verify that `market-regime-raw-data` spans a continuous period without gaps.
-2. Normalize features and compute volatility and trend indicators with `graph_analyze`. Verify that `structured-regime-features` has no NaN values.
-3. Fit a Hidden Markov Model with `graph_query` and `graph_analyze` to classify market state. Verify that `hmm-state-classifications` assigns a state to every period.
-4. Modify strategy parameters from the detected state using `graph_write`. Verify that `adapted-parameters-configs` records the state that triggered each change.
-5. Persist the results as typed nodes and edges with `graph_write`. Verify that a follow-up `graph_query` returns the new nodes linked to existing domain entities.
+1. Collect tick volumes, bid-ask spreads and rolling volatilities with `graph_query` and `sx_search`.
+   - Run: `graph_query`
+   - Verify: `market-regime-raw-data` spans a continuous period without gaps.
+2. Normalize features and compute volatility and trend indicators with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: `structured-regime-features` has no NaN values.
+3. Fit a Hidden Markov Model with `graph_query` and `graph_analyze` to classify market state.
+   - Run: `graph_query`
+   - Verify: `hmm-state-classifications` assigns a state to every period.
+4. Modify strategy parameters from the detected state using `graph_write`.
+   - Run: `graph_write`
+   - Verify: `adapted-parameters-configs` records the state that triggered each change.
+5. Persist the results as typed nodes and edges with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Outputs
+
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `market-regime-raw-data` spans a continuous period without gaps | Fill the gap with another `sx_search` source or trim the period to the continuous range. |
+| Step 2 fails | The check did not hold: `structured-regime-features` has no NaN values | Stop, read the output of `graph_analyze`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `hmm-state-classifications` assigns a state to every period | Smooth the features with a longer rolling window and refit. |
+| Step 4 fails | The check did not hold: `adapted-parameters-configs` records the state that triggered each change | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+| Step 5 fails | The check did not hold: A follow-up `graph_query` returns the new nodes linked to existing domain entities | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+<!-- spec:end -->
 
 ### Step 1: Data Collector
 **Agent**: `data-fetcher`

@@ -1,0 +1,30 @@
+goal: Bulk convert office documents (.doc, .docx, .pdf) to Markdown format with high- fidelity formatting
+  preservation.
+outputs:
+- The count is above zero and that bold or list markers survived.
+steps:
+- objective: Locate the inputs by running `ls -R ./my_docs | grep -Ei '\.(doc|docx|pdf)$'`.
+  command: ls -R ./my_docs | grep -Ei '\.(doc|docx|pdf)$'
+  verify: The listing shows at least one `.doc`, `.docx` or `.pdf` file.
+  on_failure: Run `soffice --headless --convert-to docx <file>.doc` and point `--path` at the resulting
+    `.docx`.
+- objective: Convert a single file first with `python scripts/convert.py --path my_doc.docx --output-dir
+    ./markdown_docs`.
+  command: python scripts/convert.py --path my_doc.docx --output-dir ./markdown_docs
+  verify: '`ls ./markdown_docs/my_doc.md` exists and `head -20 ./markdown_docs/my_doc.md` shows headings
+    rendered as `#` lines.'
+  on_failure: Run `soffice --headless --convert-to docx <file>.doc` and point `--path` at the resulting
+    `.docx`.
+- objective: Run the bulk conversion with `python scripts/convert.py --path ./my_docs --output-dir ./markdown_docs
+    --recursive`.
+  command: python scripts/convert.py --path ./my_docs --output-dir ./markdown_docs --recursive
+  verify: '`find ./markdown_docs -name ''*.md'' | wc -l` matches the number of source documents found
+    in step 1.'
+  on_failure: Rerun the step 3 command with `--recursive` added and recount with `find ./markdown_docs
+    -name '*.md'`.
+- objective: Spot-check formatting fidelity with `grep -c '^|' ./markdown_docs/<converted>.md` on a source
+    that contained a table.
+  command: grep -c '^|' ./markdown_docs/<converted>.md
+  verify: The count is above zero and that bold or list markers survived.
+  on_failure: Stop, read the output of `grep -c '^|' ./markdown_docs/<converted>.md`, fix the input it
+    names and run the step again.

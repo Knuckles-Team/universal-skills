@@ -6,6 +6,7 @@ description: >-
   orchestration, and parallel subagent dispatch.
 license: MIT
 metadata:
+  spec_digest: '7e5b16c3ab7cd1135c681957ee57cb6d1bfdfebb9457ef5922eef22337454d7f'
   version: '1.7.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -207,13 +208,51 @@ All non-streaming responses follow this JSON-RPC 2.0 envelope:
 ```
 Only one of `result` or `error` will be present. Always check for `"error"` before reading `"result"`.
 
+<!-- spec:begin -->
+## Goal
+
+Consolidated skill for managing, dispatching, and orchestrating other agents via the agent-manager CLI, as well as workflows for A2A communication, orchestration, and parallel subagent dispatch.
+
 ## Steps
 
-1. Inspect the running agents with `python scripts/main.py list`. Verify that the target agent name appears in the output.
-2. Check runtime health with `python scripts/main.py status`. Verify that the target agent is reported as running.
-3. Discover the agent's capabilities with `python scripts/a2a_client.py --agent-name <name> --action get-card`. Verify that the printed card lists the skills you need.
-4. Send the task with `python scripts/a2a_client.py --agent-name <name> --action chat --query "<task>"`. Verify that the response contains a `result` and no `error` object.
-5. For long tasks, monitor with `python scripts/a2a_client.py --agent-name <name> --action list-tasks`. Verify that the task reaches a completed state before you use its output.
+1. Inspect the running agents with `python scripts/main.py list`.
+   - Run: `python scripts/main.py list`
+   - Verify: The target agent name appears in the output.
+2. Check runtime health with `python scripts/main.py status`.
+   - Run: `python scripts/main.py status`
+   - Verify: The target agent is reported as running.
+3. Discover the agent's capabilities with `python scripts/a2a_client.py --agent-name <name> --action get-card`.
+   - Run: `python scripts/a2a_client.py --agent-name <name> --action get-card`
+   - Verify: The printed card lists the skills you need.
+4. Send the task with `python scripts/a2a_client.py --agent-name <name> --action chat --query "<task>"`.
+   - Run: `python scripts/a2a_client.py --agent-name <name> --action chat --query "<task>"`
+   - Verify: The response contains a `result` and no `error` object.
+5. For long tasks, monitor with `python scripts/a2a_client.py --agent-name <name> --action list-tasks`.
+   - Run: `python scripts/a2a_client.py --agent-name <name> --action list-tasks`
+   - Verify: The task reaches a completed state before you use its output.
+
+## Outputs
+
+- The task reaches a completed state before you use its output.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The target agent name appears in the output | Run `python scripts/main.py list`, then pass the explicit `--url` of the agent instead of `--agent-name`. |
+| Step 2 fails | The check did not hold: The target agent is reported as running | Run `python scripts/main.py list`, then pass the explicit `--url` of the agent instead of `--agent-name`. |
+| Step 3 fails | The check did not hold: The printed card lists the skills you need | Run `python scripts/main.py list`, then pass the explicit `--url` of the agent instead of `--agent-name`. |
+| Step 4 fails | The check did not hold: The response contains a `result` and no `error` object | Re-run `--action list-tasks` to get the current task ids and poll with the correct one. |
+| Step 5 fails | The check did not hold: The task reaches a completed state before you use its output | Run `python scripts/main.py list`, then pass the explicit `--url` of the agent instead of `--agent-name`. |
+<!-- spec:end -->
 
 ## Failure recovery
 

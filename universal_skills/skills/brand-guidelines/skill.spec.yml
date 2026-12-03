@@ -1,0 +1,27 @@
+goal: Creates comprehensive brand identity systems including logo concepts, color palettes, typography
+  scales, imagery direction, and voice/tone guidelines.
+outputs:
+- Sections exist for color, typography, voice and tone, and logo usage.
+steps:
+- objective: Gather the brand inputs by listing existing assets with `ls <brand-dir>`.
+  command: ls <brand-dir>
+  verify: Mission, audience and any existing logo or palette are noted before designing.
+  on_failure: Stop, read the output of `ls <brand-dir>`, fix the input it names and run the step again.
+- objective: Define the color palette with hex codes for each role.
+  command: grep -c "#[0-9A-Fa-f]\{6\}" brand-guidelines.md
+  verify: '`grep -c "#[0-9A-Fa-f]\{6\}" brand-guidelines.md` is at least the number of palette entries.'
+  on_failure: Return to Step 1 and capture values, audience and positioning, then rewrite the voice section.
+- objective: Define the typography scale and the voice and tone guide and check with `grep -n "Do\|Don't"
+    brand-guidelines.md`.
+  command: grep -n "Do\|Don't" brand-guidelines.md
+  verify: Each heading level has a size and weight and the voice section has Do/Don't tables.
+  on_failure: Return to Step 1 and capture values, audience and positioning, then rewrite the voice section.
+- objective: Define the logo system rules covering clear space, minimum size and misuse and check with
+    `grep -n -i "clear space\|minimum size\|misuse" brand-guidelines.md`.
+  command: grep -n -i "clear space\|minimum size\|misuse" brand-guidelines.md
+  verify: Each rule is stated concretely.
+  on_failure: Return to Step 1 and capture values, audience and positioning, then rewrite the voice section.
+- objective: Check the final document structure with `grep -n "^## " brand-guidelines.md`.
+  command: grep -n "^## " brand-guidelines.md
+  verify: Sections exist for color, typography, voice and tone, and logo usage.
+  on_failure: Return to Step 1 and capture values, audience and positioning, then rewrite the voice section.

@@ -3,6 +3,7 @@ name: hardware-sweep
 description: >-
   OS and hardware information sweep across all inventory hosts. Collects CPU, memory, disk, GPU, and OS details for each machine and ingests them into the Knowledge Graph for troubleshooting and service designation decisions.
 metadata:
+  spec_digest: '47a87e042649557e78446fe3019ca2a800d3bbb09814225c5349266d0b197e86'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -31,13 +32,51 @@ metadata:
 
 OS and hardware information sweep across all inventory hosts. Collects CPU, memory, disk, GPU, and OS details for each machine and ingests them into the Knowledge Graph for troubleshooting and service designation decisions.
 
+<!-- spec:begin -->
+## Goal
+
+OS and hardware information sweep across all inventory hosts.
+
 ## Steps
 
-1. List inventory hosts with the `discovery-agent` using `tun_tm_hosts`. Verify that the host list shows a connectivity status for each host.
-2. Collect CPU, memory, disk and OS details from every reachable host. Verify that `cpu`, `memory`, `disk` and `os` values are returned for each.
-3. Detect accelerators with `lspci` or `nvidia-smi` on every reachable host. Verify that `gpu` and `driver` values are returned or recorded as absent.
-4. Update the Knowledge Graph with `HardwareNode` and `GPUAccelerator` nodes linked by `HAS_ACCELERATOR`. Verify that `graph_query` returns the updated nodes.
-5. Persist the run with `graph_write`. Verify that the typed result nodes are returned by `graph_query`.
+1. List inventory hosts with the `discovery-agent` using `tun_tm_hosts`.
+   - Run: `discovery-agent`
+   - Verify: The host list shows a connectivity status for each host.
+2. Collect CPU, memory, disk and OS details from every reachable host.
+   - Run: `cpu`
+   - Verify: `cpu`, `memory`, `disk` and `os` values are returned for each.
+3. Detect accelerators with `lspci` or `nvidia-smi` on every reachable host.
+   - Run: `lspci`
+   - Verify: `gpu` and `driver` values are returned or recorded as absent.
+4. Update the Knowledge Graph with `HardwareNode` and `GPUAccelerator` nodes linked by `HAS_ACCELERATOR`.
+   - Run: `HardwareNode`
+   - Verify: `graph_query` returns the updated nodes.
+5. Persist the run with `graph_write`.
+   - Run: `graph_write`
+   - Verify: The typed result nodes are returned by `graph_query`.
+
+## Outputs
+
+- The typed result nodes are returned by `graph_query`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The host list shows a connectivity status for each host | Stop, read the output of `discovery-agent`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `cpu`, `memory`, `disk` and `os` values are returned for each | Stop, read the output of `cpu`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `gpu` and `driver` values are returned or recorded as absent | Stop, read the output of `lspci`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `graph_query` returns the updated nodes | Read the write error and correct the node identifier before writing again. |
+| Step 5 fails | The check did not hold: The typed result nodes are returned by `graph_query` | Read the write error and correct the node identifier before writing again. |
+<!-- spec:end -->
 
 ### Step 0: Tunnel Manager Mcp
 **Agent**: `discovery-agent`

@@ -3,6 +3,7 @@ name: x-posts-to-kg-ingestion
 description: >-
   Search X posts, threads and articles via the xAI Responses API and ingest them into the Knowledge Graph with classification, tiered memory and provenance. Use when asked to search X, ingest X posts, or run an X research pipeline. Do NOT use for other social sources (pulselink-social-research).
 metadata:
+  spec_digest: '4defd78b15264674f69084b5efd77ad312d6e98964b2b92de3733ddee345f11e'
   version: '1.7.0'
   author: Knuckles-Team
   concepts:
@@ -38,13 +39,51 @@ graph LR
     I --> J["→ knowledge-assimilation"]
 ```
 
+<!-- spec:begin -->
+## Goal
+
+Search X posts, threads and articles via the xAI Responses API and ingest them into the Knowledge Graph with classification, tiered memory and provenance.
+
 ## Steps
 
-1. Search X for the topic with `x_search`, or open a single post with `browse_x_post` and `auto_ingest=true`. Verify that the result lists posts with content, engagement metrics and classification results.
-2. For results that were not auto-ingested, create each node with `mcp_arbora_graph_write` using `action: "add_node"` and `node_type: "SocialPost"`. Verify that the response returns the node id `social:x:<post_id>`.
-3. Create the author with `mcp_arbora_graph_write` (`node_type: "Person"`) and link it with `action: "add_edge"` and `rel_type: "CREATED_BY_PERSON"`. Verify that the edge is returned for each post.
-4. For X Articles (content over 3000 characters or an `x.com/*/articles/*` URL), fetch with `read_url_content` and ingest with `mcp_arbora_graph_ingest`. Verify that an `Article` node exists and a `PROMOTES_RESEARCH` edge points to it from the SocialPost.
-5. Check the classification tier of what was stored against the Classification Tiers table. Verify that critical and high posts are permanent and that candidates with evolution potential of 0.6 or more have an `EvolutionCandidateNode`.
+1. Search X for the topic with `x_search`, or open a single post with `browse_x_post` and `auto_ingest=true`.
+   - Run: `x_search`
+   - Verify: The result lists posts with content, engagement metrics and classification results.
+2. For results that were not auto-ingested, create each node with `mcp_arbora_graph_write` using `action: "add_node"` and `node_type: "SocialPost"`.
+   - Run: `mcp_arbora_graph_write`
+   - Verify: The response returns the node id `social:x:<post_id>`.
+3. Create the author with `mcp_arbora_graph_write` (`node_type: "Person"`) and link it with `action: "add_edge"` and `rel_type: "CREATED_BY_PERSON"`.
+   - Run: `mcp_arbora_graph_write`
+   - Verify: The edge is returned for each post.
+4. For X Articles (content over 3000 characters or an `x.com/*/articles/*` URL), fetch with `read_url_content` and ingest with `mcp_arbora_graph_ingest`.
+   - Run: `x.com/*/articles/*`
+   - Verify: An `Article` node exists and a `PROMOTES_RESEARCH` edge points to it from the SocialPost.
+5. Check the classification tier of what was stored against the Classification Tiers table.
+   - Run: `EvolutionCandidateNode`
+   - Verify: Critical and high posts are permanent and that candidates with evolution potential of 0.6 or more have an `EvolutionCandidateNode`.
+
+## Outputs
+
+- Critical and high posts are permanent and that candidates with evolution potential of 0.6 or more have an `EvolutionCandidateNode`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The result lists posts with content, engagement metrics and classification results | Use the stable id `social:x:<post_id>` so a rewrite updates the same node, and skip posts that were auto-ingested. |
+| Step 2 fails | The check did not hold: The response returns the node id `social:x:<post_id>` | Use the stable id `social:x:<post_id>` so a rewrite updates the same node, and skip posts that were auto-ingested. |
+| Step 3 fails | The check did not hold: The edge is returned for each post | Check the arbora MCP connection, reconnect, and rerun the failing write. |
+| Step 4 fails | The check did not hold: An `Article` node exists and a `PROMOTES_RESEARCH` edge points to it from the SocialPost | Check the arbora MCP connection, reconnect, and rerun the failing write. |
+| Step 5 fails | The check did not hold: Critical and high posts are permanent and that candidates with evolution potential of 0.6 or more have an `EvolutionCandidateNode` | Stop, read the output of `EvolutionCandidateNode`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -1,0 +1,26 @@
+goal: Interactive SSH key bootstrap for new infrastructure hosts.
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: List hosts and test connectivity with `tun_tm_hosts` and `tun_tm_system`.
+  command: tun_tm_hosts
+  verify: Each host reports a reachable or failed status.
+  on_failure: Stop, read the output of `tun_tm_hosts`, fix the input it names and run the step again.
+- objective: Check for a key with `ls ~/.ssh/id_rsa` and, if absent, generate one with `ssh-keygen -t
+    rsa -b 4096 -f ~/.ssh/id_rsa`.
+  command: ls ~/.ssh/id_rsa
+  verify: '`ls ~/.ssh/id_rsa.pub` lists the public key.'
+  on_failure: Stop, read the output of `ls ~/.ssh/id_rsa`, fix the input it names and run the step again.
+- objective: Distribute the key to each failed host using the `tunnel-manager-mcp` passwordless SSH setup
+    tool.
+  command: tunnel-manager-mcp
+  verify: The tool reports success for every host.
+  on_failure: Stop, read the output of `tunnel-manager-mcp`, fix the input it names and run the step again.
+- objective: Re-test connectivity with `tun_tm_hosts`.
+  command: tun_tm_hosts
+  verify: All hosts now report a connected status.
+  on_failure: Stop, read the output of `tun_tm_hosts`, fix the input it names and run the step again.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

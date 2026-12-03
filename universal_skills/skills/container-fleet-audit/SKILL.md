@@ -7,6 +7,7 @@ description: >-
   fleet-wide drift audit; this workflow is read-only and does not redeploy.
 license: MIT
 metadata:
+  spec_digest: '88b66c18fc17c0bbe0120a9fe9726c026f0866ebc2ebc60222f18fda760d9f7a'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -32,11 +33,43 @@ Compose the named atomic skills without adding new comparison logic here.
 
 Provide the fleet's stack selection and the git configuration reference.
 
+<!-- spec:begin -->
+## Goal
+
+Detect drift between the fleet's running Docker Compose/Swarm state and its git configuration across all registered stacks, then render the findings as a formatted audit report.
+
 ## Steps
 
-1. Collect the stack selection and the git configuration reference from the caller. Verify that `ls` on the git configuration path shows a compose file for every selected stack.
-2. Compare each stack's running state against git with `docker-compose-drift-detector` (Step 0). Verify that `drift_report` has one entry per selected stack, each marked in-sync or drifted.
-3. Render the report with `document-converter` from `drift_report` (Step 1). Verify that `audit_document` opens as Markdown or PDF and lists the same stacks as `drift_report`.
+1. Collect the stack selection and the git configuration reference from the caller.
+   - Run: `ls`
+   - Verify: `ls` on the git configuration path shows a compose file for every selected stack.
+2. Compare each stack's running state against git with `docker-compose-drift-detector` (Step 0).
+   - Run: `docker-compose-drift-detector`
+   - Verify: `drift_report` has one entry per selected stack, each marked in-sync or drifted.
+3. Render the report with `document-converter` from `drift_report` (Step 1).
+   - Run: `document-converter`
+   - Verify: `audit_document` opens as Markdown or PDF and lists the same stacks as `drift_report`.
+
+## Outputs
+
+- `audit_document` opens as Markdown or PDF and lists the same stacks as `drift_report`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `ls` on the git configuration path shows a compose file for every selected stack | Check the git reference with `git -C <path> branch --show-current` and point Step 0 at the intended branch |
+| Step 2 fails | The check did not hold: `drift_report` has one entry per selected stack, each marked in-sync or drifted | Run `docker compose ls` to list the real project names and pass them to Step 0 |
+| Step 3 fails | The check did not hold: `audit_document` opens as Markdown or PDF and lists the same stacks as `drift_report` | Rerun Step 0 first, confirm `drift_report` is non-empty, and pass it to Step 1 again |
+<!-- spec:end -->
 
 ### Step 0: docker-compose-drift-detector [skill: docker-compose-drift-detector]
 

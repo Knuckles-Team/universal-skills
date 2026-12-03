@@ -8,6 +8,7 @@ description: >-
   not create yourself, in any repository with more than one active worktree.
 license: MIT
 metadata:
+  spec_digest: 'dacd398a9c52d74f6eec71d92005472d5d899c131d165c9ad4fd5f4bdf3d070f'
   version: '1.7.0'
   domain: development
   skill_type: skill
@@ -90,12 +91,47 @@ Then, before every commit, re-read what is actually about to be committed —
 `git diff --cached --name-status` for the file list, `git diff --cached` for
 the content — rather than trusting what you intended to stage.
 
+<!-- spec:begin -->
+## Goal
+
+Git operations that are safe in a personal checkout but corrupt or leak work in a repository shared by multiple concurrent worktrees or sessions — harness-managed worktree isolation, git stash, and git add -A/-.
+
 ## Steps
 
-1. Inspect the checkout before acting with `git worktree list`. Verify that you know every linked worktree and treat each one other than yours as possibly in use.
-2. Create isolation with `git worktree add <path> -b <branch> <base>` instead of a harness worktree tool. Verify that `git -C <path> rev-parse --is-bare-repository` prints `false` and `git config core.bare` prints `false`.
-3. Compare or park work with `git diff <base> -- <path>` or `git show <base>:<path>`, never `git stash`. Verify that `git stash list` shows no new entry.
-4. Stage with `git add -- path/to/file` and review with `git diff --cached --name-status` and `git diff --cached`. Verify that only the files you intended appear before you commit.
+1. Inspect the checkout before acting with `git worktree list`.
+   - Run: `git worktree list`
+   - Verify: You know every linked worktree and treat each one other than yours as possibly in use.
+2. Create isolation with `git worktree add <path> -b <branch> <base>` instead of a harness worktree tool.
+   - Run: `git worktree add <path> -b <branch> <base>`
+   - Verify: `git -C <path> rev-parse --is-bare-repository` prints `false` and `git config core.bare` prints `false`.
+3. Compare or park work with `git diff <base> -- <path>` or `git show <base>:<path>`, never `git stash`.
+   - Run: `git diff <base> -- <path>`
+   - Verify: `git stash list` shows no new entry.
+4. Stage with `git add -- path/to/file` and review with `git diff --cached --name-status` and `git diff --cached`.
+   - Run: `git add -- path/to/file`
+   - Verify: Only the files you intended appear before you commit.
+
+## Outputs
+
+- Only the files you intended appear before you commit.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: You know every linked worktree and treat each one other than yours as possibly in use | Stop, read the output of `git worktree list`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `git -C <path> rev-parse --is-bare-repository` prints `false` and `git config core.bare` prints `false` | Run `git config core.bare false` and confirm with `git status`. |
+| Step 3 fails | The check did not hold: `git stash list` shows no new entry | Stop, run `git fsck --unreachable` to find the stash commit, and reapply by SHA to the owner's worktree. |
+| Step 4 fails | The check did not hold: Only the files you intended appear before you commit | Run `git restore --staged .` then stage again with explicit paths. |
+<!-- spec:end -->
 
 ## Failure recovery
 

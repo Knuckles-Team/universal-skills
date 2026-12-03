@@ -3,6 +3,7 @@ name: constitution-generator
 description: Creates or updates constitution.md with project governance rules and principles.
 license: MIT
 metadata:
+  spec_digest: '8c058843d38237ffa1080f15f2a9cf35f50daa4c0b46a2df93019c2f9f22ddbf'
   version: '1.7.0'
   author: Knuckles-Team
   domain: development
@@ -50,18 +51,51 @@ Your output must be the content for a `constitution.md` file (or a diff if updat
 3. **Structured Persistence**: In addition to the markdown file, always save the structured state as a `ProjectConstitution` JSON in `agent_data/constitution.json` using the `SDDManager` from `meristem`.
 4. **Validate**: Ensure all normative statements are actionable and clear.
 
+<!-- spec:begin -->
+## Goal
+
+Creates or updates constitution.md with project governance rules and principles.
+
 ## Steps
 
-1. Check whether a constitution already exists.
-   Run `ls agent_data/constitution.md constitution.md 2>&1`. Verify that you know whether you are creating or updating.
-2. Collect user intent and existing context such as stack and code patterns.
-   Run `ls` and `grep -rn "MUST\|SHOULD" docs/ 2>/dev/null` for prior rules. Verify that every user-stated constraint is listed before drafting.
+1. Check whether a constitution already exists. Run `ls agent_data/constitution.md constitution.md 2>&1`.
+   - Run: `ls agent_data/constitution.md constitution.md 2>&1`
+   - Verify: You know whether you are creating or updating.
+2. Collect user intent and existing context such as stack and code patterns. Run `ls` and `grep -rn "MUST\|SHOULD" docs/ 2>/dev/null` for prior rules.
+   - Run: `ls`
+   - Verify: Every user-stated constraint is listed before drafting.
 3. Draft or update `constitution.md` using the six-part structure from Output Format.
-   Verify that `grep -n "^## " agent_data/constitution.md` shows Vision, Core Principles, Governance, Quality Gates, and Tech Stack sections.
-4. Persist the structured state to `agent_data/constitution.json` through `SDDManager` from `meristem`.
-   Run `python -c "import json; json.load(open('agent_data/constitution.json'))"`. Verify that the command exits 0.
-5. Validate that every normative statement is actionable.
-   Run `grep -nE "MUST|SHOULD|MAY" agent_data/constitution.md`. Verify that each hit states a testable rule and that the document defines its own amendment process.
+   - Run: `constitution.md`
+   - Verify: `grep -n "^## " agent_data/constitution.md` shows Vision, Core Principles, Governance, Quality Gates, and Tech Stack sections.
+4. Persist the structured state to `agent_data/constitution.json` through `SDDManager` from `meristem`. Run `python -c "import json; json.load(open('agent_data/constitution.json'))"`.
+   - Run: `agent_data/constitution.json`
+   - Verify: The command exits 0.
+5. Validate that every normative statement is actionable. Run `grep -nE "MUST|SHOULD|MAY" agent_data/constitution.md`.
+   - Run: `grep -nE "MUST|SHOULD|MAY" agent_data/constitution.md`
+   - Verify: Each hit states a testable rule and that the document defines its own amendment process.
+
+## Outputs
+
+- Each hit states a testable rule and that the document defines its own amendment process.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: You know whether you are creating or updating | Stop, read the output of `ls agent_data/constitution.md constitution.md 2>&1`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Every user-stated constraint is listed before drafting | Reread the file, reconcile the conflict explicitly, and bump the constitution version in Governance |
+| Step 3 fails | The check did not hold: `grep -n "^## " agent_data/constitution.md` shows Vision, Core Principles, Governance, Quality Gates, and Tech Stack sections | Stop, read the output of `constitution.md`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The command exits 0 | Install it with `pip install meristem` or activate the project venv, then repeat the persistence step |
+| Step 5 fails | The check did not hold: Each hit states a testable rule and that the document defines its own amendment process | Stop, read the output of `grep -nE "MUST|SHOULD|MAY" agent_data/constitution.md`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

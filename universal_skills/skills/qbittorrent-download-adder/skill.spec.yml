@@ -1,0 +1,17 @@
+goal: Prompts the user for a torrent/magnet download link and custom save parameters, then schedules and
+  starts the download on qBittorrent.
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: Ask the user for the magnet link or torrent URL, save category and queue priority.
+  command: download_link
+  verify: '`download_link` and `save_category` are provided and confirmed.'
+  on_failure: Create or correct the category and repeat the add.
+- objective: Add the torrent with `qbittorrent_torrents` using the `add_new_torrent` action.
+  command: qbittorrent_torrents
+  verify: '`addition_result` reports success and that `get_torrent_list` shows the new torrent.'
+  on_failure: Create or correct the category and repeat the add.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

@@ -1,0 +1,22 @@
+goal: Execute paper-trading algorithms via freqtrader.
+outputs:
+- The run status reports success and that the bot log shows dry-run mode.
+steps:
+- objective: Read the `ConsensusRound` from the Knowledge Graph with `graph_query` for the round id.
+  command: ConsensusRound
+  verify: The result returns the consensus fields (signal, pair, timeframe) and is not empty.
+  on_failure: Run `graph_search` for recent `ConsensusRound` nodes, pick the correct id and rerun step
+    1.
+- objective: Draft the `freqtrade` strategy from the consensus and save it as `user_data/strategies/<Name>.py`.
+  command: freqtrade
+  verify: '`freqtrade list-strategies --userdir user_data` lists `<Name>` without errors.'
+  on_failure: Open the traceback, fix the named line in the strategy file and rerun `freqtrade list-strategies`.
+- objective: Validate the Safety framework constraint by checking `grep -n '"dry_run"' user_data/config.json`.
+  command: grep -n '"dry_run"' user_data/config.json
+  verify: The value is `true` and refuse to continue otherwise.
+  on_failure: Stop, read the output of `grep -n '"dry_run"' user_data/config.json`, fix the input it names
+    and run the step again.
+- objective: Deploy with `graph_orchestrate` using `execute_freqtrade`.
+  command: graph_orchestrate
+  verify: The run status reports success and that the bot log shows dry-run mode.
+  on_failure: Read the `graph_orchestrate` run trace for the failing call, restore the runtime, and redeploy.

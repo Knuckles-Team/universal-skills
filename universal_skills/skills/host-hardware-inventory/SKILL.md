@@ -7,6 +7,7 @@ description: >-
   workflow is read-only.
 license: MIT
 metadata:
+  spec_digest: 'ce6bc90422848fa4b39fc92c4b3d6643949157faaad536df898b635cfbf3a728'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -32,10 +33,39 @@ Compose the named atomic skills without adding new discovery logic here.
 
 Provide the target hardware node selection.
 
+<!-- spec:begin -->
+## Goal
+
+Collect hardware profile details (CPU, memory, disk, OS, GPU/accelerator) and current resource utilization across reachable hardware nodes.
+
 ## Steps
 
-1. Collect hardware details by invoking `$hardware-profile-sweep` for the target nodes. Verify that `hardware_profile` lists CPU, memory, disk, OS and GPU for each node.
-2. Sample utilization by invoking `$host-resource-sampler` for the same nodes. Verify that `resource_sample` covers every node in `hardware_profile`.
+1. Collect hardware details by invoking `$hardware-profile-sweep` for the target nodes.
+   - Run: `$hardware-profile-sweep`
+   - Verify: `hardware_profile` lists CPU, memory, disk, OS and GPU for each node.
+2. Sample utilization by invoking `$host-resource-sampler` for the same nodes.
+   - Run: `$host-resource-sampler`
+   - Verify: `resource_sample` covers every node in `hardware_profile`.
+
+## Outputs
+
+- `resource_sample` covers every node in `hardware_profile`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `hardware_profile` lists CPU, memory, disk, OS and GPU for each node | Check connectivity to the node and rerun `$hardware-profile-sweep` for it. |
+| Step 2 fails | The check did not hold: `resource_sample` covers every node in `hardware_profile` | Pass the node list from `hardware_profile` into `$host-resource-sampler` and rerun. |
+<!-- spec:end -->
 
 ### Step 0: hardware-profile-sweep [skill: hardware-profile-sweep]
 

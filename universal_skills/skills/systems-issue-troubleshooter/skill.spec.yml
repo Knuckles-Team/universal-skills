@@ -1,0 +1,39 @@
+goal: Inspect logs, find zombie/hung processes, disk space shortages, or corruptions, and remediate using
+  Systems Manager
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: Capture system health with `sm_system_operations` using `action='system_health_check'` and
+    `action='get_os_statistics'`.
+  command: sm_system_operations
+  verify: Both calls return data.
+  on_failure: Stop, read the output of `sm_system_operations`, fix the input it names and run the step
+    again.
+- objective: Inspect processes with `sm_process_operations` and `action='list_processes'`.
+  command: sm_process_operations
+  verify: Zombie or hung PIDs are listed or confirmed absent.
+  on_failure: Stop, read the output of `sm_process_operations`, fix the input it names and run the step
+    again.
+- objective: Read disk and logs with `sm_disk_operations` (`action='get_disk_space_report'`) and `sm_file_operations`
+    (`action='get_system_logs'`, `lines=150`).
+  command: sm_disk_operations
+  verify: The disk report and log lines are returned.
+  on_failure: Use `get_disk_space_report` to find the largest consumers and target them.
+- objective: Present findings and ask the user (skill `user-interaction`) to approve a fix.
+  command: user-interaction
+  verify: The user's explicit choice is recorded before any change.
+  on_failure: Stop, read the output of `user-interaction`, fix the input it names and run the step again.
+- objective: Apply the approved fix with `sm_process_operations` (`action='kill_process'`) or `sm_system_operations`
+    (`action='clean_temp_files'`).
+  command: sm_process_operations
+  verify: The call reports success.
+  on_failure: Re-list with `list_processes` for the current PID and run with a privileged user.
+- objective: Re-run `sm_system_operations` with `action='system_health_check'`.
+  command: sm_system_operations
+  verify: The metrics improved compared with step 1.
+  on_failure: Stop, read the output of `sm_system_operations`, fix the input it names and run the step
+    again.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

@@ -3,6 +3,7 @@ name: research-discovery-pipeline
 description: >-
   Search for papers, explore categories, and download relevant publications for offline analysis.
 metadata:
+  spec_digest: '3838911f3255dacf37b4cae15a2b8e927bef0639ba0f589a069f035e36ba7a11'
   version: '1.7.0'
   skill_type: workflow
   domain: research-workflows
@@ -29,12 +30,47 @@ metadata:
 
 Search for papers, explore categories, and download relevant publications for offline analysis.
 
+<!-- spec:begin -->
+## Goal
+
+Search for papers, explore categories, and download relevant publications for offline analysis.
+
 ## Steps
 
-1. List available research paper sources and categories with `sx_search` and `graph_query`. Verify that the `source` and `categories` outputs are non-empty.
-2. Search for recent papers on the requested topic with `graph_analyze` and `sx_storage`. Verify that the returned `paper` list has titles and identifiers.
-3. Get details on the most relevant paper with `graph_analyze` and `document_tools`. Verify that `abstract` and `author` are present for the chosen paper.
-4. Persist the results as typed nodes and edges with `graph_write`. Verify that a follow-up `graph_query` returns the new nodes linked to existing domain entities.
+1. List available research paper sources and categories with `sx_search` and `graph_query`.
+   - Run: `sx_search`
+   - Verify: The `source` and `categories` outputs are non-empty.
+2. Search for recent papers on the requested topic with `graph_analyze` and `sx_storage`.
+   - Run: `graph_analyze`
+   - Verify: The returned `paper` list has titles and identifiers.
+3. Get details on the most relevant paper with `graph_analyze` and `document_tools`.
+   - Run: `graph_analyze`
+   - Verify: `abstract` and `author` are present for the chosen paper.
+4. Persist the results as typed nodes and edges with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Outputs
+
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The `source` and `categories` outputs are non-empty | Broaden the topic keywords and query another source with `sx_search`. |
+| Step 2 fails | The check did not hold: The returned `paper` list has titles and identifiers | Broaden the topic keywords and query another source with `sx_search`. |
+| Step 3 fails | The check did not hold: `abstract` and `author` are present for the chosen paper | Select the next most relevant paper from the search results and fetch its details. |
+| Step 4 fails | The check did not hold: A follow-up `graph_query` returns the new nodes linked to existing domain entities | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+<!-- spec:end -->
 
 ### Step 0: Search Papers
 **Agent**: `search-agent`

@@ -4,6 +4,7 @@ description: >-
   Install and operate the AgentPay SDK. Use when an agent must install agentpay, set up or reuse a wallet, check funding, route approvals to the admin CLI, or execute transfers and broadcasts with the current CLI behavior. Do NOT use for stale CLI examples or for payments outside the AgentPay SDK.
 license: MIT
 metadata:
+  spec_digest: '2c7fa3bbf0c020fbf385e0463f9ea68a60624b83d6f139a17d285941926f9be5'
   version: '1.7.0'
   author: Knuckles-Team
   domain: finance
@@ -106,14 +107,55 @@ AgentPay uses a self-custodial local daemon wallet.
 14. If funding is missing, stop and ask the user to top up the wallet.
 15. Only then run the exact current CLI command.
 
+<!-- spec:begin -->
+## Goal
+
+Install and operate the AgentPay SDK.
+
 ## Steps
 
-1. Check the install and config with `agentpay config show --json`. Verify that the command prints JSON and exits 0, otherwise install with the one-click bootstrap from Ground Truth.
-2. Check wallet status with `agentpay wallet --json`. Verify that the output shows a wallet address, otherwise ask the user to run `agentpay admin setup` locally on macOS.
-3. Check the balances for the value asset and the gas asset (default `xrp` on `xrpl`). Verify that the balance covers the amount before continuing, otherwise stop and give funding instructions.
-4. Preview the action without broadcasting, for example `agentpay transfer-native` or `agentpay bitrefill buy` without `--broadcast`. Verify that the preview shows the expected recipient, amount and network.
-5. Execute by re-running the same command with `--broadcast` only when the user wants to pay now. Verify that the output reports a transaction hash or a manual-approval request.
-6. If approval is pending, list it with `agentpay admin list-manual-approval-requests`. Verify that the request is shown, and tell the user to approve it locally while the original command keeps running.
+1. Check the install and config with `agentpay config show --json`.
+   - Run: `agentpay config show --json`
+   - Verify: The command prints JSON and exits 0, otherwise install with the one-click bootstrap from Ground Truth.
+2. Check wallet status with `agentpay wallet --json`.
+   - Run: `agentpay wallet --json`
+   - Verify: The output shows a wallet address, otherwise ask the user to run `agentpay admin setup` locally on macOS.
+3. Check the balances for the value asset and the gas asset (default `xrp` on `xrpl`).
+   - Run: `xrp`
+   - Verify: The balance covers the amount before continuing, otherwise stop and give funding instructions.
+4. Preview the action without broadcasting, for example `agentpay transfer-native` or `agentpay bitrefill buy` without `--broadcast`.
+   - Run: `agentpay transfer-native`
+   - Verify: The preview shows the expected recipient, amount and network.
+5. Execute by re-running the same command with `--broadcast` only when the user wants to pay now.
+   - Run: `--broadcast`
+   - Verify: The output reports a transaction hash or a manual-approval request.
+6. If approval is pending, list it with `agentpay admin list-manual-approval-requests`.
+   - Run: `agentpay admin list-manual-approval-requests`
+   - Verify: The request is shown, and tell the user to approve it locally while the original command keeps running.
+
+## Outputs
+
+- The request is shown, and tell the user to approve it locally while the original command keeps running.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The command prints JSON and exits 0, otherwise install with the one-click bootstrap from Ground Truth | Ask the user to run `agentpay admin setup` locally on macOS, or `agentpay admin setup --restore-wallet-from <PATH>` if they have a backup. |
+| Step 2 fails | The check did not hold: The output shows a wallet address, otherwise ask the user to run `agentpay admin setup` locally on macOS | Ask the user to run `agentpay admin setup` locally on macOS, or `agentpay admin setup --restore-wallet-from <PATH>` if they have a backup. |
+| Step 3 fails | The check did not hold: The balance covers the amount before continuing, otherwise stop and give funding instructions | Stop, read the output of `xrp`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The preview shows the expected recipient, amount and network | Stop, read the output of `agentpay transfer-native`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: The output reports a transaction hash or a manual-approval request | Run `agentpay admin resume-manual-approval-request --approval-request-id <UUID>`. |
+| Step 6 fails | The check did not hold: The request is shown, and tell the user to approve it locally while the original command keeps running | Run `agentpay admin resume-manual-approval-request --approval-request-id <UUID>`. |
+<!-- spec:end -->
 
 ## Failure recovery
 

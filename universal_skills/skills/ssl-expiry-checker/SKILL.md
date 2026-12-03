@@ -5,6 +5,7 @@ description: >
   and returns expiration days and security grades.
 license: MIT
 metadata:
+  spec_digest: 'fab19060d4f4b443318306a32ceff01492df3b5240a42684e52f0127dd0f14d1'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: skill
@@ -22,11 +23,43 @@ Stateless atomic operation to query target domain endpoints, establish TLS hands
 
 - `systems-manager-mcp` — or system tools with socket network egress capability to perform TCP dial and TLS certificate inspection.
 
+<!-- spec:begin -->
+## Goal
+
+Network SSL/TLS expiry checker atomic skill.
+
 ## Steps
 
-1. Parse the `domains`, `port` and `timeout_seconds` inputs and resolve each name with `dig +short <domain>`. Verify that every domain either resolves or is logged as a DNS error.
-2. Fetch each certificate with `openssl s_client -connect <domain>:<port> -servername <domain>`. Verify that the output contains a `notAfter` date for each reachable target.
-3. Compute `days_remaining` and assign EXPIRED, CRITICAL, WARNING or OK as defined above. Verify that the JSON report holds `domain`, `status`, `days_remaining` and `valid_to` for every target.
+1. Parse the `domains`, `port` and `timeout_seconds` inputs and resolve each name with `dig +short <domain>`.
+   - Run: `domains`
+   - Verify: Every domain either resolves or is logged as a DNS error.
+2. Fetch each certificate with `openssl s_client -connect <domain>:<port> -servername <domain>`.
+   - Run: `openssl s_client -connect <domain>:<port> -servername <domain>`
+   - Verify: The output contains a `notAfter` date for each reachable target.
+3. Compute `days_remaining` and assign EXPIRED, CRITICAL, WARNING or OK as defined above.
+   - Run: `days_remaining`
+   - Verify: The JSON report holds `domain`, `status`, `days_remaining` and `valid_to` for every target.
+
+## Outputs
+
+- The JSON report holds `domain`, `status`, `days_remaining` and `valid_to` for every target.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Every domain either resolves or is logged as a DNS error | Mark the target ERROR with the message in `error_message`, and add the CA to the trust store to get a grade. |
+| Step 2 fails | The check did not hold: The output contains a `notAfter` date for each reachable target | Mark the target ERROR with the message in `error_message`, and add the CA to the trust store to get a grade. |
+| Step 3 fails | The check did not hold: The JSON report holds `domain`, `status`, `days_remaining` and `valid_to` for every target | Stop, read the output of `days_remaining`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: resolve_target_endpoints
 Parse and prepare the target network addresses for connection:

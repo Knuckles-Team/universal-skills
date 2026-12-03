@@ -3,6 +3,7 @@ name: polymarket-clob-order-routing
 description: Automated Polymarket CLOB v2 order creation, signature signing, and REST
   API routing
 metadata:
+  spec_digest: 'd0d7cd799b1553108659ae81ff6c6a5e4cf2ee1e7212422307bd385505a5d0c2'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -42,13 +43,51 @@ Expected: execution_result
 Query active position ledger to verify fill status and update balances
 Expected: filled_position_data
 
+<!-- spec:begin -->
+## Goal
+
+Automated Polymarket CLOB v2 order creation, signature signing, and REST API routing
+
 ## Steps
 
-1. Initialize the CLOB client with `emerald-exchange` using the EIP-712 wallet signature. Verify that `clob_client_creds` contains an API key and secret.
-2. Fetch order book depth and spreads via `mcp_market_data`. Verify that `market_quote` shows non-empty bids and asks.
-3. Build and sign the order with `mcp_orders`. Verify that `signed_order_payload` includes a signature and the intended price and size.
-4. Submit the payload through `submit-clob-order` in `emerald-exchange`. Verify that `execution_result` returns an order id.
-5. Query the ledger via `mcp_portfolio`. Verify that `filled_position_data` shows the expected fill status and updated balance.
+1. Initialize the CLOB client with `emerald-exchange` using the EIP-712 wallet signature.
+   - Run: `emerald-exchange`
+   - Verify: `clob_client_creds` contains an API key and secret.
+2. Fetch order book depth and spreads via `mcp_market_data`.
+   - Run: `mcp_market_data`
+   - Verify: `market_quote` shows non-empty bids and asks.
+3. Build and sign the order with `mcp_orders`.
+   - Run: `mcp_orders`
+   - Verify: `signed_order_payload` includes a signature and the intended price and size.
+4. Submit the payload through `submit-clob-order` in `emerald-exchange`.
+   - Run: `submit-clob-order`
+   - Verify: `execution_result` returns an order id.
+5. Query the ledger via `mcp_portfolio`.
+   - Run: `mcp_portfolio`
+   - Verify: `filled_position_data` shows the expected fill status and updated balance.
+
+## Outputs
+
+- `filled_position_data` shows the expected fill status and updated balance.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `clob_client_creds` contains an API key and secret | Stop, read the output of `emerald-exchange`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `market_quote` shows non-empty bids and asks | Stop, read the output of `mcp_market_data`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `signed_order_payload` includes a signature and the intended price and size | Cancel the order and rebuild it at a price from a fresh `market_quote` |
+| Step 4 fails | The check did not hold: `execution_result` returns an order id | Regenerate the payload with `mcp_orders` without modifying fields, then submit again |
+| Step 5 fails | The check did not hold: `filled_position_data` shows the expected fill status and updated balance | Stop, read the output of `mcp_portfolio`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

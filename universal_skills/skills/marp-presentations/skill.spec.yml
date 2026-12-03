@@ -1,0 +1,29 @@
+goal: Create professional Marp presentation slides using Markdown.
+outputs:
+- '`ls presentation.md` lists the file at the path you report.'
+steps:
+- objective: 'Understand the requirements (content, audience, formality) and select a theme from the table
+    above, such as `theme: tech` for developer content.'
+  command: 'theme: tech'
+  verify: The chosen theme appears in the table for the content type.
+  on_failure: 'Stop, read the output of `theme: tech`, fix the input it names and run the step again.'
+- objective: Write the deck to `presentation.md` using the Slide Structure and Standard Slide Template
+    below.
+  command: presentation.md
+  verify: 'With `head -n 5 presentation.md` that the front matter contains `marp: true`.'
+  on_failure: 'Add `marp: true` to the YAML front matter at the top of `presentation.md` and re-render'
+- objective: 'Apply best practices: concise titles, 3-5 bullets per slide, whitespace, and Marp image
+    syntax.'
+  command: grep -c '^---$' presentation.md
+  verify: With `grep -c '^---$' presentation.md` that slide separators exist, and review each slide against
+    the Quality Checklist.
+  on_failure: Fix the path relative to `presentation.md` and use the Marp bg image directive with a relative
+    path
+- objective: Render the deck with `marp presentation.md` (HTML) or `marp --pdf presentation.md`.
+  command: marp presentation.md
+  verify: '`ls -l presentation.html presentation.pdf` shows a non-empty output file.'
+  on_failure: 'Add `marp: true` to the YAML front matter at the top of `presentation.md` and re-render'
+- objective: Deliver the saved `.md` file together with the rendered output.
+  command: .md
+  verify: '`ls presentation.md` lists the file at the path you report.'
+  on_failure: Stop, read the output of `.md`, fix the input it names and run the step again.

@@ -1,0 +1,30 @@
+goal: Convert an audited quantitative-finance paper or evidence packet into explicit, testable factor
+  hypotheses without sourcing data or running a backtest.
+outputs:
+- '`grep -Ec "READY|NEEDS_CLARIFICATION|NOT_TESTABLE" <output-file>` is at least the hypothesis count
+  and that no data retrieval, backtest or trade recommendation appears in the output.'
+steps:
+- objective: Collect the audited paper or evidence packet and list its claim identifiers with `grep -n
+    "claim" <packet-file>`.
+  command: grep -n "claim" <packet-file>
+  verify: Every claim you intend to use has a stable claim or source ID in the output.
+  on_failure: Return the packet to the audit step for citation IDs and set the hypothesis to `NEEDS_CLARIFICATION`.
+- objective: 'Extract each distinct hypothesis with the fields in the Output contract: signal inputs,
+    formula, direction, timing, lag, horizon, universe and costs.'
+  command: grep -c "hypothesis_id" <output-file>
+  verify: Each hypothesis has a unique ID and cites source claim IDs, for example `grep -c "hypothesis_id"
+    <output-file>` equals the number of hypotheses.
+  on_failure: List the missing field as unresolved and do not pick a default convention.
+- objective: Mark every missing definition as unresolved instead of choosing a convention.
+  command: grep -n "NEEDS_CLARIFICATION" <output-file>
+  verify: '`grep -n "NEEDS_CLARIFICATION" <output-file>` lists each hypothesis with an open input and
+    names that input.'
+  on_failure: Stop, read the output of `grep -n "NEEDS_CLARIFICATION" <output-file>`, fix the input it
+    names and run the step again.
+- objective: Assign each hypothesis a status of `READY`, `NEEDS_CLARIFICATION` or `NOT_TESTABLE` and add
+    falsification thresholds and leakage risks.
+  command: READY
+  verify: '`grep -Ec "READY|NEEDS_CLARIFICATION|NOT_TESTABLE" <output-file>` is at least the hypothesis
+    count and that no data retrieval, backtest or trade recommendation appears in the output.'
+  on_failure: Decline that part and hand the `READY` specification to the data-ingestion and backtest
+    skills.

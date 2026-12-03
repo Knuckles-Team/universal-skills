@@ -1,0 +1,23 @@
+goal: Search the web or fetch named pages through the served research.web operation, which stores each
+  page as a cited Document.
+outputs:
+- '`ls <dir>` lists one eight-character `.md` file per cited page.'
+steps:
+- objective: Choose a `--query` or a list of `--urls`.
+  command: --query
+  verify: '`python scripts/crawl.py --help` lists `--query`, `--urls`, `--backend`, `--max-pages` and
+    `--output-dir`.'
+  on_failure: Pass a `--query` or one or more `--urls`.
+- objective: Set `ARBORA_URL` and `ARBORA_TOKEN` in the environment.
+  command: ARBORA_URL
+  verify: Both are non-empty with `test -n "$ARBORA_URL" && test -n "$ARBORA_TOKEN"`.
+  on_failure: Export both values for the run and rerun the command.
+- objective: Run `python scripts/crawl.py --urls https://docs.example.org/guide/ --max-pages 5`.
+  command: python scripts/crawl.py --urls https://docs.example.org/guide/ --max-pages 5
+  verify: The command exits 0 and prints one line per Document ID followed by its `cite` lines.
+  on_failure: Stop, read the output of `python scripts/crawl.py --urls https://docs.example.org/guide/
+    --max-pages 5`, fix the input it names and run the step again.
+- objective: When page files are needed, add `--output-dir <dir>` and run again.
+  command: --output-dir <dir>
+  verify: '`ls <dir>` lists one eight-character `.md` file per cited page.'
+  on_failure: Rerun after the operation reports the Document as enriched.

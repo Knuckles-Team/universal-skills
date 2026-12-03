@@ -1,0 +1,32 @@
+goal: 'Master trading pipeline: Hypothesis → Debate → Backtest → Paper → Live.'
+outputs:
+- A human approval is recorded before any live activation.
+steps:
+- objective: Generate the hypothesis with `emerald_signals_alpha(ticker=...)`.
+  command: emerald_signals_alpha(ticker=...)
+  verify: The result names a ticker, a signal and supporting data before moving on.
+  on_failure: Stop, read the output of `emerald_signals_alpha(ticker=...)`, fix the input it names and
+    run the step again.
+- objective: Debate it with `graph_orchestrate(action="start_debate", task=hypothesis)`.
+  command: graph_orchestrate(action="start_debate", task=hypothesis)
+  verify: The response contains Bull and Bear rounds and a consensus outcome.
+  on_failure: Stop the pipeline, revise the hypothesis, and rerun the debate step with the revised task
+    text
+- objective: Size the position with `emerald_risk_kelly(win_rate=..., win_loss_ratio=...)`.
+  command: emerald_risk_kelly(win_rate=..., win_loss_ratio=...)
+  verify: The returned fraction is positive and within the risk officer's limit.
+  on_failure: Do not promote; return to hypothesis generation with new inputs
+- objective: Backtest with `graph_analyze(action="evaluate_alpha", query=hypothesis)`.
+  command: graph_analyze(action="evaluate_alpha", query=hypothesis)
+  verify: The result reports return and drawdown metrics for the tested period.
+  on_failure: Stop, read the output of `graph_analyze(action="evaluate_alpha", query=hypothesis)`, fix
+    the input it names and run the step again.
+- objective: Promote the strategy with `emerald_strategy_promote(strategy_id=...)`.
+  command: emerald_strategy_promote(strategy_id=...)
+  verify: The returned status advanced exactly one stage (Draft, Backtesting, Paper or Live).
+  on_failure: Complete the backtest step and resubmit the promotion for the same `strategy_id`
+- objective: Request live approval with `graph_orchestrate(action="request_approval", task="live_trading_activation")`.
+  command: graph_orchestrate(action="request_approval", task="live_trading_activation")
+  verify: A human approval is recorded before any live activation.
+  on_failure: Leave the strategy in Paper and ask the owner to decide through the approval request; never
+    activate live without it

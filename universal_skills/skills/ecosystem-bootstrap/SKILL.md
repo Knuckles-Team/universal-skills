@@ -3,6 +3,7 @@ name: ecosystem-bootstrap
 description: >-
   Self-deploying bootstrap workflow that unfolds the complete meristem ecosystem on a fresh machine. Transitions from container-manager-mcp to Portainer once deployed. Registers the full deployment topology in the Knowledge Graph.
 metadata:
+  spec_digest: 'fd44af87cd027fac82180687307a5e21f2e33e4c01224222da4fd6fe49685b14'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -35,14 +36,55 @@ ecosystem on a fresh machine or server. Walks through deployment profile
 selection, prerequisite installation, core infrastructure, service containers,
 MCP server containers, DNS routing, and Knowledge Graph registration.
 
+<!-- spec:begin -->
+## Goal
+
+Self-deploying bootstrap workflow that unfolds the complete meristem ecosystem on a fresh machine.
+
 ## Steps
 
-1. Select the deployment profile by asking the user for `tiny`, `single-node-prod` or `enterprise` plus host and DNS answers. Verify that `deployment_profile` holds one of the three canonical names.
-2. Install prerequisites with `systems_manager_execute` on the target host. Verify that `docker --version`, `git --version` and `python3 --version` all print versions.
-3. Deploy core infrastructure with `container_manager_docker` using `docker_create_container` on the `agent-net` network. Verify that `docker ps` lists the Portainer and Technitium containers.
-4. Confirm Portainer with `portainer_authenticate` and `portainer_get_endpoints`. Verify that a local Docker endpoint appears in the response.
-5. Deploy platform and MCP services through Portainer stacks and add DNS with `add_record`. Verify that every enabled stack reports healthy and `record_count` matches the services deployed.
-6. Register the topology with `graph_write` as `DeploymentManifest` nodes. Verify that a `graph_query` for `DeploymentManifest` returns the new `manifest_node_id`.
+1. Select the deployment profile by asking the user for `tiny`, `single-node-prod` or `enterprise` plus host and DNS answers.
+   - Run: `tiny`
+   - Verify: `deployment_profile` holds one of the three canonical names.
+2. Install prerequisites with `systems_manager_execute` on the target host.
+   - Run: `systems_manager_execute`
+   - Verify: `docker --version`, `git --version` and `python3 --version` all print versions.
+3. Deploy core infrastructure with `container_manager_docker` using `docker_create_container` on the `agent-net` network.
+   - Run: `container_manager_docker`
+   - Verify: `docker ps` lists the Portainer and Technitium containers.
+4. Confirm Portainer with `portainer_authenticate` and `portainer_get_endpoints`.
+   - Run: `portainer_authenticate`
+   - Verify: A local Docker endpoint appears in the response.
+5. Deploy platform and MCP services through Portainer stacks and add DNS with `add_record`.
+   - Run: `add_record`
+   - Verify: Every enabled stack reports healthy and `record_count` matches the services deployed.
+6. Register the topology with `graph_write` as `DeploymentManifest` nodes.
+   - Run: `graph_write`
+   - Verify: A `graph_query` for `DeploymentManifest` returns the new `manifest_node_id`.
+
+## Outputs
+
+- A `graph_query` for `DeploymentManifest` returns the new `manifest_node_id`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `deployment_profile` holds one of the three canonical names | Use only `tiny`, `single-node-prod` or `enterprise`; check `meristem/deploy/mcp-fleet.registry.yml`. |
+| Step 2 fails | The check did not hold: `docker --version`, `git --version` and `python3 --version` all print versions | Re-run the install via `systems_manager_execute`, then confirm with `docker --version` before continuing. |
+| Step 3 fails | The check did not hold: `docker ps` lists the Portainer and Technitium containers | Run `docker ps` for the Portainer container and recreate it with `docker_create_container` on `agent-net`. |
+| Step 4 fails | The check did not hold: A local Docker endpoint appears in the response | Stop, read the output of `portainer_authenticate`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Every enabled stack reports healthy and `record_count` matches the services deployed | Stop, read the output of `add_record`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: A `graph_query` for `DeploymentManifest` returns the new `manifest_node_id` | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: select-deployment-profile [skill: user-interaction]
 

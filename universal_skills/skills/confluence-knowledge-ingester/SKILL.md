@@ -3,6 +3,7 @@ name: confluence-knowledge-ingester
 description: >-
   Fetches a Confluence wiki page, saves it locally as a standard markdown file, and pre-stages the artifact for seamless Knowledge Graph ingestion.
 metadata:
+  spec_digest: 'c08063d9aa868d224030a574c4fcfe1173f291828044a0d0dcabed04fa62faf0'
   version: '1.7.0'
   skill_type: workflow
   domain: ops-workflows
@@ -29,12 +30,47 @@ metadata:
 
 Fetches a Confluence wiki page, saves it locally as a standard markdown file, and pre-stages the artifact for seamless Knowledge Graph ingestion.
 
+<!-- spec:begin -->
+## Goal
+
+Fetches a Confluence wiki page, saves it locally as a standard markdown file, and pre-stages the artifact for seamless Knowledge Graph ingestion.
+
 ## Steps
 
-1. Fetch the Confluence page by ID or by space key and title with the `atlassian_confluence_page` tool (Step 0). Verify that `confluence_page_data` contains the page title and a non-empty body.
-2. Present the page summary to the user and ask for a save path in the workspace (Step 1). Verify that `save_path` is a writable workspace path whose parent exists per `ls`.
-3. Write the markdown to `save_path` and ingest it with `mcp_arbora_graph_ingest` (Step 2). Verify that the file exists and that `ingestion_job_status` reports success.
-4. Persist the typed nodes and edges for the ingested page with `graph_write` (Step 3). Verify that `graph_query` returns the new page node with its source link.
+1. Fetch the Confluence page by ID or by space key and title with the `atlassian_confluence_page` tool (Step 0).
+   - Run: `atlassian_confluence_page`
+   - Verify: `confluence_page_data` contains the page title and a non-empty body.
+2. Present the page summary to the user and ask for a save path in the workspace (Step 1).
+   - Run: `save_path`
+   - Verify: `save_path` is a writable workspace path whose parent exists per `ls`.
+3. Write the markdown to `save_path` and ingest it with `mcp_arbora_graph_ingest` (Step 2).
+   - Run: `save_path`
+   - Verify: The file exists and that `ingestion_job_status` reports success.
+4. Persist the typed nodes and edges for the ingested page with `graph_write` (Step 3).
+   - Run: `graph_write`
+   - Verify: `graph_query` returns the new page node with its source link.
+
+## Outputs
+
+- `graph_query` returns the new page node with its source link.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `confluence_page_data` contains the page title and a non-empty body | Re-resolve the page by space key and title, confirm the account permissions in Confluence, and call the tool again with the corrected identifier |
+| Step 2 fails | The check did not hold: `save_path` is a writable workspace path whose parent exists per `ls` | Create the directory with `mkdir -p` inside the workspace and pass the new path to Step 2 |
+| Step 3 fails | The check did not hold: The file exists and that `ingestion_job_status` reports success | Open the saved file and fix the front-matter, check arbora with `graph_query`, and call `mcp_arbora_graph_ingest` on the path again |
+| Step 4 fails | The check did not hold: `graph_query` returns the new page node with its source link | Re-resolve the page by space key and title, confirm the account permissions in Confluence, and call the tool again with the corrected identifier |
+<!-- spec:end -->
 
 ### Step 0: Atlassian Agent
 **Agent**: `intake-agent`

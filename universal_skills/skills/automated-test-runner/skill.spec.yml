@@ -1,0 +1,20 @@
+goal: Universal automated testing atomic skill.
+outputs:
+- '`metrics.total` equals passed plus failed plus skipped.'
+steps:
+- objective: Detect the project ecosystem by running `ls` on the project root for `pyproject.toml`, `package.json`,
+    `Cargo.toml` or `go.mod`.
+  command: ls
+  verify: Exactly one runner (`pytest`, `npm test`, `cargo test` or `go test ./...`) is selected from
+    the manifest found.
+  on_failure: Re-run `ls` on the correct root directory and pass that path to the runner
+- objective: Execute the suite by running the selected command under a 300 second timeout, such as `timeout
+    300 pytest --verbose`.
+  command: timeout 300 pytest --verbose
+  verify: The exit code and the captured stdout and stderr are recorded.
+  on_failure: Re-run a narrower subset such as `pytest path/to/tests` and report the hanging test
+- objective: Compile the results by parsing the captured output into the JSON object with `status`, `metrics`
+    and `failures`.
+  command: status
+  verify: '`metrics.total` equals passed plus failed plus skipped.'
+  on_failure: Re-run a narrower subset such as `pytest path/to/tests` and report the hanging test

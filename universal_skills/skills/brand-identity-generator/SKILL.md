@@ -7,6 +7,7 @@ description: >-
   this workflow does not publish or register any trademark.
 license: MIT
 metadata:
+  spec_digest: 'e73a19d550d832423831d7c156d3f08baaed120f22b967fdca898a7f30131102'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -33,11 +34,43 @@ Compose the named atomic skills without adding trademark or legal logic here.
 Provide the brand name, mission/positioning, target audience, and any existing
 visual constraints.
 
+<!-- spec:begin -->
+## Goal
+
+Generate a comprehensive brand identity system (logo concepts, color palette, typography scale, imagery direction, voice/tone) and render matching visual asset mockups.
+
 ## Steps
 
-1. Collect the brand name, mission, target audience and visual constraints from the caller into one inputs file such as `brand-inputs.md`. Verify that all four inputs are written down before any skill runs.
-2. Generate the brand identity system with the `brand-guidelines` skill (Step 0). Verify that `brand_identity_system` covers the brand name, positioning, audience and visual rules.
-3. Render matching visual asset mockups with the `canvas-design` skill from `brand_identity_system` (Step 1). Verify that `brand_asset_mockups` lists at least one asset and that `ls` shows the rendered files.
+1. Collect the brand name, mission, target audience and visual constraints from the caller into one inputs file such as `brand-inputs.md`.
+   - Run: `brand-inputs.md`
+   - Verify: All four inputs are written down before any skill runs.
+2. Generate the brand identity system with the `brand-guidelines` skill (Step 0).
+   - Run: `brand-guidelines`
+   - Verify: `brand_identity_system` covers the brand name, positioning, audience and visual rules.
+3. Render matching visual asset mockups with the `canvas-design` skill from `brand_identity_system` (Step 1).
+   - Run: `canvas-design`
+   - Verify: `brand_asset_mockups` lists at least one asset and that `ls` shows the rendered files.
+
+## Outputs
+
+- `brand_asset_mockups` lists at least one asset and that `ls` shows the rendered files.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All four inputs are written down before any skill runs | Ask the caller for a concrete positioning statement and target audience, and rerun the `brand-guidelines` skill |
+| Step 2 fails | The check did not hold: `brand_identity_system` covers the brand name, positioning, audience and visual rules | Pass the full `brand_identity_system` output into Step 1 and render again |
+| Step 3 fails | The check did not hold: `brand_asset_mockups` lists at least one asset and that `ls` shows the rendered files | Pass the full `brand_identity_system` output into Step 1 and render again |
+<!-- spec:end -->
 
 ### Step 0: brand-guidelines [skill: brand-guidelines]
 

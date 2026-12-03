@@ -3,6 +3,7 @@ name: system-observability-sweep
 description: >-
   Cross-system health and resource check combining system metrics with Langfuse observability status.
 metadata:
+  spec_digest: 'a734a2a6dc515ac86f2791a713272a9cac633ba6007f8db37cb4aaef91cf56cc'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -29,12 +30,47 @@ metadata:
 
 Cross-system health and resource check combining system metrics with Langfuse observability status.
 
+<!-- spec:begin -->
+## Goal
+
+Cross-system health and resource check combining system metrics with Langfuse observability status.
+
 ## Steps
 
-1. Collect memory, CPU and disk with `tun_tm_system`. Verify that the output contains memory and CPU readings.
-2. Check Langfuse health and list datasets using the `langfuse-mcp` tools. Verify that the health endpoint reports OK.
-3. List recent traces with the `langfuse-mcp` trace tool. Verify that at least one trace with a status is returned.
-4. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. Collect memory, CPU and disk with `tun_tm_system`.
+   - Run: `tun_tm_system`
+   - Verify: The output contains memory and CPU readings.
+2. Check Langfuse health and list datasets using the `langfuse-mcp` tools.
+   - Run: `langfuse-mcp`
+   - Verify: The health endpoint reports OK.
+3. List recent traces with the `langfuse-mcp` trace tool.
+   - Run: `langfuse-mcp`
+   - Verify: At least one trace with a status is returned.
+4. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The output contains memory and CPU readings | Stop, read the output of `tun_tm_system`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The health endpoint reports OK | Fix the Langfuse host and API keys in the agent environment and call the health tool again. |
+| Step 3 fails | The check did not hold: At least one trace with a status is returned | Select the correct project or widen the time range and list traces again. |
+| Step 4 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: Systems Manager
 **Agent**: `discovery-agent`

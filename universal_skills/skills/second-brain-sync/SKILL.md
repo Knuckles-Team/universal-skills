@@ -4,6 +4,7 @@ description: >-
   Turn a notes, PDF, git and web corpus into a queryable second brain: ingest sources into the Knowledge Graph with provenance, extract facts and claims with evidence and confidence, run contradiction and gap analysis, then query with citations. Use to sync an Obsidian vault or PDFs into the KG or ask what you know and why. Do NOT use for push-based research content (knowledge-assimilation).
 license: MIT
 metadata:
+  spec_digest: 'fe33a5f9a2e4d57cdf697a830017853e73f5861dfe9df139f2d0206085fde811'
   version: '1.7.0'
   author: Knuckles-Team
   concepts:
@@ -55,13 +56,51 @@ graph TD
     H --> K["graph_ask + engine_query\nexplain_provenance_by_ids /\nexplain_belief / epistemic_status"]
 ```
 
+<!-- spec:begin -->
+## Goal
+
+Turn a notes, PDF, git and web corpus into a queryable second brain: ingest sources into the Knowledge Graph with provenance, extract facts and claims with evidence and confidence, run contradiction and gap analysis, then query with citations.
+
 ## Steps
 
-1. Build the source list with `ls <notes dir>` (or the repo and URL list) and tag each item `file`, `dir`, `repo` or `url`. Verify that the list is non-empty and that Nextcloud or Paperless sources have been materialised into a local directory first.
-2. Sync a notes corpus with `graph_ingest action="sync_second_brain" target_path="<notes dir>" corpus_name="<corpus name>"`. Verify that the response shows `notes_synced` above zero and an empty `errors` list.
-3. Review pending claims with `graph_claims action="list" state="proposed"` and contradictions with `graph_query` on `:BeliefRevisionProposal`. Verify that every listed claim is decided explicitly (validate and accept, or retract) and that nothing was auto-resolved.
-4. Ingest PDFs, repos or URLs with `graph_ingest action="ingest"` or `action="ingest_url"` and link each into the corpus with `rel_type="PART_OF"`. Verify with `graph_ingest action="job_status" job_id="<id>"` that the job completed.
-5. Answer a question with `graph_ask question="<question>" envelope="bundle"` and explain it with `engine_query action="explain_belief"`. Verify that the answer carries citations and a justification tree.
+1. Build the source list with `ls <notes dir>` (or the repo and URL list) and tag each item `file`, `dir`, `repo` or `url`.
+   - Run: `ls <notes dir>`
+   - Verify: The list is non-empty and that Nextcloud or Paperless sources have been materialised into a local directory first.
+2. Sync a notes corpus with `graph_ingest action="sync_second_brain" target_path="<notes dir>" corpus_name="<corpus name>"`.
+   - Run: `graph_ingest action="sync_second_brain" target_path="<notes dir>" corpus_name="<corpus name>"`
+   - Verify: The response shows `notes_synced` above zero and an empty `errors` list.
+3. Review pending claims with `graph_claims action="list" state="proposed"` and contradictions with `graph_query` on `:BeliefRevisionProposal`.
+   - Run: `graph_claims action="list" state="proposed"`
+   - Verify: Every listed claim is decided explicitly (validate and accept, or retract) and that nothing was auto-resolved.
+4. Ingest PDFs, repos or URLs with `graph_ingest action="ingest"` or `action="ingest_url"` and link each into the corpus with `rel_type="PART_OF"`.
+   - Run: `graph_ingest action="ingest"`
+   - Verify: With `graph_ingest action="job_status" job_id="<id>"` that the job completed.
+5. Answer a question with `graph_ask question="<question>" envelope="bundle"` and explain it with `engine_query action="explain_belief"`.
+   - Run: `graph_ask question="<question>" envelope="bundle"`
+   - Verify: The answer carries citations and a justification tree.
+
+## Outputs
+
+- The answer carries citations and a justification tree.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The list is non-empty and that Nextcloud or Paperless sources have been materialised into a local directory first | Stop, read the output of `ls <notes dir>`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The response shows `notes_synced` above zero and an empty `errors` list | Check the path with `ls`, and drop `base_path` to force a full pass (re-syncs are idempotent) |
+| Step 3 fails | The check did not hold: Every listed claim is decided explicitly (validate and accept, or retract) and that nothing was auto-resolved | Stop, read the output of `graph_claims action="list" state="proposed"`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: With `graph_ingest action="job_status" job_id="<id>"` that the job completed | Stop, read the output of `graph_ingest action="ingest"`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: The answer carries citations and a justification tree | Stop, read the output of `graph_ask question="<question>" envelope="bundle"`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

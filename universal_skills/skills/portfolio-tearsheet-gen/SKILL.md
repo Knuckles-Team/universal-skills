@@ -8,6 +8,7 @@ description: >-
   strategy definition; this workflow never places or recommends live trades.
 license: MIT
 metadata:
+  spec_digest: '94ebf7a7ae0a1a9a7ca850ae2471612bb24502c0cad719862b7e5159529e6234'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -35,11 +36,43 @@ Compose the named atomic skills without adding presentation logic here.
 Provide the portfolio holdings (positions and weights), date range, and
 benchmark.
 
+<!-- spec:begin -->
+## Goal
+
+Ingest market data for a supplied existing portfolio's holdings, backtest that portfolio with Qlib, and render the resulting performance metrics as a formatted tearsheet document.
+
 ## Steps
 
-1. Ingest market data for the holdings and date range with `$quant-data-ingest`. Verify that `normalized_market_dataset` covers every holding for the full range.
-2. Backtest the portfolio with `$qlib-backtester` using `normalized_market_dataset`. Verify that `backtest_report` includes performance metrics and the benchmark comparison.
-3. Render the report with `$document-converter` into a Markdown or PDF tearsheet. Verify that `tearsheet_document` opens and contains the metrics from `backtest_report`.
+1. Ingest market data for the holdings and date range with `$quant-data-ingest`.
+   - Run: `$quant-data-ingest`
+   - Verify: `normalized_market_dataset` covers every holding for the full range.
+2. Backtest the portfolio with `$qlib-backtester` using `normalized_market_dataset`.
+   - Run: `$qlib-backtester`
+   - Verify: `backtest_report` includes performance metrics and the benchmark comparison.
+3. Render the report with `$document-converter` into a Markdown or PDF tearsheet.
+   - Run: `$document-converter`
+   - Verify: `tearsheet_document` opens and contains the metrics from `backtest_report`.
+
+## Outputs
+
+- `tearsheet_document` opens and contains the metrics from `backtest_report`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `normalized_market_dataset` covers every holding for the full range | Correct the symbol in the workflow inputs and re-run `$quant-data-ingest` for that holding. |
+| Step 2 fails | The check did not hold: `backtest_report` includes performance metrics and the benchmark comparison | Re-ingest through `$quant-data-ingest` so `normalized_market_dataset` is regenerated, then pass it unchanged. |
+| Step 3 fails | The check did not hold: `tearsheet_document` opens and contains the metrics from `backtest_report` | Re-run `$document-converter` with the full `backtest_report` file rather than a summary. |
+<!-- spec:end -->
 
 ### Step 0: quant-data-ingest [skill: quant-data-ingest]
 

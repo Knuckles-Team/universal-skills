@@ -1,0 +1,26 @@
+goal: Outline, draft, and edit sourced social post copy, render matching visual assets, and run a final
+  readiness check.
+outputs:
+- '`readiness_decision` is returned and that nothing was posted or scheduled.'
+steps:
+- objective: Build the outline by invoking `$content-outline-builder` with the campaign inputs.
+  command: $content-outline-builder
+  verify: '`approved_outline` is returned.'
+  on_failure: Supply the campaign objective, audience and voice guide, and re-invoke `$content-outline-builder`.
+- objective: Draft posts by invoking `$content-draft-writer` with `approved_outline`.
+  command: $content-draft-writer
+  verify: '`post_drafts` has one draft per planned post.'
+  on_failure: Supply the campaign objective, audience and voice guide, and re-invoke `$content-outline-builder`.
+- objective: Edit the copy by invoking `$copy-editor` with `post_drafts`.
+  command: $copy-editor
+  verify: '`edited_posts` is returned for every draft.'
+  on_failure: Re-invoke `$copy-editor` to regenerate `edited_posts`, and pass its output to `$canvas-design`.
+- objective: Render visuals by invoking `$canvas-design` with `edited_posts`.
+  command: $canvas-design
+  verify: '`campaign_visual_assets` lists one asset per post.'
+  on_failure: Re-invoke `$copy-editor` to regenerate `edited_posts`, and pass its output to `$canvas-design`.
+- objective: Run `$publication-preflight` on the posts and assets.
+  command: $publication-preflight
+  verify: '`readiness_decision` is returned and that nothing was posted or scheduled.'
+  on_failure: Read the failed checks in the decision, fix the named posts with `$copy-editor`, and re-run
+    `$publication-preflight`.

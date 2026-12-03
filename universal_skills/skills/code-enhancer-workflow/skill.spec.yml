@@ -1,0 +1,34 @@
+goal: Parallel execution workflow for code enhancement and multi-domain deep-dive auditing using the Unified
+  Parallel Engine
+outputs:
+- A `graph_query` for the report node returns the stored grade.
+steps:
+- objective: Detect the languages, build systems, linters and test frameworks of the target project (Step
+    1).
+  command: detect_language_artifacts
+  verify: The `detect_language_artifacts` output names at least one primary language.
+  on_failure: Install the missing tool or skip that language via the Step 1 detection output, and note
+    the skipped linter in the report
+- objective: Run project analysis, linters and tests in parallel (Steps 2-4), with linters via pre-commit
+    hooks and `ruff`, `mypy`, `bandit`.
+  command: ruff
+  verify: '`project_analysis_artifacts`, `run_linters_artifacts` and `run_tests_artifacts` each exist
+    and record an exit status.'
+  on_failure: Inspect each `*_artifacts` output, rerun only the audit that is missing, and then regenerate
+    the report
+- objective: 'Run the five deep audits on the analysis output: code analysis, security, documentation,
+    concept traceability and UI (Steps 5-9).'
+  command: '*_artifacts'
+  verify: Each of the five `*_artifacts` outputs is present and non-empty.
+  on_failure: Stop, read the output of `*_artifacts`, fix the input it names and run the step again.
+- objective: Consolidate the audit outputs into the graded 0-100 report under `specs/<feature>/` (Step
+    10).
+  command: specs/<feature>/
+  verify: '`ls specs/<feature>/` lists the report and that it contains a prioritized TODO list.'
+  on_failure: Inspect each `*_artifacts` output, rerun only the audit that is missing, and then regenerate
+    the report
+- objective: Persist the report and grading metrics with `graph_write` (Step 11).
+  command: graph_write
+  verify: A `graph_query` for the report node returns the stored grade.
+  on_failure: Inspect each `*_artifacts` output, rerun only the audit that is missing, and then regenerate
+    the report

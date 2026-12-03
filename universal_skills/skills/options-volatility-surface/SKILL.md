@@ -3,6 +3,7 @@ name: options-volatility-surface
 description: >-
   Fetches multi-expiry options chain price metrics, fits implied volatility surface curves, and identifies skew arbitrage.
 metadata:
+  spec_digest: '895acf36195c59d24a893174d55908c2235d4b7504fc067cd04dd2b668ec43eb'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Fetches multi-expiry options chain price metrics, fits implied volatility surface curves, and identifies skew arbitrage.
 
+<!-- spec:begin -->
+## Goal
+
+Fetches multi-expiry options chain price metrics, fits implied volatility surface curves, and identifies skew arbitrage.
+
 ## Steps
 
-1. Collect chains with `graph_query` and `sx_search`. Verify that `raw-options-chain-feeds` covers multiple expiries.
-2. Fit the surface with `graph_analyze`. Verify that `implied-volatility-surface` has a smile per expiry.
-3. Detect anomalies with `graph_query` and `graph_analyze`. Verify that `volatility-skew-anomalies` lists the flagged contracts.
-4. Propose trades with `graph_write` and `document_tools`. Verify that `options-arbitrage-orders` are proposals only.
-5. Persist results with `graph_write`. Verify that a `graph_query` returns the new nodes.
+1. Collect chains with `graph_query` and `sx_search`.
+   - Run: `graph_query`
+   - Verify: `raw-options-chain-feeds` covers multiple expiries.
+2. Fit the surface with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: `implied-volatility-surface` has a smile per expiry.
+3. Detect anomalies with `graph_query` and `graph_analyze`.
+   - Run: `graph_query`
+   - Verify: `volatility-skew-anomalies` lists the flagged contracts.
+4. Propose trades with `graph_write` and `document_tools`.
+   - Run: `graph_write`
+   - Verify: `options-arbitrage-orders` are proposals only.
+5. Persist results with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A `graph_query` returns the new nodes.
+
+## Outputs
+
+- A `graph_query` returns the new nodes.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `raw-options-chain-feeds` covers multiple expiries | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `implied-volatility-surface` has a smile per expiry | Stop, read the output of `graph_analyze`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `volatility-skew-anomalies` lists the flagged contracts | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `options-arbitrage-orders` are proposals only | Review manually |
+| Step 5 fails | The check did not hold: A `graph_query` returns the new nodes | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Options Feed Collector
 **Agent**: `data-fetcher`

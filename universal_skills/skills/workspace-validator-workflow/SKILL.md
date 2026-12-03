@@ -2,6 +2,7 @@
 name: workspace-validator-workflow
 description: Agent workflow for validating the workspace using repository-manager MCP tools, fixing issues concurrently across all projects until 0 errors remain, and optionally bumping versions and pushing. Use when the user asks to validate projects, run repository-manager validation, fix all project errors, or ensure all projects are valid.
 metadata:
+  spec_digest: '9aa5cd09a4340bb194f597430bd32e9b02f0ab1e939567ed6d64ed5c3b304e9c'
   version: '1.7.0'
   skill_type: workflow
   domain: development-workflows
@@ -53,14 +54,55 @@ If bumping and pushing was approved, verify that every project is on the `main` 
 Expected: push_and_publish_results
 Depends On: Step 4
 
+<!-- spec:begin -->
+## Goal
+
+Agent workflow for validating the workspace using repository-manager MCP tools, fixing issues concurrently across all projects until 0 errors remain, and optionally bumping versions and pushing.
+
 ## Steps
 
-1. Clarify the run parameters with the user, deciding whether `rm_projects_validate` runs validate-only or with `auto_bump`. Verify that the choice is recorded before submitting anything.
-2. Submit validation with the `rm_projects_validate` tool, adding `auto_bump=true`, `auto_push=true` and `bump_part` only when requested. Verify that the response returns a job id.
-3. Poll with `rm_projects_validate_status` using `job_id` and inspect `ls ${MERISTEM_WORKSPACE_ROOT}/reports/` for the newest `validation-reports-<ts>` folder. Verify that per-project `summary_*.md` files appear and triage them while the run continues.
-4. Remediate findings with `rm_projects_validate(failed_only=true)` reruns and root-cause fixes. Verify that the failed set shrinks to 0.
-5. Run the final regression sweep with `rm_projects_validate` on all repositories with no filtering. Verify that the report shows 0 failures.
-6. When approved, call `rm_workspace_maintain` for the bump and `rm_git_phased_push` for the push. Verify that the push results list every project and that all were on `main` beforehand.
+1. Clarify the run parameters with the user, deciding whether `rm_projects_validate` runs validate-only or with `auto_bump`.
+   - Run: `rm_projects_validate`
+   - Verify: The choice is recorded before submitting anything.
+2. Submit validation with the `rm_projects_validate` tool, adding `auto_bump=true`, `auto_push=true` and `bump_part` only when requested.
+   - Run: `rm_projects_validate`
+   - Verify: The response returns a job id.
+3. Poll with `rm_projects_validate_status` using `job_id` and inspect `ls ${MERISTEM_WORKSPACE_ROOT}/reports/` for the newest `validation-reports-<ts>` folder.
+   - Run: `rm_projects_validate_status`
+   - Verify: Per-project `summary_*.md` files appear and triage them while the run continues.
+4. Remediate findings with `rm_projects_validate(failed_only=true)` reruns and root-cause fixes.
+   - Run: `rm_projects_validate(failed_only=true)`
+   - Verify: The failed set shrinks to 0.
+5. Run the final regression sweep with `rm_projects_validate` on all repositories with no filtering.
+   - Run: `rm_projects_validate`
+   - Verify: The report shows 0 failures.
+6. When approved, call `rm_workspace_maintain` for the bump and `rm_git_phased_push` for the push.
+   - Run: `rm_workspace_maintain`
+   - Verify: The push results list every project and that all were on `main` beforehand.
+
+## Outputs
+
+- The push results list every project and that all were on `main` beforehand.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The choice is recorded before submitting anything | Stop, read the output of `rm_projects_validate`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The response returns a job id | Check that `repository-manager-mcp` is configured in the client, reconnect it, and resubmit `rm_projects_validate`. |
+| Step 3 fails | The check did not hold: Per-project `summary_*.md` files appear and triage them while the run continues | Stop, read the output of `rm_projects_validate_status`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The failed set shrinks to 0 | Stop, read the output of `rm_projects_validate(failed_only=true)`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: The report shows 0 failures | Read `failed_details`, fix the dependent, rerun with `failed_only=true`, then repeat the full sweep. |
+| Step 6 fails | The check did not hold: The push results list every project and that all were on `main` beforehand | List branches with `rm_workspace_list_branches`, ask the user how to proceed, and only then rerun the release. |
+<!-- spec:end -->
 
 ## Failure recovery
 

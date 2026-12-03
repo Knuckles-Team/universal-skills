@@ -6,6 +6,7 @@ description: >-
   mutating the parent agent; prefer Arbora delegation for graph-governed work.
 license: MIT
 metadata:
+  spec_digest: '449329fee16a28d6e36bde2c4c26ad5a909c295fd993d1572a2a03605a4f612d'
   version: '1.7.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -40,11 +41,43 @@ isolation, emits no prompt/name/path/endpoint details, and relies on the shared
 transport profile. Use Arbora delegation when policy, capability provenance,
 or trace-linked skill execution is required.
 
+<!-- spec:begin -->
+## Goal
+
+Run one isolated delegated agent from the AgentConfig model, MCP, TLS, and skills catalogs.
+
 ## Steps
 
-1. Confirm the AgentConfig catalogs resolve by running `python scripts/spawn_agent.py --help`. Verify that usage prints with `--prompt`, `--provider` and `--model-id` options.
-2. Write a bounded prompt and run `python scripts/spawn_agent.py --prompt "<bounded task>"`. Verify that the child exits 0 and prints a result.
-3. If a specific model is needed, run `python scripts/spawn_agent.py --provider <provider> --model-id <id> --prompt "<task>"` using an id from the deployment catalog. Verify that the run does not report an unknown model.
+1. Confirm the AgentConfig catalogs resolve by running `python scripts/spawn_agent.py --help`.
+   - Run: `python scripts/spawn_agent.py --help`
+   - Verify: Usage prints with `--prompt`, `--provider` and `--model-id` options.
+2. Write a bounded prompt and run `python scripts/spawn_agent.py --prompt "<bounded task>"`.
+   - Run: `python scripts/spawn_agent.py --prompt "<bounded task>"`
+   - Verify: The child exits 0 and prints a result.
+3. If a specific model is needed, run `python scripts/spawn_agent.py --provider <provider> --model-id <id> --prompt "<task>"` using an id from the deployment catalog.
+   - Run: `python scripts/spawn_agent.py --provider <provider> --model-id <id> --prompt "<task>"`
+   - Verify: The run does not report an unknown model.
+
+## Outputs
+
+- The run does not report an unknown model.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Usage prints with `--prompt`, `--provider` and `--model-id` options | Pick an id that exists in the AgentConfig catalog, or omit the flags to use the default. |
+| Step 2 fails | The check did not hold: The child exits 0 and prints a result | Stop, read the output of `python scripts/spawn_agent.py --prompt "<bounded task>"`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The run does not report an unknown model | Pick an id that exists in the AgentConfig catalog, or omit the flags to use the default. |
+<!-- spec:end -->
 
 ## Failure recovery
 

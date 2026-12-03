@@ -1,0 +1,36 @@
+goal: Redesign a tangled repository so that a change lands in one place.
+outputs:
+- The special-case count fell and that every gate is green on the whole tree.
+steps:
+- objective: Settle comment pruning and test rewrites with the owner before structural work. Run `git
+    status --short` to confirm a clean tree.
+  command: git status --short
+  verify: The owner's answer is recorded in the scratch list.
+  on_failure: Stop, read the output of `git status --short`, fix the input it names and run the step again.
+- objective: Write the numbered problem list in a scratch file outside the repository. Use `mktemp -d`
+    for the location.
+  command: mktemp -d
+  verify: Every item carries one of the listed categories.
+  on_failure: Stop, read the output of `mktemp -d`, fix the input it names and run the step again.
+- objective: Attach the read-only gate findings. Run the census modes named in the Procedure (`kiss-census`,
+    `complexity-census`, `dupehound`, `state-machine-census`).
+  command: kiss-census
+  verify: Every gate finding appears as a listed problem and that no file changed.
+  on_failure: Stop, read the output of `kiss-census`, fix the input it names and run the step again.
+- objective: Write the decision log and file spec rows before any code. Run `ls specs/` in the owning
+    repository.
+  command: ls specs/
+  verify: Each decision names problem numbers and each part has a row.
+  on_failure: Delete the decision and the abstraction; keep concrete code until two call sites need it
+- objective: Fix each cause at the root and delete the surplus. Run the repository's test command after
+    each change.
+  command: git diff --stat
+  verify: The suite passes and that no exemption, baseline, or shim was added (`git diff --stat`).
+  on_failure: Revert the patch, return to the problem list, and redesign the unit so the finding disappears
+    with no allowance
+- objective: Review with a fresh reviewer and repeat the census. Re-run the census modes from step 3,
+    for example `complexity-census`.
+  command: complexity-census
+  verify: The special-case count fell and that every gate is green on the whole tree.
+  on_failure: Revert the patch, return to the problem list, and redesign the unit so the finding disappears
+    with no allowance

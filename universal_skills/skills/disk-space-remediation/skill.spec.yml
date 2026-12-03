@@ -1,0 +1,17 @@
+goal: Sample a host's current resource utilization and then discover and safely reclaim disk space where
+  it is under pressure.
+outputs:
+- The returned `reclamation_report` names each path it reclaimed and that every action stayed inside the
+  reclaimer's own safety checks.
+steps:
+- objective: Sample the target host with `$host-resource-sampler` using the workflow inputs.
+  command: $host-resource-sampler
+  verify: The `resource_sample` output lists CPU, memory, disk and load values for every target host.
+  on_failure: Confirm connectivity with `ssh <host> true` and re-invoke `$host-resource-sampler` against
+    the reachable hosts only.
+- objective: Reclaim space with `$host-disk-reclaimer` by passing `resource_sample` into it.
+  command: $host-disk-reclaimer
+  verify: The returned `reclamation_report` names each path it reclaimed and that every action stayed
+    inside the reclaimer's own safety checks.
+  on_failure: Inspect the disk figures in `resource_sample` and raise the stated risk tolerance input
+    before re-invoking `$host-disk-reclaimer`.

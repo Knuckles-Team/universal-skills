@@ -1,0 +1,17 @@
+goal: Detects new local voice notes or audio files, triggers Whisper transcriptions, and prepares structured
+  text outputs for conversational agent consumption.
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: Transcribe the audio with `transcribe_audio`.
+  command: transcribe_audio
+  verify: '`raw_transcript` is non-empty.'
+  on_failure: Confirm the audio plays and set the language option, and call again.
+- objective: Show the transcript to the user and ask about translate, format or route.
+  command: target_agent
+  verify: '`target_agent` or the chosen action is recorded.'
+  on_failure: Ask the user again for the target agent.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

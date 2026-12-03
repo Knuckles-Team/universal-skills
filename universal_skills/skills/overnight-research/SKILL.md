@@ -3,6 +3,7 @@ name: overnight-research
 description: >-
   Unattended overnight research loop: Generate → Backtest → Debate → Report.
 metadata:
+  spec_digest: 'f167e8ac38cee05d1ecd6bebff314407e4d5f82c7387104bce365bdbdf6508ba'
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
@@ -41,13 +42,51 @@ Tool: `graph_write(action="add_node", node_type="BacktestResult", ...)`
 ### Step 5: report
 Generate research report with rankings and recommendations.
 
+<!-- spec:begin -->
+## Goal
+
+Unattended overnight research loop: Generate → Backtest → Debate → Report.
+
 ## Steps
 
-1. Generate the hypotheses from KG signals by calling `emerald_signals_alpha()` plus a KG research query. Verify that the result holds at least one hypothesis with a name and signal definition before continuing.
-2. Backtest every hypothesis by routing the batch to `data-science-mcp`. Verify that each hypothesis has a returned metrics record (Sharpe, return) and none are left queued.
-3. Debate the top performers with `graph_orchestrate(action="start_debate", task=top_hypothesis)`. Verify that the debate output names a keep or reject verdict per hypothesis.
-4. Persist the validated strategies with `graph_write(action="add_node", node_type="BacktestResult", ...)`. Verify that a `graph_query` for `BacktestResult` nodes returns the new entries.
-5. Write the ranked research report with recommendations. Verify that every persisted `BacktestResult` appears in the report's ranking table.
+1. Generate the hypotheses from KG signals by calling `emerald_signals_alpha()` plus a KG research query.
+   - Run: `emerald_signals_alpha()`
+   - Verify: The result holds at least one hypothesis with a name and signal definition before continuing.
+2. Backtest every hypothesis by routing the batch to `data-science-mcp`.
+   - Run: `data-science-mcp`
+   - Verify: Each hypothesis has a returned metrics record (Sharpe, return) and none are left queued.
+3. Debate the top performers with `graph_orchestrate(action="start_debate", task=top_hypothesis)`.
+   - Run: `graph_orchestrate(action="start_debate", task=top_hypothesis)`
+   - Verify: The debate output names a keep or reject verdict per hypothesis.
+4. Persist the validated strategies with `graph_write(action="add_node", node_type="BacktestResult", ...)`.
+   - Run: `graph_write(action="add_node", node_type="BacktestResult", ...)`
+   - Verify: A `graph_query` for `BacktestResult` nodes returns the new entries.
+5. Write the ranked research report with recommendations.
+   - Run: `BacktestResult`
+   - Verify: Every persisted `BacktestResult` appears in the report's ranking table.
+
+## Outputs
+
+- Every persisted `BacktestResult` appears in the report's ranking table.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The result holds at least one hypothesis with a name and signal definition before continuing | Stop, read the output of `emerald_signals_alpha()`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Each hypothesis has a returned metrics record (Sharpe, return) and none are left queued | Check the MCP server health, restart the backtest batch on the CPU fallback node, and rerun Step 2 only for hypotheses without results |
+| Step 3 fails | The check did not hold: The debate output names a keep or reject verdict per hypothesis | Resubmit with `task` set to the ranked top hypothesis text from Step 2 output |
+| Step 4 fails | The check did not hold: A `graph_query` for `BacktestResult` nodes returns the new entries | Inspect the error, add the missing properties, and rewrite the node; fall back to native step execution if arbora is down |
+| Step 5 fails | The check did not hold: Every persisted `BacktestResult` appears in the report's ranking table | Inspect the error, add the missing properties, and rewrite the node; fall back to native step execution if arbora is down |
+<!-- spec:end -->
 
 ## Failure recovery
 

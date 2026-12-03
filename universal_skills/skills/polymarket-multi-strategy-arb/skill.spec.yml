@@ -1,0 +1,25 @@
+goal: Execute multiple Polymarket prediction strategies covering arbitrage, news sentiment, and traditional
+  odds differences
+outputs:
+- '`arbitrage_execution_result` shows all legs filled or cancelled together.'
+steps:
+- objective: Fetch current contract odds via `mcp_market_data`.
+  command: mcp_market_data
+  verify: '`contract_odds` has a price for every outcome of the target market.'
+  on_failure: Stop, read the output of `mcp_market_data`, fix the input it names and run the step again.
+- objective: Gather news and social sentiment with `web-search`.
+  command: web-search
+  verify: '`sentiment_score` cites at least one source.'
+  on_failure: Stop, read the output of `web-search`, fix the input it names and run the step again.
+- objective: Retrieve external prediction-market and sportsbook prices via `mcp_signals`.
+  command: mcp_signals
+  verify: '`external_market_odds` matches the same event as Step 1.'
+  on_failure: Stop, read the output of `mcp_signals`, fix the input it names and run the step again.
+- objective: Compare platforms with `mcp_strategy`.
+  command: mcp_strategy
+  verify: '`selected_arbitrage_target` shows a positive expected value after fees.'
+  on_failure: Stop, read the output of `mcp_strategy`, fix the input it names and run the step again.
+- objective: Route the orders with `mcp_orders`.
+  command: mcp_orders
+  verify: '`arbitrage_execution_result` shows all legs filled or cancelled together.'
+  on_failure: Stop, read the output of `mcp_orders`, fix the input it names and run the step again.

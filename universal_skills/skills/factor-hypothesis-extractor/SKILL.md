@@ -6,6 +6,7 @@ description: Convert an audited quantitative-finance paper or evidence packet in
   assumptions, test parameters, and falsification criteria before market-data ingestion.
 license: MIT
 metadata:
+  spec_digest: 'aef78e031319420ab3ac8419f63ddcbba9bc14fcce3ef39fd7b5d3c9cbe8b701'
   version: '1.7.0'
   author: Knuckles-Team
   domain: finance
@@ -53,12 +54,47 @@ Do not retrieve market data, implement the signal, run a backtest, rank securiti
 recommend an investment, or place an order. The output is a research specification,
 not evidence that the factor works outside the cited study.
 
+<!-- spec:begin -->
+## Goal
+
+Convert an audited quantitative-finance paper or evidence packet into explicit, testable factor hypotheses without sourcing data or running a backtest.
+
 ## Steps
 
-1. Collect the audited paper or evidence packet and list its claim identifiers with `grep -n "claim" <packet-file>`. Verify that every claim you intend to use has a stable claim or source ID in the output.
-2. Extract each distinct hypothesis with the fields in the Output contract: signal inputs, formula, direction, timing, lag, horizon, universe and costs. Verify that each hypothesis has a unique ID and cites source claim IDs, for example `grep -c "hypothesis_id" <output-file>` equals the number of hypotheses.
-3. Mark every missing definition as unresolved instead of choosing a convention. Verify that `grep -n "NEEDS_CLARIFICATION" <output-file>` lists each hypothesis with an open input and names that input.
-4. Assign each hypothesis a status of `READY`, `NEEDS_CLARIFICATION` or `NOT_TESTABLE` and add falsification thresholds and leakage risks. Verify that `grep -Ec "READY|NEEDS_CLARIFICATION|NOT_TESTABLE" <output-file>` is at least the hypothesis count and that no data retrieval, backtest or trade recommendation appears in the output.
+1. Collect the audited paper or evidence packet and list its claim identifiers with `grep -n "claim" <packet-file>`.
+   - Run: `grep -n "claim" <packet-file>`
+   - Verify: Every claim you intend to use has a stable claim or source ID in the output.
+2. Extract each distinct hypothesis with the fields in the Output contract: signal inputs, formula, direction, timing, lag, horizon, universe and costs.
+   - Run: `grep -c "hypothesis_id" <output-file>`
+   - Verify: Each hypothesis has a unique ID and cites source claim IDs, for example `grep -c "hypothesis_id" <output-file>` equals the number of hypotheses.
+3. Mark every missing definition as unresolved instead of choosing a convention.
+   - Run: `grep -n "NEEDS_CLARIFICATION" <output-file>`
+   - Verify: `grep -n "NEEDS_CLARIFICATION" <output-file>` lists each hypothesis with an open input and names that input.
+4. Assign each hypothesis a status of `READY`, `NEEDS_CLARIFICATION` or `NOT_TESTABLE` and add falsification thresholds and leakage risks.
+   - Run: `READY`
+   - Verify: `grep -Ec "READY|NEEDS_CLARIFICATION|NOT_TESTABLE" <output-file>` is at least the hypothesis count and that no data retrieval, backtest or trade recommendation appears in the output.
+
+## Outputs
+
+- `grep -Ec "READY|NEEDS_CLARIFICATION|NOT_TESTABLE" <output-file>` is at least the hypothesis count and that no data retrieval, backtest or trade recommendation appears in the output.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Every claim you intend to use has a stable claim or source ID in the output | Return the packet to the audit step for citation IDs and set the hypothesis to `NEEDS_CLARIFICATION`. |
+| Step 2 fails | The check did not hold: Each hypothesis has a unique ID and cites source claim IDs, for example `grep -c "hypothesis_id" <output-file>` equals the number of hypotheses | List the missing field as unresolved and do not pick a default convention. |
+| Step 3 fails | The check did not hold: `grep -n "NEEDS_CLARIFICATION" <output-file>` lists each hypothesis with an open input and names that input | Stop, read the output of `grep -n "NEEDS_CLARIFICATION" <output-file>`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `grep -Ec "READY|NEEDS_CLARIFICATION|NOT_TESTABLE" <output-file>` is at least the hypothesis count and that no data retrieval, backtest or trade recommendation appears in the output | Decline that part and hand the `READY` specification to the data-ingestion and backtest skills. |
+<!-- spec:end -->
 
 ## Failure recovery
 

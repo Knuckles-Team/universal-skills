@@ -1,0 +1,24 @@
+goal: Install and merge a pre-configured MCP JSON file for Windsurf, Claude Code, Claude Desktop, OpenCode,
+  Antigravity, Devin, arbora, or an explicit JSON target.
+outputs:
+- Both your existing servers and the newly installed ones are present.
+steps:
+- objective: Confirm the target client is a JSON target in the Supported Tools list (use `codex mcp add`
+    for Codex) and that the source file exists with `ls ./mcp_config.json`.
+  command: codex mcp add
+  verify: The file parses with `python3 -c "import json; json.load(open('mcp_config.json'))"`.
+  on_failure: Fix the JSON syntax at the reported line, then re-run `scripts/install.py`
+- objective: Back up the target config with `cp <target-path> <target-path>.bak` when it already exists.
+  command: cp <target-path> <target-path>.bak
+  verify: '`ls <target-path>.bak` lists the backup.'
+  on_failure: Stop, read the output of `cp <target-path> <target-path>.bak`, fix the input it names and
+    run the step again.
+- objective: Install with `python scripts/install.py --config ./mcp_config.json --tool <tool>` (add `--path`
+    for a custom file, `--force` only to overwrite).
+  command: python scripts/install.py --config ./mcp_config.json --tool <tool>
+  verify: The command exits 0 and prints the target path it wrote.
+  on_failure: Fix the JSON syntax at the reported line, then re-run `scripts/install.py`
+- objective: Check the merged result with `python3 -c "import json; print(json.load(open('<target-path>')))"`.
+  command: python3 -c "import json; print(json.load(open('<target-path>')))"
+  verify: Both your existing servers and the newly installed ones are present.
+  on_failure: Register with `codex mcp add arbora -- arbora --transport stdio` instead

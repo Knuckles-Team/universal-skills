@@ -1,0 +1,27 @@
+goal: Execute rigorous backtesting on alpha factors using Qlib.
+outputs:
+- With `graph_query` that the node and its link are returned.
+steps:
+- objective: Receive the hypothesis and alpha signals as an `evaluate_alpha` payload.
+  command: evaluate_alpha
+  verify: The request names the factor expression, instrument universe and date range.
+  on_failure: Narrow the dates to the available range and resubmit
+- objective: Formulate the Qlib dataset configuration.
+  command: python3 -c "import qlib"
+  verify: '`python3 -c "import qlib"` succeeds and the config''s start and end dates fall inside available
+    data.'
+  on_failure: Install `pyqlib` on the node or route the request to the data-science node
+- objective: Submit the request via `graph_analyze` with the `evaluate_alpha` action or `graph_orchestrate`
+    with `run_qlib_backtest`.
+  command: graph_analyze
+  verify: The call returns a run id.
+  on_failure: Narrow the dates to the available range and resubmit
+- objective: Extract `Sharpe`, `IC` and `Return` from the result.
+  command: Sharpe
+  verify: All three metrics are numeric and not NaN.
+  on_failure: Stop, read the output of `Sharpe`, fix the input it names and run the step again.
+- objective: Write a `BacktestResult` to the KG with `graph_write(action="add_node", node_type="BacktestResult",
+    ...)` linked to the Alpha factor.
+  command: BacktestResult
+  verify: With `graph_query` that the node and its link are returned.
+  on_failure: Look up the Alpha node id with `graph_query` and add the edge explicitly

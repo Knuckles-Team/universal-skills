@@ -1,0 +1,24 @@
+goal: Enhanced manual testing workflows
+outputs:
+- Each reported bug includes the exact reproduction command.
+steps:
+- objective: Baseline the current state of the feature with `curl -s -i <url>` or the relevant command.
+  command: curl -s -i <url>
+  verify: The response status and body are saved in the ExecutionNotes artifact as the baseline.
+  on_failure: Reset the test data to a known state and record a new baseline before continuing
+- objective: Execute each verification step using `curl_explorer` or `python_executor`.
+  command: curl_explorer
+  verify: Every command, its output and its exit status are recorded in ExecutionNotes.
+  on_failure: Re-run the steps from the ExecutionNotes in order, and add the missing input to the note
+- objective: Compare each observation with the expected behaviour using `diff <(cat expected.txt) <(cat
+    actual.txt)`.
+  command: diff <(cat expected.txt) <(cat actual.txt)
+  verify: Every difference is listed as a discrepancy, or that the diff is empty.
+  on_failure: Stop, read the output of `diff <(cat expected.txt) <(cat actual.txt)`, fix the input it
+    names and run the step again.
+- objective: Report the discrepancies and bugs found from ExecutionNotes, listing them with `grep -n "DISCREPANCY"
+    ExecutionNotes.md` after tagging each one.
+  command: grep -n "DISCREPANCY" ExecutionNotes.md
+  verify: Each reported bug includes the exact reproduction command.
+  on_failure: Stop, read the output of `grep -n "DISCREPANCY" ExecutionNotes.md`, fix the input it names
+    and run the step again.

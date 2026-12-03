@@ -6,6 +6,7 @@ description: >-
   site against best practices".
 license: MIT
 metadata:
+  spec_digest: 'f5489ca18fc08bb23559b9c3e98c2acbff4fae57418c64b15c8154a5b887d37d'
   version: '1.7.0'
   author: Knuckles-Team
   domain: web-development
@@ -23,12 +24,47 @@ Review files for compliance with Web Interface Guidelines.
 3. Check against all rules in the fetched guidelines
 4. Output findings in the terse `file:line` format
 
+<!-- spec:begin -->
+## Goal
+
+Review UI code for Web Interface Guidelines compliance.
+
 ## Steps
 
-1. Fetch the current rules with WebFetch from `https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md`. Verify that the returned text contains the rule list and the output format instructions.
-2. Resolve the files to review with `git ls-files 'src/**/*.tsx'` (or the pattern the user gave) and ask the user when none is given. Verify that the command prints at least one path.
-3. Read each file and apply every fetched rule. Verify that each finding quotes a real line, checked with `grep -n "<quoted text>" <file>`.
-4. Report findings in the terse `file:line` format the guidelines specify. Verify that every reported line matches the form `path:NN` and no finding lacks a location.
+1. Fetch the current rules with WebFetch from `https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md`.
+   - Run: `https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md`
+   - Verify: The returned text contains the rule list and the output format instructions.
+2. Resolve the files to review with `git ls-files 'src/**/*.tsx'` (or the pattern the user gave) and ask the user when none is given.
+   - Run: `git ls-files 'src/**/*.tsx'`
+   - Verify: The command prints at least one path.
+3. Read each file and apply every fetched rule.
+   - Run: `grep -n "<quoted text>" <file>`
+   - Verify: Each finding quotes a real line, checked with `grep -n "<quoted text>" <file>`.
+4. Report findings in the terse `file:line` format the guidelines specify.
+   - Run: `file:line`
+   - Verify: Every reported line matches the form `path:NN` and no finding lacks a location.
+
+## Outputs
+
+- Every reported line matches the form `path:NN` and no finding lacks a location.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The returned text contains the rule list and the output format instructions | Stop, read the output of `https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The command prints at least one path | Stop, read the output of `git ls-files 'src/**/*.tsx'`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Each finding quotes a real line, checked with `grep -n "<quoted text>" <file>` | Re-read each file with `cat -n <file>` and cite the printed numbers. |
+| Step 4 fails | The check did not hold: Every reported line matches the form `path:NN` and no finding lacks a location | Re-read each file with `cat -n <file>` and cite the printed numbers. |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -8,6 +8,7 @@ description: >-
   data processing or non-creative file management.
 license: MIT
 metadata:
+  spec_digest: '2381668dd84b1aef149402763c0187aa8ce9ccc4b6c4c1ef9cbd175ab14f0fa8'
   version: '1.7.0'
   author: Knuckles-Team
   domain: creative
@@ -83,18 +84,51 @@ When creating an animated GIF for internal comms or slack:
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Creates and manipulates creative media assets including animated GIFs, social media videos, image format conversions, and basic video editing workflows.
+
 ## Steps
 
-1. Identify the source files and the target format.
-   Run `ffprobe -hide_banner input.mp4` or `file *.png`. Verify that the codec, dimensions, and duration are known.
-2. Check that the tools are available.
-   Run `ffmpeg -version | head -1` and `python -c "import PIL; print(PIL.__version__)"`. Verify that both print a version.
+1. Identify the source files and the target format. Run `ffprobe -hide_banner input.mp4` or `file *.png`.
+   - Run: `ffprobe -hide_banner input.mp4`
+   - Verify: The codec, dimensions, and duration are known.
+2. Check that the tools are available. Run `ffmpeg -version | head -1` and `python -c "import PIL; print(PIL.__version__)"`.
+   - Run: `ffmpeg -version | head -1`
+   - Verify: Both print a version.
 3. Run the matching command from the Tool Usage Guide, such as the `palettegen` GIF recipe, the `-ss`/`-t` clip, or the Pillow WebP conversion.
-   Verify that `ls -l output.*` shows a nonempty file.
-4. Inspect the result.
-   Run `ffprobe -hide_banner output.gif` or `python -c "from PIL import Image; print(Image.open('output.webp').size)"`. Verify that the dimensions keep the source aspect ratio and the width is at most 480 for Slack GIFs.
-5. Deliver the file with its path and size.
-   Run `du -h output.*`. Verify that the size is reasonable for the target channel.
+   - Run: `palettegen`
+   - Verify: `ls -l output.*` shows a nonempty file.
+4. Inspect the result. Run `ffprobe -hide_banner output.gif` or `python -c "from PIL import Image; print(Image.open('output.webp').size)"`.
+   - Run: `ffprobe -hide_banner output.gif`
+   - Verify: The dimensions keep the source aspect ratio and the width is at most 480 for Slack GIFs.
+5. Deliver the file with its path and size. Run `du -h output.*`.
+   - Run: `du -h output.*`
+   - Verify: The size is reasonable for the target channel.
+
+## Outputs
+
+- The size is reasonable for the target channel.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The codec, dimensions, and duration are known | Stop, read the output of `ffprobe -hide_banner input.mp4`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Both print a version | Stop, read the output of `ffmpeg -version | head -1`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `ls -l output.*` shows a nonempty file | Stop, read the output of `palettegen`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The dimensions keep the source aspect ratio and the width is at most 480 for Slack GIFs | Stop, read the output of `ffprobe -hide_banner output.gif`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: The size is reasonable for the target channel | Stop, read the output of `du -h output.*`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -1,0 +1,36 @@
+goal: 'Build the pairs-trading portfolio project end-to-end: find two correlated stocks, test for cointegration,
+  trade the z-score of their spread, backtest it leak-free, report full stats, and publish a GitHub repo.'
+outputs:
+- A `graph_query` returns the project node.
+steps:
+- objective: Fetch two correlated stocks via yfinance with `data-science-mcp`.
+  command: data-science-mcp
+  verify: '`aligned-price-series` shares one index with no forward fill.'
+  on_failure: Stop, read the output of `data-science-mcp`, fix the input it names and run the step again.
+- objective: Run an Engle-Granger test.
+  command: cointegration-pvalue
+  verify: '`cointegration-pvalue` is below 0.05 before continuing.'
+  on_failure: Stop, read the output of `cointegration-pvalue`, fix the input it names and run the step
+    again.
+- objective: Compute the rolling z-score and thresholds.
+  command: entry-exit-signals
+  verify: '`entry-exit-signals` uses |z|>2 entry and near-0 exit.'
+  on_failure: Stop, read the output of `entry-exit-signals`, fix the input it names and run the step again.
+- objective: Backtest in Backtrader or Zipline with fees and slippage.
+  command: backtest-equity-curve
+  verify: '`backtest-equity-curve` is produced and a lookahead audit is noted.'
+  on_failure: Stop, read the output of `backtest-equity-curve`, fix the input it names and run the step
+    again.
+- objective: Compute Sharpe, max drawdown and CAGR.
+  command: performance-metrics
+  verify: '`performance-metrics` identifies failing regimes.'
+  on_failure: Stop, read the output of `performance-metrics`, fix the input it names and run the step
+    again.
+- objective: Publish with `gh repo create`.
+  command: gh repo create
+  verify: '`github-repo-url` loads with the README sections.'
+  on_failure: Stop, read the output of `gh repo create`, fix the input it names and run the step again.
+- objective: Persist with `graph_write`.
+  command: graph_write
+  verify: A `graph_query` returns the project node.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

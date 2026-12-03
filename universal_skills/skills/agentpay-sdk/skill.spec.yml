@@ -1,0 +1,36 @@
+goal: Install and operate the AgentPay SDK.
+outputs:
+- The request is shown, and tell the user to approve it locally while the original command keeps running.
+steps:
+- objective: Check the install and config with `agentpay config show --json`.
+  command: agentpay config show --json
+  verify: The command prints JSON and exits 0, otherwise install with the one-click bootstrap from Ground
+    Truth.
+  on_failure: Ask the user to run `agentpay admin setup` locally on macOS, or `agentpay admin setup --restore-wallet-from
+    <PATH>` if they have a backup.
+- objective: Check wallet status with `agentpay wallet --json`.
+  command: agentpay wallet --json
+  verify: The output shows a wallet address, otherwise ask the user to run `agentpay admin setup` locally
+    on macOS.
+  on_failure: Ask the user to run `agentpay admin setup` locally on macOS, or `agentpay admin setup --restore-wallet-from
+    <PATH>` if they have a backup.
+- objective: Check the balances for the value asset and the gas asset (default `xrp` on `xrpl`).
+  command: xrp
+  verify: The balance covers the amount before continuing, otherwise stop and give funding instructions.
+  on_failure: Stop, read the output of `xrp`, fix the input it names and run the step again.
+- objective: Preview the action without broadcasting, for example `agentpay transfer-native` or `agentpay
+    bitrefill buy` without `--broadcast`.
+  command: agentpay transfer-native
+  verify: The preview shows the expected recipient, amount and network.
+  on_failure: Stop, read the output of `agentpay transfer-native`, fix the input it names and run the
+    step again.
+- objective: Execute by re-running the same command with `--broadcast` only when the user wants to pay
+    now.
+  command: --broadcast
+  verify: The output reports a transaction hash or a manual-approval request.
+  on_failure: Run `agentpay admin resume-manual-approval-request --approval-request-id <UUID>`.
+- objective: If approval is pending, list it with `agentpay admin list-manual-approval-requests`.
+  command: agentpay admin list-manual-approval-requests
+  verify: The request is shown, and tell the user to approve it locally while the original command keeps
+    running.
+  on_failure: Run `agentpay admin resume-manual-approval-request --approval-request-id <UUID>`.

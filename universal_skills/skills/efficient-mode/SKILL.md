@@ -7,6 +7,7 @@ description: >-
   /efficient.
 license: MIT
 metadata:
+  spec_digest: 'd7af887f8bbf413d64286e186750bb8626e155becfb47469fd1db40a43fdf05b'
   version: '1.7.0'
   author: Knuckles-Team
   domain: core
@@ -55,12 +56,47 @@ Example -- destructive op:
 >
 > Efficient mode resume. Verify backup exist first.
 
+<!-- spec:begin -->
+## Goal
+
+Ultra-compressed communication mode.
+
 ## Steps
 
-1. Confirm the trigger by matching the user message against the phrases in the description with `grep -n "efficient mode" SKILL.md`. Verify that the request names "efficient mode", "compressed mode", "less tokens", "be brief" or `/efficient` before activating.
-2. Rewrite the next response under the Rules section: drop articles, filler, pleasantries and hedging, keep technical terms and code blocks exact. Verify that the draft contains none of the words just, really, basically, actually, simply or sure, for example with `grep -Eiw "just|really|basically|actually|simply|sure" draft.txt` returning nothing.
-3. Check for an Auto-Clarity trigger such as a destructive command or a security warning, and write that part in full sentences. Verify that any `DROP`, `rm -rf` or similar command is preceded by an explicit warning line.
-4. Keep the mode active on every later reply until the user says "stop efficient" or "normal mode". Verify that each new reply still follows the `[thing] [action] [reason]. [next step].` pattern.
+1. Confirm the trigger by matching the user message against the phrases in the description with `grep -n "efficient mode" SKILL.md`.
+   - Run: `grep -n "efficient mode" SKILL.md`
+   - Verify: The request names "efficient mode", "compressed mode", "less tokens", "be brief" or `/efficient` before activating.
+2. Rewrite the next response under the Rules section: drop articles, filler, pleasantries and hedging, keep technical terms and code blocks exact.
+   - Run: `grep -Eiw "just|really|basically|actually|simply|sure" draft.txt`
+   - Verify: The draft contains none of the words just, really, basically, actually, simply or sure, for example with `grep -Eiw "just|really|basically|actually|simply|sure" draft.txt` returning nothing.
+3. Check for an Auto-Clarity trigger such as a destructive command or a security warning, and write that part in full sentences.
+   - Run: `DROP`
+   - Verify: Any `DROP`, `rm -rf` or similar command is preceded by an explicit warning line.
+4. Keep the mode active on every later reply until the user says "stop efficient" or "normal mode".
+   - Run: `[thing] [action] [reason]. [next step].`
+   - Verify: Each new reply still follows the `[thing] [action] [reason]. [next step].` pattern.
+
+## Outputs
+
+- Each new reply still follows the `[thing] [action] [reason]. [next step].` pattern.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The request names "efficient mode", "compressed mode", "less tokens", "be brief" or `/efficient` before activating | Stop, read the output of `grep -n "efficient mode" SKILL.md`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The draft contains none of the words just, really, basically, actually, simply or sure, for example with `grep -Eiw "just|really|basically|actually|simply|sure" draft.txt` returning nothing | Stop, read the output of `grep -Eiw "just|really|basically|actually|simply|sure" draft.txt`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Any `DROP`, `rm -rf` or similar command is preceded by an explicit warning line | Stop, read the output of `DROP`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Each new reply still follows the `[thing] [action] [reason]. [next step].` pattern | Stop, read the output of `[thing] [action] [reason]. [next step].`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

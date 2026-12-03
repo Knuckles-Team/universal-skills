@@ -1,0 +1,21 @@
+goal: React Native and Expo best practices for building performant mobile apps.
+outputs:
+- The suite exits with status 0 and test the changed screen in Expo.
+steps:
+- objective: Find the rule matching the task.
+  command: ls rules/ | grep -i <keyword>
+  verify: With `ls rules/ | grep -i <keyword>` that a relevant rule file appears, for example `list-`
+    or `animation-`.
+  on_failure: Search the rule bodies with `grep -ril <keyword> rules/` and read the best hit
+- objective: Read the rule, for example `cat rules/list-performance-virtualize.md`.
+  command: cat rules/list-performance-virtualize.md
+  verify: You can state its incorrect and correct examples.
+  on_failure: Search the rule bodies with `grep -ril <keyword> rules/` and read the best hit
+- objective: Apply the correct pattern in the component code.
+  command: npx tsc --noEmit
+  verify: With `npx tsc --noEmit` that the project still type-checks.
+  on_failure: Stop, read the output of `npx tsc --noEmit`, fix the input it names and run the step again.
+- objective: Run the app tests with `npm test`.
+  command: npm test
+  verify: The suite exits with status 0 and test the changed screen in Expo.
+  on_failure: Stop, read the output of `npm test`, fix the input it names and run the step again.

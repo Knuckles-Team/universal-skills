@@ -3,6 +3,7 @@ name: cross-asset-correlation
 description: >-
   Collects multi-ticker price data, constructs rolling correlation matrices, flags eigen anomalies, and adjusts portfolio scale limits.
 metadata:
+  spec_digest: '127d0a5a7f2aa1e625d1e94640258ed3722351a9eed1e7848764567b0734ae4f'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Collects multi-ticker price data, constructs rolling correlation matrices, flags eigen anomalies, and adjusts portfolio scale limits.
 
+<!-- spec:begin -->
+## Goal
+
+Collects multi-ticker price data, constructs rolling correlation matrices, flags eigen anomalies, and adjusts portfolio scale limits.
+
 ## Steps
 
-1. Collect price feeds for equities, commodities and currencies with `graph_query` and `sx_search` (Step 1). Verify that `multi-asset-historical-prices` covers every requested ticker over the same date range.
-2. Fit the rolling correlation matrices and eigenvalues with `graph_analyze` (Step 2). Verify that `rolling-correlation-matrices` is square and symmetric for each window.
-3. Detect eigenvalue breakdowns in sector correlations (Step 3). Verify that `eigenvalue-breakdown-signals` lists each flagged sector or states that none breached the threshold.
-4. Update portfolio limit scales from the signals with `graph_write` (Step 4). Verify that `adjusted-portfolio-limits` shows a changed limit for every flagged sector.
-5. Persist the results with `graph_write` (Step 5). Verify that `graph_query` returns the stored correlation node.
+1. Collect price feeds for equities, commodities and currencies with `graph_query` and `sx_search` (Step 1).
+   - Run: `graph_query`
+   - Verify: `multi-asset-historical-prices` covers every requested ticker over the same date range.
+2. Fit the rolling correlation matrices and eigenvalues with `graph_analyze` (Step 2).
+   - Run: `graph_analyze`
+   - Verify: `rolling-correlation-matrices` is square and symmetric for each window.
+3. Detect eigenvalue breakdowns in sector correlations (Step 3).
+   - Run: `eigenvalue-breakdown-signals`
+   - Verify: `eigenvalue-breakdown-signals` lists each flagged sector or states that none breached the threshold.
+4. Update portfolio limit scales from the signals with `graph_write` (Step 4).
+   - Run: `graph_write`
+   - Verify: `adjusted-portfolio-limits` shows a changed limit for every flagged sector.
+5. Persist the results with `graph_write` (Step 5).
+   - Run: `graph_write`
+   - Verify: `graph_query` returns the stored correlation node.
+
+## Outputs
+
+- `graph_query` returns the stored correlation node.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `multi-asset-historical-prices` covers every requested ticker over the same date range | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `rolling-correlation-matrices` is square and symmetric for each window | Shorten the window in Step 2 and compare the eigenvalue series against the stress dates |
+| Step 3 fails | The check did not hold: `eigenvalue-breakdown-signals` lists each flagged sector or states that none breached the threshold | Stop, read the output of `eigenvalue-breakdown-signals`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `adjusted-portfolio-limits` shows a changed limit for every flagged sector | Check the Step 3 signals, confirm access with `graph_query`, and rerun Step 4 on the saved signals |
+| Step 5 fails | The check did not hold: `graph_query` returns the stored correlation node | Check the Step 3 signals, confirm access with `graph_query`, and rerun Step 4 on the saved signals |
+<!-- spec:end -->
 
 ### Step 1: Multi Ticker Collector
 **Agent**: `data-fetcher`

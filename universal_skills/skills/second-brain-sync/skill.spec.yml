@@ -1,0 +1,36 @@
+goal: 'Turn a notes, PDF, git and web corpus into a queryable second brain: ingest sources into the Knowledge
+  Graph with provenance, extract facts and claims with evidence and confidence, run contradiction and
+  gap analysis, then query with citations.'
+outputs:
+- The answer carries citations and a justification tree.
+steps:
+- objective: Build the source list with `ls <notes dir>` (or the repo and URL list) and tag each item
+    `file`, `dir`, `repo` or `url`.
+  command: ls <notes dir>
+  verify: The list is non-empty and that Nextcloud or Paperless sources have been materialised into a
+    local directory first.
+  on_failure: Stop, read the output of `ls <notes dir>`, fix the input it names and run the step again.
+- objective: Sync a notes corpus with `graph_ingest action="sync_second_brain" target_path="<notes dir>"
+    corpus_name="<corpus name>"`.
+  command: graph_ingest action="sync_second_brain" target_path="<notes dir>" corpus_name="<corpus name>"
+  verify: The response shows `notes_synced` above zero and an empty `errors` list.
+  on_failure: Check the path with `ls`, and drop `base_path` to force a full pass (re-syncs are idempotent)
+- objective: Review pending claims with `graph_claims action="list" state="proposed"` and contradictions
+    with `graph_query` on `:BeliefRevisionProposal`.
+  command: graph_claims action="list" state="proposed"
+  verify: Every listed claim is decided explicitly (validate and accept, or retract) and that nothing
+    was auto-resolved.
+  on_failure: Stop, read the output of `graph_claims action="list" state="proposed"`, fix the input it
+    names and run the step again.
+- objective: Ingest PDFs, repos or URLs with `graph_ingest action="ingest"` or `action="ingest_url"` and
+    link each into the corpus with `rel_type="PART_OF"`.
+  command: graph_ingest action="ingest"
+  verify: With `graph_ingest action="job_status" job_id="<id>"` that the job completed.
+  on_failure: Stop, read the output of `graph_ingest action="ingest"`, fix the input it names and run
+    the step again.
+- objective: Answer a question with `graph_ask question="<question>" envelope="bundle"` and explain it
+    with `engine_query action="explain_belief"`.
+  command: graph_ask question="<question>" envelope="bundle"
+  verify: The answer carries citations and a justification tree.
+  on_failure: Stop, read the output of `graph_ask question="<question>" envelope="bundle"`, fix the input
+    it names and run the step again.

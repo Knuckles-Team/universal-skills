@@ -1,0 +1,28 @@
+goal: Interact with Gmail, Google Calendar, Google Chat, Google Docs, Google Drive, Google Sheets, and
+  Google Slides.
+outputs:
+- The change appears, for example `python scripts/docs/docs.py read <ID>` shows the appended text.
+steps:
+- objective: Check authentication for the service you need with `python scripts/<service>/auth.py status`
+    (for example `python scripts/gmail/auth.py status`).
+  command: python scripts/<service>/auth.py status
+  verify: It reports a stored token, and run `python scripts/<service>/auth.py login` if it does not.
+  on_failure: Run `python scripts/<service>/auth.py login` and finish the browser flow without pasting
+    URLs into chat.
+- objective: When the target is a Doc, Sheet or Slide, find its ID first with `python scripts/drive/drive.py
+    search "<name>"`.
+  command: python scripts/drive/drive.py search "<name>"
+  verify: The output lists the file and its `ID`.
+  on_failure: Stop, read the output of `python scripts/drive/drive.py search "<name>"`, fix the input
+    it names and run the step again.
+- objective: Run the service command, for example `python scripts/sheets/sheets.py read <ID>` or `python
+    scripts/gmail/gmail.py search "<query>"`.
+  command: python scripts/sheets/sheets.py read <ID>
+  verify: The output returns the expected content and not an HTTP error.
+  on_failure: Stop, read the output of `python scripts/sheets/sheets.py read <ID>`, fix the input it names
+    and run the step again.
+- objective: For writes (`send`, `write`, `append`, `upload`), re-read the result with the matching read
+    command.
+  command: send
+  verify: The change appears, for example `python scripts/docs/docs.py read <ID>` shows the appended text.
+  on_failure: Stop, read the output of `send`, fix the input it names and run the step again.

@@ -1,0 +1,31 @@
+goal: 'Find what consumes disk on a host and safely reclaim space: read-only df/du discovery, then gated
+  cleanup of caches, merged git worktrees, registry GC, docker prune, and duplicate venvs.'
+outputs:
+- The report lists before and after sizes per step and any proposed host rotation.
+steps:
+- objective: Discover consumers read-only with `scripts/discover_disk.sh [TARGET_DIR]` and record `df
+    -h <fs>`.
+  command: scripts/discover_disk.sh [TARGET_DIR]
+  verify: The output names the fullest filesystem and the dominant category.
+  on_failure: Stop, read the output of `scripts/discover_disk.sh [TARGET_DIR]`, fix the input it names
+    and run the step again.
+- objective: Reclaim regenerable caches with `scripts/clear_caches.sh [REPO_ROOT]` in dry-run first and
+    `scripts/clear_caches.sh [REPO_ROOT] --apply` after review.
+  command: scripts/clear_caches.sh [REPO_ROOT]
+  verify: '`df -h <fs>` shows more free space than before.'
+  on_failure: Wait for hook environments to reinstall once, no action needed.
+- objective: Prune merged and clean worktrees with `scripts/prune_worktrees.py <worktrees-root>`, review
+    the KEEP list, and rerun with `--apply`.
+  command: scripts/prune_worktrees.py <worktrees-root>
+  verify: '`git worktree list` no longer shows removed entries and dirty ones remain.'
+  on_failure: Commit or merge the work, or leave it, since only clean and merged worktrees are removed.
+- objective: Run `scripts/registry_gc.sh`, `docker buildx prune -f` and `scripts/consolidate_venvs.sh
+    <SHARED_VENV> <PACKAGES_ROOT>` as needed, dry-run first.
+  command: scripts/registry_gc.sh
+  verify: '`df -h <fs>` improves and the shared venv reports 0 missing packages.'
+  on_failure: Stop, read the output of `scripts/registry_gc.sh`, fix the input it names and run the step
+    again.
+- objective: Report the total reclaimed from the `df` deltas.
+  command: df
+  verify: The report lists before and after sizes per step and any proposed host rotation.
+  on_failure: Stop, read the output of `df`, fix the input it names and run the step again.

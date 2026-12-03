@@ -1,0 +1,21 @@
+goal: 'Run an employee performance review: gather OKRs and metrics, analyze performance against targets,
+  and generate a review report.'
+outputs:
+- '`graph_query` shows the `reviewedIn` edge.'
+steps:
+- objective: Gather OKRs via `graph_query` with cascadesTo traversal.
+  command: graph_query
+  verify: Individual OKRs have `okrProgress`.
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Compute metrics with `graph_query` and `data_science_mcp`.
+  command: graph_query
+  verify: Completion rate and benchmarks exist.
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Generate the review with `graph_write` and `document_tools`.
+  command: graph_write
+  verify: The document includes the OKR scorecard.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.
+- objective: Persist a `PerformanceReview` node.
+  command: PerformanceReview
+  verify: '`graph_query` shows the `reviewedIn` edge.'
+  on_failure: Stop, read the output of `PerformanceReview`, fix the input it names and run the step again.

@@ -7,6 +7,7 @@ description: >-
   run paper-first trading decisions via the curated trading team, journal each
   decision, and evaluate (human-gated) stage graduation.
 metadata:
+  spec_digest: '11941a59fda6bd914efa2af19859c358b3793f72fd06be5c06c337f444231dc4'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -49,15 +50,59 @@ The two ingestion roots (`ingest-knowledge`, `research-goldenloop`) run in
 parallel and converge at `register-substrate`; everything downstream is a linear
 chain so each stage consumes the prior stage's KG state.
 
+<!-- spec:begin -->
+## Goal
+
+Orchestrates the KG-driven microstructure trading loop end-to-end: curate trading books/research into the knowledge graph, backtest microstructure signals and write priors back, seed Bayesian signal fusion from those priors, run paper-first trading decisions via the curated trading team, journal each decision, and evaluate (human-gated) stage graduation.
+
 ## Steps
 
-1. Ingest knowledge and research with `organize_trading_knowledge` and the research golden-loop. Verify that `trading-knowledge-nodes` and `ingested-research-concepts` are non-empty.
-2. Register the substrate with `seed_trading_team`. Verify that `teamcfg:trading_paper_v1` and the `MicrostructureSignal` candidates exist via `graph_query`.
-3. Backtest each signal with `emerald_strategy_*` `backtest` and write priors with `record_backtest_outcome`. Verify that `signal-priors-written` excludes signals with `pbo > 0.5`.
-4. Seed fusion with `seed_from_kg` and fuse via `emerald_signals_*` `fuse`. Verify that the convergence gate result is passing before any decision is emitted.
-5. Run paper-first decisions with `emerald_orders_submit` and `emerald_market_making_*`. Verify that every order routes to the PAPER backend per `execution_policy.json`.
-6. Journal each decision with `graph_write` as a `TradeJournalNode`. Verify that `graph_query` returns one node per decision.
-7. Report graduation with `RiskGuard.evaluate_graduation`. Verify that the report states eligibility and the stage is unchanged.
+1. Ingest knowledge and research with `organize_trading_knowledge` and the research golden-loop.
+   - Run: `organize_trading_knowledge`
+   - Verify: `trading-knowledge-nodes` and `ingested-research-concepts` are non-empty.
+2. Register the substrate with `seed_trading_team`.
+   - Run: `seed_trading_team`
+   - Verify: `teamcfg:trading_paper_v1` and the `MicrostructureSignal` candidates exist via `graph_query`.
+3. Backtest each signal with `emerald_strategy_*` `backtest` and write priors with `record_backtest_outcome`.
+   - Run: `emerald_strategy_*`
+   - Verify: `signal-priors-written` excludes signals with `pbo > 0.5`.
+4. Seed fusion with `seed_from_kg` and fuse via `emerald_signals_*` `fuse`.
+   - Run: `seed_from_kg`
+   - Verify: The convergence gate result is passing before any decision is emitted.
+5. Run paper-first decisions with `emerald_orders_submit` and `emerald_market_making_*`.
+   - Run: `emerald_orders_submit`
+   - Verify: Every order routes to the PAPER backend per `execution_policy.json`.
+6. Journal each decision with `graph_write` as a `TradeJournalNode`.
+   - Run: `graph_write`
+   - Verify: `graph_query` returns one node per decision.
+7. Report graduation with `RiskGuard.evaluate_graduation`.
+   - Run: `RiskGuard.evaluate_graduation`
+   - Verify: The report states eligibility and the stage is unchanged.
+
+## Outputs
+
+- The report states eligibility and the stage is unchanged.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `trading-knowledge-nodes` and `ingested-research-concepts` are non-empty | Stop, read the output of `organize_trading_knowledge`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `teamcfg:trading_paper_v1` and the `MicrostructureSignal` candidates exist via `graph_query` | Stop, read the output of `seed_trading_team`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `signal-priors-written` excludes signals with `pbo > 0.5` | Ingest more research via the golden-loop and repeat registration |
+| Step 4 fails | The check did not hold: The convergence gate result is passing before any decision is emitted | Stop before decisions and re-run the backtest with more data |
+| Step 5 fails | The check did not hold: Every order routes to the PAPER backend per `execution_policy.json` | Stop, read the output of `emerald_orders_submit`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: `graph_query` returns one node per decision | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+| Step 7 fails | The check did not hold: The report states eligibility and the stage is unchanged | Stop, read the output of `RiskGuard.evaluate_graduation`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: ingest-knowledge
 **Agent**: `market-analyst`

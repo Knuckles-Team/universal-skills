@@ -3,6 +3,7 @@ name: container-health-check
 description: >-
   Full Docker infrastructure health assessment. Lists containers, images, volumes, and networks, then retrieves logs from a running container.
 metadata:
+  spec_digest: '037cb2344f04e1bbd51ab96e9bc81fd066e3f7415899b6566c785087feb99df6'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Full Docker infrastructure health assessment. Lists containers, images, volumes, and networks, then retrieves logs from a running container.
 
+<!-- spec:begin -->
+## Goal
+
+Full Docker infrastructure health assessment.
+
 ## Steps
 
-1. List all running containers with their status via `container-manager-mcp` (Step 0). Verify that the output includes a `container` name and `status` for each entry.
-2. List all Docker images with sizes and tags (Step 1). Verify that every row carries an `image` and a `tag`.
-3. List the Docker volumes and networks (Step 2). Verify that both a `volume` list and a `network` list are returned.
-4. Fetch the logs of one running container via `container-manager-mcp` (Step 3). Verify that the output contains log lines for the named container.
-5. Persist the findings with `graph_write` (Step 4). Verify that `graph_query` returns the stored health-check node.
+1. List all running containers with their status via `container-manager-mcp` (Step 0).
+   - Run: `container-manager-mcp`
+   - Verify: The output includes a `container` name and `status` for each entry.
+2. List all Docker images with sizes and tags (Step 1).
+   - Run: `image`
+   - Verify: Every row carries an `image` and a `tag`.
+3. List the Docker volumes and networks (Step 2).
+   - Run: `volume`
+   - Verify: Both a `volume` list and a `network` list are returned.
+4. Fetch the logs of one running container via `container-manager-mcp` (Step 3).
+   - Run: `container-manager-mcp`
+   - Verify: The output contains log lines for the named container.
+5. Persist the findings with `graph_write` (Step 4).
+   - Run: `graph_write`
+   - Verify: `graph_query` returns the stored health-check node.
+
+## Outputs
+
+- `graph_query` returns the stored health-check node.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The output includes a `container` name and `status` for each entry | Run `docker context ls`, select the right context, and rerun Step 0 against it |
+| Step 2 fails | The check did not hold: Every row carries an `image` and a `tag` | Run `docker context ls`, select the right context, and rerun Step 0 against it |
+| Step 3 fails | The check did not hold: Both a `volume` list and a `network` list are returned | Run `docker context ls`, select the right context, and rerun Step 0 against it |
+| Step 4 fails | The check did not hold: The output contains log lines for the named container | Pick a running container from the Step 0 list and call Step 3 again with its name |
+| Step 5 fails | The check did not hold: `graph_query` returns the stored health-check node | Confirm access with `graph_query` and resubmit Step 4 once it responds |
+<!-- spec:end -->
 
 ### Step 0: list-containers [skill: container-manager-mcp]
 **Agent**: `discovery-agent`

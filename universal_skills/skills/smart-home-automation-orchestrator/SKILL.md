@@ -3,6 +3,7 @@ name: smart-home-automation-orchestrator
 description: >-
   Interacts with Home Assistant using home-assistant-agent to read device states, query calendar schedules, and trigger specific smart home services, scenes, scripts, or events.
 metadata:
+  spec_digest: '1c9334c291dc0728ce59dd0e246218768d289afaa06ead475ca2294bc88025af'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -27,12 +28,47 @@ metadata:
 
 Interacts with Home Assistant using home-assistant-agent to read device states, query calendar schedules, and trigger specific smart home services, scenes, scripts, or events.
 
+<!-- spec:begin -->
+## Goal
+
+Interacts with Home Assistant using home-assistant-agent to read device states, query calendar schedules, and trigger specific smart home services, scenes, scripts, or events.
+
 ## Steps
 
-1. Read device states and calendar events with `home_assistant_states` (`list_states`) and `home_assistant_calendar` (`get_calendar_events`). Verify that `sensor_states` and `calendar_schedules` are non-empty.
-2. Trigger the scene or service with `home_assistant_services` (`call_service`). Verify that `service_call_logs` shows a success response for each call.
-3. Re-read the affected entity with `home_assistant_states` (`list_states`). Verify that its state matches the intended scene.
-4. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. Read device states and calendar events with `home_assistant_states` (`list_states`) and `home_assistant_calendar` (`get_calendar_events`).
+   - Run: `home_assistant_states`
+   - Verify: `sensor_states` and `calendar_schedules` are non-empty.
+2. Trigger the scene or service with `home_assistant_services` (`call_service`).
+   - Run: `home_assistant_services`
+   - Verify: `service_call_logs` shows a success response for each call.
+3. Re-read the affected entity with `home_assistant_states` (`list_states`).
+   - Run: `home_assistant_states`
+   - Verify: Its state matches the intended scene.
+4. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `sensor_states` and `calendar_schedules` are non-empty | Set the Home Assistant URL and long-lived token in the agent environment and call `home_assistant_states` again. |
+| Step 2 fails | The check did not hold: `service_call_logs` shows a success response for each call | Look up the entity in `list_states`, correct the service data, and call `home_assistant_services` with it. |
+| Step 3 fails | The check did not hold: Its state matches the intended scene | Set the Home Assistant URL and long-lived token in the agent environment and call `home_assistant_states` again. |
+| Step 4 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: collect-home-state [skill: home-assistant-agent]
 **Agent**: `discovery-agent`

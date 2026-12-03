@@ -1,0 +1,51 @@
+goal: 'Roll operating-system updates across a Kubernetes cluster one node at a time: discover healthy
+  targets, process workers before control-plane nodes, cordon, drain, patch through an AgentConfig-resolved
+  remote connection, reboot only when required, verify readiness, and uncordon.'
+outputs:
+- '`run_outcome_reference` is returned.'
+steps:
+- objective: Discover targets with `cnt_cm_k8s_cluster.list_nodes`.
+  command: cnt_cm_k8s_cluster.list_nodes
+  verify: '`ordered_targets` lists workers first and control-plane nodes last, and that each is `Ready`.'
+  on_failure: Stop, read the output of `cnt_cm_k8s_cluster.list_nodes`, fix the input it names and run
+    the step again.
+- objective: Cordon the current node with `cnt_cm_k8s_cluster.cordon_node` after explicit approval.
+  command: cnt_cm_k8s_cluster.cordon_node
+  verify: '`cordoned` is returned and the node shows unschedulable.'
+  on_failure: Inspect conditions via `cnt_cm_k8s_cluster.get_node_conditions`, fix the service and keep
+    the node cordoned until `Ready`.
+- objective: Drain the node with `cnt_cm_k8s_cluster.drain_node`.
+  command: cnt_cm_k8s_cluster.drain_node
+  verify: '`drained` is returned and that no non-DaemonSet pods remain on it.'
+  on_failure: Stop, read the output of `cnt_cm_k8s_cluster.drain_node`, fix the input it names and run
+    the step again.
+- objective: Patch the node with `tun_tm_remote.execute` using the approved patch profile.
+  command: tun_tm_remote.execute
+  verify: '`patch_status` reports success and `patch_profile_digest` is returned.'
+  on_failure: Stop, read the output of `tun_tm_remote.execute`, fix the input it names and run the step
+    again.
+- objective: Check reboot need with `tun_tm_remote.execute`, and reboot only if `reboot_required` is true.
+  command: tun_tm_remote.execute
+  verify: '`rebooted_or_skipped` records the decision.'
+  on_failure: Stop, read the output of `tun_tm_remote.execute`, fix the input it names and run the step
+    again.
+- objective: Wait for readiness with `cnt_cm_k8s_cluster.get_node_conditions`.
+  command: cnt_cm_k8s_cluster.get_node_conditions
+  verify: '`ready` is true before moving on.'
+  on_failure: Inspect conditions via `cnt_cm_k8s_cluster.get_node_conditions`, fix the service and keep
+    the node cordoned until `Ready`.
+- objective: Run the node service health profile with `tun_tm_remote.execute`.
+  command: tun_tm_remote.execute
+  verify: '`service_healthy` is true and `health_profile_digest` is returned.'
+  on_failure: Stop, read the output of `tun_tm_remote.execute`, fix the input it names and run the step
+    again.
+- objective: Return the node to service with `cnt_cm_k8s_cluster.uncordon_node`.
+  command: cnt_cm_k8s_cluster.uncordon_node
+  verify: '`uncordoned` is returned and the node stays `Ready`.'
+  on_failure: Inspect conditions via `cnt_cm_k8s_cluster.get_node_conditions`, fix the service and keep
+    the node cordoned until `Ready`.
+- objective: Persist aggregate outcomes once with `graph_write` after every node completes.
+  command: graph_write
+  verify: '`run_outcome_reference` is returned.'
+  on_failure: Inspect conditions via `cnt_cm_k8s_cluster.get_node_conditions`, fix the service and keep
+    the node cordoned until `Ready`.

@@ -1,0 +1,25 @@
+goal: Scans feeds across spot and derivative exchanges concurrently, computes fee-adjusted spread funding
+  margins, and executes both legs.
+outputs:
+- A `graph_query` returns the new nodes.
+steps:
+- objective: Pull feeds with `graph_query` and `sx_search` concurrently.
+  command: graph_query
+  verify: '`real-time-ticker-feeds` includes every target exchange.'
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Compute fee-adjusted spreads with `graph_analyze`.
+  command: graph_analyze
+  verify: '`arbitrage-spread-metrics` lists net spread after fees per pair.'
+  on_failure: Update fee schedule and recompute with `graph_analyze`
+- objective: Route both legs with `graph_query` and `graph_analyze` as `risk-assessor`.
+  command: graph_query
+  verify: '`order-execution-status` shows both legs filled or both cancelled.'
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Settle PnL with `graph_write` and `document_tools`.
+  command: graph_write
+  verify: '`settlement-ledger-entries` reconcile to the fills.'
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.
+- objective: Persist results with `graph_write`.
+  command: graph_write
+  verify: A `graph_query` returns the new nodes.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

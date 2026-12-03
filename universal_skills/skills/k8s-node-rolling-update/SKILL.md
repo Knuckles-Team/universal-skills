@@ -3,6 +3,7 @@ name: k8s-node-rolling-update
 description: >-
   Roll operating-system updates across a Kubernetes cluster one node at a time: discover healthy targets, process workers before control-plane nodes, cordon, drain, patch through an AgentConfig-resolved remote connection, reboot only when required, verify readiness, and uncordon. Use for governed node OS or kernel maintenance where workload availability must be preserved.
 metadata:
+  spec_digest: '88b155feca6d7bce8266157c5cbe807499bb8623e87d4bf6f6c52b90611bef5b'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -50,17 +51,67 @@ endpoints and credentials remain inside the configured providers. Determine
 worker and control-plane ordering from standard Kubernetes node labels, with all
 control-plane nodes last. Apply deployment-owned exclusions before starting.
 
+<!-- spec:begin -->
+## Goal
+
+Roll operating-system updates across a Kubernetes cluster one node at a time: discover healthy targets, process workers before control-plane nodes, cordon, drain, patch through an AgentConfig-resolved remote connection, reboot only when required, verify readiness, and uncordon.
+
 ## Steps
 
-1. Discover targets with `cnt_cm_k8s_cluster.list_nodes`. Verify that `ordered_targets` lists workers first and control-plane nodes last, and that each is `Ready`.
-2. Cordon the current node with `cnt_cm_k8s_cluster.cordon_node` after explicit approval. Verify that `cordoned` is returned and the node shows unschedulable.
-3. Drain the node with `cnt_cm_k8s_cluster.drain_node`. Verify that `drained` is returned and that no non-DaemonSet pods remain on it.
-4. Patch the node with `tun_tm_remote.execute` using the approved patch profile. Verify that `patch_status` reports success and `patch_profile_digest` is returned.
-5. Check reboot need with `tun_tm_remote.execute`, and reboot only if `reboot_required` is true. Verify that `rebooted_or_skipped` records the decision.
-6. Wait for readiness with `cnt_cm_k8s_cluster.get_node_conditions`. Verify that `ready` is true before moving on.
-7. Run the node service health profile with `tun_tm_remote.execute`. Verify that `service_healthy` is true and `health_profile_digest` is returned.
-8. Return the node to service with `cnt_cm_k8s_cluster.uncordon_node`. Verify that `uncordoned` is returned and the node stays `Ready`.
-9. Persist aggregate outcomes once with `graph_write` after every node completes. Verify that `run_outcome_reference` is returned.
+1. Discover targets with `cnt_cm_k8s_cluster.list_nodes`.
+   - Run: `cnt_cm_k8s_cluster.list_nodes`
+   - Verify: `ordered_targets` lists workers first and control-plane nodes last, and that each is `Ready`.
+2. Cordon the current node with `cnt_cm_k8s_cluster.cordon_node` after explicit approval.
+   - Run: `cnt_cm_k8s_cluster.cordon_node`
+   - Verify: `cordoned` is returned and the node shows unschedulable.
+3. Drain the node with `cnt_cm_k8s_cluster.drain_node`.
+   - Run: `cnt_cm_k8s_cluster.drain_node`
+   - Verify: `drained` is returned and that no non-DaemonSet pods remain on it.
+4. Patch the node with `tun_tm_remote.execute` using the approved patch profile.
+   - Run: `tun_tm_remote.execute`
+   - Verify: `patch_status` reports success and `patch_profile_digest` is returned.
+5. Check reboot need with `tun_tm_remote.execute`, and reboot only if `reboot_required` is true.
+   - Run: `tun_tm_remote.execute`
+   - Verify: `rebooted_or_skipped` records the decision.
+6. Wait for readiness with `cnt_cm_k8s_cluster.get_node_conditions`.
+   - Run: `cnt_cm_k8s_cluster.get_node_conditions`
+   - Verify: `ready` is true before moving on.
+7. Run the node service health profile with `tun_tm_remote.execute`.
+   - Run: `tun_tm_remote.execute`
+   - Verify: `service_healthy` is true and `health_profile_digest` is returned.
+8. Return the node to service with `cnt_cm_k8s_cluster.uncordon_node`.
+   - Run: `cnt_cm_k8s_cluster.uncordon_node`
+   - Verify: `uncordoned` is returned and the node stays `Ready`.
+9. Persist aggregate outcomes once with `graph_write` after every node completes.
+   - Run: `graph_write`
+   - Verify: `run_outcome_reference` is returned.
+
+## Outputs
+
+- `run_outcome_reference` is returned.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `ordered_targets` lists workers first and control-plane nodes last, and that each is `Ready` | Stop, read the output of `cnt_cm_k8s_cluster.list_nodes`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `cordoned` is returned and the node shows unschedulable | Inspect conditions via `cnt_cm_k8s_cluster.get_node_conditions`, fix the service and keep the node cordoned until `Ready`. |
+| Step 3 fails | The check did not hold: `drained` is returned and that no non-DaemonSet pods remain on it | Stop, read the output of `cnt_cm_k8s_cluster.drain_node`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `patch_status` reports success and `patch_profile_digest` is returned | Stop, read the output of `tun_tm_remote.execute`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: `rebooted_or_skipped` records the decision | Stop, read the output of `tun_tm_remote.execute`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: `ready` is true before moving on | Inspect conditions via `cnt_cm_k8s_cluster.get_node_conditions`, fix the service and keep the node cordoned until `Ready`. |
+| Step 7 fails | The check did not hold: `service_healthy` is true and `health_profile_digest` is returned | Stop, read the output of `tun_tm_remote.execute`, fix the input it names and run the step again. |
+| Step 8 fails | The check did not hold: `uncordoned` is returned and the node stays `Ready` | Inspect conditions via `cnt_cm_k8s_cluster.get_node_conditions`, fix the service and keep the node cordoned until `Ready`. |
+| Step 9 fails | The check did not hold: `run_outcome_reference` is returned | Inspect conditions via `cnt_cm_k8s_cluster.get_node_conditions`, fix the service and keep the node cordoned until `Ready`. |
+<!-- spec:end -->
 
 ### Step 0: list_nodes [mcp_tool: cnt_cm_k8s_cluster.list_nodes]
 

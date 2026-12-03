@@ -1,0 +1,32 @@
+goal: Deploy a containerized service through configured source-control, DNS, routing, OIDC, registry,
+  orchestrator, observability, and health-monitor providers.
+outputs:
+- The run trace shows every step finished with its expected output.
+steps:
+- objective: Gather the service contract and the named AgentConfig profile references (`profile_ref`)
+    for source control, DNS, routing, identity, registry, orchestrator and monitoring.
+  command: profile_ref
+  verify: No raw endpoint, credential, hostname or local path appears in the request.
+  on_failure: Correct the registry profile reference, and never enable an insecure fallback
+- objective: Run Step 0 to Step 4 in parallel with the skills `gitlab-repository-seeder`, `dns-record-manager`,
+    `caddy-route-manager` and `keycloak-client-onboarder`.
+  command: gitlab-repository-seeder
+  verify: Each returns its expected output (repository URL, DNS status, route status, OIDC client reference).
+  on_failure: Re-run `dns-record-manager` with the correct zone profile and verify with `dig <service
+    host>`
+- objective: Deploy the stack with `portainer-sync-agent` after all four finish.
+  command: portainer-sync-agent
+  verify: The stack status reports the service running on the configured orchestrator and that no insecure
+    registry fallback was used.
+  on_failure: Check the route with `caddy-route-manager` and the stack status, and let the monitor recheck
+    after both pass
+- objective: Wire observability and monitoring with `service-observability-provisioner` and `uptime-kuma-sync`.
+  command: service-observability-provisioner
+  verify: The health sweep passes and that an HTTP monitor exists for the Caddy route.
+  on_failure: Check the route with `caddy-route-manager` and the stack status, and let the monitor recheck
+    after both pass
+- objective: Offload the whole DAG with `graph_orchestrate action=execute_workflow` when arbora is reachable.
+  command: graph_orchestrate action=execute_workflow
+  verify: The run trace shows every step finished with its expected output.
+  on_failure: Stop, read the output of `graph_orchestrate action=execute_workflow`, fix the input it names
+    and run the step again.

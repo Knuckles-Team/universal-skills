@@ -1,0 +1,32 @@
+goal: Creates or updates constitution.md with project governance rules and principles.
+outputs:
+- Each hit states a testable rule and that the document defines its own amendment process.
+steps:
+- objective: Check whether a constitution already exists. Run `ls agent_data/constitution.md constitution.md
+    2>&1`.
+  command: ls agent_data/constitution.md constitution.md 2>&1
+  verify: You know whether you are creating or updating.
+  on_failure: Stop, read the output of `ls agent_data/constitution.md constitution.md 2>&1`, fix the input
+    it names and run the step again.
+- objective: Collect user intent and existing context such as stack and code patterns. Run `ls` and `grep
+    -rn "MUST\|SHOULD" docs/ 2>/dev/null` for prior rules.
+  command: ls
+  verify: Every user-stated constraint is listed before drafting.
+  on_failure: Reread the file, reconcile the conflict explicitly, and bump the constitution version in
+    Governance
+- objective: Draft or update `constitution.md` using the six-part structure from Output Format.
+  command: constitution.md
+  verify: '`grep -n "^## " agent_data/constitution.md` shows Vision, Core Principles, Governance, Quality
+    Gates, and Tech Stack sections.'
+  on_failure: Stop, read the output of `constitution.md`, fix the input it names and run the step again.
+- objective: Persist the structured state to `agent_data/constitution.json` through `SDDManager` from
+    `meristem`. Run `python -c "import json; json.load(open('agent_data/constitution.json'))"`.
+  command: agent_data/constitution.json
+  verify: The command exits 0.
+  on_failure: Install it with `pip install meristem` or activate the project venv, then repeat the persistence
+    step
+- objective: Validate that every normative statement is actionable. Run `grep -nE "MUST|SHOULD|MAY" agent_data/constitution.md`.
+  command: grep -nE "MUST|SHOULD|MAY" agent_data/constitution.md
+  verify: Each hit states a testable rule and that the document defines its own amendment process.
+  on_failure: Stop, read the output of `grep -nE "MUST|SHOULD|MAY" agent_data/constitution.md`, fix the
+    input it names and run the step again.

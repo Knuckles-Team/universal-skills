@@ -8,6 +8,7 @@ description: >-
   one-host password commands.
 license: MIT
 metadata:
+  spec_digest: '6ffe00527d7cc11dfac4de126bfb2085ab4081c9514a09094b4cdfb6c20eec6d'
   version: '1.7.0'
   domain: infrastructure
   skill_type: skill
@@ -54,13 +55,51 @@ provider check, and retain the previous secret version until verification succee
 Stop on an indeterminate result. Do not improvise shell commands or fall back to a
 bundled fleet script when the configured provider lacks the required capability.
 
+<!-- spec:begin -->
+## Goal
+
+Rotate operating-system account or BMC credentials across an AgentConfig-managed host selection through governed remote and secret-provider profiles.
+
 ## Steps
 
-1. Confirm the request carries a `rotation_profile_ref` that resolves to inventory, provider, account, secret and policy references (a `rotation_profile_ref` of this shape is required). Verify that every reference resolves and that none exposes a secret value, otherwise reject the request.
-2. Ask the configured provider for a value-free dry-run (target count, credential classes, policy digests, rollback readiness) using only the `rotation_profile_ref` as input. Verify that the response contains no credential values or hostnames and that it reports rollback as ready.
-3. Obtain explicit approval for the exact `dry-run digest`. Verify that the approval reference names that digest before any rotation call.
-4. Invoke the provider's credential-rotation capability with only the `rotation_profile_ref` and the approval reference. Verify that each target was rotated one at a time and confirmed by the provider's separate check, with the previous secret version kept until that check passes.
-5. Return the retained output listed under `## Retained output`. Verify that it holds only counts, opaque target references, secret-version references, digests, timestamps and an audit reference.
+1. Confirm the request carries a `rotation_profile_ref` that resolves to inventory, provider, account, secret and policy references (a `rotation_profile_ref` of this shape is required).
+   - Run: `rotation_profile_ref`
+   - Verify: Every reference resolves and that none exposes a secret value, otherwise reject the request.
+2. Ask the configured provider for a value-free dry-run (target count, credential classes, policy digests, rollback readiness) using only the `rotation_profile_ref` as input.
+   - Run: `rotation_profile_ref`
+   - Verify: The response contains no credential values or hostnames and that it reports rollback as ready.
+3. Obtain explicit approval for the exact `dry-run digest`.
+   - Run: `dry-run digest`
+   - Verify: The approval reference names that digest before any rotation call.
+4. Invoke the provider's credential-rotation capability with only the `rotation_profile_ref` and the approval reference.
+   - Run: `rotation_profile_ref`
+   - Verify: Each target was rotated one at a time and confirmed by the provider's separate check, with the previous secret version kept until that check passes.
+5. Return the retained output listed under `## Retained output`.
+   - Run: `## Retained output`
+   - Verify: It holds only counts, opaque target references, secret-version references, digests, timestamps and an audit reference.
+
+## Outputs
+
+- It holds only counts, opaque target references, secret-version references, digests, timestamps and an audit reference.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Every reference resolves and that none exposes a secret value, otherwise reject the request | Stop and report the missing capability, and do not improvise shell commands or use `scripts/rotate-credentials.sh` |
+| Step 2 fails | The check did not hold: The response contains no credential values or hostnames and that it reports rollback as ready | Stop and report the missing capability, and do not improvise shell commands or use `scripts/rotate-credentials.sh` |
+| Step 3 fails | The check did not hold: The approval reference names that digest before any rotation call | Discard the approval, request a new dry-run, and approve the new digest |
+| Step 4 fails | The check did not hold: Each target was rotated one at a time and confirmed by the provider's separate check, with the previous secret version kept until that check passes | Stop and report the missing capability, and do not improvise shell commands or use `scripts/rotate-credentials.sh` |
+| Step 5 fails | The check did not hold: It holds only counts, opaque target references, secret-version references, digests, timestamps and an audit reference | Stop, read the output of `## Retained output`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

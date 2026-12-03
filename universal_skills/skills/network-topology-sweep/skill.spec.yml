@@ -1,0 +1,20 @@
+goal: Network Topology Sweep atomic skill.
+outputs:
+- '`python3 -m json.tool` parses the file.'
+steps:
+- objective: Read the host inventory with `tunnel-manager-mcp` from `inventory.yaml`.
+  command: tunnel-manager-mcp
+  verify: The host list is non-empty.
+  on_failure: Stop, read the output of `tunnel-manager-mcp`, fix the input it names and run the step again.
+- objective: Probe reachability with BatchMode SSH, for example `ssh -o BatchMode=yes <host> true`.
+  command: ssh -o BatchMode=yes <host> true
+  verify: Each host is marked reachable or unreachable.
+  on_failure: Check the key in `inventory.yaml` and test with `ssh -v`
+- objective: Scan interfaces with `ip addr show` and `ip route` on each reachable host.
+  command: ip addr show
+  verify: Each host has at least one interface with an address.
+  on_failure: Stop, read the output of `ip addr show`, fix the input it names and run the step again.
+- objective: Export the topology as JSON with `NetworkSubnet`, `NetworkInterface` and `VPNTunnel` entries.
+  command: NetworkSubnet
+  verify: '`python3 -m json.tool` parses the file.'
+  on_failure: Stop, read the output of `NetworkSubnet`, fix the input it names and run the step again.

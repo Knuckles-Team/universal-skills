@@ -1,0 +1,17 @@
+goal: System resource sampling atomic skill.
+outputs:
+- '`status` is SUCCESS and `summary_markdown` marks alerting hosts.'
+steps:
+- objective: Run the sampling commands such as `cat /proc/loadavg`, `free -m` and `df -h` on each host
+    via `tunnel-manager-mcp` `run_command`.
+  command: cat /proc/loadavg
+  verify: '`sampling_results` has non-empty output for every host alias.'
+  on_failure: Check the host with `tunnel-manager-mcp` and rerun the sweep for the failed alias.
+- objective: Parse the raw output into CPU, load, memory and disk ratios.
+  command: host_metrics
+  verify: '`host_metrics` has `cpu_pct`, `load_avg`, `mem_pct` and `disk_pct` for each host.'
+  on_failure: Stop, read the output of `host_metrics`, fix the input it names and run the step again.
+- objective: Compile the telemetry report and flag hosts over CPU 90%, memory 92% or disk 88%.
+  command: status
+  verify: '`status` is SUCCESS and `summary_markdown` marks alerting hosts.'
+  on_failure: Stop, read the output of `status`, fix the input it names and run the step again.

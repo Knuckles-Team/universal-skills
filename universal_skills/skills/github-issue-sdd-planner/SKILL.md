@@ -3,6 +3,7 @@ name: github-issue-sdd-planner
 description: >-
   Retrieves reported issues for a repository from GitHub, validates their correctness, investigates their root cause, and generates high-fidelity Spec-Driven Development (SDD) specifications and implementation plans within the project's .specify/ workspace directory.
 metadata:
+  spec_digest: 'fd1145267f20a4e790fb0a5fa0e2204d6f8862932cbd2a2224dd836f1c8e29a1'
   version: '1.7.0'
   skill_type: workflow
   domain: development-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Retrieves reported issues for a repository from GitHub, validates their correctness, investigates their root cause, and generates high-fidelity Spec-Driven Development (SDD) specifications and implementation plans within the project's .specify/ workspace directory.
 
+<!-- spec:begin -->
+## Goal
+
+Retrieves reported issues for a repository from GitHub, validates their correctness, investigates their root cause, and generates high-fidelity Spec-Driven Development (SDD) specifications and implementation plans within the project's .specify/ workspace directory.
+
 ## Steps
 
-1. Retrieve open issues with the `scanner-agent` using `rep_rm_workspace` and `rep_rm_git`. Verify that `issues` lists the repository's open issues.
-2. Validate issues with the `builder-agent` using `rep_rm_projects`. Verify that `root_cause_analysis` exists for each valid issue.
-3. Generate specs with the `validator-agent`. Verify that `ls .specify/` shows a `spec.md` per validated issue.
-4. Create the plan with the `publisher-agent`. Verify that `tasks_md` is present with dependencies and test tasks.
-5. Persist to the Knowledge Graph with `graph_write`. Verify that `graph_query` returns the new nodes.
+1. Retrieve open issues with the `scanner-agent` using `rep_rm_workspace` and `rep_rm_git`.
+   - Run: `scanner-agent`
+   - Verify: `issues` lists the repository's open issues.
+2. Validate issues with the `builder-agent` using `rep_rm_projects`.
+   - Run: `builder-agent`
+   - Verify: `root_cause_analysis` exists for each valid issue.
+3. Generate specs with the `validator-agent`.
+   - Run: `validator-agent`
+   - Verify: `ls .specify/` shows a `spec.md` per validated issue.
+4. Create the plan with the `publisher-agent`.
+   - Run: `publisher-agent`
+   - Verify: `tasks_md` is present with dependencies and test tasks.
+5. Persist to the Knowledge Graph with `graph_write`.
+   - Run: `graph_write`
+   - Verify: `graph_query` returns the new nodes.
+
+## Outputs
+
+- `graph_query` returns the new nodes.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `issues` lists the repository's open issues | Check the target `{{task}}` value and rerun the retrieval. |
+| Step 2 fails | The check did not hold: `root_cause_analysis` exists for each valid issue | Stop, read the output of `builder-agent`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `ls .specify/` shows a `spec.md` per validated issue | Stop, read the output of `validator-agent`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `tasks_md` is present with dependencies and test tasks | Stop, read the output of `publisher-agent`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: `graph_query` returns the new nodes | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: Github Agent
 **Agent**: `scanner-agent`

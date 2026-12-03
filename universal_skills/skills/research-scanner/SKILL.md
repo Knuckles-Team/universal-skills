@@ -4,6 +4,7 @@ description: >-
   Discover research papers: extract focus topics from the Knowledge Graph, build a relevance taxonomy, fetch daily papers via the scholarx MCP, sweep web and social sources via PulseLink, score locally, and ingest the best. Use when asked to scan for papers, find new research, or check arxiv. Do NOT use to analyze a single known paper (comparative-analysis).
 license: MIT
 metadata:
+  spec_digest: '3c5b698618b136d98e345c6119e9fbe1cc2922d637a72cba1652aa5468885220'
   version: '1.7.0'
   author: Knuckles-Team
   domain: research
@@ -23,14 +24,55 @@ Unlike static scanners, the Research Scanner is an **agent-driven workflow**. It
 
 This skill orchestrates multiple atomic MCP tools to create a resilient, rate-limited, and context-aware research discovery pipeline.
 
+<!-- spec:begin -->
+## Goal
+
+Discover research papers: extract focus topics from the Knowledge Graph, build a relevance taxonomy, fetch daily papers via the scholarx MCP, sweep web and social sources via PulseLink, score locally, and ingest the best.
+
 ## Steps
 
-1. Query the Knowledge Graph for focus topics with `mcp_meristem-kg_kg_query` using `MATCH (c:ConceptNode) RETURN c.id, c.description LIMIT 10`. Verify that at least one concept row returns, since an empty result means the graph is not ingested.
-2. Fetch recent papers with the `scholarx` tool `get_recent_papers` and save the JSON to `papers.json`. Verify that `python3 -c "import json;print(len(json.load(open('papers.json'))))"` prints a count above zero.
-3. Optionally sweep reach sources with `pulse_status()` followed by `pulse_search(source="hackernews", query=<topic>)`. Verify that `pulse_status()` reports the chosen source as ready before trusting empty results.
-4. Score the papers with `python scripts/dynamic_scorer.py --papers papers.json --min-score 3.0 --output top_papers.json`. Verify that `top_papers.json` exists and lists the IDs that cleared the minimum score.
-5. Deduplicate against the graph with `kg_search` and queue the new IDs with the `scholarx` download tool. Verify that `list_downloads` shows each new ID as queued or complete.
-6. Ingest the downloaded files with `mcp_meristem-kg_kg_ingest`. Verify that a `kg_search` for one ingested paper title returns its `Document` node.
+1. Query the Knowledge Graph for focus topics with `mcp_meristem-kg_kg_query` using `MATCH (c:ConceptNode) RETURN c.id, c.description LIMIT 10`.
+   - Run: `mcp_meristem-kg_kg_query`
+   - Verify: At least one concept row returns, since an empty result means the graph is not ingested.
+2. Fetch recent papers with the `scholarx` tool `get_recent_papers` and save the JSON to `papers.json`.
+   - Run: `scholarx`
+   - Verify: `python3 -c "import json;print(len(json.load(open('papers.json'))))"` prints a count above zero.
+3. Optionally sweep reach sources with `pulse_status()` followed by `pulse_search(source="hackernews", query=<topic>)`.
+   - Run: `pulse_status()`
+   - Verify: `pulse_status()` reports the chosen source as ready before trusting empty results.
+4. Score the papers with `python scripts/dynamic_scorer.py --papers papers.json --min-score 3.0 --output top_papers.json`.
+   - Run: `python scripts/dynamic_scorer.py --papers papers.json --min-score 3.0 --output top_papers.json`
+   - Verify: `top_papers.json` exists and lists the IDs that cleared the minimum score.
+5. Deduplicate against the graph with `kg_search` and queue the new IDs with the `scholarx` download tool.
+   - Run: `kg_search`
+   - Verify: `list_downloads` shows each new ID as queued or complete.
+6. Ingest the downloaded files with `mcp_meristem-kg_kg_ingest`.
+   - Run: `mcp_meristem-kg_kg_ingest`
+   - Verify: A `kg_search` for one ingested paper title returns its `Document` node.
+
+## Outputs
+
+- A `kg_search` for one ingested paper title returns its `Document` node.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: At least one concept row returns, since an empty result means the graph is not ingested | Call `search_papers` with a topic from Step 1 of the Steps list, or widen `days`, and confirm the server answers a `list_downloads` call |
+| Step 2 fails | The check did not hold: `python3 -c "import json;print(len(json.load(open('papers.json'))))"` prints a count above zero | Call `search_papers` with a topic from Step 1 of the Steps list, or widen `days`, and confirm the server answers a `list_downloads` call |
+| Step 3 fails | The check did not hold: `pulse_status()` reports the chosen source as ready before trusting empty results | Run `pulse_status()`, use only sources it reports as ready (hackernews, web, news), and ask the operator to configure the credential |
+| Step 4 fails | The check did not hold: `top_papers.json` exists and lists the IDs that cleared the minimum score | Lower `--min-score` (for example 1.5) and check `references/relevance_taxonomy.json` exists as the fallback taxonomy |
+| Step 5 fails | The check did not hold: `list_downloads` shows each new ID as queued or complete | Run `pulse_status()`, use only sources it reports as ready (hackernews, web, news), and ask the operator to configure the credential |
+| Step 6 fails | The check did not hold: A `kg_search` for one ingested paper title returns its `Document` node | Wait until `download_status` reports completion, then ingest again |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -1,0 +1,40 @@
+goal: Validate the workspace with repository-manager MCP tools, fix issues concurrently across projects
+  until zero errors remain, optionally bump versions and push, and audit worktree state (merged, in flight,
+  dangling).
+outputs:
+- Every project reports branch `main` and that the results contain the `bump` and `push` entries.
+steps:
+- objective: Confirm scope with the user by asking whether to run `rm_projects_validate` for validation
+    and fixes only, or also bump and push.
+  command: rm_projects_validate
+  verify: The answer is recorded, defaulting to validate and fix only.
+  on_failure: Fix the regressions with `failed_only=true` reruns, or switch the project to `main` after
+    asking the user, then rerun the final gate.
+- objective: Submit validation by calling `rm_projects_validate` with no `repositories` argument on the
+    first run.
+  command: rm_projects_validate
+  verify: The response returns `queued_count` and `queued_projects`.
+  on_failure: Stop, read the output of `rm_projects_validate`, fix the input it names and run the step
+    again.
+- objective: Poll with `rm_projects_validate_status` until `summary.running` is 0.
+  command: rm_projects_validate_status
+  verify: '`failed_projects_csv` and `failed_details` identify the failing repos, checking for a poison
+    pill when one workspace member error repeats everywhere.'
+  on_failure: Fix that project's `pyproject.toml` (`[build-system]` with `setuptools.build_meta` and a
+    `[project]` with `name` and `version`) and rerun validation.
+- objective: Fix each failure at its root cause per the Error Resolution Policy and rerun with `rm_projects_validate(failed_only=true)`.
+  command: rm_projects_validate(failed_only=true)
+  verify: '`summary.failed` decreases until it reaches 0.'
+  on_failure: Revert the rename, find the intended use of the variable, and complete the code or delete
+    it.
+- objective: Run the final gate with `rm_projects_validate` on all repositories with `force_revalidate=true`.
+  command: rm_projects_validate
+  verify: '`summary.failed` is 0 for the whole workspace.'
+  on_failure: Fix that project's `pyproject.toml` (`[build-system]` with `setuptools.build_meta` and a
+    `[project]` with `name` and `version`) and rerun validation.
+- objective: When bump and push were approved, call `rm_workspace_list_branches` first and add `auto_bump=true`
+    and `auto_push=true` to the final run.
+  command: rm_workspace_list_branches
+  verify: Every project reports branch `main` and that the results contain the `bump` and `push` entries.
+  on_failure: Fix the regressions with `failed_only=true` reruns, or switch the project to `main` after
+    asking the user, then rerun the final gate.

@@ -8,6 +8,7 @@ description: >-
   research-only work.
 license: MIT
 metadata:
+  spec_digest: '68cad32c649e25c64bb42f84811fcbb1332150250bf1e3e155741453244fa867'
   version: '1.7.0'
   author: Knuckles-Team
   domain: development
@@ -102,13 +103,51 @@ Every feature increment must complete all three phases before moving to the next
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Strict Test-Driven Development (TDD) methodology guide using the Red-Green- Refactor cycle.
+
 ## Steps
 
-1. Break the task into the smallest testable behaviors and pick the simplest one. Verify with `git status --short` that the working tree is clean enough to see only this increment's changes.
-2. Red: write one failing test for that behavior and run it with the repository's runner, for example `pytest -x tests/<file>::<test_name>`. Verify that it fails and that the failure message names the missing behavior.
-3. Green: write the minimum code to pass and run `pytest -x tests/<file>::<test_name>` plus the full suite with `pytest`. Verify that the new test and the whole suite pass.
-4. Refactor: remove duplication and improve names in small steps, running `pytest` after each change. Verify that the suite stays green after every step.
-5. Commit the increment with `git add -- <exact files>` and `git commit`, and repeat from step 2 for the next behavior. Verify with `git show --stat HEAD` that the commit holds one tested behavior.
+1. Break the task into the smallest testable behaviors and pick the simplest one.
+   - Run: `git status --short`
+   - Verify: With `git status --short` that the working tree is clean enough to see only this increment's changes.
+2. Red: write one failing test for that behavior and run it with the repository's runner, for example `pytest -x tests/<file>::<test_name>`.
+   - Run: `pytest -x tests/<file>::<test_name>`
+   - Verify: It fails and that the failure message names the missing behavior.
+3. Green: write the minimum code to pass and run `pytest -x tests/<file>::<test_name>` plus the full suite with `pytest`.
+   - Run: `pytest -x tests/<file>::<test_name>`
+   - Verify: The new test and the whole suite pass.
+4. Refactor: remove duplication and improve names in small steps, running `pytest` after each change.
+   - Run: `pytest`
+   - Verify: The suite stays green after every step.
+5. Commit the increment with `git add -- <exact files>` and `git commit`, and repeat from step 2 for the next behavior.
+   - Run: `git add -- <exact files>`
+   - Verify: With `git show --stat HEAD` that the commit holds one tested behavior.
+
+## Outputs
+
+- With `git show --stat HEAD` that the commit holds one tested behavior.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: With `git status --short` that the working tree is clean enough to see only this increment's changes | Stop, read the output of `git status --short`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: It fails and that the failure message names the missing behavior | Fix the setup until the failure message describes the missing behavior |
+| Step 3 fails | The check did not hold: The new test and the whole suite pass | Keep one test, delete or park the rest, and loop one test at a time |
+| Step 4 fails | The check did not hold: The suite stays green after every step | Revert the last small change with `git checkout -- <file>` for files you own and redo it in a smaller step |
+| Step 5 fails | The check did not hold: With `git show --stat HEAD` that the commit holds one tested behavior | Stop, read the output of `git add -- <exact files>`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

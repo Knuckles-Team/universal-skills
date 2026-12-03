@@ -1,0 +1,26 @@
+goal: Creates generative algorithmic art using p5.js with seeded randomness and interactive HTML artifacts.
+outputs:
+- The canvas renders and changing the seed produces a different output.
+steps:
+- objective: Write the philosophy file with `cat > philosophy.md` (or your editor) following Step 1.
+  command: cat > philosophy.md
+  verify: '`grep -c "" philosophy.md` shows a name line plus 4-6 paragraphs.'
+  on_failure: Stop, read the output of `cat > philosophy.md`, fix the input it names and run the step
+    again.
+- objective: Implement the sketch in p5.js with seeded `randomSeed` and `noiseSeed` as in Step 2.
+  command: randomSeed
+  verify: '`grep -n "randomSeed\|noiseSeed" <sketch>` finds both calls.'
+  on_failure: Call both with the seed at the start of `setup()` and regenerate.
+- objective: Assemble the single HTML file from the Step 3 structure with `<name>.html`.
+  command: <name>.html
+  verify: '`grep -c "p5.min.js" <name>.html` returns 1 and no other external files are referenced.'
+  on_failure: Stop, read the output of `<name>.html`, fix the input it names and run the step again.
+- objective: Check the required controls with `grep -n "prevSeed\|nextSeed\|randomSeed\|downloadPNG\|regenerate\|resetParams"
+    <name>.html`.
+  command: grep -n "prevSeed\|nextSeed\|randomSeed\|downloadPNG\|regenerate\|resetParams" <name>.html
+  verify: Each control function is both defined and wired to a button.
+  on_failure: Call both with the seed at the start of `setup()` and regenerate.
+- objective: Open the HTML in a browser, for example with `agent-browser open file://$PWD/<name>.html`.
+  command: agent-browser open file://$PWD/<name>.html
+  verify: The canvas renders and changing the seed produces a different output.
+  on_failure: Call both with the seed at the start of `setup()` and regenerate.

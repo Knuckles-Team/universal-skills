@@ -1,0 +1,29 @@
+goal: Type-safe React development with TypeScript covering components, hooks, events, Server Components,
+  routing, performance optimization, and architectural best practices.
+outputs:
+- No CRITICAL rule from the Quick Reference is violated.
+steps:
+- objective: Locate the relevant guidance.
+  command: ls references/ rules/ | head
+  verify: With `ls references/ rules/ | head` that the topic file exists (hooks, events, React 19, or
+    a rule prefix such as `async-` or `rerender-`).
+  on_failure: Stop, read the output of `ls references/ rules/ | head`, fix the input it names and run
+    the step again.
+- objective: Read the matching rule or reference file, for example `sed -n 1,60p rules/async-parallel.md`.
+  command: sed -n 1,60p rules/async-parallel.md
+  verify: You can state its incorrect and correct code patterns.
+  on_failure: Stop, read the output of `sed -n 1,60p rules/async-parallel.md`, fix the input it names
+    and run the step again.
+- objective: Implement the change in typed TypeScript following the rule.
+  command: npx tsc --noEmit
+  verify: With `npx tsc --noEmit` that there are no type errors.
+  on_failure: Stop, read the output of `npx tsc --noEmit`, fix the input it names and run the step again.
+- objective: Run the project tests and linter with `npm test` and `npm run lint`.
+  command: npm test
+  verify: Both exit with status 0.
+  on_failure: Stop, read the output of `npm test`, fix the input it names and run the step again.
+- objective: Check performance-sensitive changes against the CRITICAL rules with `grep -n "CRITICAL" SKILL.md`.
+  command: grep -n "CRITICAL" SKILL.md
+  verify: No CRITICAL rule from the Quick Reference is violated.
+  on_failure: Stop, read the output of `grep -n "CRITICAL" SKILL.md`, fix the input it names and run the
+    step again.

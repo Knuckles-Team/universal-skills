@@ -3,6 +3,7 @@ name: strategy-export
 description: >-
   Parallel execution workflow for strategy export using the Unified Parallel Engine
 metadata:
+  spec_digest: '035021103c6bd621e0e5bdfe1798f3ae03509b9e01dc4cd73582c49ddb3906ca'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 >-
 
+<!-- spec:begin -->
+## Goal
+
+Parallel execution workflow for strategy export using the Unified Parallel Engine
+
 ## Steps
 
-1. Select a validated strategy with `emerald_strategy_list()`. Verify that the chosen strategy id appears in the returned list.
-2. Export it with `emerald_strategy_export(strategy_id=..., format="pinescript")`. Verify that the call returns non-empty source in the target format.
-3. Deploy to freqtrade in dry-run mode via the freqtrade backend with `dry_run` enabled. Verify that the freqtrade logs show dry-run and no live orders.
-4. Publish to the community registry via meristem `strategy_sharing.py`. Verify that the registry returns a published entry for the strategy id.
-5. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. Select a validated strategy with `emerald_strategy_list()`.
+   - Run: `emerald_strategy_list()`
+   - Verify: The chosen strategy id appears in the returned list.
+2. Export it with `emerald_strategy_export(strategy_id=..., format="pinescript")`.
+   - Run: `emerald_strategy_export(strategy_id=..., format="pinescript")`
+   - Verify: The call returns non-empty source in the target format.
+3. Deploy to freqtrade in dry-run mode via the freqtrade backend with `dry_run` enabled.
+   - Run: `dry_run`
+   - Verify: The freqtrade logs show dry-run and no live orders.
+4. Publish to the community registry via meristem `strategy_sharing.py`.
+   - Run: `strategy_sharing.py`
+   - Verify: The registry returns a published entry for the strategy id.
+5. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The chosen strategy id appears in the returned list | Run `strategy-tournament` or `walk-forward-validation` first to validate one. |
+| Step 2 fails | The check did not hold: The call returns non-empty source in the target format | Use one of PineScript, MQL5 or TDX as the `format` argument and call `emerald_strategy_export` again. |
+| Step 3 fails | The check did not hold: The freqtrade logs show dry-run and no live orders | Stop it and set `dry_run` to true in the freqtrade config before redeploying. |
+| Step 4 fails | The check did not hold: The registry returns a published entry for the strategy id | Stop, read the output of `strategy_sharing.py`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Select Strategy
 **Agent**: `data-fetcher`

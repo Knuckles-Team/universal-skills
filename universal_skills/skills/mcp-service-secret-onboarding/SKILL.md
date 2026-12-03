@@ -3,6 +3,7 @@ name: mcp-service-secret-onboarding
 description: >-
   Onboard or rotate a fleet MCP service auth secret end to end: provision a Keycloak service-account client, store the secret in OpenBao, inject it into the Portainer stack and redeploy, then verify the served call. Use when an MCP service returns 401 on missing or stale admin credentials, when rotating a client secret, or when wiring a new service account. Do NOT use for human logins.
 metadata:
+  spec_digest: 'e85974711ce34eec17e2646f35e824740a7504b8f5426959498aeda8a5cd4e6a'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -37,12 +38,47 @@ Deliver a service-account secret to a fleet MCP service end-to-end so the served
 authenticates instead of 401-ing: provision the Keycloak client, store the secret in the
 vault, inject it into the Portainer stack, redeploy, and verify.
 
+<!-- spec:begin -->
+## Goal
+
+Onboard or rotate a fleet MCP service auth secret end to end: provision a Keycloak service-account client, store the secret in OpenBao, inject it into the Portainer stack and redeploy, then verify the served call.
+
 ## Steps
 
-1. Provision the service-account client with `kc_clients` and `kc_realms` (skill `keycloak-client-onboarder`). Verify that `client_secret` is returned and the client has `serviceAccountsEnabled=true`.
-2. Write the credentials with `open_kv` to `apps/<service>` (skill `secret-vault-manager`). Verify that reading `apps/<service>` returns `client_id`, `client_secret` and `realm`.
-3. Inject the env vars with `portainer_stack_env.py --compose-file <repo compose> --set-json` (skill `portainer-sync-agent`). Verify that the redeployed stack shows the `- VAR=${VAR}` lines in its stored compose.
-4. Confirm the service with `pt_docker` (skill `analyze-portainer-health`). Verify that the service is 1/1 and a served call such as list-realms returns 200 before and after the token TTL.
+1. Provision the service-account client with `kc_clients` and `kc_realms` (skill `keycloak-client-onboarder`).
+   - Run: `kc_clients`
+   - Verify: `client_secret` is returned and the client has `serviceAccountsEnabled=true`.
+2. Write the credentials with `open_kv` to `apps/<service>` (skill `secret-vault-manager`).
+   - Run: `open_kv`
+   - Verify: Reading `apps/<service>` returns `client_id`, `client_secret` and `realm`.
+3. Inject the env vars with `portainer_stack_env.py --compose-file <repo compose> --set-json` (skill `portainer-sync-agent`).
+   - Run: `portainer_stack_env.py --compose-file <repo compose> --set-json`
+   - Verify: The redeployed stack shows the `- VAR=${VAR}` lines in its stored compose.
+4. Confirm the service with `pt_docker` (skill `analyze-portainer-health`).
+   - Run: `pt_docker`
+   - Verify: The service is 1/1 and a served call such as list-realms returns 200 before and after the token TTL.
+
+## Outputs
+
+- The service is 1/1 and a served call such as list-realms returns 200 before and after the token TTL.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `client_secret` is returned and the client has `serviceAccountsEnabled=true` | Grant the needed role to the service account in `kc_users` and redeploy |
+| Step 2 fails | The check did not hold: Reading `apps/<service>` returns `client_id`, `client_secret` and `realm` | Re-run `portainer_stack_env.py` with `--compose-file` pointing at the repo compose and redeploy |
+| Step 3 fails | The check did not hold: The redeployed stack shows the `- VAR=${VAR}` lines in its stored compose | Re-run `portainer_stack_env.py` with `--compose-file` pointing at the repo compose and redeploy |
+| Step 4 fails | The check did not hold: The service is 1/1 and a served call such as list-realms returns 200 before and after the token TTL | Grant the needed role to the service account in `kc_users` and redeploy |
+<!-- spec:end -->
 
 ### Step 0: Provision Identity [skill: keycloak-client-onboarder]
 **Agent**: `identity-agent`

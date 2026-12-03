@@ -1,0 +1,13 @@
+goal: Connect to a supplied set of targets, parse their TLS certificates for expiration and grade, and
+  render the results as a formatted sweep report.
+outputs:
+- '`sweep_document` exists and lists every target.'
+steps:
+- objective: Check the targets by invoking `$ssl-expiry-checker` with the host list.
+  command: $ssl-expiry-checker
+  verify: '`expiry_report` has one entry per target with `days_remaining` and `status`.'
+  on_failure: Verify the name with `dig +short <host>`, correct the target list, and re-invoke `$ssl-expiry-checker`.
+- objective: Render the report by invoking `$document-converter` with `expiry_report`.
+  command: $document-converter
+  verify: '`sweep_document` exists and lists every target.'
+  on_failure: Re-run `$ssl-expiry-checker` until `expiry_report` is populated, and pass it to `$document-converter`.

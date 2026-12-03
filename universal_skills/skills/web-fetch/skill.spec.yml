@@ -1,0 +1,13 @@
+goal: Compatibility alias that forwards one URL to the web-crawler skill with a page limit of one.
+outputs:
+- The file is listed, since this alias loads it at run time.
+steps:
+- objective: Fetch a single page with `python scripts/fetch.py --url "https://example.org/page"`.
+  command: python scripts/fetch.py --url "https://example.org/page"
+  verify: The command exits 0 and prints one Document ID with its `cite` lines.
+  on_failure: Stop, read the output of `python scripts/fetch.py --url "https://example.org/page"`, fix
+    the input it names and run the step again.
+- objective: Check that the sibling crawler is present with `ls ../web-crawler/scripts/crawl.py`.
+  command: ls ../web-crawler/scripts/crawl.py
+  verify: The file is listed, since this alias loads it at run time.
+  on_failure: Restore the real `web-crawler` skill folder next to `web-fetch` and rerun.

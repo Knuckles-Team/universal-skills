@@ -1,0 +1,22 @@
+goal: Outline, draft, and edit show notes from a supplied episode transcript, then run a final readiness
+  check.
+outputs:
+- The result contains a non-empty `readiness_decision`.
+steps:
+- objective: Invoke `$content-outline-builder` with the workflow inputs and the episode transcript.
+  command: $content-outline-builder
+  verify: The result contains a non-empty `approved_outline`.
+  on_failure: Check the transcript length with `wc -w` on the source file and re-invoke `$content-outline-builder`
+    with the complete text
+- objective: Invoke `$content-draft-writer` with the inputs, transcript and `approved_outline`.
+  command: $content-draft-writer
+  verify: The result contains a non-empty `show_notes_draft`.
+  on_failure: Re-invoke `$content-draft-writer` with the transcript and `approved_outline`
+- objective: Invoke `$copy-editor` with `show_notes_draft` and the inputs.
+  command: $copy-editor
+  verify: The result contains a non-empty `edited_show_notes`.
+  on_failure: Stop, read the output of `$copy-editor`, fix the input it names and run the step again.
+- objective: Invoke `$publication-preflight` with `edited_show_notes` and the publication requirements.
+  command: $publication-preflight
+  verify: The result contains a non-empty `readiness_decision`.
+  on_failure: Fix the items listed in `readiness_decision` and re-run `$publication-preflight`

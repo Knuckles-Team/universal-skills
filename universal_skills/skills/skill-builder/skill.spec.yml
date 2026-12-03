@@ -1,0 +1,34 @@
+goal: Scaffold and package one atomic skill in the universal-skills catalog with valid routing metadata
+  and only the resource directories it needs.
+outputs:
+- They exit 0.
+steps:
+- objective: Decide that the capability is one atomic skill and pick a kebab-case name of at most 64 characters.
+  command: ls universal_skills/*/<name>
+  verify: With `ls universal_skills/*/<name>` that the name is not already taken.
+  on_failure: Split it, and move the ordered composition to a `<domain>-workflows` skill
+- objective: Scaffold with `python universal_skills/skills/skill-builder/scripts/init_skill.py <name>
+    --path universal_skills/<domain> --description "<what it does. Use when ...>" --resources references`.
+  command: python universal_skills/skills/skill-builder/scripts/init_skill.py <name> --path universal_skills/<domain>
+    --description "<what it does. Use when ...>" --resources references
+  verify: '`ls universal_skills/<domain>/<name>` shows `SKILL.md` and only the requested resource folders.'
+  on_failure: Use a direct child of `universal_skills` that is not a `-workflows` domain, or build a workflow
+    with `skill-workflow-builder`
+- objective: Replace the generated instruction with the minimal domain procedure, and add scripts only
+    for fragile operations.
+  command: grep -rn "TOD[O]\|depends_on\|### Step" universal_skills/<domain>/<name>
+  verify: '`grep -rn "TOD[O]\|depends_on\|### Step" universal_skills/<domain>/<name>` prints nothing.'
+  on_failure: Stop, read the output of `grep -rn "TOD[O]\|depends_on\|### Step" universal_skills/<domain>/<name>`,
+    fix the input it names and run the step again.
+- objective: Package with `python universal_skills/skills/skill-builder/scripts/package_skill.py universal_skills/<domain>/<name>
+    dist`.
+  command: python universal_skills/skills/skill-builder/scripts/package_skill.py universal_skills/<domain>/<name>
+    dist
+  verify: '`ls dist` shows the new `.skill` archive and that the packager reported no validation errors.'
+  on_failure: Remove the offending items named in the error and package again
+- objective: Run the repository atomicity and portability checks, for example `python scripts/check_atomicity.py
+    --strict`.
+  command: python scripts/check_atomicity.py --strict
+  verify: They exit 0.
+  on_failure: Stop, read the output of `python scripts/check_atomicity.py --strict`, fix the input it
+    names and run the step again.

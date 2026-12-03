@@ -1,0 +1,23 @@
+goal: Review UI code for Web Interface Guidelines compliance.
+outputs:
+- Every reported line matches the form `path:NN` and no finding lacks a location.
+steps:
+- objective: Fetch the current rules with WebFetch from `https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md`.
+  command: https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md
+  verify: The returned text contains the rule list and the output format instructions.
+  on_failure: Stop, read the output of `https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md`,
+    fix the input it names and run the step again.
+- objective: Resolve the files to review with `git ls-files 'src/**/*.tsx'` (or the pattern the user gave)
+    and ask the user when none is given.
+  command: git ls-files 'src/**/*.tsx'
+  verify: The command prints at least one path.
+  on_failure: Stop, read the output of `git ls-files 'src/**/*.tsx'`, fix the input it names and run the
+    step again.
+- objective: Read each file and apply every fetched rule.
+  command: grep -n "<quoted text>" <file>
+  verify: Each finding quotes a real line, checked with `grep -n "<quoted text>" <file>`.
+  on_failure: Re-read each file with `cat -n <file>` and cite the printed numbers.
+- objective: Report findings in the terse `file:line` format the guidelines specify.
+  command: file:line
+  verify: Every reported line matches the form `path:NN` and no finding lacks a location.
+  on_failure: Re-read each file with `cat -n <file>` and cite the printed numbers.

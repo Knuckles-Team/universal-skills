@@ -1,0 +1,17 @@
+goal: End-to-end deployment of an infrastructure platform using docker-compose files and Portainer MCP.
+outputs:
+- '`graph_query` returns the stored stack node linked to the endpoint.'
+steps:
+- objective: Resolve the target endpoint ID with `portainer_get_endpoints` (Step 0).
+  command: portainer_get_endpoints
+  verify: The response contains an endpoint with a numeric `id` and the expected name.
+  on_failure: Check the Portainer URL and token configuration and call the tool again with a valid token
+- objective: Create the standalone stack from the docker-compose file with `portainer_stack` (Step 1).
+  command: portainer_stack
+  verify: The stack appears in `portainer_stack` list output with status active and that its services
+    are running.
+  on_failure: Run `docker compose -f <file> config` to find the error, fix it, and recreate the stack
+- objective: Persist the deployment record with `graph_write` (Step 2).
+  command: graph_write
+  verify: '`graph_query` returns the stored stack node linked to the endpoint.'
+  on_failure: Update the existing stack through `portainer_stack` instead, or choose a new stack name

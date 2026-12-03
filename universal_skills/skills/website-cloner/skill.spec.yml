@@ -1,0 +1,37 @@
+goal: High-fidelity website reverse-engineering and cloning into a Next.js/Tailwind v4/shadcn codebase.
+outputs:
+- Spacing, hover transitions and font weights match for each section, and note any difference in the spec
+  file.
+steps:
+- objective: Prepare the browser and scaffold per Workflow Step 1 by running `python scripts/init_scaffold.py`
+    in an empty project directory.
+  command: python scripts/init_scaffold.py
+  verify: '`npm run build` exits 0 and `ls src/app/layout.tsx` lists the file.'
+  on_failure: Run it in a new empty directory, or answer `y` only when overwriting is intended.
+- objective: Audit the target URL per Workflow Steps 2-3 and record the sections in `docs/research/PAGE_TOPOLOGY.md`.
+  command: docs/research/PAGE_TOPOLOGY.md
+  verify: '`grep -c "^#" docs/research/PAGE_TOPOLOGY.md` is at least the number of visual sections found.'
+  on_failure: Stop, read the output of `docs/research/PAGE_TOPOLOGY.md`, fix the input it names and run
+    the step again.
+- objective: Extract fonts, colors, assets and icons per Workflow Steps 4-6 into `src/app/globals.css`,
+    `public/` and `src/components/icons.tsx`.
+  command: src/app/globals.css
+  verify: '`ls public src/components/icons.tsx` lists the downloaded assets and the icon file.'
+  on_failure: Stop, read the output of `src/app/globals.css`, fix the input it names and run the step
+    again.
+- objective: Write one spec per section per Workflow Step 7 using `references/component_spec_template.md`.
+  command: references/component_spec_template.md
+  verify: '`ls docs/research/components/*.spec.md` lists a spec for every section in the topology.'
+  on_failure: Stop, read the output of `references/component_spec_template.md`, fix the input it names
+    and run the step again.
+- objective: Build each section per Workflow Step 8 and type-check with `npx tsc --noEmit`.
+  command: npx tsc --noEmit
+  verify: The command exits 0 after every section.
+  on_failure: Stop, read the output of `npx tsc --noEmit`, fix the input it names and run the step again.
+- objective: Compare the clone against the target with side-by-side screenshots per Workflow Step 9, served
+    by `npm run dev`.
+  command: npm run dev
+  verify: Spacing, hover transitions and font weights match for each section, and note any difference
+    in the spec file.
+  on_failure: Re-extract with `getComputedStyle()` using the snippets in `references/extraction_scripts.md`
+    and update the spec file.

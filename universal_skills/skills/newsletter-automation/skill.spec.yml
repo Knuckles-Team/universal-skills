@@ -1,0 +1,31 @@
+goal: Research, outline, draft, verify, and edit a sourced newsletter issue, then run a final readiness
+  check.
+outputs:
+- The result contains a non-empty `readiness_decision`.
+steps:
+- objective: Invoke `$web-search` with the topic and audience.
+  command: $web-search
+  verify: The result contains a non-empty `source_packet`.
+  on_failure: Stop, read the output of `$web-search`, fix the input it names and run the step again.
+- objective: Invoke `$content-outline-builder` with the workflow inputs and `source_packet`.
+  command: $content-outline-builder
+  verify: The result contains a non-empty `approved_outline`.
+  on_failure: Stop, read the output of `$content-outline-builder`, fix the input it names and run the
+    step again.
+- objective: Invoke `$content-draft-writer` with the inputs, `source_packet` and `approved_outline`.
+  command: $content-draft-writer
+  verify: The result contains a non-empty `sourced_draft`.
+  on_failure: Re-invoke `$content-draft-writer` with `source_packet` and `approved_outline`
+- objective: Invoke `$citation-auditor` with `sourced_draft` and `source_packet`.
+  command: $citation-auditor
+  verify: The result contains a non-empty `citation_audit`.
+  on_failure: Replace flagged links using `$web-search` and re-run `$citation-auditor`
+- objective: Invoke `$copy-editor` with `sourced_draft`, `citation_audit` and the inputs.
+  command: $copy-editor
+  verify: The result contains a non-empty `edited_draft`.
+  on_failure: Replace flagged links using `$web-search` and re-run `$citation-auditor`
+- objective: Invoke `$publication-preflight` with `edited_draft`, `citation_audit` and the publication
+    requirements.
+  command: $publication-preflight
+  verify: The result contains a non-empty `readiness_decision`.
+  on_failure: Fix the items listed in `readiness_decision` and re-run `$publication-preflight`

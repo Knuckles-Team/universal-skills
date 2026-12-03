@@ -1,0 +1,31 @@
+goal: Run 7-phase predicative up/down BTC trend prediction strategies on 15m contracts
+outputs:
+- '`exported_metrics_success` is true and the dashboard shows the new datapoint.'
+steps:
+- objective: Pull 15m BTC/USD candles via `mcp_market_data`.
+  command: mcp_market_data
+  verify: The `ohlcv_candles` output covers a contiguous window with no missing 15m bars.
+  on_failure: Re-request the window from `mcp_market_data` with a wider start time and abort the cycle
+    if gaps persist
+- objective: Compute moving averages, variance and z-scores via `mcp_signals`.
+  command: mcp_signals
+  verify: '`computed_signals` contains no NaN values.'
+  on_failure: Stop, read the output of `mcp_signals`, fix the input it names and run the step again.
+- objective: Run the 7-phase up/down algorithm via `mcp_strategy`.
+  command: mcp_strategy
+  verify: '`up_down_prediction` carries a direction and a confidence value.'
+  on_failure: Stop, read the output of `mcp_strategy`, fix the input it names and run the step again.
+- objective: Derive stop-loss and take-profit thresholds via `mcp_risk`.
+  command: mcp_risk
+  verify: '`validated_risk_parameters` are positive and consistent with current volatility.'
+  on_failure: Stop, read the output of `mcp_risk`, fix the input it names and run the step again.
+- objective: Submit the CLOB limit order via `mcp_orders`.
+  command: mcp_orders
+  verify: '`submitted_prediction_order` returns an order id and a live or filled status.'
+  on_failure: Rebuild the order with fresh parameters from Step 4 and confirm balance via `mcp_portfolio`
+    before resubmitting
+- objective: Export metrics through `infrastructure-orchestrator`.
+  command: infrastructure-orchestrator
+  verify: '`exported_metrics_success` is true and the dashboard shows the new datapoint.'
+  on_failure: Check the endpoint with `infrastructure-orchestrator` health output and re-export the cached
+    metrics once it is back

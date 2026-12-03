@@ -1,0 +1,25 @@
+goal: Connects to Nextcloud using nextcloud-agent, retrieves latest calendar events and task files, interacts
+  with the user to discover scheduling modifications, and applies updates/adds/removes to synchronize
+  their personal schedule.
+outputs:
+- A `graph_query` returns the new nodes.
+steps:
+- objective: Retrieve calendars and tasks with `nextcloud_calendar` `list_calendars`, `list_calendar_events`
+    and `nextcloud_files` `list_files`.
+  command: nextcloud_calendar
+  verify: '`calendars`, `events` and `tasks` are returned.'
+  on_failure: Check the nextcloud-agent credentials and reconnect
+- objective: Summarize the schedule to the user and ask for changes.
+  command: user_schedule_instructions
+  verify: '`user_schedule_instructions` is recorded with the user''s confirmation.'
+  on_failure: Stop, read the output of `user_schedule_instructions`, fix the input it names and run the
+    step again.
+- objective: Apply changes with `nextcloud_calendar` `create_calendar_event` and `nextcloud_files` write
+    tools.
+  command: nextcloud_calendar
+  verify: Re-listing with `list_calendar_events` shows the change.
+  on_failure: Check the nextcloud-agent credentials and reconnect
+- objective: Persist the results with `graph_write`.
+  command: graph_write
+  verify: A `graph_query` returns the new nodes.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

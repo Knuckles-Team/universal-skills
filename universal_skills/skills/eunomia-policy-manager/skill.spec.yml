@@ -1,0 +1,29 @@
+goal: Manage Eunomia authorization policies for the MCP server fleet.
+outputs:
+- '`python scripts/list_policies.py --endpoint <runtime endpoint>` now shows the pushed policy names and
+  rules.'
+steps:
+- objective: Resolve the Eunomia connection through AgentConfig and confirm the SDK with `python -c "import
+    eunomia_sdk"`.
+  command: python -c "import eunomia_sdk"
+  verify: The command exits with no error and that the endpoint value is available at runtime.
+  on_failure: Run the AgentConfig connection check for the Eunomia profile and fix the profile, without
+    disabling TLS.
+- objective: List the current server policies with `python scripts/list_policies.py --endpoint <runtime
+    endpoint>`.
+  command: python scripts/list_policies.py --endpoint <runtime endpoint>
+  verify: The output prints `Successfully retrieved N policies` with each name and default effect.
+  on_failure: Run the AgentConfig connection check for the Eunomia profile and fix the profile, without
+    disabling TLS.
+- objective: To change policies, generate files with `python scripts/create_policies.py` and edit them
+    under `services/eunomia/policies/`.
+  command: python scripts/create_policies.py
+  verify: '`ls services/eunomia/policies/*.json` lists one file per service and `python -m json.tool <file>`
+    parses.'
+  on_failure: Stop, read the output of `python scripts/create_policies.py`, fix the input it names and
+    run the step again.
+- objective: Push with `python scripts/push_policies.py --endpoint <runtime endpoint>` and re-list.
+  command: python scripts/push_policies.py --endpoint <runtime endpoint>
+  verify: '`python scripts/list_policies.py --endpoint <runtime endpoint>` now shows the pushed policy
+    names and rules.'
+  on_failure: Check `--policy-dir` points at the directory holding the JSON files and push again.

@@ -1,0 +1,25 @@
+goal: Collects pricing indicators, extracts structural features, fits Hidden Markov Model classifiers,
+  and adapts strategy params to structural shifts.
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: Collect tick volumes, bid-ask spreads and rolling volatilities with `graph_query` and `sx_search`.
+  command: graph_query
+  verify: '`market-regime-raw-data` spans a continuous period without gaps.'
+  on_failure: Fill the gap with another `sx_search` source or trim the period to the continuous range.
+- objective: Normalize features and compute volatility and trend indicators with `graph_analyze`.
+  command: graph_analyze
+  verify: '`structured-regime-features` has no NaN values.'
+  on_failure: Stop, read the output of `graph_analyze`, fix the input it names and run the step again.
+- objective: Fit a Hidden Markov Model with `graph_query` and `graph_analyze` to classify market state.
+  command: graph_query
+  verify: '`hmm-state-classifications` assigns a state to every period.'
+  on_failure: Smooth the features with a longer rolling window and refit.
+- objective: Modify strategy parameters from the detected state using `graph_write`.
+  command: graph_write
+  verify: '`adapted-parameters-configs` records the state that triggered each change.'
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

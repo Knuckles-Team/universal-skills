@@ -1,0 +1,17 @@
+goal: Assesses user fitness goals, queries appropriate strength training exercises, constructs a custom
+  workout routine, and registers it using wger-agent tools.
+outputs:
+- A `graph_query` returns the new nodes.
+steps:
+- objective: Assess goals and query exercises with the `wger_exercise` tool.
+  command: wger_exercise
+  verify: '`exercises` match the muscle group.'
+  on_failure: Broaden the search query or drop the muscle group filter in `wger_exercise`
+- objective: Create the routine with `wger_routine` and configure it with `wger_routineconfig`.
+  command: wger_routine
+  verify: The routine lists its days and exercises.
+  on_failure: Stop, read the output of `wger_routine`, fix the input it names and run the step again.
+- objective: Persist with `graph_write`.
+  command: graph_write
+  verify: A `graph_query` returns the new nodes.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

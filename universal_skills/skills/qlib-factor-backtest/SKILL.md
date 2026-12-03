@@ -7,6 +7,7 @@ description: >-
   discover new factors or place trades.
 license: MIT
 metadata:
+  spec_digest: '9c69ea639b43979421543adb8f6e4424299ee14f088ba964be81999c887ad09a'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -32,10 +33,39 @@ Compose the named atomic skills without adding factor-discovery logic here.
 
 Provide the factor definition(s), asset universe, and date range.
 
+<!-- spec:begin -->
+## Goal
+
+Ingest market data for a supplied universe and backtest a supplied alpha-factor definition with Qlib.
+
 ## Steps
 
-1. Ingest market data for the universe and date range with `$quant-data-ingest`. Verify that `normalized_market_dataset` covers every asset in the universe for the full range.
-2. Backtest the supplied factor definitions with `$qlib-backtester` using `normalized_market_dataset`. Verify that `backtest_report` contains performance metrics for each factor.
+1. Ingest market data for the universe and date range with `$quant-data-ingest`.
+   - Run: `$quant-data-ingest`
+   - Verify: `normalized_market_dataset` covers every asset in the universe for the full range.
+2. Backtest the supplied factor definitions with `$qlib-backtester` using `normalized_market_dataset`.
+   - Run: `$qlib-backtester`
+   - Verify: `backtest_report` contains performance metrics for each factor.
+
+## Outputs
+
+- `backtest_report` contains performance metrics for each factor.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `normalized_market_dataset` covers every asset in the universe for the full range | Extend the date range in the inputs and repeat both steps. |
+| Step 2 fails | The check did not hold: `backtest_report` contains performance metrics for each factor | Rewrite the factor to use fields listed in `normalized_market_dataset` and re-run `$qlib-backtester`. |
+<!-- spec:end -->
 
 ### Step 0: quant-data-ingest [skill: quant-data-ingest]
 

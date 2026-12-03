@@ -1,0 +1,24 @@
+goal: OS and hardware information sweep across all inventory hosts.
+outputs:
+- The typed result nodes are returned by `graph_query`.
+steps:
+- objective: List inventory hosts with the `discovery-agent` using `tun_tm_hosts`.
+  command: discovery-agent
+  verify: The host list shows a connectivity status for each host.
+  on_failure: Stop, read the output of `discovery-agent`, fix the input it names and run the step again.
+- objective: Collect CPU, memory, disk and OS details from every reachable host.
+  command: cpu
+  verify: '`cpu`, `memory`, `disk` and `os` values are returned for each.'
+  on_failure: Stop, read the output of `cpu`, fix the input it names and run the step again.
+- objective: Detect accelerators with `lspci` or `nvidia-smi` on every reachable host.
+  command: lspci
+  verify: '`gpu` and `driver` values are returned or recorded as absent.'
+  on_failure: Stop, read the output of `lspci`, fix the input it names and run the step again.
+- objective: Update the Knowledge Graph with `HardwareNode` and `GPUAccelerator` nodes linked by `HAS_ACCELERATOR`.
+  command: HardwareNode
+  verify: '`graph_query` returns the updated nodes.'
+  on_failure: Read the write error and correct the node identifier before writing again.
+- objective: Persist the run with `graph_write`.
+  command: graph_write
+  verify: The typed result nodes are returned by `graph_query`.
+  on_failure: Read the write error and correct the node identifier before writing again.

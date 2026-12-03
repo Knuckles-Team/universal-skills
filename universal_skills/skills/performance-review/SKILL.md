@@ -4,6 +4,7 @@ description: 'Run an employee performance review: gather OKRs and metrics, analy
   against targets, and generate a review report. Use for periodic or annual performance
   evaluations and OKR tracking.'
 metadata:
+  spec_digest: '3c4efae84605a448bdc323f318880aaa7e604d7af100659baf343c74ea283962'
   version: '1.7.0'
   skill_type: workflow
   domain: ops-workflows
@@ -30,12 +31,47 @@ metadata:
 Periodic performance evaluation leveraging KG OKR cascading
 for transparent, data-driven reviews.
 
+<!-- spec:begin -->
+## Goal
+
+Run an employee performance review: gather OKRs and metrics, analyze performance against targets, and generate a review report.
+
 ## Steps
 
-1. Gather OKRs via `graph_query` with cascadesTo traversal. Verify that individual OKRs have `okrProgress`.
-2. Compute metrics with `graph_query` and `data_science_mcp`. Verify that completion rate and benchmarks exist.
-3. Generate the review with `graph_write` and `document_tools`. Verify that the document includes the OKR scorecard.
-4. Persist a `PerformanceReview` node. Verify that `graph_query` shows the `reviewedIn` edge.
+1. Gather OKRs via `graph_query` with cascadesTo traversal.
+   - Run: `graph_query`
+   - Verify: Individual OKRs have `okrProgress`.
+2. Compute metrics with `graph_query` and `data_science_mcp`.
+   - Run: `graph_query`
+   - Verify: Completion rate and benchmarks exist.
+3. Generate the review with `graph_write` and `document_tools`.
+   - Run: `graph_write`
+   - Verify: The document includes the OKR scorecard.
+4. Persist a `PerformanceReview` node.
+   - Run: `PerformanceReview`
+   - Verify: `graph_query` shows the `reviewedIn` edge.
+
+## Outputs
+
+- `graph_query` shows the `reviewedIn` edge.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Individual OKRs have `okrProgress` | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Completion rate and benchmarks exist | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The document includes the OKR scorecard | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `graph_query` shows the `reviewedIn` edge | Stop, read the output of `PerformanceReview`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: Gather OKR Progress
 **Agent**: `hr-coordinator`

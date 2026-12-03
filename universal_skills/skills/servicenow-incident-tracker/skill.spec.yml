@@ -1,0 +1,28 @@
+goal: Fetch active ServiceNow incidents ordered with higher priority showing first
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: Fetch active incidents with `servicenow_get_incidents` using `sysparm_query="active=true^ORDERBYpriority"`.
+  command: servicenow_get_incidents
+  verify: Critical priority incidents appear first.
+  on_failure: Stop, read the output of `servicenow_get_incidents`, fix the input it names and run the
+    step again.
+- objective: Present the prioritized incidents from `servicenow_get_incidents` and ask which to inspect.
+  command: servicenow_get_incidents
+  verify: The user selected an incident or declined to inspect.
+  on_failure: Stop, read the output of `servicenow_get_incidents`, fix the input it names and run the
+    step again.
+- objective: Fetch full details with `servicenow_get_incident` using `incident_id="<sys_id>"`.
+  command: servicenow_get_incident
+  verify: The response contains history, comments and SLA fields.
+  on_failure: Call again passing `incident_id="<sys_id>"`.
+- objective: Display the `servicenow_get_incident` history, comments, SLA status and remediation plan
+    to the user.
+  command: servicenow_get_incident
+  verify: The user confirmed the summary before any follow-up action.
+  on_failure: Stop, read the output of `servicenow_get_incident`, fix the input it names and run the step
+    again.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

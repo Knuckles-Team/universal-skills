@@ -1,0 +1,34 @@
+goal: Write a complete first draft from an approved outline, source packet, audience, and voice constraints
+  while preserving claim-to-source traceability.
+outputs:
+- The ledger lists unresolved claims, deviations, missing assets, word count, and citation assumptions,
+  and that nothing was published.
+steps:
+- objective: 'Confirm all required inputs are present: outline, audience, format, length, voice guide,
+    source packet, citation style. Run `ls` on the supplied files.'
+  command: ls
+  verify: Every missing item is stated to the user before drafting.
+  on_failure: Leave the claim out or flag it in the ledger; do not invent a statistic or citation
+- objective: Draft each section in outline order, attaching source identifiers as you write.
+  command: grep -c "\[S[0-9]*\]" draft.md
+  verify: Each factual sentence carries an ID found by `grep -c "\[S[0-9]*\]" draft.md` or the citation
+    style in use.
+  on_failure: Draft as outlined, record the contradiction in the ledger deviations, and ask for a revised
+    outline
+- objective: Mark unresolved or weakly supported claims in place instead of asserting them. Run `grep
+    -n "TOD[O]\|UNSOURCED" draft.md`.
+  command: grep -n "TOD[O]\|UNSOURCED" draft.md
+  verify: Every flagged item also appears in the editorial ledger.
+  on_failure: Stop, read the output of `grep -n "TOD[O]\|UNSOURCED" draft.md`, fix the input it names
+    and run the step again.
+- objective: Check length and format against the target. Run `wc -w draft.md`.
+  command: wc -w draft.md
+  verify: The count is within the requested range.
+  on_failure: Trim to the outline's section purposes and list cut material in the ledger
+- objective: Append the editorial ledger and stop at the reviewable draft. Run `grep -n "^## " draft.md`
+    to find the ledger.
+  command: grep -n "^## " draft.md
+  verify: The ledger lists unresolved claims, deviations, missing assets, word count, and citation assumptions,
+    and that nothing was published.
+  on_failure: Stop, read the output of `grep -n "^## " draft.md`, fix the input it names and run the step
+    again.

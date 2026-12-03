@@ -1,0 +1,29 @@
+goal: Perform a read-only final readiness check on a publication artifact and return a pass, warning,
+  or block decision with evidence.
+outputs:
+- Each check lists status, evidence and the smallest corrective action.
+steps:
+- objective: Identify the artifact, channel and destination from the request.
+  command: ls -l <artifact>
+  verify: With `ls -l <artifact>` that the file exists and is readable.
+  on_failure: Return BLOCK naming the missing approver and ask for explicit sign-off
+- objective: Inspect the artifact against the gate criteria above.
+  command: grep -rniE "TOD[O]|DRAFT|lorem ipsum|FIXME" <artifact>
+  verify: With `grep -rniE "TOD[O]|DRAFT|lorem ipsum|FIXME" <artifact>` that no draft markers remain.
+  on_failure: Stop, read the output of `grep -rniE "TOD[O]|DRAFT|lorem ipsum|FIXME" <artifact>`, fix the
+    input it names and run the step again.
+- objective: Check every link and citation.
+  command: grep -oE "https?://[^ )\"]+" <artifact>
+  verify: With `grep -oE "https?://[^ )\"]+" <artifact>` that each URL is listed and each resolves to
+    the intended destination.
+  on_failure: Stop, read the output of `grep -oE "https?://[^ )\"]+" <artifact>`, fix the input it names
+    and run the step again.
+- objective: Confirm rights, approvals and accessibility records with `grep -niE "license|credit|approved|alt="
+    <artifact>`.
+  command: grep -niE "license|credit|approved|alt=" <artifact>
+  verify: Each has explicit evidence and no approval is inferred from silence.
+  on_failure: Return BLOCK naming the missing approver and ask for explicit sign-off
+- objective: Return the `PASS`, `WARN` or `BLOCK` decision as specified in the output contract.
+  command: PASS
+  verify: Each check lists status, evidence and the smallest corrective action.
+  on_failure: Stop, read the output of `PASS`, fix the input it names and run the step again.

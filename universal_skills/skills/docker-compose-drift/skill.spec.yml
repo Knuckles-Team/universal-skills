@@ -1,0 +1,19 @@
+goal: Detect drift between a host's running Docker Compose/Swarm state and its git configuration, then
+  compile and redeploy the declared configuration where the operator confirms remediation.
+outputs:
+- '`remediation_result` reports `status` SUCCESS and that rerunning `$docker-compose-drift-detector` shows
+  `drift_detected` false.'
+steps:
+- objective: Detect drift by invoking `$docker-compose-drift-detector` with the target stacks and git
+    reference.
+  command: $docker-compose-drift-detector
+  verify: '`drift_report` contains `drift_detected` and a `severity` value.'
+  on_failure: Check the container-manager connection and the git reference input, and re-invoke `$docker-compose-drift-detector`
+    with the corrected values.
+- objective: Remediate confirmed drift by invoking `$docker-compose-operator` with `drift_report` after
+    operator confirmation.
+  command: $docker-compose-operator
+  verify: '`remediation_result` reports `status` SUCCESS and that rerunning `$docker-compose-drift-detector`
+    shows `drift_detected` false.'
+  on_failure: Read `health_log_summary` from `$docker-compose-operator`, fix the manifest or the dependency
+    and redeploy that stack only.

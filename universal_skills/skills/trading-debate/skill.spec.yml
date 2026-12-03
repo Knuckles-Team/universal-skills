@@ -1,0 +1,27 @@
+goal: Run the TradingAgents swarm debate to vet financial hypotheses via Knowledge Graph orchestration.
+outputs:
+- With `graph_query` that the hypothesis now has a link to a `TradingStrategy` node.
+steps:
+- objective: Accept a `ResearchHypothesis` or `AlphaFactor` and write its identifier down.
+  command: ResearchHypothesis
+  verify: With `graph_query` or `graph_search` that the node exists in the KG before debating it.
+  on_failure: Ingest or recreate it in the KG and use the new identifier
+- objective: Start the debate with `graph_orchestrate(action="start_debate", task=<hypothesis>)`.
+  command: graph_orchestrate(action="start_debate", task=<hypothesis>)
+  verify: The response lists agent personas such as Risk Manager and Macro Analyst with their positions.
+  on_failure: Check arbora reachability with `graph_search`, then restart the debate once it responds
+- objective: Read each persona's response from the `start_debate` result and note any breached risk threshold.
+  command: start_debate
+  verify: Every persona returned a position, and rerun the debate if one is missing.
+  on_failure: Check arbora reachability with `graph_search`, then restart the debate once it responds
+- objective: Submit a veto when a risk threshold is breached with `graph_orchestrate(action="submit_risk_veto",
+    task=<hypothesis>)`.
+  command: graph_orchestrate(action="submit_risk_veto", task=<hypothesis>)
+  verify: The response records the veto against the hypothesis.
+  on_failure: Revise the hypothesis to address the stated risk, and start a new debate on the revised
+    text
+- objective: Re-evaluate consensus, and on agreement link the hypothesis to a `TradingStrategy` node in
+    the KG.
+  command: TradingStrategy
+  verify: With `graph_query` that the hypothesis now has a link to a `TradingStrategy` node.
+  on_failure: Ingest or recreate it in the KG and use the new identifier

@@ -1,0 +1,33 @@
+goal: Self-deploying bootstrap workflow that unfolds the complete meristem ecosystem on a fresh machine.
+outputs:
+- A `graph_query` for `DeploymentManifest` returns the new `manifest_node_id`.
+steps:
+- objective: Select the deployment profile by asking the user for `tiny`, `single-node-prod` or `enterprise`
+    plus host and DNS answers.
+  command: tiny
+  verify: '`deployment_profile` holds one of the three canonical names.'
+  on_failure: Use only `tiny`, `single-node-prod` or `enterprise`; check `meristem/deploy/mcp-fleet.registry.yml`.
+- objective: Install prerequisites with `systems_manager_execute` on the target host.
+  command: systems_manager_execute
+  verify: '`docker --version`, `git --version` and `python3 --version` all print versions.'
+  on_failure: Re-run the install via `systems_manager_execute`, then confirm with `docker --version` before
+    continuing.
+- objective: Deploy core infrastructure with `container_manager_docker` using `docker_create_container`
+    on the `agent-net` network.
+  command: container_manager_docker
+  verify: '`docker ps` lists the Portainer and Technitium containers.'
+  on_failure: Run `docker ps` for the Portainer container and recreate it with `docker_create_container`
+    on `agent-net`.
+- objective: Confirm Portainer with `portainer_authenticate` and `portainer_get_endpoints`.
+  command: portainer_authenticate
+  verify: A local Docker endpoint appears in the response.
+  on_failure: Stop, read the output of `portainer_authenticate`, fix the input it names and run the step
+    again.
+- objective: Deploy platform and MCP services through Portainer stacks and add DNS with `add_record`.
+  command: add_record
+  verify: Every enabled stack reports healthy and `record_count` matches the services deployed.
+  on_failure: Stop, read the output of `add_record`, fix the input it names and run the step again.
+- objective: Register the topology with `graph_write` as `DeploymentManifest` nodes.
+  command: graph_write
+  verify: A `graph_query` for `DeploymentManifest` returns the new `manifest_node_id`.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

@@ -1,0 +1,31 @@
+goal: Consolidated skill for managing, dispatching, and orchestrating other agents via the agent-manager
+  CLI, as well as workflows for A2A communication, orchestration, and parallel subagent dispatch.
+outputs:
+- The task reaches a completed state before you use its output.
+steps:
+- objective: Inspect the running agents with `python scripts/main.py list`.
+  command: python scripts/main.py list
+  verify: The target agent name appears in the output.
+  on_failure: Run `python scripts/main.py list`, then pass the explicit `--url` of the agent instead of
+    `--agent-name`.
+- objective: Check runtime health with `python scripts/main.py status`.
+  command: python scripts/main.py status
+  verify: The target agent is reported as running.
+  on_failure: Run `python scripts/main.py list`, then pass the explicit `--url` of the agent instead of
+    `--agent-name`.
+- objective: Discover the agent's capabilities with `python scripts/a2a_client.py --agent-name <name>
+    --action get-card`.
+  command: python scripts/a2a_client.py --agent-name <name> --action get-card
+  verify: The printed card lists the skills you need.
+  on_failure: Run `python scripts/main.py list`, then pass the explicit `--url` of the agent instead of
+    `--agent-name`.
+- objective: Send the task with `python scripts/a2a_client.py --agent-name <name> --action chat --query
+    "<task>"`.
+  command: python scripts/a2a_client.py --agent-name <name> --action chat --query "<task>"
+  verify: The response contains a `result` and no `error` object.
+  on_failure: Re-run `--action list-tasks` to get the current task ids and poll with the correct one.
+- objective: For long tasks, monitor with `python scripts/a2a_client.py --agent-name <name> --action list-tasks`.
+  command: python scripts/a2a_client.py --agent-name <name> --action list-tasks
+  verify: The task reaches a completed state before you use its output.
+  on_failure: Run `python scripts/main.py list`, then pass the explicit `--url` of the agent instead of
+    `--agent-name`.

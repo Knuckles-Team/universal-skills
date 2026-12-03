@@ -7,6 +7,7 @@ description: >-
   publishes or presents it.
 license: MIT
 metadata:
+  spec_digest: 'c92060050333b2df2fba88f13985d73fe15a80094183682e905461153f651910'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -34,12 +35,47 @@ Compose the named atomic skills without adding new slide-rendering logic here.
 
 Provide the topic, audience, objective, length constraints, and voice guide.
 
+<!-- spec:begin -->
+## Goal
+
+Outline and draft the talk track, render it as Marp presentation slides, and run a final readiness check.
+
 ## Steps
 
-1. Build the outline with `$content-outline-builder` from the topic, audience, objective, length and voice guide. Verify that `approved_outline` is produced and covers every stated objective.
-2. Draft the talk track with `$content-draft-writer` using the inputs and `approved_outline`. Verify that `talk_track_draft` follows the outline order and the voice guide.
-3. Render the slides with `$marp-presentations` from `talk_track_draft` and `approved_outline`. Verify that `slide_deck` has a slide for each outline section.
-4. Run the readiness check with `$publication-preflight` on `slide_deck`. Verify that `readiness_decision` is returned and that nothing was published.
+1. Build the outline with `$content-outline-builder` from the topic, audience, objective, length and voice guide.
+   - Run: `$content-outline-builder`
+   - Verify: `approved_outline` is produced and covers every stated objective.
+2. Draft the talk track with `$content-draft-writer` using the inputs and `approved_outline`.
+   - Run: `$content-draft-writer`
+   - Verify: `talk_track_draft` follows the outline order and the voice guide.
+3. Render the slides with `$marp-presentations` from `talk_track_draft` and `approved_outline`.
+   - Run: `$marp-presentations`
+   - Verify: `slide_deck` has a slide for each outline section.
+4. Run the readiness check with `$publication-preflight` on `slide_deck`.
+   - Run: `$publication-preflight`
+   - Verify: `readiness_decision` is returned and that nothing was published.
+
+## Outputs
+
+- `readiness_decision` is returned and that nothing was published.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `approved_outline` is produced and covers every stated objective | Collect the missing topic, audience or length inputs and re-run `$content-outline-builder`. |
+| Step 2 fails | The check did not hold: `talk_track_draft` follows the outline order and the voice guide | Collect the missing topic, audience or length inputs and re-run `$content-outline-builder`. |
+| Step 3 fails | The check did not hold: `slide_deck` has a slide for each outline section | Split the long sections in `talk_track_draft` and re-run `$marp-presentations`. |
+| Step 4 fails | The check did not hold: `readiness_decision` is returned and that nothing was published | Fix the cited item in `slide_deck` and re-run `$publication-preflight`; do not publish. |
+<!-- spec:end -->
 
 ### Step 0: content-outline-builder [skill: content-outline-builder]
 

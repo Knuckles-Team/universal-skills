@@ -1,0 +1,30 @@
+goal: Research, outline, draft, verify, edit, and preflight a batch of sourced content pieces by composing
+  the catalog's atomic research and content skills, unattended.
+outputs:
+- '`readiness_decision` is recorded for every topic and nothing was published.'
+steps:
+- objective: Gather sources for each topic by invoking `$web-search` with the workflow inputs.
+  command: $web-search
+  verify: '`source_packet` has at least one source per topic.'
+  on_failure: Rewrite that topic's query more broadly and re-invoke `$web-search` for it only
+- objective: Build outlines by invoking `$content-outline-builder` with `source_packet`.
+  command: $content-outline-builder
+  verify: '`approved_outline` matches the audience and length constraints.'
+  on_failure: Stop, read the output of `$content-outline-builder`, fix the input it names and run the
+    step again.
+- objective: Write drafts by invoking `$content-draft-writer` with the outline and sources.
+  command: $content-draft-writer
+  verify: '`sourced_draft` cites sources from `source_packet`.'
+  on_failure: Send the flagged claims back to `$content-draft-writer` to cite or remove them
+- objective: Audit citations by invoking `$citation-auditor` with `sourced_draft`.
+  command: $citation-auditor
+  verify: '`citation_audit` flags any unsupported claim.'
+  on_failure: Send the flagged claims back to `$content-draft-writer` to cite or remove them
+- objective: Edit each draft by invoking `$copy-editor` with the draft and audit.
+  command: $copy-editor
+  verify: '`edited_draft` follows the voice guide and resolves the flagged claims.'
+  on_failure: Send the flagged claims back to `$content-draft-writer` to cite or remove them
+- objective: Check readiness by invoking `$publication-preflight` with `edited_draft`.
+  command: $publication-preflight
+  verify: '`readiness_decision` is recorded for every topic and nothing was published.'
+  on_failure: Mark that topic as failed in the output and continue the remaining topics

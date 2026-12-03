@@ -1,0 +1,31 @@
+goal: Rotate operating-system account or BMC credentials across an AgentConfig-managed host selection
+  through governed remote and secret-provider profiles.
+outputs:
+- It holds only counts, opaque target references, secret-version references, digests, timestamps and an
+  audit reference.
+steps:
+- objective: Confirm the request carries a `rotation_profile_ref` that resolves to inventory, provider,
+    account, secret and policy references (a `rotation_profile_ref` of this shape is required).
+  command: rotation_profile_ref
+  verify: Every reference resolves and that none exposes a secret value, otherwise reject the request.
+  on_failure: Stop and report the missing capability, and do not improvise shell commands or use `scripts/rotate-credentials.sh`
+- objective: Ask the configured provider for a value-free dry-run (target count, credential classes, policy
+    digests, rollback readiness) using only the `rotation_profile_ref` as input.
+  command: rotation_profile_ref
+  verify: The response contains no credential values or hostnames and that it reports rollback as ready.
+  on_failure: Stop and report the missing capability, and do not improvise shell commands or use `scripts/rotate-credentials.sh`
+- objective: Obtain explicit approval for the exact `dry-run digest`.
+  command: dry-run digest
+  verify: The approval reference names that digest before any rotation call.
+  on_failure: Discard the approval, request a new dry-run, and approve the new digest
+- objective: Invoke the provider's credential-rotation capability with only the `rotation_profile_ref`
+    and the approval reference.
+  command: rotation_profile_ref
+  verify: Each target was rotated one at a time and confirmed by the provider's separate check, with the
+    previous secret version kept until that check passes.
+  on_failure: Stop and report the missing capability, and do not improvise shell commands or use `scripts/rotate-credentials.sh`
+- objective: Return the retained output listed under `## Retained output`.
+  command: '## Retained output'
+  verify: It holds only counts, opaque target references, secret-version references, digests, timestamps
+    and an audit reference.
+  on_failure: Stop, read the output of `## Retained output`, fix the input it names and run the step again.

@@ -1,0 +1,30 @@
+goal: Act as a World-Class Senior Creative Technologist and Lead Frontend Engineer to build high-fidelity,
+  cinematic '1:1 Pixel Perfect' landing pages.
+outputs:
+- The command exits 0 and `ls dist/index.html` lists the output.
+steps:
+- objective: Ask the four Agent Flow questions in one `AskUserQuestion` call (brand, preset, three value
+    propositions, primary CTA).
+  command: AskUserQuestion
+  verify: All four answers are recorded before any file is written.
+  on_failure: Stop, read the output of `AskUserQuestion`, fix the input it names and run the step again.
+- objective: Scaffold the project with `npm create vite@latest site -- --template react` and install the
+    stack with `cd site && npm install gsap lucide-react tailwindcss@3.4.17 postcss autoprefixer`.
+  command: npm create vite@latest site -- --template react
+  verify: '`grep -E ''"(gsap|lucide-react|tailwindcss)"'' package.json` lists all three.'
+  on_failure: Wrap them in `gsap.context()` inside `useEffect` and return `ctx.revert()` from the cleanup.
+- objective: Map the preset to tokens and write `src/App.jsx`, `src/index.css` and the Google Fonts `<link>`
+    tags in `index.html`, following the Build Sequence and `references/gsap_patterns.md`.
+  command: src/App.jsx
+  verify: '`grep -c "gsap.context" src/App.jsx` is at least 1 and `grep -n "fonts.googleapis" index.html`
+    shows the preset fonts.'
+  on_failure: Wrap them in `gsap.context()` inside `useEffect` and return `ctx.revert()` from the cleanup.
+- objective: Check for placeholders and missing images with `grep -n -i -E "lorem|placeholder|TODO" src/App.jsx`.
+  command: grep -n -i -E "lorem|placeholder|TODO" src/App.jsx
+  verify: The command prints nothing and every image URL is a real Unsplash URL.
+  on_failure: Replace it with a working Unsplash URL matching the preset's image mood and reload to confirm
+    it loads.
+- objective: Build the site with `npm run build`.
+  command: npm run build
+  verify: The command exits 0 and `ls dist/index.html` lists the output.
+  on_failure: Stop, read the output of `npm run build`, fix the input it names and run the step again.

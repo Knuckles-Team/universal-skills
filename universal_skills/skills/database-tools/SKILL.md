@@ -7,6 +7,7 @@ description: >-
   inspect schemas, dump data, and repair broken tables depending on dialect.
 license: MIT
 metadata:
+  spec_digest: '6666f980b970ece1c33ba1ed010e208ef7c453651a581973c68503c4695f8ce5'
   version: '1.7.0'
   author: Knuckles-Team
   domain: infrastructure
@@ -52,18 +53,51 @@ python scripts/mysql_query.py <connection_name> "<sql_query>" [--json] [--explai
 python scripts/mssql_query.py <connection_name> "<sql_query>" [--json] [--explain]
 ```
 
+<!-- spec:begin -->
+## Goal
+
+Use this skill whenever the user wants to connect to, query, or manage databases, including PostgreSQL, MySQL, and MS SQL Server (MSSQL).
+
 ## Steps
 
-1. Locate or create `connections.json`.
-   Run `ls connections.json` and copy `connections.example.json` if missing. Verify that the needed alias exists and that credentials came from the user, not guesses.
-2. List configured databases for the dialect.
-   Run `python scripts/postgres_query.py --list` (or `mysql_query.py` / `mssql_query.py`). Verify that the target alias appears in the output.
-3. Explore the schema before querying.
-   Run `python scripts/postgres_query.py --db <alias> --tables`. Verify that the expected tables are listed.
-4. Run a bounded read query.
-   Run `python scripts/postgres_query.py --db <alias> --query "SELECT * FROM <table>" --limit 20`. Verify that rows return and the count respects the limit.
-5. Gate any write query.
-   Use the same script with `--query "UPDATE ... WHERE ..."` only after confirming the `WHERE` clause. Verify that a follow-up `SELECT` shows only the intended rows changed.
+1. Locate or create `connections.json`. Run `ls connections.json` and copy `connections.example.json` if missing.
+   - Run: `connections.json`
+   - Verify: The needed alias exists and that credentials came from the user, not guesses.
+2. List configured databases for the dialect. Run `python scripts/postgres_query.py --list` (or `mysql_query.py` / `mssql_query.py`).
+   - Run: `python scripts/postgres_query.py --list`
+   - Verify: The target alias appears in the output.
+3. Explore the schema before querying. Run `python scripts/postgres_query.py --db <alias> --tables`.
+   - Run: `python scripts/postgres_query.py --db <alias> --tables`
+   - Verify: The expected tables are listed.
+4. Run a bounded read query. Run `python scripts/postgres_query.py --db <alias> --query "SELECT * FROM <table>" --limit 20`.
+   - Run: `python scripts/postgres_query.py --db <alias> --query "SELECT * FROM <table>" --limit 20`
+   - Verify: Rows return and the count respects the limit.
+5. Gate any write query. Use the same script with `--query "UPDATE ... WHERE ..."` only after confirming the `WHERE` clause.
+   - Run: `--query "UPDATE ... WHERE ..."`
+   - Verify: A follow-up `SELECT` shows only the intended rows changed.
+
+## Outputs
+
+- A follow-up `SELECT` shows only the intended rows changed.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The needed alias exists and that credentials came from the user, not guesses | Run `--list`, then fix the alias or add the entry from `connections.example.json` |
+| Step 2 fails | The check did not hold: The target alias appears in the output | Stop, read the output of `python scripts/postgres_query.py --list`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The expected tables are listed | Stop, read the output of `python scripts/postgres_query.py --db <alias> --tables`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Rows return and the count respects the limit | Run `--list`, then fix the alias or add the entry from `connections.example.json` |
+| Step 5 fails | The check did not hold: A follow-up `SELECT` shows only the intended rows changed | Follow the script's prompt, confirm with the user, and narrow the `WHERE` clause |
+<!-- spec:end -->
 
 ## Failure recovery
 

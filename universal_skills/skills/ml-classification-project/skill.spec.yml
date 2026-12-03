@@ -1,0 +1,33 @@
+goal: 'Build the ML-classification portfolio project: engineer technical-indicator features, train an
+  XGBoost model to predict whether the S and P 500 will be up or down tomorrow, benchmark it against a
+  coin flip, and publish a GitHub repo.'
+outputs:
+- A `graph_query` returns the project node linked to the portfolio.
+steps:
+- objective: Engineer features with `data-science-mcp` from yfinance S&P 500 history.
+  command: data-science-mcp
+  verify: '`feature-matrix` has no rows using future data, for example by checking the shifted target
+    column.'
+  on_failure: Stop, read the output of `data-science-mcp`, fix the input it names and run the step again.
+- objective: Train the classifier with `xgboost.XGBClassifier` or LightGBM on a time-ordered split.
+  command: xgboost.XGBClassifier
+  verify: The split dates show train strictly before test.
+  on_failure: Stop, read the output of `xgboost.XGBClassifier`, fix the input it names and run the step
+    again.
+- objective: Benchmark out-of-sample accuracy and AUC against a coin flip and a majority baseline.
+  command: benchmark-comparison
+  verify: '`benchmark-comparison` lists all three numbers.'
+  on_failure: Stop, read the output of `benchmark-comparison`, fix the input it names and run the step
+    again.
+- objective: Evaluate Sharpe, max drawdown and CAGR vs benchmark.
+  command: evaluation-metrics
+  verify: '`evaluation-metrics` states whether the edge survives costs.'
+  on_failure: Stop, read the output of `evaluation-metrics`, fix the input it names and run the step again.
+- objective: Publish the repo with `gh repo create`.
+  command: gh repo create
+  verify: '`github-repo-url` loads and its README has a what-didn''t-work section.'
+  on_failure: Stop, read the output of `gh repo create`, fix the input it names and run the step again.
+- objective: Persist the project with `graph_write`.
+  command: graph_write
+  verify: A `graph_query` returns the project node linked to the portfolio.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

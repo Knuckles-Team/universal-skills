@@ -1,0 +1,29 @@
+goal: Establish governed passwordless SSH trust for hosts selected by an AgentConfig inventory and remote-access
+  profile.
+outputs:
+- Nothing retained contains a hostname, address, username, path or key material.
+steps:
+- objective: Confirm the five AgentConfig references resolve (`inventory_ref`, `remote_profile_ref`, `key_profile_ref`,
+    optional `target_selector_ref` and `concurrency_policy_ref`).
+  command: inventory_ref
+  verify: Tunnel-manager returns a privacy-safe connectivity summary for them, and stop if any reference
+    is unresolved.
+  on_failure: Ask the owner to define it in AgentConfig and rerun step 1; never pass raw endpoints or
+    credentials
+- objective: Present the summary to the owner with target count, current trust count, scope, key-policy
+    digest and host-key-policy digest.
+  command: authorized_keys
+  verify: Explicit approval was given before any key or `authorized_keys` change.
+  on_failure: Stop and obtain a governed secret-provider reference; do not fall back to `sshpass` or a
+    password file
+- objective: Run `mcp_tm_inventory` with `action="mesh_bootstrap"` through the resolved profiles.
+  command: mcp_tm_inventory
+  verify: The provider reports every approved source-to-target trust edge as authenticated non-interactively.
+  on_failure: Stop and obtain a governed secret-provider reference; do not fall back to `sshpass` or a
+    password file
+- objective: Record only the retained output (counts, status, digests, timestamps and an opaque run reference)
+    and scan it with `grep -nEi 'ssh-ed25519|password|@' <retained-output>`.
+  command: grep -nEi 'ssh-ed25519|password|@' <retained-output>
+  verify: Nothing retained contains a hostname, address, username, path or key material.
+  on_failure: Stop, read the output of `grep -nEi 'ssh-ed25519|password|@' <retained-output>`, fix the
+    input it names and run the step again.

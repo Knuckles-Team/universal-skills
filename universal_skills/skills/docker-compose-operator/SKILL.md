@@ -5,6 +5,7 @@ description: >
   Compiles environment templates, triggers service deploys, and monitors operational health.
 license: MIT
 metadata:
+  spec_digest: '128b6fa439e186ccef12af8eef126f43500817c909811d9f77deacc6c255691a'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: skill
@@ -22,11 +23,43 @@ Stateless atomic operation to compile template compose definitions, resolve acti
 
 - `container-manager-mcp` — for initiating compose actions (`up`, `down`, `ps`, `logs`), deploying service stacks, and monitoring process readiness.
 
+<!-- spec:begin -->
+## Goal
+
+Universal Docker Compose and Swarm operation and deployment atomic skill.
+
 ## Steps
 
-1. Compile the manifest by locating the compose file and its `.env` and substituting variables. Verify that `manifest_valid` is true and `resolved_manifest_path` exists via `ls`.
-2. Deploy the stack with `cm_compose_operations` via `container-manager-mcp` using the compiled file. Verify that `deployment_exit_code` is 0.
-3. Check operational health with the `get_container_logs` action and container statuses. Verify that `active_containers` shows `running` or `healthy` and that `health_log_summary` lists no startup exceptions.
+1. Compile the manifest by locating the compose file and its `.env` and substituting variables.
+   - Run: `.env`
+   - Verify: `manifest_valid` is true and `resolved_manifest_path` exists via `ls`.
+2. Deploy the stack with `cm_compose_operations` via `container-manager-mcp` using the compiled file.
+   - Run: `cm_compose_operations`
+   - Verify: `deployment_exit_code` is 0.
+3. Check operational health with the `get_container_logs` action and container statuses.
+   - Run: `get_container_logs`
+   - Verify: `active_containers` shows `running` or `healthy` and that `health_log_summary` lists no startup exceptions.
+
+## Outputs
+
+- `active_containers` shows `running` or `healthy` and that `health_log_summary` lists no startup exceptions.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `manifest_valid` is true and `resolved_manifest_path` exists via `ls` | Fix the YAML and create the missing host path named in the validation error, and recompile. |
+| Step 2 fails | The check did not hold: `deployment_exit_code` is 0 | Read `deployment_raw_output`, bring up the prerequisite service first and redeploy. |
+| Step 3 fails | The check did not hold: `active_containers` shows `running` or `healthy` and that `health_log_summary` lists no startup exceptions | Read the stack trace from `get_container_logs`, correct the environment variable or dependency named, and redeploy. |
+<!-- spec:end -->
 
 ### Step 1: compile_compose_manifest
 Assemble the targeted deployment specifications and validate syntax and overrides:

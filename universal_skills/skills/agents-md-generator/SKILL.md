@@ -8,6 +8,7 @@ description: >-
   metadata from pyproject.toml and generates a project tree view.
 license: MIT
 metadata:
+  spec_digest: '374154a421973f0d20f9645e71a1b5cf0c8aff9a152157deddd0ad99cabe1dea'
   version: '1.7.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -36,12 +37,47 @@ python scripts/generate_agents_md.py <project-path>
 ### Options
 - `<project-path>`: (Required) Path to the root directory of the project to document.
 
+<!-- spec:begin -->
+## Goal
+
+Generate or update a robust AGENTS.md file (the "README for AI coding agents") for a project.
+
 ## Steps
 
-1. Confirm the target is a project root with `ls <project-path>/pyproject.toml`. Verify that the file is listed, since metadata extraction reads it.
-2. Generate the file with `python scripts/generate_agents_md.py <project-path>`. Verify that the command exits 0 and prints no traceback.
-3. Inspect the result with `grep -n "^## " <project-path>/AGENTS.md`. Verify that the sections from the AGENTS.md Standard below (commands, structure, boundaries, When Stuck) are present.
-4. Review the file tree and commands by reading `<project-path>/AGENTS.md`. Verify that the project name matches `pyproject.toml` and that no noise directories such as `.git` or `__pycache__` appear.
+1. Confirm the target is a project root with `ls <project-path>/pyproject.toml`.
+   - Run: `ls <project-path>/pyproject.toml`
+   - Verify: The file is listed, since metadata extraction reads it.
+2. Generate the file with `python scripts/generate_agents_md.py <project-path>`.
+   - Run: `python scripts/generate_agents_md.py <project-path>`
+   - Verify: The command exits 0 and prints no traceback.
+3. Inspect the result with `grep -n "^## " <project-path>/AGENTS.md`.
+   - Run: `grep -n "^## " <project-path>/AGENTS.md`
+   - Verify: The sections from the AGENTS.md Standard below (commands, structure, boundaries, When Stuck) are present.
+4. Review the file tree and commands by reading `<project-path>/AGENTS.md`.
+   - Run: `<project-path>/AGENTS.md`
+   - Verify: The project name matches `pyproject.toml` and that no noise directories such as `.git` or `__pycache__` appear.
+
+## Outputs
+
+- The project name matches `pyproject.toml` and that no noise directories such as `.git` or `__pycache__` appear.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The file is listed, since metadata extraction reads it | Pass the directory that contains `pyproject.toml`, or add a minimal one before re-running the script. |
+| Step 2 fails | The check did not hold: The command exits 0 and prints no traceback | Pass the directory that contains `pyproject.toml`, or add a minimal one before re-running the script. |
+| Step 3 fails | The check did not hold: The sections from the AGENTS.md Standard below (commands, structure, boundaries, When Stuck) are present | Pass the directory that contains `pyproject.toml`, or add a minimal one before re-running the script. |
+| Step 4 fails | The check did not hold: The project name matches `pyproject.toml` and that no noise directories such as `.git` or `__pycache__` appear | Pass the directory that contains `pyproject.toml`, or add a minimal one before re-running the script. |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -3,6 +3,7 @@ name: strategy-tournament
 description: >-
   Performs concurrent backtests across 10 distinct algorithmic strategies, evaluates risk-adjusted metrics, ranks return profiles, and selects the top models.
 metadata:
+  spec_digest: 'ae7a7e3cf7300e64b68654e105f731deb2e01aee1ccc5e7ecc3a6d1a0e80f63e'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Performs concurrent backtests across 10 distinct algorithmic strategies, evaluates risk-adjusted metrics, ranks return profiles, and selects the top models.
 
+<!-- spec:begin -->
+## Goal
+
+Performs concurrent backtests across 10 distinct algorithmic strategies, evaluates risk-adjusted metrics, ranks return profiles, and selects the top models.
+
 ## Steps
 
-1. Run concurrent backtests for the candidate strategies with `graph_query` and `sx_search`. Verify that `batch-backtest-outputs` has one result per strategy.
-2. Compute Sharpe, Sortino, Calmar and max drawdown with `graph_analyze`. Verify that `strategy-performance-scorecards` has all four metrics per strategy.
-3. Rank and select the top models with `graph_query` and `graph_analyze`. Verify that `winning-strategies-selection` lists exactly the top 3.
-4. Compile the tearsheet with `graph_write` and `document_tools`. Verify that `tournament-summary-report` is produced.
-5. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. Run concurrent backtests for the candidate strategies with `graph_query` and `sx_search`.
+   - Run: `graph_query`
+   - Verify: `batch-backtest-outputs` has one result per strategy.
+2. Compute Sharpe, Sortino, Calmar and max drawdown with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: `strategy-performance-scorecards` has all four metrics per strategy.
+3. Rank and select the top models with `graph_query` and `graph_analyze`.
+   - Run: `graph_query`
+   - Verify: `winning-strategies-selection` lists exactly the top 3.
+4. Compile the tearsheet with `graph_write` and `document_tools`.
+   - Run: `graph_write`
+   - Verify: `tournament-summary-report` is produced.
+5. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `batch-backtest-outputs` has one result per strategy | Check its error in the batch output, fix it, and re-run only that strategy. |
+| Step 2 fails | The check did not hold: `strategy-performance-scorecards` has all four metrics per strategy | Stop, read the output of `graph_analyze`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `winning-strategies-selection` lists exactly the top 3 | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `tournament-summary-report` is produced | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Backtest Batch Runner
 **Agent**: `data-fetcher`

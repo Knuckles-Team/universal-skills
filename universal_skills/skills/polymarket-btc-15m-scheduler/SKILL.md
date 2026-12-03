@@ -3,6 +3,7 @@ name: polymarket-btc-15m-scheduler
 description: Run 7-phase predicative up/down BTC trend prediction strategies on 15m
   contracts
 metadata:
+  spec_digest: 'c29d788c2833761e945d3d38f9bc9ebfc3f32b7416f5e4c38b7d1976a6721f6c'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -48,14 +49,55 @@ Expected: submitted_prediction_order
 Export trading metrics and runtime statistics to the centralized Redis/Grafana dashboard
 Expected: exported_metrics_success
 
+<!-- spec:begin -->
+## Goal
+
+Run 7-phase predicative up/down BTC trend prediction strategies on 15m contracts
+
 ## Steps
 
-1. Pull 15m BTC/USD candles via `mcp_market_data`. Verify that the `ohlcv_candles` output covers a contiguous window with no missing 15m bars.
-2. Compute moving averages, variance and z-scores via `mcp_signals`. Verify that `computed_signals` contains no NaN values.
-3. Run the 7-phase up/down algorithm via `mcp_strategy`. Verify that `up_down_prediction` carries a direction and a confidence value.
-4. Derive stop-loss and take-profit thresholds via `mcp_risk`. Verify that `validated_risk_parameters` are positive and consistent with current volatility.
-5. Submit the CLOB limit order via `mcp_orders`. Verify that `submitted_prediction_order` returns an order id and a live or filled status.
-6. Export metrics through `infrastructure-orchestrator`. Verify that `exported_metrics_success` is true and the dashboard shows the new datapoint.
+1. Pull 15m BTC/USD candles via `mcp_market_data`.
+   - Run: `mcp_market_data`
+   - Verify: The `ohlcv_candles` output covers a contiguous window with no missing 15m bars.
+2. Compute moving averages, variance and z-scores via `mcp_signals`.
+   - Run: `mcp_signals`
+   - Verify: `computed_signals` contains no NaN values.
+3. Run the 7-phase up/down algorithm via `mcp_strategy`.
+   - Run: `mcp_strategy`
+   - Verify: `up_down_prediction` carries a direction and a confidence value.
+4. Derive stop-loss and take-profit thresholds via `mcp_risk`.
+   - Run: `mcp_risk`
+   - Verify: `validated_risk_parameters` are positive and consistent with current volatility.
+5. Submit the CLOB limit order via `mcp_orders`.
+   - Run: `mcp_orders`
+   - Verify: `submitted_prediction_order` returns an order id and a live or filled status.
+6. Export metrics through `infrastructure-orchestrator`.
+   - Run: `infrastructure-orchestrator`
+   - Verify: `exported_metrics_success` is true and the dashboard shows the new datapoint.
+
+## Outputs
+
+- `exported_metrics_success` is true and the dashboard shows the new datapoint.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The `ohlcv_candles` output covers a contiguous window with no missing 15m bars | Re-request the window from `mcp_market_data` with a wider start time and abort the cycle if gaps persist |
+| Step 2 fails | The check did not hold: `computed_signals` contains no NaN values | Stop, read the output of `mcp_signals`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `up_down_prediction` carries a direction and a confidence value | Stop, read the output of `mcp_strategy`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `validated_risk_parameters` are positive and consistent with current volatility | Stop, read the output of `mcp_risk`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: `submitted_prediction_order` returns an order id and a live or filled status | Rebuild the order with fresh parameters from Step 4 and confirm balance via `mcp_portfolio` before resubmitting |
+| Step 6 fails | The check did not hold: `exported_metrics_success` is true and the dashboard shows the new datapoint | Check the endpoint with `infrastructure-orchestrator` health output and re-export the cached metrics once it is back |
+<!-- spec:end -->
 
 ## Failure recovery
 

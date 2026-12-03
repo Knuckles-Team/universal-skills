@@ -1,0 +1,26 @@
+goal: Search the web using various providers (DuckDuckGo, Google, Bing, Searxng) to find current information,
+  news, and links.
+outputs:
+- Every URL you quote appears verbatim in the script output, for example with `grep -F "<url>"` on a saved
+  copy.
+steps:
+- objective: Choose a provider from the environment you have.
+  command: env | grep -E "GOOGLE_API_KEY|GOOGLE_CX|BING_API_KEY|SEARXNG_URL"
+  verify: '`env | grep -E "GOOGLE_API_KEY|GOOGLE_CX|BING_API_KEY|SEARXNG_URL"` lists the variables the
+    chosen provider needs, or choose DuckDuckGo when it prints nothing.'
+  on_failure: Export the missing variable, or switch to `python scripts/search_duckduckgo.py --query "..."`
+    which needs no key.
+- objective: Run the search with `python scripts/search.py --query "your search query"`, or a provider
+    script such as `python scripts/search_duckduckgo.py --query "your search query" --max-results 5 --json`.
+  command: python scripts/search.py --query "your search query"
+  verify: The output contains titles, snippets and URLs.
+  on_failure: Run `pip install duckduckgo-search` and then use another provider script such as `search_searxng.py`.
+- objective: Narrow the result set by rerunning with a more precise query and a small `--max-results`.
+  command: --max-results
+  verify: The number of results printed does not exceed the limit you passed.
+  on_failure: Stop, read the output of `--max-results`, fix the input it names and run the step again.
+- objective: Cite the sources you use.
+  command: grep -F "<url>"
+  verify: Every URL you quote appears verbatim in the script output, for example with `grep -F "<url>"`
+    on a saved copy.
+  on_failure: Stop, read the output of `grep -F "<url>"`, fix the input it names and run the step again.

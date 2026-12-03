@@ -8,6 +8,7 @@ description: >-
   layouts unless it specifically requires canvas/SVG.
 license: MIT
 metadata:
+  spec_digest: '0457bb62cb146bdbca8ec9d07505f74fe19fd0d8f00a5e778f2feed8b37981ae'
   version: '1.7.0'
   author: Knuckles-Team
   domain: creative
@@ -97,13 +98,51 @@ const svg = `
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Creates visual designs using HTML Canvas or SVG APIs for banners, social media assets, posters, or UI components.
+
 ## Steps
 
-1. Plan the composition by writing the canvas size and coordinate system, for example `grep -n "const w\|const h" design.js`. Verify that width, height and padding are defined once.
-2. Implement the background and foundational shapes in `design.js` or an `.svg` file. Verify that `node --check design.js` reports no syntax errors for JavaScript output.
-3. Layer in typography and final effects, checking font usage with `grep -n "font" design.js`. Verify that every text element uses a font and size defined in the design principles.
-4. Export a self-contained HTML or SVG file and preview it, for example `agent-browser open file://$PWD/design.html`. Verify that the rendered output matches the planned layout.
-5. Save a PNG with `agent-browser screenshot design.png`. Verify that `ls -l design.png` shows a non-empty file.
+1. Plan the composition by writing the canvas size and coordinate system, for example `grep -n "const w\|const h" design.js`.
+   - Run: `grep -n "const w\|const h" design.js`
+   - Verify: Width, height and padding are defined once.
+2. Implement the background and foundational shapes in `design.js` or an `.svg` file.
+   - Run: `design.js`
+   - Verify: `node --check design.js` reports no syntax errors for JavaScript output.
+3. Layer in typography and final effects, checking font usage with `grep -n "font" design.js`.
+   - Run: `grep -n "font" design.js`
+   - Verify: Every text element uses a font and size defined in the design principles.
+4. Export a self-contained HTML or SVG file and preview it, for example `agent-browser open file://$PWD/design.html`.
+   - Run: `agent-browser open file://$PWD/design.html`
+   - Verify: The rendered output matches the planned layout.
+5. Save a PNG with `agent-browser screenshot design.png`.
+   - Run: `agent-browser screenshot design.png`
+   - Verify: `ls -l design.png` shows a non-empty file.
+
+## Outputs
+
+- `ls -l design.png` shows a non-empty file.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Width, height and padding are defined once | Compute positions from `w`, `h` and `padding` as in the OG image example. |
+| Step 2 fails | The check did not hold: `node --check design.js` reports no syntax errors for JavaScript output | Stop, read the output of `design.js`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Every text element uses a font and size defined in the design principles | Stop, read the output of `grep -n "font" design.js`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The rendered output matches the planned layout | Stop, read the output of `agent-browser open file://$PWD/design.html`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: `ls -l design.png` shows a non-empty file | Stop, read the output of `agent-browser screenshot design.png`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

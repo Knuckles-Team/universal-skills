@@ -1,0 +1,35 @@
+goal: Repository-grounded threat modeling that enumerates trust boundaries, assets, attacker capabilities,
+  abuse paths, and mitigations, and writes a concise Markdown threat model.
+outputs:
+- With `grep -c "^## " <repo-or-dir-name>-threat-model.md` that the sections match `references/prompt-template.md`,
+  and that runtime and CI/dev are separated.
+steps:
+- objective: Collect the repo root, in-scope paths and deployment context, and read the output contract
+    with `sed -n 1,200p references/prompt-template.md`.
+  command: sed -n 1,200p references/prompt-template.md
+  verify: Scope and exposure are written down before analysis starts.
+  on_failure: Follow the section list in the Workflow below and state in the report that the template
+    was unavailable
+- objective: Map components, entrypoints and data stores from the repo with `grep -rn "route\|listen\|argparse"
+    <in-scope path>`.
+  command: grep -rn "route\|listen\|argparse" <in-scope path>
+  verify: Every component you cite has a file path as evidence.
+  on_failure: Delete unsupported items and cite a file path for each remaining threat
+- objective: Enumerate trust boundaries, assets, attacker capabilities and abuse paths, drafting them
+    in `<repo-or-dir-name>-threat-model.md`.
+  command: <repo-or-dir-name>-threat-model.md
+  verify: '`grep -n -i "boundar\|asset" <repo-or-dir-name>-threat-model.md` finds both, and verify that
+    each threat names an asset, a boundary and a stated assumption.'
+  on_failure: Stop, read the output of `<repo-or-dir-name>-threat-model.md`, fix the input it names and
+    run the step again.
+- objective: Ask the user 1-3 questions on the assumptions that drive ranking and list the open ones under
+    an Assumptions heading in `<repo-or-dir-name>-threat-model.md`.
+  command: <repo-or-dir-name>-threat-model.md
+  verify: The user answered or that each open assumption is recorded before the report.
+  on_failure: List the unresolved assumptions in the report and mark dependent mitigations as conditional
+- objective: Write the report to `<repo-or-dir-name>-threat-model.md`.
+  command: <repo-or-dir-name>-threat-model.md
+  verify: With `grep -c "^## " <repo-or-dir-name>-threat-model.md` that the sections match `references/prompt-template.md`,
+    and that runtime and CI/dev are separated.
+  on_failure: Follow the section list in the Workflow below and state in the report that the template
+    was unavailable

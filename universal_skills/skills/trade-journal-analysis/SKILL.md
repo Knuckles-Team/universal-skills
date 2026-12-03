@@ -7,6 +7,7 @@ description: >-
   only paper-trades and never places live orders.
 license: MIT
 metadata:
+  spec_digest: '19df1795ca37742298605e01a1f8a9307d890b024e6c934eecfd13711a69643e'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -32,10 +33,39 @@ Compose the named atomic skills without adding new journaling logic here.
 
 Provide the strategy definition, asset universe, and execution window.
 
+<!-- spec:begin -->
+## Goal
+
+Execute a supplied strategy via paper trading with freqtrade to produce a trade execution log, then profile that log's structure and statistics.
+
 ## Steps
 
-1. Paper-trade the strategy by invoking `$freqtrade-executor` with the workflow inputs. Verify that `trade_execution_log` contains executed trades.
-2. Profile the log by invoking `$dataset-profiler` with `trade_execution_log`. Verify that `trade_journal_profile` has structure and statistics.
+1. Paper-trade the strategy by invoking `$freqtrade-executor` with the workflow inputs.
+   - Run: `$freqtrade-executor`
+   - Verify: `trade_execution_log` contains executed trades.
+2. Profile the log by invoking `$dataset-profiler` with `trade_execution_log`.
+   - Run: `$dataset-profiler`
+   - Verify: `trade_journal_profile` has structure and statistics.
+
+## Outputs
+
+- `trade_journal_profile` has structure and statistics.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `trade_execution_log` contains executed trades | Widen the window or check the strategy entry rules and re-invoke `$freqtrade-executor`. |
+| Step 2 fails | The check did not hold: `trade_journal_profile` has structure and statistics | Widen the window or check the strategy entry rules and re-invoke `$freqtrade-executor`. |
+<!-- spec:end -->
 
 ### Step 0: freqtrade-executor [skill: freqtrade-executor]
 

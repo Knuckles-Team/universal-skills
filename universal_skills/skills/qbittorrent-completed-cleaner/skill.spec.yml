@@ -1,0 +1,23 @@
+goal: Discovers completed downloads, prompts the user to select torrents to remove, and securely prunes
+  the active dashboard list (optionally deleting files).
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: List completed torrents with `qbittorrent_torrents` using the `get_torrent_list` action.
+  command: qbittorrent_torrents
+  verify: '`completed_torrent_list` contains only finished or seeding items.'
+  on_failure: Check the connection with `qbittorrent_torrents` and fix the endpoint or login before listing
+    again.
+- objective: Show the completed torrents and ask the user which to delete and whether to erase data files.
+  command: selected_hashes
+  verify: '`selected_hashes` and `delete_files_flag` are explicitly confirmed by the user.'
+  on_failure: Confirm the intent with the user and delete again with the flag set to erase files.
+- objective: Remove the selected torrents with `qbittorrent_torrents` using the `delete_torrents` action.
+  command: qbittorrent_torrents
+  verify: '`pruning_results` lists each hash as removed and that a second `get_torrent_list` no longer
+    shows them.'
+  on_failure: Stop, re-list with `get_torrent_list`, and confirm the hashes with the user before deleting.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

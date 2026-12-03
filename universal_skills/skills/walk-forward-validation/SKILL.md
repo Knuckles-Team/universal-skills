@@ -3,6 +3,7 @@ name: walk-forward-validation
 description: >-
   Divides historical feeds into overlapping walk-forward segments, runs parallel window fits, tests out-of-sample stability, and aggregates validation statistics.
 metadata:
+  spec_digest: 'c52cedc68fdef85c1ef08caacc860d8506a7a4040eb98b3229449996b283b0ed'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Divides historical feeds into overlapping walk-forward segments, runs parallel window fits, tests out-of-sample stability, and aggregates validation statistics.
 
+<!-- spec:begin -->
+## Goal
+
+Divides historical feeds into overlapping walk-forward segments, runs parallel window fits, tests out-of-sample stability, and aggregates validation statistics.
+
 ## Steps
 
-1. Generate 5 overlapping train and test windows with `graph_query` and `sx_search`. Verify that `segmented-walk-forward-windows` has 5 windows with non-overlapping test periods.
-2. Train a model per window with `graph_analyze`. Verify that `window-fit-parameters` has one entry per window.
-3. Backtest each fit on its test segment with `graph_query` and `graph_analyze`. Verify that `out-of-sample-performances` has a result per window.
-4. Aggregate out-of-sample returns with `graph_write` and `document_tools`. Verify that `final-walk-forward-report` shows stability across windows.
-5. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. Generate 5 overlapping train and test windows with `graph_query` and `sx_search`.
+   - Run: `graph_query`
+   - Verify: `segmented-walk-forward-windows` has 5 windows with non-overlapping test periods.
+2. Train a model per window with `graph_analyze`.
+   - Run: `graph_analyze`
+   - Verify: `window-fit-parameters` has one entry per window.
+3. Backtest each fit on its test segment with `graph_query` and `graph_analyze`.
+   - Run: `graph_query`
+   - Verify: `out-of-sample-performances` has a result per window.
+4. Aggregate out-of-sample returns with `graph_write` and `document_tools`.
+   - Run: `graph_write`
+   - Verify: `final-walk-forward-report` shows stability across windows.
+5. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `segmented-walk-forward-windows` has 5 windows with non-overlapping test periods | Regenerate windows so each test starts after its training end. |
+| Step 2 fails | The check did not hold: `window-fit-parameters` has one entry per window | Lengthen the training window or reduce the window count, and rerun that fit. |
+| Step 3 fails | The check did not hold: `out-of-sample-performances` has a result per window | Lengthen the training window or reduce the window count, and rerun that fit. |
+| Step 4 fails | The check did not hold: `final-walk-forward-report` shows stability across windows | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Window Generator
 **Agent**: `data-fetcher`

@@ -3,6 +3,7 @@ name: ai-research-survey
 description: >-
   Comprehensive AI research survey combining paper search with data science capabilities for analysis.
 metadata:
+  spec_digest: 'ab2164d71fae89f4f5f5b720d63f97e01b52794cf263946765a00db08a88707d'
   version: '1.7.0'
   skill_type: workflow
   domain: research-workflows
@@ -29,13 +30,47 @@ metadata:
 
 Comprehensive AI research survey combining paper search with data science capabilities for analysis.
 
+<!-- spec:begin -->
+## Goal
+
+Comprehensive AI research survey combining paper search with data science capabilities for analysis.
+
 ## Steps
 
-1. Search recent agent papers by invoking `$scholarx-mcp` with the `sx_search` tool for large language model agents published in 2025-2026. Verify that the result lists papers with titles and years.
-2. Profile a sample dataset by calling the `describe_dataset` tool on the iris dataset. Verify that the output reports the dataset's features and row count.
-3. Search knowledge-graph reasoning papers by invoking `$scholarx-mcp` with `sx_search` for retrieval augmented generation. Verify that the result contains papers distinct from Step 0.
-4. Persist the results with `graph_write` as typed nodes linked to existing entities. Verify that a `graph_query` for the new nodes returns them with their metadata.
+1. Search recent agent papers by invoking `$scholarx-mcp` with the `sx_search` tool for large language model agents published in 2025-2026.
+   - Run: `$scholarx-mcp`
+   - Verify: The result lists papers with titles and years.
+2. Profile a sample dataset by calling the `describe_dataset` tool on the iris dataset.
+   - Run: `describe_dataset`
+   - Verify: The output reports the dataset's features and row count.
+3. Search knowledge-graph reasoning papers by invoking `$scholarx-mcp` with `sx_search` for retrieval augmented generation.
+   - Run: `$scholarx-mcp`
+   - Verify: The result contains papers distinct from Step 0.
+4. Persist the results with `graph_write` as typed nodes linked to existing entities.
+   - Run: `graph_write`
+   - Verify: A `graph_query` for the new nodes returns them with their metadata.
 
+## Outputs
+
+- A `graph_query` for the new nodes returns them with their metadata.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The result lists papers with titles and years | Broaden the query terms and confirm the `scholarx-mcp` server responds before re-searching |
+| Step 2 fails | The check did not hold: The output reports the dataset's features and row count | Check that the data science MCP server is listed in the active MCP configuration and restart it |
+| Step 3 fails | The check did not hold: The result contains papers distinct from Step 0 | Broaden the query terms and confirm the `scholarx-mcp` server responds before re-searching |
+| Step 4 fails | The check did not hold: A `graph_query` for the new nodes returns them with their metadata | Add the typed labels and metadata fields named in the Step 3 text and write again |
+<!-- spec:end -->
 
 ### Step 0: ScholarX Agent-Paper Search [skill: scholarx-mcp]
 **Agent**: `search-agent`

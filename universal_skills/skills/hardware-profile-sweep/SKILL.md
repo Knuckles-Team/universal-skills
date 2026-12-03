@@ -4,6 +4,7 @@ description: >
   Hardware Profile Sweep atomic skill. Collects CPU, memory, disk, OS info,
   and GPU/accelerator details across reachable hardware nodes using systems-manager-mcp.
 metadata:
+  spec_digest: '619cbd132f3d2eb38ce4a17a69c2e832244085e66cececc7ff7294a4c6f8a21d'
   version: '1.7.0'
   skill_type: skill
   domain: infrastructure
@@ -26,11 +27,43 @@ Stateless atomic operation to query system resources, operating systems, and acc
 - `systems-manager-mcp` — for collecting low-level OS, CPU, RAM, storage, and GPU parameters.
 - `tunnel-manager-mcp` — for coordinating execution across multiple hosts.
 
+<!-- spec:begin -->
+## Goal
+
+Hardware Profile Sweep atomic skill.
+
 ## Steps
 
-1. Query core system resources on each host with `systems_manager`. Verify that every host returns OS, CPU, memory and disk data, and that `sm_storage_health` with action `report` lists drive health.
-2. Detect accelerators by running `nvidia-smi` or `lspci | grep -i vga` on each host. Verify that each GPU reports a model, VRAM and driver version, or that no accelerator is recorded.
-3. Format the profile data against `ontology_infrastructure.ttl` classes `HardwareNode` and `GPUAccelerator`. Verify that every host object has CPU cores, RAM size and OS fields populated.
+1. Query core system resources on each host with `systems_manager`.
+   - Run: `systems_manager`
+   - Verify: Every host returns OS, CPU, memory and disk data, and that `sm_storage_health` with action `report` lists drive health.
+2. Detect accelerators by running `nvidia-smi` or `lspci | grep -i vga` on each host.
+   - Run: `nvidia-smi`
+   - Verify: Each GPU reports a model, VRAM and driver version, or that no accelerator is recorded.
+3. Format the profile data against `ontology_infrastructure.ttl` classes `HardwareNode` and `GPUAccelerator`.
+   - Run: `ontology_infrastructure.ttl`
+   - Verify: Every host object has CPU cores, RAM size and OS fields populated.
+
+## Outputs
+
+- Every host object has CPU cores, RAM size and OS fields populated.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Every host returns OS, CPU, memory and disk data, and that `sm_storage_health` with action `report` lists drive health | Check inventory connectivity and re-query that host once it is reachable. |
+| Step 2 fails | The check did not hold: Each GPU reports a model, VRAM and driver version, or that no accelerator is recorded | Stop, read the output of `nvidia-smi`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Every host object has CPU cores, RAM size and OS fields populated | Inspect the raw output and fix the field mapping before exporting. |
+<!-- spec:end -->
 
 ### Step 1: Query System Info
 Query core system resources on each host via `systems_manager`:

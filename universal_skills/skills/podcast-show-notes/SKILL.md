@@ -7,6 +7,7 @@ description: >-
   workflow never publishes or uploads them.
 license: MIT
 metadata:
+  spec_digest: 'f4fe9ba54c3a4d601a5c30c39c8ad1ca9fb972d2d452541b01981d1999381018'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -35,12 +36,47 @@ Compose the named atomic skills without adding transcription logic here.
 Provide the episode transcript, audience, voice guide, and publication
 requirements.
 
+<!-- spec:begin -->
+## Goal
+
+Outline, draft, and edit show notes from a supplied episode transcript, then run a final readiness check.
+
 ## Steps
 
-1. Invoke `$content-outline-builder` with the workflow inputs and the episode transcript. Verify that the result contains a non-empty `approved_outline`.
-2. Invoke `$content-draft-writer` with the inputs, transcript and `approved_outline`. Verify that the result contains a non-empty `show_notes_draft`.
-3. Invoke `$copy-editor` with `show_notes_draft` and the inputs. Verify that the result contains a non-empty `edited_show_notes`.
-4. Invoke `$publication-preflight` with `edited_show_notes` and the publication requirements. Verify that the result contains a non-empty `readiness_decision`.
+1. Invoke `$content-outline-builder` with the workflow inputs and the episode transcript.
+   - Run: `$content-outline-builder`
+   - Verify: The result contains a non-empty `approved_outline`.
+2. Invoke `$content-draft-writer` with the inputs, transcript and `approved_outline`.
+   - Run: `$content-draft-writer`
+   - Verify: The result contains a non-empty `show_notes_draft`.
+3. Invoke `$copy-editor` with `show_notes_draft` and the inputs.
+   - Run: `$copy-editor`
+   - Verify: The result contains a non-empty `edited_show_notes`.
+4. Invoke `$publication-preflight` with `edited_show_notes` and the publication requirements.
+   - Run: `$publication-preflight`
+   - Verify: The result contains a non-empty `readiness_decision`.
+
+## Outputs
+
+- The result contains a non-empty `readiness_decision`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The result contains a non-empty `approved_outline` | Check the transcript length with `wc -w` on the source file and re-invoke `$content-outline-builder` with the complete text |
+| Step 2 fails | The check did not hold: The result contains a non-empty `show_notes_draft` | Re-invoke `$content-draft-writer` with the transcript and `approved_outline` |
+| Step 3 fails | The check did not hold: The result contains a non-empty `edited_show_notes` | Stop, read the output of `$copy-editor`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The result contains a non-empty `readiness_decision` | Fix the items listed in `readiness_decision` and re-run `$publication-preflight` |
+<!-- spec:end -->
 
 ### Step 0: content-outline-builder [skill: content-outline-builder]
 

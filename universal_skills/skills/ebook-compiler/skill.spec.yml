@@ -1,0 +1,26 @@
+goal: Outline, draft, and edit a multi-chapter manuscript, then merge the chapters into one compiled document
+  and run a final readiness check.
+outputs:
+- '`readiness_decision` is recorded and that nothing was published or uploaded.'
+steps:
+- objective: Build the outline with `$content-outline-builder` for each chapter.
+  command: $content-outline-builder
+  verify: '`approved_outline` lists every requested chapter.'
+  on_failure: Re-invoke `$content-outline-builder` with the full approved chapter list.
+- objective: Draft the chapters with `$content-draft-writer` using `approved_outline`.
+  command: $content-draft-writer
+  verify: '`chapter_drafts` has one draft per outline entry.'
+  on_failure: Re-invoke `$content-outline-builder` with the full approved chapter list.
+- objective: Edit the drafts with `$copy-editor`.
+  command: $copy-editor
+  verify: '`edited_chapters` keeps the same chapter count as `chapter_drafts`.'
+  on_failure: Re-invoke `$content-outline-builder` with the full approved chapter list.
+- objective: Merge the chapters with `$document-tools` into one document.
+  command: $document-tools
+  verify: '`compiled_manuscript` contains all chapters in outline order.'
+  on_failure: Reorder `edited_chapters` to match `approved_outline` and re-run the merge.
+- objective: Run `$publication-preflight` on `compiled_manuscript` with the publication requirements.
+  command: $publication-preflight
+  verify: '`readiness_decision` is recorded and that nothing was published or uploaded.'
+  on_failure: Read the findings, return to `$copy-editor` for the flagged chapters and rerun the merge
+    and preflight.

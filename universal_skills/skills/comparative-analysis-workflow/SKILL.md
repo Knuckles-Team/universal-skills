@@ -3,6 +3,7 @@ name: comparative-analysis-workflow
 description: >-
   Parallel execution workflow for comparative analysis and innovation extraction using the Unified Parallel Engine
 metadata:
+  spec_digest: '8e9ac7815e0bf1e9be0df3e7bca8865ce763a63ba92feb5ebdd90354761687d5'
   version: '1.7.0'
   skill_type: workflow
   domain: research-workflows
@@ -33,14 +34,55 @@ metadata:
 
 Parallel execution workflow for comparative analysis and innovation extraction using the Unified Parallel Engine
 
+<!-- spec:begin -->
+## Goal
+
+Parallel execution workflow for comparative analysis and innovation extraction using the Unified Parallel Engine
+
 ## Steps
 
-1. Gather target codebases, papers, concept registries and C4 files from the user (Step 1). Verify that `pre_flight_config_artifacts` lists every target path and that each path exists with `ls`.
-2. Classify the inputs and rank their relevance (Step 2). Verify that `discovery_classification_artifacts` labels each input as codebase or research with a language ecosystem.
-3. Run the six parallel analyses: codebase audit, architecture discovery, security check, documentation review, innovation extraction and concept cross reference (Steps 3-8). Verify that each of the six `*_artifacts` outputs exists and is non-empty.
-4. Compute the architecture gap analysis between the targets (Step 9). Verify that `architecture_gap_analysis_artifacts` lists at least one wiring opportunity or states that none was found.
-5. Compile the unified comparison report with 0-100 scorecards under `.specify/` (Step 10). Verify that `ls .specify/` shows the report file.
-6. Ingest the report and edges with `graph_write` and purge temporary paths (Step 11). Verify that a `graph_query` returns the report node and that the temporary paths no longer exist.
+1. Gather target codebases, papers, concept registries and C4 files from the user (Step 1).
+   - Run: `pre_flight_config_artifacts`
+   - Verify: `pre_flight_config_artifacts` lists every target path and that each path exists with `ls`.
+2. Classify the inputs and rank their relevance (Step 2).
+   - Run: `discovery_classification_artifacts`
+   - Verify: `discovery_classification_artifacts` labels each input as codebase or research with a language ecosystem.
+3. Run the six parallel analyses: codebase audit, architecture discovery, security check, documentation review, innovation extraction and concept cross reference (Steps 3-8).
+   - Run: `*_artifacts`
+   - Verify: Each of the six `*_artifacts` outputs exists and is non-empty.
+4. Compute the architecture gap analysis between the targets (Step 9).
+   - Run: `architecture_gap_analysis_artifacts`
+   - Verify: `architecture_gap_analysis_artifacts` lists at least one wiring opportunity or states that none was found.
+5. Compile the unified comparison report with 0-100 scorecards under `.specify/` (Step 10).
+   - Run: `.specify/`
+   - Verify: `ls .specify/` shows the report file.
+6. Ingest the report and edges with `graph_write` and purge temporary paths (Step 11).
+   - Run: `graph_write`
+   - Verify: A `graph_query` returns the report node and that the temporary paths no longer exist.
+
+## Outputs
+
+- A `graph_query` returns the report node and that the temporary paths no longer exist.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `pre_flight_config_artifacts` lists every target path and that each path exists with `ls` | Stop, read the output of `pre_flight_config_artifacts`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `discovery_classification_artifacts` labels each input as codebase or research with a language ecosystem | Point Step 1 at the repository root, correct the path in `pre_flight_config_artifacts`, and rerun Step 2 |
+| Step 3 fails | The check did not hold: Each of the six `*_artifacts` outputs exists and is non-empty | Open the missing `*_artifacts` output, rerun only that step, and regenerate the report in Step 10 |
+| Step 4 fails | The check did not hold: `architecture_gap_analysis_artifacts` lists at least one wiring opportunity or states that none was found | Stop, read the output of `architecture_gap_analysis_artifacts`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: `ls .specify/` shows the report file | Stop, read the output of `.specify/`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: A `graph_query` returns the report node and that the temporary paths no longer exist | Confirm the ingest finished by querying the node with `graph_query`, and remove the leftover paths manually |
+<!-- spec:end -->
 
 ### Step 1: Pre Flight Config
 **Agent**: `classification-agent`

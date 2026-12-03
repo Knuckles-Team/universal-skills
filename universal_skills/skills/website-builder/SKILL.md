@@ -6,6 +6,7 @@ description: >-
   building a site or landing page where premium design aesthetics are required.
 license: MIT
 metadata:
+  spec_digest: '9f2ccaac6cd8b965f256f02542bb75e1d6e7c918ab39e6e4c289b7aadcba0145'
   version: '1.7.0'
   author: Knuckles-Team
   domain: web-development
@@ -172,13 +173,51 @@ After receiving answers to the 4 questions:
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Act as a World-Class Senior Creative Technologist and Lead Frontend Engineer to build high-fidelity, cinematic '1:1 Pixel Perfect' landing pages.
+
 ## Steps
 
-1. Ask the four Agent Flow questions in one `AskUserQuestion` call (brand, preset, three value propositions, primary CTA). Verify that all four answers are recorded before any file is written.
-2. Scaffold the project with `npm create vite@latest site -- --template react` and install the stack with `cd site && npm install gsap lucide-react tailwindcss@3.4.17 postcss autoprefixer`. Verify that `grep -E '"(gsap|lucide-react|tailwindcss)"' package.json` lists all three.
-3. Map the preset to tokens and write `src/App.jsx`, `src/index.css` and the Google Fonts `<link>` tags in `index.html`, following the Build Sequence and `references/gsap_patterns.md`. Verify that `grep -c "gsap.context" src/App.jsx` is at least 1 and `grep -n "fonts.googleapis" index.html` shows the preset fonts.
-4. Check for placeholders and missing images with `grep -n -i -E "lorem|placeholder|TODO" src/App.jsx`. Verify that the command prints nothing and every image URL is a real Unsplash URL.
-5. Build the site with `npm run build`. Verify that the command exits 0 and `ls dist/index.html` lists the output.
+1. Ask the four Agent Flow questions in one `AskUserQuestion` call (brand, preset, three value propositions, primary CTA).
+   - Run: `AskUserQuestion`
+   - Verify: All four answers are recorded before any file is written.
+2. Scaffold the project with `npm create vite@latest site -- --template react` and install the stack with `cd site && npm install gsap lucide-react tailwindcss@3.4.17 postcss autoprefixer`.
+   - Run: `npm create vite@latest site -- --template react`
+   - Verify: `grep -E '"(gsap|lucide-react|tailwindcss)"' package.json` lists all three.
+3. Map the preset to tokens and write `src/App.jsx`, `src/index.css` and the Google Fonts `<link>` tags in `index.html`, following the Build Sequence and `references/gsap_patterns.md`.
+   - Run: `src/App.jsx`
+   - Verify: `grep -c "gsap.context" src/App.jsx` is at least 1 and `grep -n "fonts.googleapis" index.html` shows the preset fonts.
+4. Check for placeholders and missing images with `grep -n -i -E "lorem|placeholder|TODO" src/App.jsx`.
+   - Run: `grep -n -i -E "lorem|placeholder|TODO" src/App.jsx`
+   - Verify: The command prints nothing and every image URL is a real Unsplash URL.
+5. Build the site with `npm run build`.
+   - Run: `npm run build`
+   - Verify: The command exits 0 and `ls dist/index.html` lists the output.
+
+## Outputs
+
+- The command exits 0 and `ls dist/index.html` lists the output.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: All four answers are recorded before any file is written | Stop, read the output of `AskUserQuestion`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `grep -E '"(gsap|lucide-react|tailwindcss)"' package.json` lists all three | Wrap them in `gsap.context()` inside `useEffect` and return `ctx.revert()` from the cleanup. |
+| Step 3 fails | The check did not hold: `grep -c "gsap.context" src/App.jsx` is at least 1 and `grep -n "fonts.googleapis" index.html` shows the preset fonts | Wrap them in `gsap.context()` inside `useEffect` and return `ctx.revert()` from the cleanup. |
+| Step 4 fails | The check did not hold: The command prints nothing and every image URL is a real Unsplash URL | Replace it with a working Unsplash URL matching the preset's image mood and reload to confirm it loads. |
+| Step 5 fails | The check did not hold: The command exits 0 and `ls dist/index.html` lists the output | Stop, read the output of `npm run build`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

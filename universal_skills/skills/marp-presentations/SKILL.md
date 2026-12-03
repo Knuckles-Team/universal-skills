@@ -8,6 +8,7 @@ description: >-
   based interactive presentations — use web-artifacts instead.
 license: MIT
 metadata:
+  spec_digest: '95161a46a33cdb3ee1481855f958fbbaa76b95050a654c2d9232129820fd042c'
   version: '1.7.0'
   author: Knuckles-Team
   domain: docs
@@ -34,18 +35,51 @@ Choose the appropriate theme based on content type:
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Create professional Marp presentation slides using Markdown.
+
 ## Steps
 
 1. Understand the requirements (content, audience, formality) and select a theme from the table above, such as `theme: tech` for developer content.
-   Verify that the chosen theme appears in the table for the content type.
+   - Run: `theme: tech`
+   - Verify: The chosen theme appears in the table for the content type.
 2. Write the deck to `presentation.md` using the Slide Structure and Standard Slide Template below.
-   Verify with `head -n 5 presentation.md` that the front matter contains `marp: true`.
+   - Run: `presentation.md`
+   - Verify: With `head -n 5 presentation.md` that the front matter contains `marp: true`.
 3. Apply best practices: concise titles, 3-5 bullets per slide, whitespace, and Marp image syntax.
-   Verify with `grep -c '^---$' presentation.md` that slide separators exist, and review each slide against the Quality Checklist.
+   - Run: `grep -c '^---$' presentation.md`
+   - Verify: With `grep -c '^---$' presentation.md` that slide separators exist, and review each slide against the Quality Checklist.
 4. Render the deck with `marp presentation.md` (HTML) or `marp --pdf presentation.md`.
-   Verify that `ls -l presentation.html presentation.pdf` shows a non-empty output file.
+   - Run: `marp presentation.md`
+   - Verify: `ls -l presentation.html presentation.pdf` shows a non-empty output file.
 5. Deliver the saved `.md` file together with the rendered output.
-   Verify that `ls presentation.md` lists the file at the path you report.
+   - Run: `.md`
+   - Verify: `ls presentation.md` lists the file at the path you report.
+
+## Outputs
+
+- `ls presentation.md` lists the file at the path you report.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The chosen theme appears in the table for the content type | Stop, read the output of `theme: tech`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: With `head -n 5 presentation.md` that the front matter contains `marp: true` | Add `marp: true` to the YAML front matter at the top of `presentation.md` and re-render |
+| Step 3 fails | The check did not hold: With `grep -c '^---$' presentation.md` that slide separators exist, and review each slide against the Quality Checklist | Fix the path relative to `presentation.md` and use the Marp bg image directive with a relative path |
+| Step 4 fails | The check did not hold: `ls -l presentation.html presentation.pdf` shows a non-empty output file | Add `marp: true` to the YAML front matter at the top of `presentation.md` and re-render |
+| Step 5 fails | The check did not hold: `ls presentation.md` lists the file at the path you report | Stop, read the output of `.md`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

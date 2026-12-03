@@ -1,0 +1,27 @@
+goal: A consolidated suite of developer utilities including formatting, conversion, generation, cryptographic,
+  and networking tools.
+outputs:
+- The round trip returns the input.
+steps:
+- objective: Choose the script that matches the task. Run `ls scripts/`.
+  command: ls scripts/
+  verify: The right one (`dev_tools.py`, `converter_tools.py`, `generator_tools.py`, `crypto_tools.py`,
+    `network_tools.py`) exists.
+  on_failure: Stop, read the output of `ls scripts/`, fix the input it names and run the step again.
+- objective: List the subcommands for the script. Run `python scripts/dev_tools.py --help`.
+  command: python scripts/dev_tools.py --help
+  verify: The subcommand you need appears.
+  on_failure: Stop, read the output of `python scripts/dev_tools.py --help`, fix the input it names and
+    run the step again.
+- objective: Run the subcommand with its flags. Run for example `python scripts/network_tools.py subnet
+    --cidr 192.168.1.0/24`.
+  command: python scripts/network_tools.py subnet --cidr 192.168.1.0/24
+  verify: The output is the expected value.
+  on_failure: Stop, read the output of `python scripts/network_tools.py subnet --cidr 192.168.1.0/24`,
+    fix the input it names and run the step again.
+- objective: Cross-check the result for the task. For a conversion, run the inverse command, such as `python
+    scripts/converter_tools.py base64 --help`.
+  command: python scripts/converter_tools.py base64 --help
+  verify: The round trip returns the input.
+  on_failure: Stop, read the output of `python scripts/converter_tools.py base64 --help`, fix the input
+    it names and run the step again.

@@ -4,6 +4,7 @@ description: >-
   Onboard, scope, and revoke clients of the MCP multiplexer: create a Keycloak client_credentials identity, generate an Eunomia policy from a profile, merge it into the zero-trust policy, support TTL clients with a reaper. Use to onboard an MCP client or scope or revoke access. Do NOT use for per-service Eunomia policies (eunomia-policy-manager) or general SSO.
 license: MIT
 metadata:
+  spec_digest: '43ee23f2f7ec4600725030f2996397cbda7a41b84d88f8c61fe930a8294df4e3'
   version: '1.7.0'
   author: Knuckles-Team
   domain: infrastructure
@@ -96,19 +97,51 @@ python -c "from scripts.policy_rules import remove_client_rules; \
 KEYCLOAK_ADMIN_PASSWORD=… python -c "import scripts.keycloak_client as k; k.delete_client('ci-bot', k.get_admin_token())"
 ```
 
+<!-- spec:begin -->
+## Goal
+
+Onboard, scope, and revoke clients of the MCP multiplexer: create a Keycloak client_credentials identity, generate an Eunomia policy from a profile, merge it into the zero-trust policy, support TTL clients with a reaper.
+
 ## Steps
 
 1. Choose the profile (`full-access`, `read-only`, `server-scoped` or `role-based`) from the Profiles table and export `KEYCLOAK_ADMIN_PASSWORD`.
-   Verify with `test -n "$KEYCLOAK_ADMIN_PASSWORD" && echo set` that the variable is set, and that `KEYCLOAK_URL` is an HTTPS URL.
+   - Run: `full-access`
+   - Verify: With `test -n "$KEYCLOAK_ADMIN_PASSWORD" && echo set` that the variable is set, and that `KEYCLOAK_URL` is an HTTPS URL.
 2. Onboard the client with `python scripts/onboard.py <client-id> --profile <profile>` (add `--servers`, `--role` or `--ttl` as needed).
-   Verify that the command exits 0 and `grep -n "<client-id>" "$MCP_POLICY_FILE"` shows the new rules.
+   - Run: `python scripts/onboard.py <client-id> --profile <profile>`
+   - Verify: The command exits 0 and `grep -n "<client-id>" "$MCP_POLICY_FILE"` shows the new rules.
 3. Restart the configured multiplexer so the embedded policy decision point reloads the policy.
-   Verify that a token for the new client can call `find_tools` and, for scoped profiles, is denied a tool outside its servers.
+   - Run: `find_tools`
+   - Verify: A token for the new client can call `find_tools` and, for scoped profiles, is denied a tool outside its servers.
 4. For ephemeral clients, check expiry with `python scripts/reap.py --dry-run`.
-   Verify that the dry run lists the client only after its TTL has passed.
-5. Revoke a client with `python scripts/reap.py` (expired) or the explicit revoke commands above.
-   Restart the multiplexer afterwards.
-   Verify that `grep -c "<client-id>" "$MCP_POLICY_FILE"` prints 0.
+   - Run: `python scripts/reap.py --dry-run`
+   - Verify: The dry run lists the client only after its TTL has passed.
+5. Revoke a client with `python scripts/reap.py` (expired) or the explicit revoke commands above. Restart the multiplexer afterwards.
+   - Run: `python scripts/reap.py`
+   - Verify: `grep -c "<client-id>" "$MCP_POLICY_FILE"` prints 0.
+
+## Outputs
+
+- `grep -c "<client-id>" "$MCP_POLICY_FILE"` prints 0.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: With `test -n "$KEYCLOAK_ADMIN_PASSWORD" && echo set` that the variable is set, and that `KEYCLOAK_URL` is an HTTPS URL | Export the correct password and set `KEYCLOAK_ADMIN_REALM`, then re-run `onboard.py`, which is idempotent |
+| Step 2 fails | The check did not hold: The command exits 0 and `grep -n "<client-id>" "$MCP_POLICY_FILE"` shows the new rules | Export the correct password and set `KEYCLOAK_ADMIN_REALM`, then re-run `onboard.py`, which is idempotent |
+| Step 3 fails | The check did not hold: A token for the new client can call `find_tools` and, for scoped profiles, is denied a tool outside its servers | Restart the multiplexer so the policy file is reloaded, then re-test |
+| Step 4 fails | The check did not hold: The dry run lists the client only after its TTL has passed | Export the correct password and set `KEYCLOAK_ADMIN_REALM`, then re-run `onboard.py`, which is idempotent |
+| Step 5 fails | The check did not hold: `grep -c "<client-id>" "$MCP_POLICY_FILE"` prints 0 | Restart the multiplexer so the policy file is reloaded, then re-test |
+<!-- spec:end -->
 
 ## Failure recovery
 

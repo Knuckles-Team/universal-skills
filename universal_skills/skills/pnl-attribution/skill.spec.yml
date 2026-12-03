@@ -1,0 +1,19 @@
+goal: Ingest market data, backtest a supplied multi-factor strategy with Qlib, and render the per-factor
+  performance breakdown in `backtest_report` as a formatted attribution document.
+outputs:
+- The result contains a non-empty `attribution_document`.
+steps:
+- objective: Invoke `$quant-data-ingest` with the universe and date range.
+  command: $quant-data-ingest
+  verify: The result contains a non-empty `normalized_market_dataset`.
+  on_failure: Re-check the workflow inputs against the supplied universe and date range, correct the symbol
+    list, and re-invoke `$quant-data-ingest` with the fixed inputs
+- objective: Invoke `$qlib-backtester` with `normalized_market_dataset` and the multi-factor strategy
+    definition.
+  command: $qlib-backtester
+  verify: The result contains a non-empty `backtest_report`.
+  on_failure: Declare each factor separately in the strategy definition and re-invoke `$qlib-backtester`
+- objective: Invoke `$document-converter` with `backtest_report`.
+  command: $document-converter
+  verify: The result contains a non-empty `attribution_document`.
+  on_failure: Confirm Step 1 output is non-empty, and re-invoke `$document-converter` with it

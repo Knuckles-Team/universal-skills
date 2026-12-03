@@ -1,0 +1,20 @@
+goal: Combined observability check with research discovery.
+outputs:
+- A `graph_query` returns the new nodes.
+steps:
+- objective: Inventory Langfuse with the `langfuse-mcp` tools for health, score configs and datasets.
+  command: langfuse-mcp
+  verify: '`health`, `score` and `dataset` are returned.'
+  on_failure: Check the Langfuse endpoint and keys, then call the health tool again
+- objective: Search for papers with `sx_search` and the scholarx MCP on LLM observability.
+  command: sx_search
+  verify: '`paper` entries are returned.'
+  on_failure: Stop, read the output of `sx_search`, fix the input it names and run the step again.
+- objective: List Langfuse projects with the `langfuse-mcp` tools.
+  command: langfuse-mcp
+  verify: '`project` is non-empty.'
+  on_failure: Replace the Langfuse key with an organization-level key and list projects again
+- objective: Persist results with `graph_write`.
+  command: graph_write
+  verify: A `graph_query` returns the new nodes.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

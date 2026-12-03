@@ -3,6 +3,7 @@ name: voice-message-transcriber
 description: >-
   Detects new local voice notes or audio files, triggers Whisper transcriptions, and prepares structured text outputs for conversational agent consumption.
 metadata:
+  spec_digest: 'f3b69ebc4066fa56a18ef4c9208ef94019528782cd3dbfa961202dd500e4dfaf'
   version: '1.7.0'
   skill_type: workflow
   domain: ops-workflows
@@ -27,11 +28,43 @@ metadata:
 
 Detects new local voice notes or audio files, triggers Whisper transcriptions, and prepares structured text outputs for conversational agent consumption.
 
+<!-- spec:begin -->
+## Goal
+
+Detects new local voice notes or audio files, triggers Whisper transcriptions, and prepares structured text outputs for conversational agent consumption.
+
 ## Steps
 
-1. Transcribe the audio with `transcribe_audio`. Verify that `raw_transcript` is non-empty.
-2. Show the transcript to the user and ask about translate, format or route. Verify that `target_agent` or the chosen action is recorded.
-3. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. Transcribe the audio with `transcribe_audio`.
+   - Run: `transcribe_audio`
+   - Verify: `raw_transcript` is non-empty.
+2. Show the transcript to the user and ask about translate, format or route.
+   - Run: `target_agent`
+   - Verify: `target_agent` or the chosen action is recorded.
+3. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `raw_transcript` is non-empty | Confirm the audio plays and set the language option, and call again. |
+| Step 2 fails | The check did not hold: `target_agent` or the chosen action is recorded | Ask the user again for the target agent. |
+| Step 3 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: Audio Transcriber Mcp
 **Agent**: `intake-agent`

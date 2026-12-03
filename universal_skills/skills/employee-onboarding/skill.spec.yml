@@ -1,0 +1,30 @@
+goal: 'Onboard a new employee: generate onboarding documents, set up payroll and benefits, and provision
+  systems access.'
+outputs:
+- The email and Git accounts are confirmed active.
+steps:
+- objective: Collect the new hire details with the `hr-coordinator` agent.
+  command: hr-coordinator
+  verify: Name, position, department, start date, salary and FLSA classification are all recorded.
+  on_failure: Stop, read the output of `hr-coordinator`, fix the input it names and run the step again.
+- objective: Generate the employment documents with the `document-generator` agent using `document_tools`.
+  command: document-generator
+  verify: The offer letter, I-9, W-4 and state withholding form exist.
+  on_failure: Stop, read the output of `document-generator`, fix the input it names and run the step again.
+- objective: Configure payroll with the `payroll-agent` using `graph_query` and `graph_write`.
+  command: payroll-agent
+  verify: A `PayrollRecord` node is returned by `graph_query`.
+  on_failure: Re-run `graph_write` for `PayrollRecord` after confirming ERP connectivity.
+- objective: Enroll benefits with the `benefits-agent` using `graph_write`.
+  command: benefits-agent
+  verify: '`BenefitsPlan` enrollment edges exist for the employee.'
+  on_failure: Stop, read the output of `benefits-agent`, fix the input it names and run the step again.
+- objective: Register the employee in the Knowledge Graph with the `arbora` agent.
+  command: arbora
+  verify: The `W2Employee` node links to the `I9Verification` and `W4Form` nodes.
+  on_failure: Stop, read the output of `arbora`, fix the input it names and run the step again.
+- objective: Provision accounts with the `systems-provisioner` using `systems_manager`.
+  command: systems-provisioner
+  verify: The email and Git accounts are confirmed active.
+  on_failure: Check the error from `systems_manager` and have an admin grant access, then provision the
+    failed account only.

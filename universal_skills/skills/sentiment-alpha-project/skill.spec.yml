@@ -1,0 +1,30 @@
+goal: 'Build the sentiment-alpha portfolio project: scrape financial news headlines (NewsAPI free tier),
+  score them with FinBERT, construct a sentiment signal, backtest it leak-free, and publish a GitHub repo.'
+outputs:
+- A `graph_query` returns the project linked to the portfolio.
+steps:
+- objective: Pull headlines for the target tickers from the NewsAPI free tier using the `data-science-mcp`
+    tools.
+  command: data-science-mcp
+  verify: '`timestamped-headlines` carries a publication timestamp on every item to avoid lookahead.'
+  on_failure: Narrow the tickers or date range and collect over several days.
+- objective: Run FinBERT over the headlines to get per-headline sentiment.
+  command: sentiment-scores
+  verify: '`sentiment-scores` has a positive, negative or neutral label for every headline.'
+  on_failure: Stop, read the output of `sentiment-scores`, fix the input it names and run the step again.
+- objective: Aggregate the scores into a daily per-ticker signal and define the long, flat or short mapping.
+  command: sentiment-signal
+  verify: '`sentiment-signal` has one value per ticker per day.'
+  on_failure: Stop, read the output of `sentiment-signal`, fix the input it names and run the step again.
+- objective: Backtest the signal with fees and slippage and audit for lookahead bias.
+  command: backtest-metrics
+  verify: '`backtest-metrics` reports Sharpe, max drawdown and CAGR versus benchmark.'
+  on_failure: Re-align signals to headline timestamps, shift by one bar, and re-run.
+- objective: Publish the GitHub repo with README, metrics, clean code and a "what didn't work" section.
+  command: github-repo-url
+  verify: '`github-repo-url` resolves and the README contains the metrics.'
+  on_failure: Add the "what didn't work" section and the full metrics before publishing.
+- objective: Persist the project and metrics as typed nodes using `graph_write`.
+  command: graph_write
+  verify: A `graph_query` returns the project linked to the portfolio.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

@@ -4,6 +4,7 @@ description: >-
   Push-based knowledge assimilation: discover content from X, ScholarX and GitHub, classify it, ingest high-value items into the Knowledge Graph, and trigger comparative-analysis and SDD generation when evolution potential is found. Use when asked to assimilate knowledge, ingest and evolve, or run assimilation. Do NOT use for pull-based evolution alone (meristem-evolution).
 license: MIT
 metadata:
+  spec_digest: '8ebfe46ff0e762cb63d56cebae63e89bf5c98cdd38b92e8c8c1f61de280d864e'
   version: '1.7.0'
   author: Knuckles-Team
   concepts:
@@ -188,20 +189,53 @@ For each analyzed EvolutionCandidate with actionable gaps:
 Expected: SDD plans ready for review, evolution cycle logged in KG
 Depends On: Step 3
 
+<!-- spec:begin -->
+## Goal
+
+Push-based knowledge assimilation: discover content from X, ScholarX and GitHub, classify it, ingest high-value items into the Knowledge Graph, and trigger comparative-analysis and SDD generation when evolution potential is found.
+
 ## Steps
 
-A concise run order for the Execution Steps above.
-
 1. Scout content from X, ScholarX, GitHub and pending candidates, as detailed in Step 0, starting with `mcp_arbora_graph_query` for pending `EvolutionCandidate` nodes.
-   Verify that content items from at least 2 sources came back with metadata.
+   - Run: `mcp_arbora_graph_query`
+   - Verify: Content items from at least 2 sources came back with metadata.
 2. Classify every item with the UniversalKnowledgeClassifier (Step 1), using `browse_x_post` with `auto_ingest=True` for X posts.
-   Verify that each item has an action of `skip`, `decay`, `ingest` or `ingest_and_evolve` and an importance score.
+   - Run: `browse_x_post`
+   - Verify: Each item has an action of `skip`, `decay`, `ingest` or `ingest_and_evolve` and an importance score.
 3. Ingest the `ingest` and `ingest_and_evolve` items (Step 2) with `mcp_arbora_graph_ingest`.
-   Verify with a `mcp_arbora_graph_query` for the new node ids that each item exists and has an `ABOUT` edge to its concepts.
+   - Run: `ingest`
+   - Verify: With a `mcp_arbora_graph_query` for the new node ids that each item exists and has an `ABOUT` edge to its concepts.
 4. Analyze each evolution candidate against meristem (Step 3) with `mcp_arbora_graph_analyze` action `relevance_sweep`.
-   Verify that every candidate has a gap analysis and that its status is now `analyzed`.
+   - Run: `mcp_arbora_graph_analyze`
+   - Verify: Every candidate has a gap analysis and that its status is now `analyzed`.
 5. Generate the SDD plan for actionable gaps and log the cycle (Step 4) with `mcp_arbora_graph_write` node type `EvolutionCycle`.
-   Verify that the plan was presented for review without auto-executing and that the `EvolutionCycle` node id was returned.
+   - Run: `mcp_arbora_graph_write`
+   - Verify: The plan was presented for review without auto-executing and that the `EvolutionCycle` node id was returned.
+
+## Outputs
+
+- The plan was presented for review without auto-executing and that the `EvolutionCycle` node id was returned.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Content items from at least 2 sources came back with metadata | Re-run the failed source's query on its own, and if it still fails continue with the remaining sources and note the gap in the `EvolutionCycle` node |
+| Step 2 fails | The check did not hold: Each item has an action of `skip`, `decay`, `ingest` or `ingest_and_evolve` and an importance score | Log the cycle with `candidates_created: 0` and widen the Step 0 queries instead of forcing candidates |
+| Step 3 fails | The check did not hold: With a `mcp_arbora_graph_query` for the new node ids that each item exists and has an `ABOUT` edge to its concepts | Log the cycle with `candidates_created: 0` and widen the Step 0 queries instead of forcing candidates |
+| Step 4 fails | The check did not hold: Every candidate has a gap analysis and that its status is now `analyzed` | Re-run `mcp_scholarx-mcp_sx_storage` action `download` and pass the exact returned path as `target_path` |
+| Step 5 fails | The check did not hold: The plan was presented for review without auto-executing and that the `EvolutionCycle` node id was returned | Stop, present the plan for explicit user approval, and only then hand it to `sdd-implementer` |
+<!-- spec:end -->
+
+A concise run order for the Execution Steps above.
 
 ## Failure recovery
 

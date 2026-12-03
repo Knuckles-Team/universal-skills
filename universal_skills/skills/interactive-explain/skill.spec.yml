@@ -1,0 +1,18 @@
+goal: Interactive codebase explanations
+outputs:
+- The page renders, the interactive controls respond, and the browser console shows no errors.
+steps:
+- objective: Identify the concept or code to explain by reading the relevant source with `cat <file>`.
+  command: cat <file>
+  verify: You can state the logic in one sentence before designing the page.
+  on_failure: Stop, read the output of `cat <file>`, fix the input it names and run the step again.
+- objective: Write a single self-contained HTML file such as `explain.html` following the Prompts below
+    (vanilla JS, no external libraries).
+  command: explain.html
+  verify: With `grep -nE "<script src|<link .*href=\"http" explain.html` that nothing external is loaded.
+  on_failure: Stop, read the output of `explain.html`, fix the input it names and run the step again.
+- objective: Open the file in a browser or run `python3 -m http.server --directory <dir>` and load it.
+  command: python3 -m http.server --directory <dir>
+  verify: The page renders, the interactive controls respond, and the browser console shows no errors.
+  on_failure: Stop, read the output of `python3 -m http.server --directory <dir>`, fix the input it names
+    and run the step again.

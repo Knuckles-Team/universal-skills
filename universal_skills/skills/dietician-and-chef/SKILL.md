@@ -3,6 +3,7 @@ name: dietician-and-chef
 description: >-
   Generates a customized healthy meal plan, adds selected recipes, and compiles an organized, scaled household shopping list in Mealie using mealie-mcp tools.
 metadata:
+  spec_digest: '14f7904a5e5f832c1780697a8e8bad2ec18742ebef682b41bd048344a0b596d6'
   version: '1.7.0'
   skill_type: workflow
   domain: health-workflows
@@ -27,11 +28,43 @@ metadata:
 
 Generates a customized healthy meal plan, adds selected recipes, and compiles an organized, scaled household shopping list in Mealie using mealie-mcp tools.
 
+<!-- spec:begin -->
+## Goal
+
+Generates a customized healthy meal plan, adds selected recipes, and compiles an organized, scaled household shopping list in Mealie using mealie-mcp tools.
+
 ## Steps
 
-1. Generate the weekly meal plan for the calorie targets and add the recipes to Mealie with `mealie_recipes` and `mealie_organizer` (Step 0). Verify that `mealplan` lists every planned day and that each recipe is found in Mealie.
-2. Compile the household shopping list with the `mealie_households` tools (Step 1). Verify that `shopping_list` contains the scaled ingredients of every planned recipe, in categories.
-3. Persist the plan and list with `graph_write` (Step 2). Verify that `graph_query` returns the stored meal plan node.
+1. Generate the weekly meal plan for the calorie targets and add the recipes to Mealie with `mealie_recipes` and `mealie_organizer` (Step 0).
+   - Run: `mealie_recipes`
+   - Verify: `mealplan` lists every planned day and that each recipe is found in Mealie.
+2. Compile the household shopping list with the `mealie_households` tools (Step 1).
+   - Run: `mealie_households`
+   - Verify: `shopping_list` contains the scaled ingredients of every planned recipe, in categories.
+3. Persist the plan and list with `graph_write` (Step 2).
+   - Run: `graph_write`
+   - Verify: `graph_query` returns the stored meal plan node.
+
+## Outputs
+
+- `graph_query` returns the stored meal plan node.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `mealplan` lists every planned day and that each recipe is found in Mealie | Search the existing recipes with `mealie_recipes`, reuse the match, or rename the recipe and add it again |
+| Step 2 fails | The check did not hold: `shopping_list` contains the scaled ingredients of every planned recipe, in categories | Edit the recipe to add structured ingredients and regenerate the list in Step 1 |
+| Step 3 fails | The check did not hold: `graph_query` returns the stored meal plan node | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: Dietician Chef
 **Agent**: `data-collector`

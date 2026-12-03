@@ -1,0 +1,19 @@
+goal: Ingest market data, backtest a supplied set of candidate strategies with Qlib, and run the TradingAgents
+  swarm debate to vet the backtested evidence as input to an allocation decision.
+outputs:
+- The result contains a non-empty `allocation_evidence_verdict`.
+steps:
+- objective: Invoke `$quant-data-ingest` with the universe and date range.
+  command: $quant-data-ingest
+  verify: The result contains a non-empty `normalized_market_dataset`.
+  on_failure: Re-check the workflow inputs against the supplied universe and date range, correct the symbol
+    list, and re-invoke `$quant-data-ingest` with the fixed inputs
+- objective: Invoke `$qlib-backtester` with `normalized_market_dataset` and each candidate strategy definition.
+  command: $qlib-backtester
+  verify: The result contains a non-empty `strategy_backtest_reports`.
+  on_failure: Identify the missing strategy in `strategy_backtest_reports`, fix its definition, and re-invoke
+    `$qlib-backtester` for that strategy
+- objective: Invoke `$trading-debate` with `strategy_backtest_reports`.
+  command: $trading-debate
+  verify: The result contains a non-empty `allocation_evidence_verdict`.
+  on_failure: Pass the complete `strategy_backtest_reports` set to `$trading-debate`

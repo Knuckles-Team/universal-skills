@@ -1,0 +1,23 @@
+goal: Runs one propose-only self-evolution "golden loop" cycle over the Knowledge Graph.
+outputs:
+- Resolved topics no longer appear in `topics_intake`.
+steps:
+- objective: Check the prerequisites by confirming the graph backend responds, for example with `graph_query`
+    on a trivial label count.
+  command: graph_query
+  verify: It returns without a connection error and that embeddings exist.
+  on_failure: Export `KG_DAEMON_ROLE=client`, confirm the backend is up, and re-run the `run_golden_loop_cycle`
+    command.
+- objective: Run one cycle with `graph_orchestrate(action="golden_loop", max_topics=5)`.
+  command: graph_orchestrate(action="golden_loop", max_topics=5)
+  verify: The call returns the JSON report with `topics_intake` and `topics_resolved` fields.
+  on_failure: Ingest new concepts into the KG, then re-run the cycle.
+- objective: Inspect the report for `errors` and `spec_drafts`.
+  command: errors
+  verify: '`errors` is empty and any `spec_drafts` paths exist under `.specify/specs/kg-distilled/` with
+    `ls`.'
+  on_failure: Set `KG_GOLDEN_DISTILL=1` and re-run.
+- objective: Confirm the loop converged by re-running with `max_topics=5`.
+  command: max_topics=5
+  verify: Resolved topics no longer appear in `topics_intake`.
+  on_failure: Ingest new concepts into the KG, then re-run the cycle.

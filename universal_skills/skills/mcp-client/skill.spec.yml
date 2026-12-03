@@ -1,0 +1,31 @@
+goal: Universal MCP client for connecting to any MCP server directly from a skill.
+outputs:
+- '`python3 -c "import json; print(json.load(open(''mcp_config.json'')))"` prints a config naming the
+  server.'
+steps:
+- objective: List the server's tools with `python -m universal_skills.skills.mcp-client.scripts.mcp_client
+    --url http://github-mcp:8787/mcp --action list-mcp-tools` (or `--command <server>` for stdio).
+  command: python -m universal_skills.skills.mcp-client.scripts.mcp_client --url http://github-mcp:8787/mcp
+    --action list-mcp-tools
+  verify: Stdout is a JSON listing that includes the tool you plan to call.
+  on_failure: Re-run with `--timeout 120` (or higher) and `--debug` to see where it stalls
+- objective: 'Write the tool arguments as JSON, inline or in a file with `echo ''{"sysparm_limit": "5"}''
+    > args.json`.'
+  command: 'echo ''{"sysparm_limit": "5"}'' > args.json'
+  verify: With `python3 -c "import json; json.load(open('args.json'))"` that the file parses.
+  on_failure: 'Stop, read the output of `echo ''{"sysparm_limit": "5"}'' > args.json`, fix the input it
+    names and run the step again.'
+- objective: Call the tool with `--action call-mcp-tool --tool-name <tool> --tool-args args.json` and
+    the same connection flags.
+  command: --action call-mcp-tool --tool-name <tool> --tool-args args.json
+  verify: Stdout is a JSON result and that `stderr` shows no error.
+  on_failure: Read `stderr` and re-run with `--debug` to see the import or protocol error; check that
+    `fastmcp` is installed with `pip show fastmcp`
+- objective: For repeated use, generate a focused config with `--action generate-mcp-config --mcp-command
+    <server> --enable-tag <TAG> --all-tags "<TAG1,TAG2>" -o mcp_config.json`.
+  command: --action generate-mcp-config --mcp-command <server> --enable-tag <TAG> --all-tags "<TAG1,TAG2>"
+    -o mcp_config.json
+  verify: '`python3 -c "import json; print(json.load(open(''mcp_config.json'')))"` prints a config naming
+    the server.'
+  on_failure: Start the server, confirm the URL or command against the matching file in `references/`,
+    then repeat step 1

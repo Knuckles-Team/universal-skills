@@ -1,0 +1,30 @@
+goal: Turn an approved content brief and source packet into a structured, evidence-aware outline with
+  a thesis, section purposes, claim placement, and source mapping.
+outputs:
+- There are three title options, a closing strategy, and scope cuts, and that no full draft prose is embedded.
+steps:
+- objective: Check that the brief and source packet are complete. Run `ls` on the supplied files.
+  command: ls
+  verify: Audience, objective, format, length, voice, and call to action are each present or listed as
+    open questions.
+  on_failure: Mark it unsupported in open questions and do not research new sources
+- objective: State the thesis and the logical progression. Run `grep -n -i "thesis" outline.md`.
+  command: grep -n -i "thesis" outline.md
+  verify: The thesis is one sentence and every section below traces to it.
+  on_failure: Stop, read the output of `grep -n -i "thesis" outline.md`, fix the input it names and run
+    the step again.
+- objective: Build ordered sections with purpose, key claims, source IDs, evidence, and transition intent.
+  command: grep -c "Source IDs" outline.md
+  verify: '`grep -c "Source IDs" outline.md` equals the number of sections.'
+  on_failure: List scope cuts in the output and drop the weakest section
+- objective: Map each factual claim to a source ID and label interpretation, prediction, and opinion.
+    Run `grep -n "UNSUPPORTED" outline.md`.
+  command: grep -n "UNSUPPORTED" outline.md
+  verify: Every unmapped claim appears in the open-questions list.
+  on_failure: Mark it unsupported in open questions and do not research new sources
+- objective: Run the quality checks and finish the output contract. Run `grep -c -i "title option" outline.md`.
+  command: grep -c -i "title option" outline.md
+  verify: There are three title options, a closing strategy, and scope cuts, and that no full draft prose
+    is embedded.
+  on_failure: Stop, read the output of `grep -c -i "title option" outline.md`, fix the input it names
+    and run the step again.

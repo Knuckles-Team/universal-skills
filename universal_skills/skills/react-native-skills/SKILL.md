@@ -7,6 +7,7 @@ description: >-
   Native, Expo, mobile performance, or native platform APIs.
 license: MIT
 metadata:
+  spec_digest: 'a88e16e230e0e82973710b0a1511135c9a0c247526345c1283da40832c189940'
   version: '1.7.0'
   author: Knuckles-Team
   domain: web-development
@@ -102,12 +103,47 @@ Reference these guidelines when:
 - `imports-design-system-folder` - Organize design system imports
 - `js-hoist-intl` - Hoist Intl object creation
 
+<!-- spec:begin -->
+## Goal
+
+React Native and Expo best practices for building performant mobile apps.
+
 ## Steps
 
-1. Find the rule matching the task. Verify with `ls rules/ | grep -i <keyword>` that a relevant rule file appears, for example `list-` or `animation-`.
-2. Read the rule, for example `cat rules/list-performance-virtualize.md`. Verify that you can state its incorrect and correct examples.
-3. Apply the correct pattern in the component code. Verify with `npx tsc --noEmit` that the project still type-checks.
-4. Run the app tests with `npm test`. Verify that the suite exits with status 0 and test the changed screen in Expo.
+1. Find the rule matching the task.
+   - Run: `ls rules/ | grep -i <keyword>`
+   - Verify: With `ls rules/ | grep -i <keyword>` that a relevant rule file appears, for example `list-` or `animation-`.
+2. Read the rule, for example `cat rules/list-performance-virtualize.md`.
+   - Run: `cat rules/list-performance-virtualize.md`
+   - Verify: You can state its incorrect and correct examples.
+3. Apply the correct pattern in the component code.
+   - Run: `npx tsc --noEmit`
+   - Verify: With `npx tsc --noEmit` that the project still type-checks.
+4. Run the app tests with `npm test`.
+   - Run: `npm test`
+   - Verify: The suite exits with status 0 and test the changed screen in Expo.
+
+## Outputs
+
+- The suite exits with status 0 and test the changed screen in Expo.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: With `ls rules/ | grep -i <keyword>` that a relevant rule file appears, for example `list-` or `animation-` | Search the rule bodies with `grep -ril <keyword> rules/` and read the best hit |
+| Step 2 fails | The check did not hold: You can state its incorrect and correct examples | Search the rule bodies with `grep -ril <keyword> rules/` and read the best hit |
+| Step 3 fails | The check did not hold: With `npx tsc --noEmit` that the project still type-checks | Stop, read the output of `npx tsc --noEmit`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The suite exits with status 0 and test the changed screen in Expo | Stop, read the output of `npm test`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

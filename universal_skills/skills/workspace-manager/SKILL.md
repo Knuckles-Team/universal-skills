@@ -3,6 +3,7 @@ name: workspace-manager
 description: Bootstraps the exact .specify/ folder layout for 1:1 spec-kit compatibility
 license: MIT
 metadata:
+  spec_digest: 'c704d12ad85fe15ee0b9dbd866b3f732d2cb58dc850c7a65db43b2b853eb112e'
   version: '1.7.0'
   author: Knuckles-Team
   domain: development
@@ -22,13 +23,51 @@ On first run (or when no .specify/ folder exists):
 
 Output a confirmation summary with the created paths.
 
+<!-- spec:begin -->
+## Goal
+
+Bootstraps the exact .specify/ folder layout for 1:1 spec-kit compatibility
+
 ## Steps
 
-1. Check whether a spec-kit folder already exists with `ls -d .specify`. Verify that the command reports the folder or "No such file", which decides whether to bootstrap.
-2. Create the directory tree with `mkdir -p .specify/memory .specify/specs .specify/templates`. Verify that `ls .specify` lists `memory`, `specs` and `templates`.
-3. Write a skeleton constitution if missing with `test -f .specify/memory/constitution.md || printf '# Constitution\n' > .specify/memory/constitution.md`. Verify that `ls .specify/memory/constitution.md` lists the file.
-4. Optionally copy templates with `cp -n skills/sdd/templates/* .specify/templates/`. Verify that `ls .specify/templates` lists the copied files.
-5. Report the created paths. Verify that `find .specify -maxdepth 2` matches the summary you output.
+1. Check whether a spec-kit folder already exists with `ls -d .specify`.
+   - Run: `ls -d .specify`
+   - Verify: The command reports the folder or "No such file", which decides whether to bootstrap.
+2. Create the directory tree with `mkdir -p .specify/memory .specify/specs .specify/templates`.
+   - Run: `mkdir -p .specify/memory .specify/specs .specify/templates`
+   - Verify: `ls .specify` lists `memory`, `specs` and `templates`.
+3. Write a skeleton constitution if missing with `test -f .specify/memory/constitution.md || printf '# Constitution\n' > .specify/memory/constitution.md`.
+   - Run: `test -f .specify/memory/constitution.md || printf '# Constitution\n' > .specify/memory/constitution.md`
+   - Verify: `ls .specify/memory/constitution.md` lists the file.
+4. Optionally copy templates with `cp -n skills/sdd/templates/* .specify/templates/`.
+   - Run: `cp -n skills/sdd/templates/* .specify/templates/`
+   - Verify: `ls .specify/templates` lists the copied files.
+5. Report the created paths.
+   - Run: `find .specify -maxdepth 2`
+   - Verify: `find .specify -maxdepth 2` matches the summary you output.
+
+## Outputs
+
+- `find .specify -maxdepth 2` matches the summary you output.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The command reports the folder or "No such file", which decides whether to bootstrap | Locate it with `find . -type d -name templates -path '*sdd*'`, copy from there, or skip this optional step. |
+| Step 2 fails | The check did not hold: `ls .specify` lists `memory`, `specs` and `templates` | Locate it with `find . -type d -name templates -path '*sdd*'`, copy from there, or skip this optional step. |
+| Step 3 fails | The check did not hold: `ls .specify/memory/constitution.md` lists the file | Restore it from version control with `git checkout -- .specify/memory/constitution.md` and keep the `test -f` guard. |
+| Step 4 fails | The check did not hold: `ls .specify/templates` lists the copied files | Locate it with `find . -type d -name templates -path '*sdd*'`, copy from there, or skip this optional step. |
+| Step 5 fails | The check did not hold: `find .specify -maxdepth 2` matches the summary you output | Stop, read the output of `find .specify -maxdepth 2`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

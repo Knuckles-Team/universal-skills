@@ -4,6 +4,7 @@ description: >-
   Manage Eunomia authorization policies for the MCP server fleet. Use when the user says "list policies", "show eunomia policies", "push policies", "create mcp policy", "delete policy", "audit authorization", "eunomia status", or needs to inspect or modify the authorization rules governing MCP tool execution. Do NOT use for Eunomia server deployment — use infrastructure-orchestrator for that.
 license: MIT
 metadata:
+  spec_digest: '922aebab95c8514eea332b995f21fe78c071fd43cc00d077eab8bf92e9ba5d90'
   version: '1.7.0'
   author: Knuckles-Team
   domain: infrastructure
@@ -84,12 +85,47 @@ The script:
 3. Deletes any existing policy with the same name (idempotent upsert).
 4. Creates the policy on the remote server via `client.create_policy()`.
 
+<!-- spec:begin -->
+## Goal
+
+Manage Eunomia authorization policies for the MCP server fleet.
+
 ## Steps
 
-1. Resolve the Eunomia connection through AgentConfig and confirm the SDK with `python -c "import eunomia_sdk"`. Verify that the command exits with no error and that the endpoint value is available at runtime.
-2. List the current server policies with `python scripts/list_policies.py --endpoint <runtime endpoint>`. Verify that the output prints `Successfully retrieved N policies` with each name and default effect.
-3. To change policies, generate files with `python scripts/create_policies.py` and edit them under `services/eunomia/policies/`. Verify that `ls services/eunomia/policies/*.json` lists one file per service and `python -m json.tool <file>` parses.
-4. Push with `python scripts/push_policies.py --endpoint <runtime endpoint>` and re-list. Verify that `python scripts/list_policies.py --endpoint <runtime endpoint>` now shows the pushed policy names and rules.
+1. Resolve the Eunomia connection through AgentConfig and confirm the SDK with `python -c "import eunomia_sdk"`.
+   - Run: `python -c "import eunomia_sdk"`
+   - Verify: The command exits with no error and that the endpoint value is available at runtime.
+2. List the current server policies with `python scripts/list_policies.py --endpoint <runtime endpoint>`.
+   - Run: `python scripts/list_policies.py --endpoint <runtime endpoint>`
+   - Verify: The output prints `Successfully retrieved N policies` with each name and default effect.
+3. To change policies, generate files with `python scripts/create_policies.py` and edit them under `services/eunomia/policies/`.
+   - Run: `python scripts/create_policies.py`
+   - Verify: `ls services/eunomia/policies/*.json` lists one file per service and `python -m json.tool <file>` parses.
+4. Push with `python scripts/push_policies.py --endpoint <runtime endpoint>` and re-list.
+   - Run: `python scripts/push_policies.py --endpoint <runtime endpoint>`
+   - Verify: `python scripts/list_policies.py --endpoint <runtime endpoint>` now shows the pushed policy names and rules.
+
+## Outputs
+
+- `python scripts/list_policies.py --endpoint <runtime endpoint>` now shows the pushed policy names and rules.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The command exits with no error and that the endpoint value is available at runtime | Run the AgentConfig connection check for the Eunomia profile and fix the profile, without disabling TLS. |
+| Step 2 fails | The check did not hold: The output prints `Successfully retrieved N policies` with each name and default effect | Run the AgentConfig connection check for the Eunomia profile and fix the profile, without disabling TLS. |
+| Step 3 fails | The check did not hold: `ls services/eunomia/policies/*.json` lists one file per service and `python -m json.tool <file>` parses | Stop, read the output of `python scripts/create_policies.py`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `python scripts/list_policies.py --endpoint <runtime endpoint>` now shows the pushed policy names and rules | Check `--policy-dir` points at the directory holding the JSON files and push again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -7,6 +7,7 @@ description: >-
   pipeline; this workflow does not interpret or forecast regime shifts.
 license: MIT
 metadata:
+  spec_digest: 'b9c246c859b94483e9f109294ddb22ec5769c1e7aedc984737bd85a2b2e6d706'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -33,10 +34,39 @@ Compose the named atomic skills without adding interpretation logic here.
 Provide the indicator list (e.g. CPI, GDP, policy rate) and the geography/lookback
 window.
 
+<!-- spec:begin -->
+## Goal
+
+Locate publicly reported macroeconomic indicator releases (CPI, GDP, rates, and similar) and ingest them into the Timeseries Memory backend.
+
 ## Steps
 
-1. Locate releases by invoking `$web-search` with the indicator list and lookback. Verify that `macro_source_packet` has a source and value for each indicator.
-2. Normalize releases by invoking `$quant-data-ingest` with `macro_source_packet`. Verify that `normalized_macro_series` is stored in Timeseries Memory with one series per indicator.
+1. Locate releases by invoking `$web-search` with the indicator list and lookback.
+   - Run: `$web-search`
+   - Verify: `macro_source_packet` has a source and value for each indicator.
+2. Normalize releases by invoking `$quant-data-ingest` with `macro_source_packet`.
+   - Run: `$quant-data-ingest`
+   - Verify: `normalized_macro_series` is stored in Timeseries Memory with one series per indicator.
+
+## Outputs
+
+- `normalized_macro_series` is stored in Timeseries Memory with one series per indicator.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `macro_source_packet` has a source and value for each indicator | Stop, read the output of `$web-search`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `normalized_macro_series` is stored in Timeseries Memory with one series per indicator | Stop, read the output of `$quant-data-ingest`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: web-search [skill: web-search]
 

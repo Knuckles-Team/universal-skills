@@ -1,0 +1,24 @@
+goal: 'Onboard or rotate a fleet MCP service auth secret end to end: provision a Keycloak service-account
+  client, store the secret in OpenBao, inject it into the Portainer stack and redeploy, then verify the
+  served call.'
+outputs:
+- The service is 1/1 and a served call such as list-realms returns 200 before and after the token TTL.
+steps:
+- objective: Provision the service-account client with `kc_clients` and `kc_realms` (skill `keycloak-client-onboarder`).
+  command: kc_clients
+  verify: '`client_secret` is returned and the client has `serviceAccountsEnabled=true`.'
+  on_failure: Grant the needed role to the service account in `kc_users` and redeploy
+- objective: Write the credentials with `open_kv` to `apps/<service>` (skill `secret-vault-manager`).
+  command: open_kv
+  verify: Reading `apps/<service>` returns `client_id`, `client_secret` and `realm`.
+  on_failure: Re-run `portainer_stack_env.py` with `--compose-file` pointing at the repo compose and redeploy
+- objective: Inject the env vars with `portainer_stack_env.py --compose-file <repo compose> --set-json`
+    (skill `portainer-sync-agent`).
+  command: portainer_stack_env.py --compose-file <repo compose> --set-json
+  verify: The redeployed stack shows the `- VAR=${VAR}` lines in its stored compose.
+  on_failure: Re-run `portainer_stack_env.py` with `--compose-file` pointing at the repo compose and redeploy
+- objective: Confirm the service with `pt_docker` (skill `analyze-portainer-health`).
+  command: pt_docker
+  verify: The service is 1/1 and a served call such as list-realms returns 200 before and after the token
+    TTL.
+  on_failure: Grant the needed role to the service account in `kc_users` and redeploy

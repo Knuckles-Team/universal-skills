@@ -1,0 +1,25 @@
+goal: Pulls daily assets returns, computes Value-at-Risk parameters, extracts maximum drawdown ratios,
+  and updates dashboard.
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: Fetch daily rolling returns for active holdings with `graph_query` and `sx_search`.
+  command: graph_query
+  verify: '`historical-daily-returns` includes every active holding up to the latest trading day.'
+  on_failure: Refresh the source with `sx_search` or label the dashboard with the actual last date.
+- objective: Compute parametric and Monte Carlo VaR with `graph_analyze`.
+  command: graph_analyze
+  verify: '`value-at-risk-metrics` reports both methods and the confidence level.'
+  on_failure: Lengthen the history and recompute with `graph_analyze`.
+- objective: Measure rolling drawdown, Sharpe and Sortino with `graph_query` and `graph_analyze`.
+  command: graph_query
+  verify: '`drawdown-and-performance-stats` covers the same window as the VaR step.'
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Compile the metrics and update the dashboard files using `graph_write` and `document_tools`.
+  command: graph_write
+  verify: '`fused-risk-tearsheet` shows the refreshed timestamp and both metric sets.'
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

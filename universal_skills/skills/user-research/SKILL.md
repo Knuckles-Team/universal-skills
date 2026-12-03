@@ -7,6 +7,7 @@ description: >-
   building proto-personas.
 license: MIT
 metadata:
+  spec_digest: 'cfd46a0f63a81c441e4f356cbe7e0b63898e8743f571777eb9e82ced1ebcd8fd'
   version: '1.7.0'
   author: Knuckles-Team
   domain: research
@@ -19,12 +20,47 @@ Systematically uncover customer insights to ensure we build products that solve 
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Conducting user discovery, qualitative research, and persona development to understand customer needs and pain points.
+
 ## Steps
 
-1. Write the interview guide to a file with `cat > research/interview-guide.md`, covering hypothesis, screener, opening, focus areas and closing. Verify that `grep -c -E "Hypothesis|Screener|Opening|Focus Areas|Closing" research/interview-guide.md` prints at least 5.
-2. Draft the job statements in `research/jtbd.md` using the formula "When I [situation], I want to [motivation], so I can [expected outcome]". Verify that `grep -c "When I" research/jtbd.md` is at least the number of jobs you identified.
-3. Build the proto-personas and journey map in `research/personas.md` after the interviews. Verify that `grep -n -E "Top Goals|Top Frustrations|Phases" research/personas.md` lists every persona and the journey phases.
-4. Synthesize the memo into `research/memo.md` with themes, quotes and confidence scores. Verify that `grep -c -i "confidence" research/memo.md` is at least 1 and that every theme cites a quote.
+1. Write the interview guide to a file with `cat > research/interview-guide.md`, covering hypothesis, screener, opening, focus areas and closing.
+   - Run: `cat > research/interview-guide.md`
+   - Verify: `grep -c -E "Hypothesis|Screener|Opening|Focus Areas|Closing" research/interview-guide.md` prints at least 5.
+2. Draft the job statements in `research/jtbd.md` using the formula "When I [situation], I want to [motivation], so I can [expected outcome]".
+   - Run: `research/jtbd.md`
+   - Verify: `grep -c "When I" research/jtbd.md` is at least the number of jobs you identified.
+3. Build the proto-personas and journey map in `research/personas.md` after the interviews.
+   - Run: `research/personas.md`
+   - Verify: `grep -n -E "Top Goals|Top Frustrations|Phases" research/personas.md` lists every persona and the journey phases.
+4. Synthesize the memo into `research/memo.md` with themes, quotes and confidence scores.
+   - Run: `research/memo.md`
+   - Verify: `grep -c -i "confidence" research/memo.md` is at least 1 and that every theme cites a quote.
+
+## Outputs
+
+- `grep -c -i "confidence" research/memo.md` is at least 1 and that every theme cites a quote.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `grep -c -E "Hypothesis|Screener|Opening|Focus Areas|Closing" research/interview-guide.md` prints at least 5 | Stop, read the output of `cat > research/interview-guide.md`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `grep -c "When I" research/jtbd.md` is at least the number of jobs you identified | Stop, read the output of `research/jtbd.md`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `grep -n -E "Top Goals|Top Frustrations|Phases" research/personas.md` lists every persona and the journey phases | Stop, read the output of `research/personas.md`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `grep -c -i "confidence" research/memo.md` is at least 1 and that every theme cites a quote | Stop, read the output of `research/memo.md`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

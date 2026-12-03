@@ -7,6 +7,7 @@ description: >-
   not place trades or guarantee regime persistence.
 license: MIT
 metadata:
+  spec_digest: '37261d290c85ec3ba23efa06d875426e22843c9a8313f053512824ccbfe2983b'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -33,11 +34,43 @@ Compose the named atomic skills without adding forecasting logic here.
 
 Provide the regime-classification factor set, asset universe, and date range.
 
+<!-- spec:begin -->
+## Goal
+
+Ingest market data, backtest a supplied regime-classification factor set with Qlib, and render the results as a formatted report.
+
 ## Steps
 
-1. Invoke `$quant-data-ingest` with the universe and date range. Verify that the result contains a non-empty `normalized_market_dataset`.
-2. Invoke `$qlib-backtester` with `normalized_market_dataset` and the regime-classification factor set. Verify that the result contains a non-empty `regime_backtest_report`.
-3. Invoke `$document-converter` with `regime_backtest_report`. Verify that the result contains a non-empty `regime_report_document`.
+1. Invoke `$quant-data-ingest` with the universe and date range.
+   - Run: `$quant-data-ingest`
+   - Verify: The result contains a non-empty `normalized_market_dataset`.
+2. Invoke `$qlib-backtester` with `normalized_market_dataset` and the regime-classification factor set.
+   - Run: `$qlib-backtester`
+   - Verify: The result contains a non-empty `regime_backtest_report`.
+3. Invoke `$document-converter` with `regime_backtest_report`.
+   - Run: `$document-converter`
+   - Verify: The result contains a non-empty `regime_report_document`.
+
+## Outputs
+
+- The result contains a non-empty `regime_report_document`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The result contains a non-empty `normalized_market_dataset` | Re-check the workflow inputs against the supplied universe and date range, correct the symbol list, and re-invoke `$quant-data-ingest` with the fixed inputs |
+| Step 2 fails | The check did not hold: The result contains a non-empty `regime_backtest_report` | Confirm the backtest output is non-empty and request Markdown output from `$document-converter` |
+| Step 3 fails | The check did not hold: The result contains a non-empty `regime_report_document` | Confirm the backtest output is non-empty and request Markdown output from `$document-converter` |
+<!-- spec:end -->
 
 ### Step 0: quant-data-ingest [skill: quant-data-ingest]
 

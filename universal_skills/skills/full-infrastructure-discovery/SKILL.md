@@ -2,6 +2,7 @@
 name: full-infrastructure-discovery
 description: Full self-hosted or enterprise infrastructure discovery pipeline. Scans an AgentConfig-managed inventory via tunnel-manager, discovers containers via configured runtime providers, maps networking and DNS, and ingests a privacy-safe topology snapshot into the Knowledge Graph. Use for a governed fleet topology refresh; do not use for ad hoc host probing.
 metadata:
+  spec_digest: 'e02b0d0e35854ad1cf1553e5f000f4781f7feb5392baf2d571307c69d7f629e6'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -50,12 +51,47 @@ Run this workflow as a dependency-ordered DAG. Steps with no unmet `depends_on` 
 
 **Execution:** If arbora is reachable, offload the whole DAG via `graph_orchestrate action=execute_workflow` (or the `kg-delegate` skill) for true parallel/swarm execution. Otherwise execute the steps natively in dependency order: run steps with no unmet `depends_on` in parallel, then their dependents.
 
+<!-- spec:begin -->
+## Goal
+
+Full self-hosted or enterprise infrastructure discovery pipeline.
+
 ## Steps
 
-1. Confirm the providers are reachable by checking that `tunnel-manager-mcp`, `container-manager-mcp`, `portainer-mcp` and `technitium-dns-mcp` are listed in `requires` with `grep -n "^requires" SKILL.md`. Verify that each server answers a list call before starting.
-2. Run Step 0 and Step 3 with `tunnel-manager-mcp` to list hosts and scan networks. Verify that the host list is non-empty and each host reports SSH connectivity.
-3. Run Steps 1, 2 and 4 against the discovered hosts to collect containers, Portainer stacks and DNS records with `container-manager-mcp`, `portainer-mcp` and `technitium-dns-mcp`. Verify that each result contains the Expected fields (container/image/status, environment/stack/endpoint, record/domain).
-4. Ingest the snapshot through `graph_orchestrate action=execute_workflow` or the Step 5 arbora call. Verify that a follow-up `graph_query` for `HardwareNode` and `Container` nodes returns the counts discovered in steps 2 and 3.
+1. Confirm the providers are reachable by checking that `tunnel-manager-mcp`, `container-manager-mcp`, `portainer-mcp` and `technitium-dns-mcp` are listed in `requires` with `grep -n "^requires" SKILL.md`.
+   - Run: `tunnel-manager-mcp`
+   - Verify: Each server answers a list call before starting.
+2. Run Step 0 and Step 3 with `tunnel-manager-mcp` to list hosts and scan networks.
+   - Run: `tunnel-manager-mcp`
+   - Verify: The host list is non-empty and each host reports SSH connectivity.
+3. Run Steps 1, 2 and 4 against the discovered hosts to collect containers, Portainer stacks and DNS records with `container-manager-mcp`, `portainer-mcp` and `technitium-dns-mcp`.
+   - Run: `container-manager-mcp`
+   - Verify: Each result contains the Expected fields (container/image/status, environment/stack/endpoint, record/domain).
+4. Ingest the snapshot through `graph_orchestrate action=execute_workflow` or the Step 5 arbora call.
+   - Run: `graph_orchestrate action=execute_workflow`
+   - Verify: A follow-up `graph_query` for `HardwareNode` and `Container` nodes returns the counts discovered in steps 2 and 3.
+
+## Outputs
+
+- A follow-up `graph_query` for `HardwareNode` and `Container` nodes returns the counts discovered in steps 2 and 3.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Each server answers a list call before starting | Configure the container runtime profile for the host and rerun Step 1 for that host. |
+| Step 2 fails | The check did not hold: The host list is non-empty and each host reports SSH connectivity | Configure the container runtime profile for the host and rerun Step 1 for that host. |
+| Step 3 fails | The check did not hold: Each result contains the Expected fields (container/image/status, environment/stack/endpoint, record/domain) | Configure the container runtime profile for the host and rerun Step 1 for that host. |
+| Step 4 fails | The check did not hold: A follow-up `graph_query` for `HardwareNode` and `Container` nodes returns the counts discovered in steps 2 and 3 | Rerun the workflow in dependency order so Step 5 starts only after its dependencies have finished. |
+<!-- spec:end -->
 
 ## Failure recovery
 

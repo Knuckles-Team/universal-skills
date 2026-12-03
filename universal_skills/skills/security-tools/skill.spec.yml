@@ -1,0 +1,30 @@
+goal: Security analysis tools including checking Sentry error logs, conducting threat models, analyzing
+  source code git repositories for security ownership and bus factors, and applying security best practices.
+outputs:
+- The returned `stats` accounts for each excluded finding.
+steps:
+- objective: Pick the analysis from the request (Sentry errors, ownership and bus factor, threat model,
+    or false-positive filtering) with `ls scripts/`.
+  command: ls scripts/
+  verify: The request names a project, repository or register to analyse, and ask for it if not.
+  on_failure: Export a fresh token with read scope for the project and retry the same command
+- objective: For Sentry, export `SENTRY_AUTH_TOKEN` and run `python scripts/sentry_api.py --project <project>
+    list-issues`.
+  command: SENTRY_AUTH_TOKEN
+  verify: The output lists issues, or drill in with the `issue-detail` subcommand on one issue id.
+  on_failure: Export a fresh token with read scope for the project and retry the same command
+- objective: For ownership, build the map with `python scripts/run_ownership_map.py --repo <repo> --out
+    ownership-map-out`.
+  command: python scripts/run_ownership_map.py --repo <repo> --out ownership-map-out
+  verify: '`ls ownership-map-out` shows `people.csv`, `files.csv` and `edges.csv`.'
+  on_failure: Point `--data-dir` at the build output or rebuild with `run_ownership_map.py`
+- objective: Query the map with `python scripts/query_ownership.py --data-dir ownership-map-out files
+    --bus-factor-max 1`.
+  command: python scripts/query_ownership.py --data-dir ownership-map-out files --bus-factor-max 1
+  verify: The JSON lists the sensitive files held by a single maintainer.
+  on_failure: Point `--data-dir` at the build output or rebuild with `run_ownership_map.py`
+- objective: For a security register, run `filter_findings(register)` from `code-enhancer/scripts/findings_filter.py`.
+  command: filter_findings(register)
+  verify: The returned `stats` accounts for each excluded finding.
+  on_failure: Stop, read the output of `filter_findings(register)`, fix the input it names and run the
+    step again.

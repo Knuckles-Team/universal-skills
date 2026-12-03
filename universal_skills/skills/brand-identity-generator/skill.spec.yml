@@ -1,0 +1,20 @@
+goal: Generate a comprehensive brand identity system (logo concepts, color palette, typography scale,
+  imagery direction, voice/tone) and render matching visual asset mockups.
+outputs:
+- '`brand_asset_mockups` lists at least one asset and that `ls` shows the rendered files.'
+steps:
+- objective: Collect the brand name, mission, target audience and visual constraints from the caller into
+    one inputs file such as `brand-inputs.md`.
+  command: brand-inputs.md
+  verify: All four inputs are written down before any skill runs.
+  on_failure: Ask the caller for a concrete positioning statement and target audience, and rerun the `brand-guidelines`
+    skill
+- objective: Generate the brand identity system with the `brand-guidelines` skill (Step 0).
+  command: brand-guidelines
+  verify: '`brand_identity_system` covers the brand name, positioning, audience and visual rules.'
+  on_failure: Pass the full `brand_identity_system` output into Step 1 and render again
+- objective: Render matching visual asset mockups with the `canvas-design` skill from `brand_identity_system`
+    (Step 1).
+  command: canvas-design
+  verify: '`brand_asset_mockups` lists at least one asset and that `ls` shows the rendered files.'
+  on_failure: Pass the full `brand_identity_system` output into Step 1 and render again

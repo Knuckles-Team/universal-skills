@@ -1,0 +1,32 @@
+goal: Creates and manipulates creative media assets including animated GIFs, social media videos, image
+  format conversions, and basic video editing workflows.
+outputs:
+- The size is reasonable for the target channel.
+steps:
+- objective: Identify the source files and the target format. Run `ffprobe -hide_banner input.mp4` or
+    `file *.png`.
+  command: ffprobe -hide_banner input.mp4
+  verify: The codec, dimensions, and duration are known.
+  on_failure: Stop, read the output of `ffprobe -hide_banner input.mp4`, fix the input it names and run
+    the step again.
+- objective: Check that the tools are available. Run `ffmpeg -version | head -1` and `python -c "import
+    PIL; print(PIL.__version__)"`.
+  command: ffmpeg -version | head -1
+  verify: Both print a version.
+  on_failure: Stop, read the output of `ffmpeg -version | head -1`, fix the input it names and run the
+    step again.
+- objective: Run the matching command from the Tool Usage Guide, such as the `palettegen` GIF recipe,
+    the `-ss`/`-t` clip, or the Pillow WebP conversion.
+  command: palettegen
+  verify: '`ls -l output.*` shows a nonempty file.'
+  on_failure: Stop, read the output of `palettegen`, fix the input it names and run the step again.
+- objective: Inspect the result. Run `ffprobe -hide_banner output.gif` or `python -c "from PIL import
+    Image; print(Image.open('output.webp').size)"`.
+  command: ffprobe -hide_banner output.gif
+  verify: The dimensions keep the source aspect ratio and the width is at most 480 for Slack GIFs.
+  on_failure: Stop, read the output of `ffprobe -hide_banner output.gif`, fix the input it names and run
+    the step again.
+- objective: Deliver the file with its path and size. Run `du -h output.*`.
+  command: du -h output.*
+  verify: The size is reasonable for the target channel.
+  on_failure: Stop, read the output of `du -h output.*`, fix the input it names and run the step again.

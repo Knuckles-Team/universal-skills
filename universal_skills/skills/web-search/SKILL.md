@@ -6,6 +6,7 @@ description: >-
   context from the internet.
 license: MIT
 metadata:
+  spec_digest: 'de875ae6f1bf3951d0df26d6e1ba523714e926e717ea61558abd0f673ae9309b'
   version: '1.7.0'
   author: Knuckles-Team
   domain: research
@@ -66,12 +67,47 @@ limits come from `AgentConfig`/XDG configuration (`TLS_PROFILE_REF`,
 `verify=False` or `--insecure` shortcut and do not persist endpoint or credential
 material.
 
+<!-- spec:begin -->
+## Goal
+
+Search the web using various providers (DuckDuckGo, Google, Bing, Searxng) to find current information, news, and links.
+
 ## Steps
 
-1. Choose a provider from the environment you have. Verify that `env | grep -E "GOOGLE_API_KEY|GOOGLE_CX|BING_API_KEY|SEARXNG_URL"` lists the variables the chosen provider needs, or choose DuckDuckGo when it prints nothing.
-2. Run the search with `python scripts/search.py --query "your search query"`, or a provider script such as `python scripts/search_duckduckgo.py --query "your search query" --max-results 5 --json`. Verify that the output contains titles, snippets and URLs.
-3. Narrow the result set by rerunning with a more precise query and a small `--max-results`. Verify that the number of results printed does not exceed the limit you passed.
-4. Cite the sources you use. Verify that every URL you quote appears verbatim in the script output, for example with `grep -F "<url>"` on a saved copy.
+1. Choose a provider from the environment you have.
+   - Run: `env | grep -E "GOOGLE_API_KEY|GOOGLE_CX|BING_API_KEY|SEARXNG_URL"`
+   - Verify: `env | grep -E "GOOGLE_API_KEY|GOOGLE_CX|BING_API_KEY|SEARXNG_URL"` lists the variables the chosen provider needs, or choose DuckDuckGo when it prints nothing.
+2. Run the search with `python scripts/search.py --query "your search query"`, or a provider script such as `python scripts/search_duckduckgo.py --query "your search query" --max-results 5 --json`.
+   - Run: `python scripts/search.py --query "your search query"`
+   - Verify: The output contains titles, snippets and URLs.
+3. Narrow the result set by rerunning with a more precise query and a small `--max-results`.
+   - Run: `--max-results`
+   - Verify: The number of results printed does not exceed the limit you passed.
+4. Cite the sources you use.
+   - Run: `grep -F "<url>"`
+   - Verify: Every URL you quote appears verbatim in the script output, for example with `grep -F "<url>"` on a saved copy.
+
+## Outputs
+
+- Every URL you quote appears verbatim in the script output, for example with `grep -F "<url>"` on a saved copy.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `env | grep -E "GOOGLE_API_KEY|GOOGLE_CX|BING_API_KEY|SEARXNG_URL"` lists the variables the chosen provider needs, or choose DuckDuckGo when it prints nothing | Export the missing variable, or switch to `python scripts/search_duckduckgo.py --query "..."` which needs no key. |
+| Step 2 fails | The check did not hold: The output contains titles, snippets and URLs | Run `pip install duckduckgo-search` and then use another provider script such as `search_searxng.py`. |
+| Step 3 fails | The check did not hold: The number of results printed does not exceed the limit you passed | Stop, read the output of `--max-results`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Every URL you quote appears verbatim in the script output, for example with `grep -F "<url>"` on a saved copy | Stop, read the output of `grep -F "<url>"`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

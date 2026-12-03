@@ -1,0 +1,34 @@
+goal: Automatically discovers and queries configured trackers (Jira/atlassian-agent, Plane/plane-agent,
+  or both) to retrieve assigned and stale issues, present a unified schedule dashboard, and push synced
+  updates.
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: Query Jira with `atlassian_jira_issue` for `assignee = currentUser()` that are active or
+    stale.
+  command: atlassian_jira_issue
+  verify: '`jira_issues` is returned.'
+  on_failure: Refresh the API token and Jira URL in the agent environment and call `atlassian_jira_issue`
+    again.
+- objective: Query Plane with `plane_list_work_items`.
+  command: plane_list_work_items
+  verify: '`plane_work_items` is returned.'
+  on_failure: Set the workspace slug and project id, and call `plane_list_work_items` again.
+- objective: Present a combined dashboard and collect the user's updates.
+  command: progress_updates
+  verify: '`progress_updates` is recorded.'
+  on_failure: Stop, read the output of `progress_updates`, fix the input it names and run the step again.
+- objective: Push Jira changes with `atlassian_jira_comment` and `atlassian_jira_issue`.
+  command: atlassian_jira_comment
+  verify: '`jira_update_results` reports success.'
+  on_failure: Look up the allowed transitions and choose a valid status.
+- objective: Push Plane changes with `plane_create_work_item_comment`.
+  command: plane_create_work_item_comment
+  verify: '`plane_update_results` reports success.'
+  on_failure: Stop, read the output of `plane_create_work_item_comment`, fix the input it names and run
+    the step again.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Refresh the API token and Jira URL in the agent environment and call `atlassian_jira_issue`
+    again.

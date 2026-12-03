@@ -7,6 +7,7 @@ description: >-
   discovery. Do not use for ongoing remote command execution, application
   credentials, or hosts outside the configured inventory.
 metadata:
+  spec_digest: '32eab61151f8a66845e3ba066623932114ce54dcb455180f72c6db2a4c1202e1'
   version: '1.7.0'
   domain: infrastructure
   skill_type: skill
@@ -55,12 +56,47 @@ source-to-target trust edge with non-interactive authentication. A partial resul
 must identify failed opaque host references without exposing their addresses or
 accounts, and must not be described as complete.
 
+<!-- spec:begin -->
+## Goal
+
+Establish governed passwordless SSH trust for hosts selected by an AgentConfig inventory and remote-access profile.
+
 ## Steps
 
-1. Confirm the five AgentConfig references resolve (`inventory_ref`, `remote_profile_ref`, `key_profile_ref`, optional `target_selector_ref` and `concurrency_policy_ref`). Verify that tunnel-manager returns a privacy-safe connectivity summary for them, and stop if any reference is unresolved.
-2. Present the summary to the owner with target count, current trust count, scope, key-policy digest and host-key-policy digest. Verify that explicit approval was given before any key or `authorized_keys` change.
-3. Run `mcp_tm_inventory` with `action="mesh_bootstrap"` through the resolved profiles. Verify that the provider reports every approved source-to-target trust edge as authenticated non-interactively.
-4. Record only the retained output (counts, status, digests, timestamps and an opaque run reference) and scan it with `grep -nEi 'ssh-ed25519|password|@' <retained-output>`. Verify that nothing retained contains a hostname, address, username, path or key material.
+1. Confirm the five AgentConfig references resolve (`inventory_ref`, `remote_profile_ref`, `key_profile_ref`, optional `target_selector_ref` and `concurrency_policy_ref`).
+   - Run: `inventory_ref`
+   - Verify: Tunnel-manager returns a privacy-safe connectivity summary for them, and stop if any reference is unresolved.
+2. Present the summary to the owner with target count, current trust count, scope, key-policy digest and host-key-policy digest.
+   - Run: `authorized_keys`
+   - Verify: Explicit approval was given before any key or `authorized_keys` change.
+3. Run `mcp_tm_inventory` with `action="mesh_bootstrap"` through the resolved profiles.
+   - Run: `mcp_tm_inventory`
+   - Verify: The provider reports every approved source-to-target trust edge as authenticated non-interactively.
+4. Record only the retained output (counts, status, digests, timestamps and an opaque run reference) and scan it with `grep -nEi 'ssh-ed25519|password|@' <retained-output>`.
+   - Run: `grep -nEi 'ssh-ed25519|password|@' <retained-output>`
+   - Verify: Nothing retained contains a hostname, address, username, path or key material.
+
+## Outputs
+
+- Nothing retained contains a hostname, address, username, path or key material.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Tunnel-manager returns a privacy-safe connectivity summary for them, and stop if any reference is unresolved | Ask the owner to define it in AgentConfig and rerun step 1; never pass raw endpoints or credentials |
+| Step 2 fails | The check did not hold: Explicit approval was given before any key or `authorized_keys` change | Stop and obtain a governed secret-provider reference; do not fall back to `sshpass` or a password file |
+| Step 3 fails | The check did not hold: The provider reports every approved source-to-target trust edge as authenticated non-interactively | Stop and obtain a governed secret-provider reference; do not fall back to `sshpass` or a password file |
+| Step 4 fails | The check did not hold: Nothing retained contains a hostname, address, username, path or key material | Stop, read the output of `grep -nEi 'ssh-ed25519|password|@' <retained-output>`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

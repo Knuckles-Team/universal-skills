@@ -3,6 +3,7 @@ name: strategy-code-review
 description: >-
   Loads strategy script files, audits logic for lookahead bias, checks index variables leaks, and generates quality reviews.
 metadata:
+  spec_digest: '82f97609cf14e4f35dd792c6788ba8a3730cd05dd3be3d7c314e8ca75f1e18ea'
   version: '1.7.0'
   skill_type: workflow
   domain: finance-workflows
@@ -31,13 +32,51 @@ metadata:
 
 Loads strategy script files, audits logic for lookahead bias, checks index variables leaks, and generates quality reviews.
 
+<!-- spec:begin -->
+## Goal
+
+Loads strategy script files, audits logic for lookahead bias, checks index variables leaks, and generates quality reviews.
+
 ## Steps
 
-1. Parse the strategy files with `graph_query` and `sx_search`. Verify that `strategy-abstract-syntax-tree` lists the methods and properties.
-2. Audit the logic with `graph_analyze` for lookahead bias and divide-by-zero. Verify that `logic-anomaly-records` is returned, even if empty.
-3. Test for information leakage and bad indexing with `graph_query` and `graph_analyze`. Verify that `information-leakage-verdicts` has a verdict per finding.
-4. Compile the review with `graph_write` and `document_tools`. Verify that `strategy-review-dashboard` is produced.
-5. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. Parse the strategy files with `graph_query` and `sx_search`.
+   - Run: `graph_query`
+   - Verify: `strategy-abstract-syntax-tree` lists the methods and properties.
+2. Audit the logic with `graph_analyze` for lookahead bias and divide-by-zero.
+   - Run: `graph_analyze`
+   - Verify: `logic-anomaly-records` is returned, even if empty.
+3. Test for information leakage and bad indexing with `graph_query` and `graph_analyze`.
+   - Run: `graph_query`
+   - Verify: `information-leakage-verdicts` has a verdict per finding.
+4. Compile the review with `graph_write` and `document_tools`.
+   - Run: `graph_write`
+   - Verify: `strategy-review-dashboard` is produced.
+5. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `strategy-abstract-syntax-tree` lists the methods and properties | Search again with `sx_search` using the exact file name, or ingest the repository first. |
+| Step 2 fails | The check did not hold: `logic-anomaly-records` is returned, even if empty | Re-run the parse step and confirm the abstract syntax tree covers every file before auditing. |
+| Step 3 fails | The check did not hold: `information-leakage-verdicts` has a verdict per finding | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `strategy-review-dashboard` is produced | Choose a writable output path and re-run the compile step. |
+| Step 5 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: Strategy Parser
 **Agent**: `data-fetcher`

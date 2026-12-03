@@ -5,6 +5,7 @@ description: >
   average utilization metrics across multiple remote hosts via SSH.
 license: MIT
 metadata:
+  spec_digest: 'ef9c6cb03dd542a86f5cc577100f6a6f736c1bf4936c49535193ada22db90d09'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: skill
@@ -24,11 +25,43 @@ Stateless atomic operation to establish SSH connections or invoke system utility
 - `systems-manager-mcp` — for retrieving OS statistics, executing diagnostic shell probes, and sampling process metrics.
 - `tunnel-manager-mcp` — for executing commands concurrently across remote nodes.
 
+<!-- spec:begin -->
+## Goal
+
+System resource sampling atomic skill.
+
 ## Steps
 
-1. Run the sampling commands such as `cat /proc/loadavg`, `free -m` and `df -h` on each host via `tunnel-manager-mcp` `run_command`. Verify that `sampling_results` has non-empty output for every host alias.
-2. Parse the raw output into CPU, load, memory and disk ratios. Verify that `host_metrics` has `cpu_pct`, `load_avg`, `mem_pct` and `disk_pct` for each host.
-3. Compile the telemetry report and flag hosts over CPU 90%, memory 92% or disk 88%. Verify that `status` is SUCCESS and `summary_markdown` marks alerting hosts.
+1. Run the sampling commands such as `cat /proc/loadavg`, `free -m` and `df -h` on each host via `tunnel-manager-mcp` `run_command`.
+   - Run: `cat /proc/loadavg`
+   - Verify: `sampling_results` has non-empty output for every host alias.
+2. Parse the raw output into CPU, load, memory and disk ratios.
+   - Run: `host_metrics`
+   - Verify: `host_metrics` has `cpu_pct`, `load_avg`, `mem_pct` and `disk_pct` for each host.
+3. Compile the telemetry report and flag hosts over CPU 90%, memory 92% or disk 88%.
+   - Run: `status`
+   - Verify: `status` is SUCCESS and `summary_markdown` marks alerting hosts.
+
+## Outputs
+
+- `status` is SUCCESS and `summary_markdown` marks alerting hosts.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `sampling_results` has non-empty output for every host alias | Check the host with `tunnel-manager-mcp` and rerun the sweep for the failed alias. |
+| Step 2 fails | The check did not hold: `host_metrics` has `cpu_pct`, `load_avg`, `mem_pct` and `disk_pct` for each host | Stop, read the output of `host_metrics`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `status` is SUCCESS and `summary_markdown` marks alerting hosts | Stop, read the output of `status`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 1: execute_resource_queries
 Coordinate concurrent telemetry sweeps across target hosts using secure command pipelines:

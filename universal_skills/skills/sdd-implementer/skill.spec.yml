@@ -1,0 +1,32 @@
+goal: Implements verified Spec Kit tasks from tracked specs/<stable-id>/tasks.md and records test-backed
+  completion.
+outputs:
+- '`grep -n ''\[X\]'' specs/<stable-id>/tasks.md` shows the line and that the docs (`CHANGELOG.md`, `AGENTS.md`,
+  `README.md`) were updated.'
+steps:
+- objective: List pending work with `grep -n '^- \[ \]' specs/<stable-id>/tasks.md`.
+  command: grep -n '^- \[ \]' specs/<stable-id>/tasks.md
+  verify: The chosen task has all its dependencies marked `[X]` and does not share files with another
+    task you run concurrently.
+  on_failure: Treat the tracked file as authoritative, re-ingest it, and report the sync failure separately
+- objective: Read the constitution with `kg_get_constitution` and search for existing analogues with `kg_analogy_search`.
+  command: kg_get_constitution
+  verify: The planned change complies with the returned policies and extends an existing concept where
+    one matches.
+  on_failure: Extend the existing implementation instead of adding a parallel one, or discard the new
+    code
+- objective: Implement the task through existing entry points, tagging code and tests with `CONCEPT:[ID]`
+    found by `kg_concept_search`.
+  command: CONCEPT:[ID]
+  verify: '`grep -rn "CONCEPT:" <changed files>` shows the tag on every changed module.'
+  on_failure: Extend the existing implementation instead of adding a parallel one, or discard the new
+    code
+- objective: Run the task's mapped tests and quality checks, for example `pytest <mapped test path>`.
+  command: pytest <mapped test path>
+  verify: They pass and that the new code is reachable from an entry point within three hops.
+  on_failure: Wire it into the hot path or delete it, because dead code is prohibited
+- objective: Mark the task `[X]` in `specs/<stable-id>/tasks.md` with its evidence and commit reference.
+  command: '[X]'
+  verify: '`grep -n ''\[X\]'' specs/<stable-id>/tasks.md` shows the line and that the docs (`CHANGELOG.md`,
+    `AGENTS.md`, `README.md`) were updated.'
+  on_failure: Treat the tracked file as authoritative, re-ingest it, and report the sync failure separately

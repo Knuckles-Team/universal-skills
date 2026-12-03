@@ -5,6 +5,7 @@ description: >
   aggregates assigned tickets, and outputs standardized tasks.
 license: MIT
 metadata:
+  spec_digest: 'a5560fb4deb1e164ca279c76f1ad062e2f27584c5f05481970b338434ecad00a'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: skill
@@ -22,11 +23,43 @@ Stateless atomic operation to securely query multiple project management and ent
 
 - `unified-task-tracker` — for orchestrating multi-provider authentication and issuing high-fidelity API requests to ticketing backends.
 
+<!-- spec:begin -->
+## Goal
+
+Unified Ticket Fetcher atomic skill.
+
 ## Steps
 
-1. Resolve credentials and poll Jira, Plane and ServiceNow for assigned tickets. Verify that `raw_payloads` has an entry per configured provider.
-2. Aggregate the payloads and drop completed items. Verify that `aggregated_list` is non-empty and `failed_providers` names any failures.
-3. Normalize to the unified schema and sort by priority. Verify that `status` is SUCCESS and `task_count` equals the length of `normalized_tasks`.
+1. Resolve credentials and poll Jira, Plane and ServiceNow for assigned tickets.
+   - Run: `raw_payloads`
+   - Verify: `raw_payloads` has an entry per configured provider.
+2. Aggregate the payloads and drop completed items.
+   - Run: `aggregated_list`
+   - Verify: `aggregated_list` is non-empty and `failed_providers` names any failures.
+3. Normalize to the unified schema and sort by priority.
+   - Run: `status`
+   - Verify: `status` is SUCCESS and `task_count` equals the length of `normalized_tasks`.
+
+## Outputs
+
+- `status` is SUCCESS and `task_count` equals the length of `normalized_tasks`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `raw_payloads` has an entry per configured provider | Fix that provider's credentials with the environment variables it uses and poll it again. |
+| Step 2 fails | The check did not hold: `aggregated_list` is non-empty and `failed_providers` names any failures | Fix that provider's credentials with the environment variables it uses and poll it again. |
+| Step 3 fails | The check did not hold: `status` is SUCCESS and `task_count` equals the length of `normalized_tasks` | Check the provider query filters, for example `assignee = currentUser()`. |
+<!-- spec:end -->
 
 ### Step 1: poll_assigned_tickets
 Identify and query active ticketing endpoints for the current user session:

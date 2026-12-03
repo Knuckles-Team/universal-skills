@@ -1,0 +1,21 @@
+goal: Parallel execution workflow for portfolio analysis using the Unified Parallel Engine
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: Extract the latest holdings and benchmark data with `graph_query` and `sx_search`.
+  command: graph_query
+  verify: The holdings list is non-empty and carries a retrieval date.
+  on_failure: Re-query with `graph_query` using the correct portfolio identifier and check the source
+    system for access errors.
+- objective: Compute risk metrics, exposures and VaR with `graph_analyze`.
+  command: graph_analyze
+  verify: Each metric is calculated from the extracted holdings and reports its window.
+  on_failure: Stop, read the output of `graph_analyze`, fix the input it names and run the step again.
+- objective: Synthesize the metrics and holdings into a markdown report with `graph_query` and `graph_analyze`.
+  command: graph_query
+  verify: The report lists every holding and each risk metric.
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

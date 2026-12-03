@@ -1,0 +1,31 @@
+goal: 'Periodic portfolio rebalancing: Optimize → Compare → Execute.'
+outputs:
+- Each order returns an id and status.
+steps:
+- objective: Pull the live state with `emerald_exchange_get_positions()` and `emerald_exchange_get_account()`.
+  command: emerald_exchange_get_positions()
+  verify: Positions and account equity are non-empty.
+  on_failure: Stop, read the output of `emerald_exchange_get_positions()`, fix the input it names and
+    run the step again.
+- objective: Optimize target weights (MVO, Risk Parity or Black-Litterman) through `data-science-mcp`.
+  command: data-science-mcp
+  verify: The target weights sum to 1.0.
+  on_failure: Stop, read the output of `data-science-mcp`, fix the input it names and run the step again.
+- objective: Run Brinson attribution through `profit_attribution.py`.
+  command: profit_attribution.py
+  verify: The allocation and selection effects sum to the excess return.
+  on_failure: Stop, read the output of `profit_attribution.py`, fix the input it names and run the step
+    again.
+- objective: Compute the trade list from target versus current weights into `trades.json`.
+  command: trades.json
+  verify: The post-trade weights match the targets within tolerance.
+  on_failure: Stop, read the output of `trades.json`, fix the input it names and run the step again.
+- objective: Validate the trades with `emerald_risk_drawdown_check()`.
+  command: emerald_risk_drawdown_check()
+  verify: Every trade passes the drawdown limit.
+  on_failure: Reduce trade sizes or drop the offending trades, then rerun the check
+- objective: Submit orders using `emerald_orders_submit(...)` in paper mode.
+  command: emerald_orders_submit(...)
+  verify: Each order returns an id and status.
+  on_failure: Stop, read the output of `emerald_orders_submit(...)`, fix the input it names and run the
+    step again.

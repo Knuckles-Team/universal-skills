@@ -8,6 +8,7 @@ description: >-
   handoffs between steps; this workflow never publishes.
 license: MIT
 metadata:
+  spec_digest: '0171e309d1c767b1e7609acef516e7eec3b30281d1cf6cd89de55727a63d8637'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -39,15 +40,55 @@ here.
 Provide the topic list, audience, objective, channel and length constraints,
 voice guide, citation style, and publication requirements.
 
+<!-- spec:begin -->
+## Goal
+
+Research, outline, draft, verify, edit, and preflight a batch of sourced content pieces by composing the catalog's atomic research and content skills, unattended.
+
 ## Steps
 
-1. Gather sources for each topic by invoking `$web-search` with the workflow inputs. Verify that `source_packet` has at least one source per topic.
-2. Build outlines by invoking `$content-outline-builder` with `source_packet`. Verify that `approved_outline` matches the audience and length constraints.
-3. Write drafts by invoking `$content-draft-writer` with the outline and sources. Verify that `sourced_draft` cites sources from `source_packet`.
-4. Audit citations by invoking `$citation-auditor` with `sourced_draft`. Verify that `citation_audit` flags any unsupported claim.
-5. Edit each draft by invoking `$copy-editor` with the draft and audit. Verify that `edited_draft` follows the voice guide and resolves the flagged claims.
-6. Check readiness by invoking `$publication-preflight` with `edited_draft`. Verify that `readiness_decision` is recorded for every topic and nothing was published.
+1. Gather sources for each topic by invoking `$web-search` with the workflow inputs.
+   - Run: `$web-search`
+   - Verify: `source_packet` has at least one source per topic.
+2. Build outlines by invoking `$content-outline-builder` with `source_packet`.
+   - Run: `$content-outline-builder`
+   - Verify: `approved_outline` matches the audience and length constraints.
+3. Write drafts by invoking `$content-draft-writer` with the outline and sources.
+   - Run: `$content-draft-writer`
+   - Verify: `sourced_draft` cites sources from `source_packet`.
+4. Audit citations by invoking `$citation-auditor` with `sourced_draft`.
+   - Run: `$citation-auditor`
+   - Verify: `citation_audit` flags any unsupported claim.
+5. Edit each draft by invoking `$copy-editor` with the draft and audit.
+   - Run: `$copy-editor`
+   - Verify: `edited_draft` follows the voice guide and resolves the flagged claims.
+6. Check readiness by invoking `$publication-preflight` with `edited_draft`.
+   - Run: `$publication-preflight`
+   - Verify: `readiness_decision` is recorded for every topic and nothing was published.
 
+## Outputs
+
+- `readiness_decision` is recorded for every topic and nothing was published.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `source_packet` has at least one source per topic | Rewrite that topic's query more broadly and re-invoke `$web-search` for it only |
+| Step 2 fails | The check did not hold: `approved_outline` matches the audience and length constraints | Stop, read the output of `$content-outline-builder`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: `sourced_draft` cites sources from `source_packet` | Send the flagged claims back to `$content-draft-writer` to cite or remove them |
+| Step 4 fails | The check did not hold: `citation_audit` flags any unsupported claim | Send the flagged claims back to `$content-draft-writer` to cite or remove them |
+| Step 5 fails | The check did not hold: `edited_draft` follows the voice guide and resolves the flagged claims | Send the flagged claims back to `$content-draft-writer` to cite or remove them |
+| Step 6 fails | The check did not hold: `readiness_decision` is recorded for every topic and nothing was published | Mark that topic as failed in the output and continue the remaining topics |
+<!-- spec:end -->
 
 ### Step 0: web-search [skill: web-search]
 

@@ -8,6 +8,7 @@ description: >-
   workflow does not place trades or guarantee recovery.
 license: MIT
 metadata:
+  spec_digest: 'f0327d98f4b4ef0bef1b7ba33fb4a2868929adc1ae530e93a2e43e2f2c3dc314'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -35,11 +36,43 @@ Compose the named atomic skills without adding execution logic here.
 Provide the strategy definition, asset universe, date range, and the candidate
 recovery hypothesis to vet.
 
+<!-- spec:begin -->
+## Goal
+
+Ingest market data, backtest a supplied strategy to surface its maximum-drawdown episodes, and run the TradingAgents swarm debate to vet a candidate recovery hypothesis for the observed drawdown.
+
 ## Steps
 
-1. Invoke `$quant-data-ingest` with the universe and date range. Verify that the result contains a non-empty `normalized_market_dataset`.
-2. Invoke `$qlib-backtester` with `normalized_market_dataset` and the strategy definition. Verify that the result contains a non-empty `backtest_report`.
-3. Invoke `$trading-debate` with `backtest_report` and the candidate recovery hypothesis. Verify that the result contains a non-empty `recovery_hypothesis_verdict`.
+1. Invoke `$quant-data-ingest` with the universe and date range.
+   - Run: `$quant-data-ingest`
+   - Verify: The result contains a non-empty `normalized_market_dataset`.
+2. Invoke `$qlib-backtester` with `normalized_market_dataset` and the strategy definition.
+   - Run: `$qlib-backtester`
+   - Verify: The result contains a non-empty `backtest_report`.
+3. Invoke `$trading-debate` with `backtest_report` and the candidate recovery hypothesis.
+   - Run: `$trading-debate`
+   - Verify: The result contains a non-empty `recovery_hypothesis_verdict`.
+
+## Outputs
+
+- The result contains a non-empty `recovery_hypothesis_verdict`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The result contains a non-empty `normalized_market_dataset` | Re-check the workflow inputs against the supplied universe and date range, correct the symbol list, and re-invoke `$quant-data-ingest` with the fixed inputs |
+| Step 2 fails | The check did not hold: The result contains a non-empty `backtest_report` | Supply the hypothesis as an explicit sentence and pass the full `backtest_report` to `$trading-debate` |
+| Step 3 fails | The check did not hold: The result contains a non-empty `recovery_hypothesis_verdict` | Supply the hypothesis as an explicit sentence and pass the full `backtest_report` to `$trading-debate` |
+<!-- spec:end -->
 
 ### Step 0: quant-data-ingest [skill: quant-data-ingest]
 

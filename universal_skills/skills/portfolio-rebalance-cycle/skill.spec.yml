@@ -1,0 +1,26 @@
+goal: Audits current portfolio position ledger weights, calculates MVO targets, sizers trades, and routes
+  rebalances.
+outputs:
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+steps:
+- objective: Fetch current holdings and currency weights with `graph_query` and `sx_search`.
+  command: graph_query
+  verify: '`current-portfolio-holdings` weights sum to roughly 100 percent.'
+  on_failure: Re-run the audit with `graph_query` including cash balances before optimizing.
+- objective: Run the mean-variance and Black-Litterman allocation with `graph_analyze`.
+  command: graph_analyze
+  verify: '`target-portfolio-allocations` sums to 100 percent and respects stated constraints.'
+  on_failure: Relax the conflicting constraint in the `graph_analyze` inputs and record the change in
+    the report.
+- objective: Convert target weights to buy and sell lots with `graph_query` and `graph_analyze`.
+  command: graph_query
+  verify: '`sized-rebalancing-orders` net to the difference between current and target weights.'
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.
+- objective: Dispatch the orders and check settlement feeds using `graph_write`.
+  command: graph_write
+  verify: Each `execution-rebalancing-receipts` entry matches a sized order.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.
+- objective: Persist the results as typed nodes and edges with `graph_write`.
+  command: graph_write
+  verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+  on_failure: Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`.

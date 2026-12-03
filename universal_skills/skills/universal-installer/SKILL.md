@@ -4,6 +4,7 @@ description: >-
   Install and wire the fleet contribution surface into an agent tool in one step: skills, skill-graphs, workflows, ontologies, prompts, plus MCP config for arbora. Use when you need to install skills or ontologies into Claude Code, Windsurf, OpenCode, Codex, Cursor, or a custom path. Do NOT use to create skill content (skill-builder, skill-workflow-builder, skill-graph-builder).
 license: MIT
 metadata:
+  spec_digest: 'ff3de436936c34da48af2004fdf7f757d392698117db97ca88f84e9ad1e3ca16'
   version: '1.7.0'
   author: Knuckles-Team
   supersedes: skill-installer
@@ -43,13 +44,51 @@ one entry point per artifact type:
 > stale link to its new source and prunes broken links left by a renamed/removed
 > skill on a full install (`--no-prune` to disable) — unchanged from `skill-installer`.
 
+<!-- spec:begin -->
+## Goal
+
+Install and wire the fleet contribution surface into an agent tool in one step: skills, skill-graphs, workflows, ontologies, prompts, plus MCP config for arbora.
+
 ## Steps
 
-1. Install the providers with `pip install universal-skills skill-graphs`. Verify that `pip show universal-skills` prints a version and `install-universal --help` lists `--tool`, `--symlink` and `--arbora`.
-2. Install skills, ontologies and prompts into the target tool with `install-universal --tool claude --symlink --layer atomic --arbora stdio`. Verify that `ls -l ~/.claude/skills | head` shows symlinks into the installed package.
-3. Confirm the ontology and prompt legs landed with `ls "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/ontologies" "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/prompts"`. Verify that each lists one folder per provider.
-4. Check the MCP wiring with `grep -n '"arbora"' ~/.claude.json`. Verify that the entry shows `"command": "arbora"` with `--transport stdio`, or the remote `"url"` you passed with `--arbora-url`.
-5. Check the manifest with `python3 -m json.tool "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/install-manifest.json"`. Verify that each provider lists the artifact types and counts installed this run, and follow the printed `source_sync` hint.
+1. Install the providers with `pip install universal-skills skill-graphs`.
+   - Run: `pip install universal-skills skill-graphs`
+   - Verify: `pip show universal-skills` prints a version and `install-universal --help` lists `--tool`, `--symlink` and `--arbora`.
+2. Install skills, ontologies and prompts into the target tool with `install-universal --tool claude --symlink --layer atomic --arbora stdio`.
+   - Run: `install-universal --tool claude --symlink --layer atomic --arbora stdio`
+   - Verify: `ls -l ~/.claude/skills | head` shows symlinks into the installed package.
+3. Confirm the ontology and prompt legs landed with `ls "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/ontologies" "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/prompts"`.
+   - Run: `ls "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/ontologies" "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/prompts"`
+   - Verify: Each lists one folder per provider.
+4. Check the MCP wiring with `grep -n '"arbora"' ~/.claude.json`.
+   - Run: `grep -n '"arbora"' ~/.claude.json`
+   - Verify: The entry shows `"command": "arbora"` with `--transport stdio`, or the remote `"url"` you passed with `--arbora-url`.
+5. Check the manifest with `python3 -m json.tool "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/install-manifest.json"`.
+   - Run: `python3 -m json.tool "${XDG_DATA_HOME:-$HOME/.local/share}/arbora/install-manifest.json"`
+   - Verify: Each provider lists the artifact types and counts installed this run, and follow the printed `source_sync` hint.
+
+## Outputs
+
+- Each provider lists the artifact types and counts installed this run, and follow the printed `source_sync` hint.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `pip show universal-skills` prints a version and `install-universal --help` lists `--tool`, `--symlink` and `--arbora` | Run `pip install universal-skills`, or call `python scripts/install.py` from a checkout. |
+| Step 2 fails | The check did not hold: `ls -l ~/.claude/skills | head` shows symlinks into the installed package | Run `pip install universal-skills`, or call `python scripts/install.py` from a checkout. |
+| Step 3 fails | The check did not hold: Each lists one folder per provider | Install from the checkout with `install-universal --tool claude --from-package <path-to-agents-package>`. |
+| Step 4 fails | The check did not hold: The entry shows `"command": "arbora"` with `--transport stdio`, or the remote `"url"` you passed with `--arbora-url` | Rerun with `--arbora remote --arbora-url https://arbora.example.com/mcp`. |
+| Step 5 fails | The check did not hold: Each provider lists the artifact types and counts installed this run, and follow the printed `source_sync` hint | Move the change into `universal_skills/overlays/<skill>/` and run `python scripts/sync_upstream_skills.py --update <source-id>` again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

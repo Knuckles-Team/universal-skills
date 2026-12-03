@@ -7,6 +7,7 @@ description: >-
   never sends or schedules the campaign.
 license: MIT
 metadata:
+  spec_digest: '310d44169b32d81447f6092587a0df892df948456d1cbc936f0f4d4755a5ec60'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -36,12 +37,47 @@ here.
 Provide the campaign objective, audience segment, voice guide, and publication
 requirements.
 
+<!-- spec:begin -->
+## Goal
+
+Outline, draft, and edit sourced email campaign copy, then run a final readiness check.
+
 ## Steps
 
-1. Build the outline with `$content-outline-builder` using the campaign objective and audience. Verify that `approved_outline` is non-empty and matches the objective.
-2. Draft the campaign with `$content-draft-writer` using `approved_outline`. Verify that `campaign_draft` follows the voice guide.
-3. Edit the draft with `$copy-editor`. Verify that `edited_campaign` is returned with the edits applied.
-4. Run `$publication-preflight` on `edited_campaign`. Verify that `readiness_decision` is recorded and that the campaign was neither sent nor scheduled.
+1. Build the outline with `$content-outline-builder` using the campaign objective and audience.
+   - Run: `$content-outline-builder`
+   - Verify: `approved_outline` is non-empty and matches the objective.
+2. Draft the campaign with `$content-draft-writer` using `approved_outline`.
+   - Run: `$content-draft-writer`
+   - Verify: `campaign_draft` follows the voice guide.
+3. Edit the draft with `$copy-editor`.
+   - Run: `$copy-editor`
+   - Verify: `edited_campaign` is returned with the edits applied.
+4. Run `$publication-preflight` on `edited_campaign`.
+   - Run: `$publication-preflight`
+   - Verify: `readiness_decision` is recorded and that the campaign was neither sent nor scheduled.
+
+## Outputs
+
+- `readiness_decision` is recorded and that the campaign was neither sent nor scheduled.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `approved_outline` is non-empty and matches the objective | Stop, read the output of `$content-outline-builder`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `campaign_draft` follows the voice guide | Re-invoke `$content-draft-writer` with the voice guide and `approved_outline`. |
+| Step 3 fails | The check did not hold: `edited_campaign` is returned with the edits applied | Stop, read the output of `$copy-editor`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `readiness_decision` is recorded and that the campaign was neither sent nor scheduled | Fix the cited items via `$copy-editor` and rerun `$publication-preflight`. |
+<!-- spec:end -->
 
 ### Step 0: content-outline-builder [skill: content-outline-builder]
 

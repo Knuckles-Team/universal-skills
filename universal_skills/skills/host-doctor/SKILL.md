@@ -3,6 +3,7 @@ name: host-doctor
 description: >-
   Onboard-diagnose a host (or a whole fleet) and remediate under gate. Use when a machine is hot, sluggish, throwing a drive fault, or newly onboarded and you want a single "how is this host doing, and make it run cool" pass. Diagnosis is read-only; every change is gated on user approval.
 metadata:
+  spec_digest: '5245e916ef9176055fe84c2053feaa5685e43a5ef2a9d693eecc36000788acee'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -36,15 +37,59 @@ parallel; remediation delegates to `systems-issue-troubleshooter` and is gated b
 user decision (drive faults are surfaced as hardware replace candidates, never
 auto-remediated).
 
+<!-- spec:begin -->
+## Goal
+
+Onboard-diagnose a host (or a whole fleet) and remediate under gate.
+
 ## Steps
 
-1. Profile hardware by running the `hardware-profile-sweep` skill on each target. Verify that OS, core count and accelerator data are returned for each host.
-2. Sample utilization by running the `host-resource-sampler` skill. Verify that CPU, load, memory and disk values are listed and over-threshold nodes are flagged.
-3. Inspect processes by running the `host-process-inspector` skill with `sm_process_operations`. Verify that the output lists runaways, zombies, swap holders and a prioritized candidate list.
-4. Check physical disks with `sm_storage_health` using action `report`. Verify that every drive reports SMART status and that BMC drive faults are listed as replace candidates.
-5. Present the dashboard through `tun_tm_remote` and ask which candidates to act on for each host. Verify that a per-host approval is recorded before any change.
-6. Remediate approved items through the `systems-issue-troubleshooter` workflow. Verify that each PID cmdline was re-read before `kill_process` and that only approved actions ran.
-7. Re-run `host-resource-sampler` and persist the run with `graph_write`. Verify that load or swap has recovered and that `graph_query` returns the stored run.
+1. Profile hardware by running the `hardware-profile-sweep` skill on each target.
+   - Run: `hardware-profile-sweep`
+   - Verify: OS, core count and accelerator data are returned for each host.
+2. Sample utilization by running the `host-resource-sampler` skill.
+   - Run: `host-resource-sampler`
+   - Verify: CPU, load, memory and disk values are listed and over-threshold nodes are flagged.
+3. Inspect processes by running the `host-process-inspector` skill with `sm_process_operations`.
+   - Run: `host-process-inspector`
+   - Verify: The output lists runaways, zombies, swap holders and a prioritized candidate list.
+4. Check physical disks with `sm_storage_health` using action `report`.
+   - Run: `sm_storage_health`
+   - Verify: Every drive reports SMART status and that BMC drive faults are listed as replace candidates.
+5. Present the dashboard through `tun_tm_remote` and ask which candidates to act on for each host.
+   - Run: `tun_tm_remote`
+   - Verify: A per-host approval is recorded before any change.
+6. Remediate approved items through the `systems-issue-troubleshooter` workflow.
+   - Run: `systems-issue-troubleshooter`
+   - Verify: Each PID cmdline was re-read before `kill_process` and that only approved actions ran.
+7. Re-run `host-resource-sampler` and persist the run with `graph_write`.
+   - Run: `host-resource-sampler`
+   - Verify: Load or swap has recovered and that `graph_query` returns the stored run.
+
+## Outputs
+
+- Load or swap has recovered and that `graph_query` returns the stored run.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: OS, core count and accelerator data are returned for each host | Compare load with the core count from the sweep before flagging the host. |
+| Step 2 fails | The check did not hold: CPU, load, memory and disk values are listed and over-threshold nodes are flagged | Stop, read the output of `host-resource-sampler`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The output lists runaways, zombies, swap holders and a prioritized candidate list | Stop, read the output of `host-process-inspector`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Every drive reports SMART status and that BMC drive faults are listed as replace candidates | Report as a reseat or replace candidate and do not auto-remediate. |
+| Step 5 fails | The check did not hold: A per-host approval is recorded before any change | Stop, read the output of `tun_tm_remote`, fix the input it names and run the step again. |
+| Step 6 fails | The check did not hold: Each PID cmdline was re-read before `kill_process` and that only approved actions ran | Stop, read the output of `systems-issue-troubleshooter`, fix the input it names and run the step again. |
+| Step 7 fails | The check did not hold: Load or swap has recovered and that `graph_query` returns the stored run | Stop, read the output of `host-resource-sampler`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: hardware_profile_sweep
 **Agent**: `discovery-agent`

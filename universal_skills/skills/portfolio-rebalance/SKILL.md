@@ -4,6 +4,7 @@ description: >-
   Periodic portfolio rebalancing: Optimize → Compare → Execute.
   Supports MVO, Risk Parity, and Black-Litterman optimization.
 metadata:
+  spec_digest: '47824c0da0871db9a943085a9067dd517444ed6c46ffdcde9488a330f5c7040b'
   version: '1.7.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
@@ -47,14 +48,55 @@ Tool: `emerald_risk_drawdown_check()`
 Submit rebalancing orders (paper mode default).
 Tool: `emerald_orders_submit(...)` for each trade.
 
+<!-- spec:begin -->
+## Goal
+
+Periodic portfolio rebalancing: Optimize → Compare → Execute.
+
 ## Steps
 
-1. Pull the live state with `emerald_exchange_get_positions()` and `emerald_exchange_get_account()`. Verify that positions and account equity are non-empty.
-2. Optimize target weights (MVO, Risk Parity or Black-Litterman) through `data-science-mcp`. Verify that the target weights sum to 1.0.
-3. Run Brinson attribution through `profit_attribution.py`. Verify that the allocation and selection effects sum to the excess return.
-4. Compute the trade list from target versus current weights into `trades.json`. Verify that the post-trade weights match the targets within tolerance.
-5. Validate the trades with `emerald_risk_drawdown_check()`. Verify that every trade passes the drawdown limit.
-6. Submit orders using `emerald_orders_submit(...)` in paper mode. Verify that each order returns an id and status.
+1. Pull the live state with `emerald_exchange_get_positions()` and `emerald_exchange_get_account()`.
+   - Run: `emerald_exchange_get_positions()`
+   - Verify: Positions and account equity are non-empty.
+2. Optimize target weights (MVO, Risk Parity or Black-Litterman) through `data-science-mcp`.
+   - Run: `data-science-mcp`
+   - Verify: The target weights sum to 1.0.
+3. Run Brinson attribution through `profit_attribution.py`.
+   - Run: `profit_attribution.py`
+   - Verify: The allocation and selection effects sum to the excess return.
+4. Compute the trade list from target versus current weights into `trades.json`.
+   - Run: `trades.json`
+   - Verify: The post-trade weights match the targets within tolerance.
+5. Validate the trades with `emerald_risk_drawdown_check()`.
+   - Run: `emerald_risk_drawdown_check()`
+   - Verify: Every trade passes the drawdown limit.
+6. Submit orders using `emerald_orders_submit(...)` in paper mode.
+   - Run: `emerald_orders_submit(...)`
+   - Verify: Each order returns an id and status.
+
+## Outputs
+
+- Each order returns an id and status.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Positions and account equity are non-empty | Stop, read the output of `emerald_exchange_get_positions()`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: The target weights sum to 1.0 | Stop, read the output of `data-science-mcp`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The allocation and selection effects sum to the excess return | Stop, read the output of `profit_attribution.py`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The post-trade weights match the targets within tolerance | Stop, read the output of `trades.json`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Every trade passes the drawdown limit | Reduce trade sizes or drop the offending trades, then rerun the check |
+| Step 6 fails | The check did not hold: Each order returns an id and status | Stop, read the output of `emerald_orders_submit(...)`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

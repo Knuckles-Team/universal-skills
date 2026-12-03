@@ -1,0 +1,27 @@
+goal: Discovery workflow that probes available capabilities across MCP servers.
+outputs:
+- The written nodes are returned by a `graph_query` lookup for the workflow run.
+steps:
+- objective: Probe the transcription capability of the audio transcriber server by asking for the `transcribe_audio`
+    tool description (Step 0).
+  command: transcribe_audio
+  verify: The reply mentions both `transcribe` and `audio`.
+  on_failure: Compare against the server's tool list, update the expected keywords in the Step to the
+    real tool name, and record the mismatch in the report
+- objective: Probe the data science server for its tools and parameters through the `analyzer-agent` tools
+    `graph_analyze` and `tun_tm_security` (Step 1).
+  command: analyzer-agent
+  verify: The reply names a `dataset` parameter and at least one tool.
+  on_failure: Compare against the server's tool list, update the expected keywords in the Step to the
+    real tool name, and record the mismatch in the report
+- objective: Probe the research paper server for its available sources via `tun_tm_remote` and `tun_tm_inventory`
+    (Step 2).
+  command: tun_tm_remote
+  verify: The reply lists at least one `source`.
+  on_failure: Compare against the server's tool list, update the expected keywords in the Step to the
+    real tool name, and record the mismatch in the report
+- objective: Persist the discovered capability map with `graph_write` (Step 3).
+  command: graph_write
+  verify: The written nodes are returned by a `graph_query` lookup for the workflow run.
+  on_failure: Confirm arbora is reachable with `graph_query`, grant the write scope, and resubmit Step
+    3

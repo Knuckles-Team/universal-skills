@@ -7,6 +7,7 @@ description: >-
   general branding or individual component styling.
 license: MIT
 metadata:
+  spec_digest: '4399fe57fd7c881549b813379f670565ecd9b636abcebd913bbcc306ff2c6c36'
   version: '1.7.0'
   author: Knuckles-Team
   domain: web-development
@@ -71,13 +72,51 @@ Define how elements "lift" off the background.
 
 ---
 
+<!-- spec:begin -->
+## Goal
+
+Creates design themes and token systems for applications, websites, and UI components.
+
 ## Steps
 
-1. Identify the base brand color and vibe from the request and the existing project. Verify with `grep -rn "\-\-accent\|--primary" --include=*.css .` whether tokens already exist, and extend them rather than replace.
-2. Define the primitive tokens (color scales 50 to 900, spacing, type scale) in a `:root` block. Verify with `grep -c -- "--" theme.css` that the file lists the expected scale steps.
-3. Map semantic tokens for `[data-theme="light"]` and `[data-theme="dark"]`. Verify with `grep -n "data-theme" theme.css` that both variants exist.
-4. Check contrast for each text-on-background pair, aiming for at least 4.5:1 for body text. Verify the ratios with a contrast calculator or `python3 -c` using the WCAG luminance formula, and record any failures.
-5. Provide the implementation (CSS, `tailwind.config.js` or theme object) with a usage snippet. Verify that the snippet references only semantic tokens such as `var(--accent)`.
+1. Identify the base brand color and vibe from the request and the existing project.
+   - Run: `grep -rn "\-\-accent\|--primary" --include=*.css .`
+   - Verify: With `grep -rn "\-\-accent\|--primary" --include=*.css .` whether tokens already exist, and extend them rather than replace.
+2. Define the primitive tokens (color scales 50 to 900, spacing, type scale) in a `:root` block.
+   - Run: `:root`
+   - Verify: With `grep -c -- "--" theme.css` that the file lists the expected scale steps.
+3. Map semantic tokens for `[data-theme="light"]` and `[data-theme="dark"]`.
+   - Run: `[data-theme="light"]`
+   - Verify: With `grep -n "data-theme" theme.css` that both variants exist.
+4. Check contrast for each text-on-background pair, aiming for at least 4.5:1 for body text.
+   - Run: `python3 -c`
+   - Verify: The ratios with a contrast calculator or `python3 -c` using the WCAG luminance formula, and record any failures.
+5. Provide the implementation (CSS, `tailwind.config.js` or theme object) with a usage snippet.
+   - Run: `tailwind.config.js`
+   - Verify: The snippet references only semantic tokens such as `var(--accent)`.
+
+## Outputs
+
+- The snippet references only semantic tokens such as `var(--accent)`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: With `grep -rn "\-\-accent\|--primary" --include=*.css .` whether tokens already exist, and extend them rather than replace | Add the variables to `theme.extend.colors` in `tailwind.config.js` |
+| Step 2 fails | The check did not hold: With `grep -c -- "--" theme.css` that the file lists the expected scale steps | Replace literals with semantic `var(--...)` references |
+| Step 3 fails | The check did not hold: With `grep -n "data-theme" theme.css` that both variants exist | Pick a lighter step (for example `--gray-50`) for `--text-main` and recompute the ratio |
+| Step 4 fails | The check did not hold: The ratios with a contrast calculator or `python3 -c` using the WCAG luminance formula, and record any failures | Pick a lighter step (for example `--gray-50`) for `--text-main` and recompute the ratio |
+| Step 5 fails | The check did not hold: The snippet references only semantic tokens such as `var(--accent)` | Add the variables to `theme.extend.colors` in `tailwind.config.js` |
+<!-- spec:end -->
 
 ## Failure recovery
 

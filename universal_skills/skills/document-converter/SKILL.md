@@ -7,6 +7,7 @@ description: >-
   NOT use for creating new documents — use document-tools instead.
 license: MIT
 metadata:
+  spec_digest: '6179fb8fde84b89553ccf7de69e6001fb35f31cc64d14e3144dc61a3679b741f'
   version: '1.7.0'
   author: Knuckles-Team
   domain: docs
@@ -39,12 +40,47 @@ python scripts/convert.py --path ./my_docs --output-dir ./markdown_docs
 python scripts/convert.py --path ./project_docs --recursive
 ```
 
+<!-- spec:begin -->
+## Goal
+
+Bulk convert office documents (.doc, .docx, .pdf) to Markdown format with high- fidelity formatting preservation.
+
 ## Steps
 
-1. Locate the inputs by running `ls -R ./my_docs | grep -Ei '\.(doc|docx|pdf)$'`. Verify that the listing shows at least one `.doc`, `.docx` or `.pdf` file.
-2. Convert a single file first with `python scripts/convert.py --path my_doc.docx --output-dir ./markdown_docs`. Verify that `ls ./markdown_docs/my_doc.md` exists and `head -20 ./markdown_docs/my_doc.md` shows headings rendered as `#` lines.
-3. Run the bulk conversion with `python scripts/convert.py --path ./my_docs --output-dir ./markdown_docs --recursive`. Verify that `find ./markdown_docs -name '*.md' | wc -l` matches the number of source documents found in step 1.
-4. Spot-check formatting fidelity with `grep -c '^|' ./markdown_docs/<converted>.md` on a source that contained a table. Verify that the count is above zero and that bold or list markers survived.
+1. Locate the inputs by running `ls -R ./my_docs | grep -Ei '\.(doc|docx|pdf)$'`.
+   - Run: `ls -R ./my_docs | grep -Ei '\.(doc|docx|pdf)$'`
+   - Verify: The listing shows at least one `.doc`, `.docx` or `.pdf` file.
+2. Convert a single file first with `python scripts/convert.py --path my_doc.docx --output-dir ./markdown_docs`.
+   - Run: `python scripts/convert.py --path my_doc.docx --output-dir ./markdown_docs`
+   - Verify: `ls ./markdown_docs/my_doc.md` exists and `head -20 ./markdown_docs/my_doc.md` shows headings rendered as `#` lines.
+3. Run the bulk conversion with `python scripts/convert.py --path ./my_docs --output-dir ./markdown_docs --recursive`.
+   - Run: `python scripts/convert.py --path ./my_docs --output-dir ./markdown_docs --recursive`
+   - Verify: `find ./markdown_docs -name '*.md' | wc -l` matches the number of source documents found in step 1.
+4. Spot-check formatting fidelity with `grep -c '^|' ./markdown_docs/<converted>.md` on a source that contained a table.
+   - Run: `grep -c '^|' ./markdown_docs/<converted>.md`
+   - Verify: The count is above zero and that bold or list markers survived.
+
+## Outputs
+
+- The count is above zero and that bold or list markers survived.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The listing shows at least one `.doc`, `.docx` or `.pdf` file | Run `soffice --headless --convert-to docx <file>.doc` and point `--path` at the resulting `.docx`. |
+| Step 2 fails | The check did not hold: `ls ./markdown_docs/my_doc.md` exists and `head -20 ./markdown_docs/my_doc.md` shows headings rendered as `#` lines | Run `soffice --headless --convert-to docx <file>.doc` and point `--path` at the resulting `.docx`. |
+| Step 3 fails | The check did not hold: `find ./markdown_docs -name '*.md' | wc -l` matches the number of source documents found in step 1 | Rerun the step 3 command with `--recursive` added and recount with `find ./markdown_docs -name '*.md'`. |
+| Step 4 fails | The check did not hold: The count is above zero and that bold or list markers survived | Stop, read the output of `grep -c '^|' ./markdown_docs/<converted>.md`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

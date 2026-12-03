@@ -4,6 +4,7 @@ description: >-
   Find what consumes disk on a host and safely reclaim space: read-only df/du discovery, then gated cleanup of caches, merged git worktrees, registry GC, docker prune, and duplicate venvs. Use when a filesystem is full or the user asks to free space. Do NOT use to delete application data, dump databases, or migrate live services.
 license: MIT
 metadata:
+  spec_digest: 'e8a5083187e5e46ee5a76009fdb0801ca0e4c01d07aec5484331be88a1dbf2ab'
   version: '1.7.0'
   author: Knuckles-Team
   domain: system
@@ -69,13 +70,51 @@ the service to a host with capacity using the `deployment-planner` skill (pick t
 target by free capacity) and `tunnel-manager` (rsync the bind-mount + redeploy the
 stack). Surface it as a proposal for the user to approve.
 
+<!-- spec:begin -->
+## Goal
+
+Find what consumes disk on a host and safely reclaim space: read-only df/du discovery, then gated cleanup of caches, merged git worktrees, registry GC, docker prune, and duplicate venvs.
+
 ## Steps
 
-1. Discover consumers read-only with `scripts/discover_disk.sh [TARGET_DIR]` and record `df -h <fs>`. Verify that the output names the fullest filesystem and the dominant category.
-2. Reclaim regenerable caches with `scripts/clear_caches.sh [REPO_ROOT]` in dry-run first and `scripts/clear_caches.sh [REPO_ROOT] --apply` after review. Verify that `df -h <fs>` shows more free space than before.
-3. Prune merged and clean worktrees with `scripts/prune_worktrees.py <worktrees-root>`, review the KEEP list, and rerun with `--apply`. Verify that `git worktree list` no longer shows removed entries and dirty ones remain.
-4. Run `scripts/registry_gc.sh`, `docker buildx prune -f` and `scripts/consolidate_venvs.sh <SHARED_VENV> <PACKAGES_ROOT>` as needed, dry-run first. Verify that `df -h <fs>` improves and the shared venv reports 0 missing packages.
-5. Report the total reclaimed from the `df` deltas. Verify that the report lists before and after sizes per step and any proposed host rotation.
+1. Discover consumers read-only with `scripts/discover_disk.sh [TARGET_DIR]` and record `df -h <fs>`.
+   - Run: `scripts/discover_disk.sh [TARGET_DIR]`
+   - Verify: The output names the fullest filesystem and the dominant category.
+2. Reclaim regenerable caches with `scripts/clear_caches.sh [REPO_ROOT]` in dry-run first and `scripts/clear_caches.sh [REPO_ROOT] --apply` after review.
+   - Run: `scripts/clear_caches.sh [REPO_ROOT]`
+   - Verify: `df -h <fs>` shows more free space than before.
+3. Prune merged and clean worktrees with `scripts/prune_worktrees.py <worktrees-root>`, review the KEEP list, and rerun with `--apply`.
+   - Run: `scripts/prune_worktrees.py <worktrees-root>`
+   - Verify: `git worktree list` no longer shows removed entries and dirty ones remain.
+4. Run `scripts/registry_gc.sh`, `docker buildx prune -f` and `scripts/consolidate_venvs.sh <SHARED_VENV> <PACKAGES_ROOT>` as needed, dry-run first.
+   - Run: `scripts/registry_gc.sh`
+   - Verify: `df -h <fs>` improves and the shared venv reports 0 missing packages.
+5. Report the total reclaimed from the `df` deltas.
+   - Run: `df`
+   - Verify: The report lists before and after sizes per step and any proposed host rotation.
+
+## Outputs
+
+- The report lists before and after sizes per step and any proposed host rotation.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The output names the fullest filesystem and the dominant category | Stop, read the output of `scripts/discover_disk.sh [TARGET_DIR]`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: `df -h <fs>` shows more free space than before | Wait for hook environments to reinstall once, no action needed. |
+| Step 3 fails | The check did not hold: `git worktree list` no longer shows removed entries and dirty ones remain | Commit or merge the work, or leave it, since only clean and merged worktrees are removed. |
+| Step 4 fails | The check did not hold: `df -h <fs>` improves and the shared venv reports 0 missing packages | Stop, read the output of `scripts/registry_gc.sh`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: The report lists before and after sizes per step and any proposed host rotation | Stop, read the output of `df`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -1,0 +1,19 @@
+goal: Detect drift between the fleet's running Docker Compose/Swarm state and its git configuration across
+  all registered stacks, then render the findings as a formatted audit report.
+outputs:
+- '`audit_document` opens as Markdown or PDF and lists the same stacks as `drift_report`.'
+steps:
+- objective: Collect the stack selection and the git configuration reference from the caller.
+  command: ls
+  verify: '`ls` on the git configuration path shows a compose file for every selected stack.'
+  on_failure: Check the git reference with `git -C <path> branch --show-current` and point Step 0 at the
+    intended branch
+- objective: Compare each stack's running state against git with `docker-compose-drift-detector` (Step
+    0).
+  command: docker-compose-drift-detector
+  verify: '`drift_report` has one entry per selected stack, each marked in-sync or drifted.'
+  on_failure: Run `docker compose ls` to list the real project names and pass them to Step 0
+- objective: Render the report with `document-converter` from `drift_report` (Step 1).
+  command: document-converter
+  verify: '`audit_document` opens as Markdown or PDF and lists the same stacks as `drift_report`.'
+  on_failure: Rerun Step 0 first, confirm `drift_report` is non-empty, and pass it to Step 1 again

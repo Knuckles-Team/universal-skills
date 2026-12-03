@@ -3,6 +3,7 @@ name: postiz-scheduler
 description: >-
   Automatically lists active social integrations, discovers slot availabilities, prompts the user for text/media content, and schedules posts via the Postiz MCP server.
 metadata:
+  spec_digest: 'd68edfdc3a1baf8cf3be73e46a1c445a8a306dba92774e151314dfa577471873'
   version: '1.7.0'
   skill_type: workflow
   domain: ops-workflows
@@ -29,12 +30,47 @@ metadata:
 
 Automatically lists active social integrations, discovers slot availabilities, prompts the user for text/media content, and schedules posts via the Postiz MCP server.
 
+<!-- spec:begin -->
+## Goal
+
+Automatically lists active social integrations, discovers slot availabilities, prompts the user for text/media content, and schedules posts via the Postiz MCP server.
+
 ## Steps
 
-1. List active integrations and recommended slots with `postiz_integrations` using the `list_integrations` or `check_connection` actions. Verify that `active_integrations` is non-empty.
-2. Collect the post body, media URLs and schedule from the user after presenting the channels and slots. Verify that `post_content` and `release_time` are provided and the user approved them.
-3. Create and schedule the post with `postiz_posts` and `postiz_uploads`. Verify that `post_creation_result` contains a post identifier and the scheduled time.
-4. Persist the results as typed nodes and edges with `graph_write`. Verify that a follow-up `graph_query` returns the new nodes linked to existing domain entities.
+1. List active integrations and recommended slots with `postiz_integrations` using the `list_integrations` or `check_connection` actions.
+   - Run: `postiz_integrations`
+   - Verify: `active_integrations` is non-empty.
+2. Collect the post body, media URLs and schedule from the user after presenting the channels and slots.
+   - Run: `post_content`
+   - Verify: `post_content` and `release_time` are provided and the user approved them.
+3. Create and schedule the post with `postiz_posts` and `postiz_uploads`.
+   - Run: `postiz_posts`
+   - Verify: `post_creation_result` contains a post identifier and the scheduled time.
+4. Persist the results as typed nodes and edges with `graph_write`.
+   - Run: `graph_write`
+   - Verify: A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Outputs
+
+- A follow-up `graph_query` returns the new nodes linked to existing domain entities.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `active_integrations` is non-empty | Reconnect the channel in Postiz and confirm it with `postiz_integrations` using `check_connection`. |
+| Step 2 fails | The check did not hold: `post_content` and `release_time` are provided and the user approved them | Ask the user for a future time from the recommended slots and schedule again with `postiz_posts`. |
+| Step 3 fails | The check did not hold: `post_creation_result` contains a post identifier and the scheduled time | Ask the user for a future time from the recommended slots and schedule again with `postiz_posts`. |
+| Step 4 fails | The check did not hold: A follow-up `graph_query` returns the new nodes linked to existing domain entities | Re-issue `graph_write` with a typed node and an edge to an entity located first with `graph_query`. |
+<!-- spec:end -->
 
 ### Step 0: Postiz Integration Discovery [skill: postiz-agent]
 **Agent**: `intake-agent`

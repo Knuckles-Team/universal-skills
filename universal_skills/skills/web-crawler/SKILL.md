@@ -6,6 +6,7 @@ description: >-
   page content, a documentation site or search results brought into Arbora.
 license: MIT
 metadata:
+  spec_digest: '8c8ea8a006b55f27c706337cacd8ec330b4ce1fd676148b7a080dc13033cd7ec'
   version: '1.7.0'
   author: Knuckles-Team
   domain: research
@@ -34,12 +35,47 @@ text of that Document.
 The endpoint and token come from `ARBORA_URL` and `ARBORA_TOKEN`. A refused call
 prints `refused: <code>` and exits 2. The skill never falls back to a local fetch.
 
+<!-- spec:begin -->
+## Goal
+
+Search the web or fetch named pages through the served research.web operation, which stores each page as a cited Document.
+
 ## Steps
 
-1. Choose a `--query` or a list of `--urls`. Verify that `python scripts/crawl.py --help` lists `--query`, `--urls`, `--backend`, `--max-pages` and `--output-dir`.
-2. Set `ARBORA_URL` and `ARBORA_TOKEN` in the environment. Verify that both are non-empty with `test -n "$ARBORA_URL" && test -n "$ARBORA_TOKEN"`.
-3. Run `python scripts/crawl.py --urls https://docs.example.org/guide/ --max-pages 5`. Verify that the command exits 0 and prints one line per Document ID followed by its `cite` lines.
-4. When page files are needed, add `--output-dir <dir>` and run again. Verify that `ls <dir>` lists one eight-character `.md` file per cited page.
+1. Choose a `--query` or a list of `--urls`.
+   - Run: `--query`
+   - Verify: `python scripts/crawl.py --help` lists `--query`, `--urls`, `--backend`, `--max-pages` and `--output-dir`.
+2. Set `ARBORA_URL` and `ARBORA_TOKEN` in the environment.
+   - Run: `ARBORA_URL`
+   - Verify: Both are non-empty with `test -n "$ARBORA_URL" && test -n "$ARBORA_TOKEN"`.
+3. Run `python scripts/crawl.py --urls https://docs.example.org/guide/ --max-pages 5`.
+   - Run: `python scripts/crawl.py --urls https://docs.example.org/guide/ --max-pages 5`
+   - Verify: The command exits 0 and prints one line per Document ID followed by its `cite` lines.
+4. When page files are needed, add `--output-dir <dir>` and run again.
+   - Run: `--output-dir <dir>`
+   - Verify: `ls <dir>` lists one eight-character `.md` file per cited page.
+
+## Outputs
+
+- `ls <dir>` lists one eight-character `.md` file per cited page.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `python scripts/crawl.py --help` lists `--query`, `--urls`, `--backend`, `--max-pages` and `--output-dir` | Pass a `--query` or one or more `--urls`. |
+| Step 2 fails | The check did not hold: Both are non-empty with `test -n "$ARBORA_URL" && test -n "$ARBORA_TOKEN"` | Export both values for the run and rerun the command. |
+| Step 3 fails | The check did not hold: The command exits 0 and prints one line per Document ID followed by its `cite` lines | Stop, read the output of `python scripts/crawl.py --urls https://docs.example.org/guide/ --max-pages 5`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: `ls <dir>` lists one eight-character `.md` file per cited page | Rerun after the operation reports the Document as enriched. |
+<!-- spec:end -->
 
 ## Failure recovery
 

@@ -3,6 +3,7 @@ name: tunnel-and-network-audit
 description: >-
   Audit active SSH tunnels and network connectivity alongside system network interface status.
 metadata:
+  spec_digest: 'b97b4cdfbffc090d57dbacfab9d207797362348a172cf83158f8dcbbec51e394'
   version: '1.7.0'
   skill_type: workflow
   domain: infrastructure-workflows
@@ -29,12 +30,47 @@ metadata:
 
 Audit active SSH tunnels and network connectivity alongside system network interface status.
 
+<!-- spec:begin -->
+## Goal
+
+Audit active SSH tunnels and network connectivity alongside system network interface status.
+
 ## Steps
 
-1. List active tunnels with `tun_tm_hosts` and `tun_tm_system`. Verify that the tunnel list is returned.
-2. Collect interface stats and connections using the `systems-manager` network tools. Verify that interfaces and connection counts are present.
-3. Get the firewall rule summary using the `systems-manager` firewall tool. Verify that the rule list is returned.
-4. Persist results with `graph_write` as typed nodes and edges. Verify that a `graph_query` lookup of the new nodes returns the persisted records.
+1. List active tunnels with `tun_tm_hosts` and `tun_tm_system`.
+   - Run: `tun_tm_hosts`
+   - Verify: The tunnel list is returned.
+2. Collect interface stats and connections using the `systems-manager` network tools.
+   - Run: `systems-manager`
+   - Verify: Interfaces and connection counts are present.
+3. Get the firewall rule summary using the `systems-manager` firewall tool.
+   - Run: `systems-manager`
+   - Verify: The rule list is returned.
+4. Persist results with `graph_write` as typed nodes and edges.
+   - Run: `graph_write`
+   - Verify: A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Outputs
+
+- A `graph_query` lookup of the new nodes returns the persisted records.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The tunnel list is returned | Stop, read the output of `tun_tm_hosts`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Interfaces and connection counts are present | Stop, read the output of `systems-manager`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The rule list is returned | Stop, read the output of `systems-manager`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: A `graph_query` lookup of the new nodes returns the persisted records | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: Tunnel Manager
 **Agent**: `discovery-agent`

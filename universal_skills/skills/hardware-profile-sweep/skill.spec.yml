@@ -1,0 +1,18 @@
+goal: Hardware Profile Sweep atomic skill.
+outputs:
+- Every host object has CPU cores, RAM size and OS fields populated.
+steps:
+- objective: Query core system resources on each host with `systems_manager`.
+  command: systems_manager
+  verify: Every host returns OS, CPU, memory and disk data, and that `sm_storage_health` with action `report`
+    lists drive health.
+  on_failure: Check inventory connectivity and re-query that host once it is reachable.
+- objective: Detect accelerators by running `nvidia-smi` or `lspci | grep -i vga` on each host.
+  command: nvidia-smi
+  verify: Each GPU reports a model, VRAM and driver version, or that no accelerator is recorded.
+  on_failure: Stop, read the output of `nvidia-smi`, fix the input it names and run the step again.
+- objective: Format the profile data against `ontology_infrastructure.ttl` classes `HardwareNode` and
+    `GPUAccelerator`.
+  command: ontology_infrastructure.ttl
+  verify: Every host object has CPU cores, RAM size and OS fields populated.
+  on_failure: Inspect the raw output and fix the field mapping before exporting.

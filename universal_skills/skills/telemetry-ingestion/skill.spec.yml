@@ -1,0 +1,21 @@
+goal: Extracts anomalous execution traces and success rates from Langfuse, then ingests them into the
+  Knowledge Graph as ExecutionSummary and PerformanceAnomaly nodes.
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: Fetch recent traces with the langfuse-mcp trace tools and filter long-running or failed runs.
+  command: trace
+  verify: The filtered `trace` list is returned.
+  on_failure: Set the correct project and window, and fetch again.
+- objective: Aggregate success rates and token averages with the `langfuse-mcp` metrics tools.
+  command: langfuse-mcp
+  verify: Success and token values are present.
+  on_failure: Stop, read the output of `langfuse-mcp`, fix the input it names and run the step again.
+- objective: Ingest ExecutionSummary and PerformanceAnomaly nodes using Cypher via `kg_write`.
+  command: kg_write
+  verify: A `graph_query` returns the new nodes with their Workflow, Agent and Tool links.
+  on_failure: Create or ingest the missing node first and repeat the `kg_write` call.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

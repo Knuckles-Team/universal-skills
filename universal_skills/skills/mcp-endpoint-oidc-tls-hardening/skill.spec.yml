@@ -1,0 +1,34 @@
+goal: Enforce OIDC bearer validation and verified TLS on a Kubernetes-hosted MCP endpoint using AgentConfig
+  identity, deployment, certificate, trust, and verifier profile references.
+outputs:
+- '`hardening_evidence_ref` resolves and holds digests only, with no hostnames or credentials.'
+steps:
+- objective: Validate every profile with `graph_configure` `action=config_doctor`.
+  command: graph_configure
+  verify: Each referenced profile reports affirmative status and `validated_profile_digests` is recorded.
+  on_failure: Create or correct the named profile in AgentConfig, and repeat `config_doctor` before touching
+    the workload
+- objective: Check the identity provider with `tun_tm_remote` using `verification_profile_ref`.
+  command: tun_tm_remote
+  verify: Discovery or JWKS retrieval succeeds with an exact issuer match and `identity_provider_verified`
+    is set.
+  on_failure: Stop, read the output of `tun_tm_remote`, fix the input it names and run the step again.
+- objective: Apply the resource-server settings with `cnt_cm_k8s_config` for `endpoint_deployment_ref`.
+  command: cnt_cm_k8s_config
+  verify: The rolled workload converges healthy and `bearer_validation_applied` is set.
+  on_failure: Stop, read the output of `cnt_cm_k8s_config`, fix the input it names and run the step again.
+- objective: Materialize certificate and ingress changes with `cnt_cm_k8s_config` per `certificate_profile_ref`.
+  command: cnt_cm_k8s_config
+  verify: '`certificate_ready` and `tls_route_ready` are true and `trust_profile_digest` is recorded.'
+  on_failure: Add the missing CA to `client_trust_profile_ref` and re-apply the TLS step, never disabling
+    verification
+- objective: Run the end-to-end verifier with `tun_tm_remote`.
+  command: tun_tm_remote
+  verify: A valid token succeeds, no token and a wrong-audience token are rejected, and the TLS chain
+    validates.
+  on_failure: Roll back the deployment change, fix `oidc_resource_server_profile_ref` audience, and redeploy
+    via `cnt_cm_k8s_config`
+- objective: Persist the evidence with `graph_write`.
+  command: graph_write
+  verify: '`hardening_evidence_ref` resolves and holds digests only, with no hostnames or credentials.'
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

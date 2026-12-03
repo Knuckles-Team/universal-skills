@@ -1,0 +1,27 @@
+goal: 'Use when interacting with web pages: automate browser actions, run E2E web tests, fill forms, click,
+  take screenshots, scrape dynamic content, log in to a site, or start a local dev server to test against.'
+outputs:
+- The command reports the browser closed.
+steps:
+- objective: Choose the approach with the Decision Tree below, inspecting a static page with `grep -n
+    "<input\|<button" <file>.html`.
+  command: grep -n "<input\|<button" <file>.html
+  verify: You can state whether the target is static, dynamic or a running server.
+  on_failure: Check the server command and port, and pass the correct workspace-relative `--cwd`.
+- objective: For interactive work run `agent-browser open <url>` and `agent-browser snapshot -i`.
+  command: agent-browser open <url>
+  verify: The snapshot lists `@e` refs for the elements you need.
+  on_failure: Re-run `agent-browser snapshot -i` and use the new refs.
+- objective: For local servers run `python scripts/with_server.py --help` first.
+  command: python scripts/with_server.py --help
+  verify: The `--server`, `--port` and `--cwd` options are shown.
+  on_failure: Check the server command and port, and pass the correct workspace-relative `--cwd`.
+- objective: Run the automation with `python scripts/with_server.py --server "npm run dev" --port 5173
+    -- python your_automation.py`.
+  command: python scripts/with_server.py --server "npm run dev" --port 5173 -- python your_automation.py
+  verify: The script exits 0 and any screenshot file exists.
+  on_failure: Check the server command and port, and pass the correct workspace-relative `--cwd`.
+- objective: Close the session with `agent-browser close`.
+  command: agent-browser close
+  verify: The command reports the browser closed.
+  on_failure: Re-run `agent-browser snapshot -i` and use the new refs.

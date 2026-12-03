@@ -4,6 +4,7 @@ description: >-
   Set one unified OS-account password across many hosts over SSH, and optionally the iDRAC/BMC user, verifying each host and reporting a per-host summary. Use to rotate, unify, or change login passwords across a fleet or rotate BMC passwords. Do NOT use for SSH key distribution (ssh-bootstrap), app secrets (secret-vault-manager), or a single-host passwd.
 license: MIT
 metadata:
+  spec_digest: 'aae39b5153afb0b32d96390cbaa8247e3c915287d11df8b04f1ebbea8ed58fb7'
   version: '1.7.0'
   author: Knuckles-Team
   domain: infrastructure
@@ -36,14 +37,55 @@ host — unreachable / sudo-prompting / crashing hosts are reported and skipped.
 - `references/usage.md` — invocations, safety model, host quirks, recovery. **Read it**
   before a fleet-wide rotation or when a host reports FAILED.
 
+<!-- spec:begin -->
+## Goal
+
+Set one unified OS-account password across many hosts over SSH, and optionally the iDRAC/BMC user, verifying each host and reporting a per-host summary.
+
 ## Steps
 
-1. Choose the hosts and the account, using `--hosts "ip1 ip2"` or `--inventory ~/.config/arbora/inventory.yaml` plus `--user <account>`. Verify that `ssh -o BatchMode=yes <host> sudo -n true` succeeds on a sample host, proving key access and passwordless sudo.
-2. Preview with `scripts/rotate-credentials.sh --generate --inventory ~/.config/arbora/inventory.yaml --dry-run`. Verify that the printed host list matches the intended fleet and that nothing changed.
-3. Rotate with `scripts/rotate-credentials.sh --generate --inventory ~/.config/arbora/inventory.yaml --user <account>` and add `--idrac` when the BMC user is in scope. Verify that the summary line reads `=== rotated N OK, M failed ===` with M equal to 0.
+1. Choose the hosts and the account, using `--hosts "ip1 ip2"` or `--inventory ~/.config/arbora/inventory.yaml` plus `--user <account>`.
+   - Run: `--hosts "ip1 ip2"`
+   - Verify: `ssh -o BatchMode=yes <host> sudo -n true` succeeds on a sample host, proving key access and passwordless sudo.
+2. Preview with `scripts/rotate-credentials.sh --generate --inventory ~/.config/arbora/inventory.yaml --dry-run`.
+   - Run: `scripts/rotate-credentials.sh --generate --inventory ~/.config/arbora/inventory.yaml --dry-run`
+   - Verify: The printed host list matches the intended fleet and that nothing changed.
+3. Rotate with `scripts/rotate-credentials.sh --generate --inventory ~/.config/arbora/inventory.yaml --user <account>` and add `--idrac` when the BMC user is in scope.
+   - Run: `scripts/rotate-credentials.sh --generate --inventory ~/.config/arbora/inventory.yaml --user <account>`
+   - Verify: The summary line reads `=== rotated N OK, M failed ===` with M equal to 0.
 4. Protect the credential record. If `--out <file>` was used, verify with `git check-ignore <file>` that the file is gitignored.
-5. Re-run only failed hosts with `scripts/rotate-credentials.sh --user <account> --password <same password> --hosts "<failed hosts>"`. Verify that the second summary shows every host OK.
+   - Run: `--out <file>`
+   - Verify: Verify with `git check-ignore <file>` that the file is gitignored.
+5. Re-run only failed hosts with `scripts/rotate-credentials.sh --user <account> --password <same password> --hosts "<failed hosts>"`.
+   - Run: `scripts/rotate-credentials.sh --user <account> --password <same password> --hosts "<failed hosts>"`
+   - Verify: The second summary shows every host OK.
 6. For the OpenBao `agent-apps-rw` token, follow the runbook below and verify with the `lookup-self` call that policies show `agent-apps-rw` and the canary read-back prints `ok`.
+   - Run: `agent-apps-rw`
+   - Verify: Verify with the `lookup-self` call that policies show `agent-apps-rw` and the canary read-back prints `ok`.
+
+## Outputs
+
+- Verify with the `lookup-self` call that policies show `agent-apps-rw` and the canary read-back prints `ok`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: `ssh -o BatchMode=yes <host> sudo -n true` succeeds on a sample host, proving key access and passwordless sudo | Add a NOPASSWD sudoers entry for the SSH user on the host, then re-run for that host with the same `--password` |
+| Step 2 fails | The check did not hold: The printed host list matches the intended fleet and that nothing changed | Add a NOPASSWD sudoers entry for the SSH user on the host, then re-run for that host with the same `--password` |
+| Step 3 fails | The check did not hold: The summary line reads `=== rotated N OK, M failed ===` with M equal to 0 | Add a NOPASSWD sudoers entry for the SSH user on the host, then re-run for that host with the same `--password` |
+| Step 4 fails | The check did not hold: Verify with `git check-ignore <file>` that the file is gitignored | Add a NOPASSWD sudoers entry for the SSH user on the host, then re-run for that host with the same `--password` |
+| Step 5 fails | The check did not hold: The second summary shows every host OK | Add a NOPASSWD sudoers entry for the SSH user on the host, then re-run for that host with the same `--password` |
+| Step 6 fails | The check did not hold: Verify with the `lookup-self` call that policies show `agent-apps-rw` and the canary read-back prints `ok` | Re-mint with `policies=["agent-apps-rw"]` and use the `apps` mount path `/v1/apps/data/...` |
+<!-- spec:end -->
 
 ## Failure recovery
 

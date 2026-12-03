@@ -6,6 +6,7 @@ description: >-
   content, messages, files, events, documents, spreadsheets, or presentations.
 license: MIT
 metadata:
+  spec_digest: '223459efa1dddd5e4bf6b3f17b6a7553ec57df124598f328c9d3104850e3d8a8'
   version: '1.7.0'
   author: Knuckles-Team
   domain: infrastructure
@@ -68,12 +69,47 @@ certificate material. File and attachment uploads are limited to 32 MiB.
 - **Usage**: `python scripts/slides/slides.py [command]`
 - **Commands**: `read`, `create`, `add-slide`, `add-text`
 
+<!-- spec:begin -->
+## Goal
+
+Interact with Gmail, Google Calendar, Google Chat, Google Docs, Google Drive, Google Sheets, and Google Slides.
+
 ## Steps
 
-1. Check authentication for the service you need with `python scripts/<service>/auth.py status` (for example `python scripts/gmail/auth.py status`). Verify that it reports a stored token, and run `python scripts/<service>/auth.py login` if it does not.
-2. When the target is a Doc, Sheet or Slide, find its ID first with `python scripts/drive/drive.py search "<name>"`. Verify that the output lists the file and its `ID`.
-3. Run the service command, for example `python scripts/sheets/sheets.py read <ID>` or `python scripts/gmail/gmail.py search "<query>"`. Verify that the output returns the expected content and not an HTTP error.
-4. For writes (`send`, `write`, `append`, `upload`), re-read the result with the matching read command. Verify that the change appears, for example `python scripts/docs/docs.py read <ID>` shows the appended text.
+1. Check authentication for the service you need with `python scripts/<service>/auth.py status` (for example `python scripts/gmail/auth.py status`).
+   - Run: `python scripts/<service>/auth.py status`
+   - Verify: It reports a stored token, and run `python scripts/<service>/auth.py login` if it does not.
+2. When the target is a Doc, Sheet or Slide, find its ID first with `python scripts/drive/drive.py search "<name>"`.
+   - Run: `python scripts/drive/drive.py search "<name>"`
+   - Verify: The output lists the file and its `ID`.
+3. Run the service command, for example `python scripts/sheets/sheets.py read <ID>` or `python scripts/gmail/gmail.py search "<query>"`.
+   - Run: `python scripts/sheets/sheets.py read <ID>`
+   - Verify: The output returns the expected content and not an HTTP error.
+4. For writes (`send`, `write`, `append`, `upload`), re-read the result with the matching read command.
+   - Run: `send`
+   - Verify: The change appears, for example `python scripts/docs/docs.py read <ID>` shows the appended text.
+
+## Outputs
+
+- The change appears, for example `python scripts/docs/docs.py read <ID>` shows the appended text.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: It reports a stored token, and run `python scripts/<service>/auth.py login` if it does not | Run `python scripts/<service>/auth.py login` and finish the browser flow without pasting URLs into chat. |
+| Step 2 fails | The check did not hold: The output lists the file and its `ID` | Stop, read the output of `python scripts/drive/drive.py search "<name>"`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The output returns the expected content and not an HTTP error | Stop, read the output of `python scripts/sheets/sheets.py read <ID>`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The change appears, for example `python scripts/docs/docs.py read <ID>` shows the appended text | Stop, read the output of `send`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

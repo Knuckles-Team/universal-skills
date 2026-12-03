@@ -3,6 +3,7 @@ name: payroll-processing
 description: 'Process a payroll cycle: compute pay and taxes, check compliance, and disburse payments.
   Use when running payroll or computing employee compensation and deductions.'
 metadata:
+  spec_digest: 'a903cb36430dd357325503cf02fe8d8ddbe185b88de373ec632f978f28a97697'
   version: '1.7.0'
   skill_type: workflow
   domain: ops-workflows
@@ -31,13 +32,51 @@ metadata:
 Bi-weekly or monthly payroll processing with full US tax compliance.
 Routes tax calculations to data-science-mcp for computation.
 
+<!-- spec:begin -->
+## Goal
+
+Process a payroll cycle: compute pay and taxes, check compliance, and disburse payments.
+
 ## Steps
 
-1. Query payroll data via `graph_query`. Verify that employees, hours, PTO and deductions are returned.
-2. Compute withholdings with `data_science_mcp`. Verify that federal, state, FICA and FUTA/SUTA figures exist for each employee.
-3. Validate FLSA rules with `graph_query`. Verify that the compliance result flags no violations.
-4. Execute payroll with `graph_write` after human sign-off. Verify that paystubs and `PayrollRecord` nodes exist.
-5. Report with the `arbora` agent. Verify that KPIs are updated.
+1. Query payroll data via `graph_query`.
+   - Run: `graph_query`
+   - Verify: Employees, hours, PTO and deductions are returned.
+2. Compute withholdings with `data_science_mcp`.
+   - Run: `data_science_mcp`
+   - Verify: Federal, state, FICA and FUTA/SUTA figures exist for each employee.
+3. Validate FLSA rules with `graph_query`.
+   - Run: `graph_query`
+   - Verify: The compliance result flags no violations.
+4. Execute payroll with `graph_write` after human sign-off.
+   - Run: `graph_write`
+   - Verify: Paystubs and `PayrollRecord` nodes exist.
+5. Report with the `arbora` agent.
+   - Run: `arbora`
+   - Verify: KPIs are updated.
+
+## Outputs
+
+- KPIs are updated.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Employees, hours, PTO and deductions are returned | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Federal, state, FICA and FUTA/SUTA figures exist for each employee | Stop, read the output of `data_science_mcp`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: The compliance result flags no violations | Stop, read the output of `graph_query`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Paystubs and `PayrollRecord` nodes exist | Stop, read the output of `graph_write`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: KPIs are updated | Stop, read the output of `arbora`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ### Step 0: Query Payroll Data
 **Agent**: `accounting-agent`

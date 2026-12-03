@@ -1,0 +1,24 @@
+goal: Automated Polymarket CLOB v2 order creation, signature signing, and REST API routing
+outputs:
+- '`filled_position_data` shows the expected fill status and updated balance.'
+steps:
+- objective: Initialize the CLOB client with `emerald-exchange` using the EIP-712 wallet signature.
+  command: emerald-exchange
+  verify: '`clob_client_creds` contains an API key and secret.'
+  on_failure: Stop, read the output of `emerald-exchange`, fix the input it names and run the step again.
+- objective: Fetch order book depth and spreads via `mcp_market_data`.
+  command: mcp_market_data
+  verify: '`market_quote` shows non-empty bids and asks.'
+  on_failure: Stop, read the output of `mcp_market_data`, fix the input it names and run the step again.
+- objective: Build and sign the order with `mcp_orders`.
+  command: mcp_orders
+  verify: '`signed_order_payload` includes a signature and the intended price and size.'
+  on_failure: Cancel the order and rebuild it at a price from a fresh `market_quote`
+- objective: Submit the payload through `submit-clob-order` in `emerald-exchange`.
+  command: submit-clob-order
+  verify: '`execution_result` returns an order id.'
+  on_failure: Regenerate the payload with `mcp_orders` without modifying fields, then submit again
+- objective: Query the ledger via `mcp_portfolio`.
+  command: mcp_portfolio
+  verify: '`filled_position_data` shows the expected fill status and updated balance.'
+  on_failure: Stop, read the output of `mcp_portfolio`, fix the input it names and run the step again.

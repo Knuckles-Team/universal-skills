@@ -6,6 +6,7 @@ description: >-
   set up a project on Cloudflare.
 license: MIT
 metadata:
+  spec_digest: 'f9ba0e04af0559ccde686ec8f25b1e43c880a320f80253f4c364401066b1cc34'
   version: '1.7.0'
   author: Knuckles-Team
   domain: infrastructure
@@ -34,18 +35,51 @@ Not authenticated? → `references/wrangler/auth.md`
 - Interactive/local: `wrangler login` (one-time OAuth)
 - CI/CD: Set `CLOUDFLARE_API_TOKEN` env var
 
+<!-- spec:begin -->
+## Goal
+
+Deploy applications and infrastructure to Cloudflare using Workers, Pages, and related platform services.
+
 ## Steps
 
-1. Confirm Cloudflare authentication before any deploy.
-   Run `npx wrangler whoami`. Verify that the output names the expected account, otherwise follow `references/wrangler/auth.md`.
-2. Pick the product using the decision trees below and open its reference folder.
-   Run `ls references/<product>/` (for example `references/workers/`). Verify that the folder exists and read its `README.md` and `configuration.md` first.
-3. Validate the project configuration against the product reference.
-   Run `npx wrangler deploy --dry-run` for Workers. Verify that the dry run exits 0 and lists the expected bindings.
-4. Deploy with the matching command.
-   Use `npx wrangler deploy` for Workers or `npx wrangler pages deploy <dir>` for Pages, with a generous timeout. Verify that the output prints a deployment URL.
-5. Smoke-test the live deployment.
-   Run `curl -sI <deployment-url>`. Verify that the response status is 200 or the route's expected status.
+1. Confirm Cloudflare authentication before any deploy. Run `npx wrangler whoami`.
+   - Run: `npx wrangler whoami`
+   - Verify: The output names the expected account, otherwise follow `references/wrangler/auth.md`.
+2. Pick the product using the decision trees below and open its reference folder. Run `ls references/<product>/` (for example `references/workers/`).
+   - Run: `ls references/<product>/`
+   - Verify: The folder exists and read its `README.md` and `configuration.md` first.
+3. Validate the project configuration against the product reference. Run `npx wrangler deploy --dry-run` for Workers.
+   - Run: `npx wrangler deploy --dry-run`
+   - Verify: The dry run exits 0 and lists the expected bindings.
+4. Deploy with the matching command. Use `npx wrangler deploy` for Workers or `npx wrangler pages deploy <dir>` for Pages, with a generous timeout.
+   - Run: `npx wrangler deploy`
+   - Verify: The output prints a deployment URL.
+5. Smoke-test the live deployment. Run `curl -sI <deployment-url>`.
+   - Run: `curl -sI <deployment-url>`
+   - Verify: The response status is 200 or the route's expected status.
+
+## Outputs
+
+- The response status is 200 or the route's expected status.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The output names the expected account, otherwise follow `references/wrangler/auth.md` | Run `npx wrangler login` interactively, or export `CLOUDFLARE_API_TOKEN` for CI, then repeat `npx wrangler whoami` |
+| Step 2 fails | The check did not hold: The folder exists and read its `README.md` and `configuration.md` first | Compare the file to `references/<product>/configuration.md` and correct the binding name or `compatibility_date` |
+| Step 3 fails | The check did not hold: The dry run exits 0 and lists the expected bindings | Compare the file to `references/<product>/configuration.md` and correct the binding name or `compatibility_date` |
+| Step 4 fails | The check did not hold: The output prints a deployment URL | Compare the file to `references/<product>/configuration.md` and correct the binding name or `compatibility_date` |
+| Step 5 fails | The check did not hold: The response status is 200 or the route's expected status | Stop, read the output of `curl -sI <deployment-url>`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

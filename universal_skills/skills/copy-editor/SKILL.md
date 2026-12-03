@@ -8,6 +8,7 @@ description: >-
   result.
 license: MIT
 metadata:
+  spec_digest: 'ec76e8eeea885507f56897968968e3771da055ec052aa88ee8e2faf3c3854ec8'
   version: '1.7.0'
   author: Knuckles-Team
   domain: content
@@ -30,18 +31,51 @@ authorial constraints.
   resolving them through unsourced rewriting.
 - Do not add claims, examples, statistics, endorsements, or links not present in the draft.
 
+<!-- spec:begin -->
+## Goal
+
+Edit an existing draft for clarity, coherence, concision, grammar, terminology, and adherence to a supplied voice or style guide without changing its supported meaning.
+
 ## Steps
 
-1. Read the draft and the style guide before editing.
-   Run `wc -w draft.md` and `ls`. Verify that you know the voice rules and the sensitivity level.
-2. Apply edits within the boundaries to a working copy.
-   Run `cp draft.md draft.edited.md` first. Verify that the original file is unchanged.
-3. Normalize terminology and conventions.
-   Use `grep -n -i "<variant spelling>" draft.edited.md` for each inconsistent term. Verify that every variant resolves to one form.
-4. Confirm citations and quotations survived intact.
-   Run `diff <(grep -o "\[[^]]*\]" draft.md) <(grep -o "\[[^]]*\]" draft.edited.md)`. Verify that the diff is empty.
-5. Write the change note listing structural edits, ambiguities, conflicts, and approvals needed.
-   Run `grep -n -i "flag" change-note.md`. Verify that every flagged factual concern is listed rather than rewritten.
+1. Read the draft and the style guide before editing. Run `wc -w draft.md` and `ls`.
+   - Run: `wc -w draft.md`
+   - Verify: You know the voice rules and the sensitivity level.
+2. Apply edits within the boundaries to a working copy. Run `cp draft.md draft.edited.md` first.
+   - Run: `cp draft.md draft.edited.md`
+   - Verify: The original file is unchanged.
+3. Normalize terminology and conventions. Use `grep -n -i "<variant spelling>" draft.edited.md` for each inconsistent term.
+   - Run: `grep -n -i "<variant spelling>" draft.edited.md`
+   - Verify: Every variant resolves to one form.
+4. Confirm citations and quotations survived intact. Run `diff <(grep -o "\[[^]]*\]" draft.md) <(grep -o "\[[^]]*\]" draft.edited.md)`.
+   - Run: `diff <(grep -o "\[[^]]*\]" draft.md) <(grep -o "\[[^]]*\]" draft.edited.md)`
+   - Verify: The diff is empty.
+5. Write the change note listing structural edits, ambiguities, conflicts, and approvals needed. Run `grep -n -i "flag" change-note.md`.
+   - Run: `grep -n -i "flag" change-note.md`
+   - Verify: Every flagged factual concern is listed rather than rewritten.
+
+## Outputs
+
+- Every flagged factual concern is listed rather than rewritten.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: You know the voice rules and the sensitivity level | List the conflict in the change note and ask for a ruling before changing |
+| Step 2 fails | The check did not hold: The original file is unchanged | Stop, read the output of `cp draft.md draft.edited.md`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Every variant resolves to one form | Stop, read the output of `grep -n -i "<variant spelling>" draft.edited.md`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: The diff is empty | Stop, read the output of `diff <(grep -o "\[[^]]*\]" draft.md) <(grep -o "\[[^]]*\]" draft.edited.md)`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: Every flagged factual concern is listed rather than rewritten | Stop, read the output of `grep -n -i "flag" change-note.md`, fix the input it names and run the step again. |
+<!-- spec:end -->
 
 ## Failure recovery
 

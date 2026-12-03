@@ -1,0 +1,29 @@
+goal: Collects multi-ticker price data, constructs rolling correlation matrices, flags eigen anomalies,
+  and adjusts portfolio scale limits.
+outputs:
+- '`graph_query` returns the stored correlation node.'
+steps:
+- objective: Collect price feeds for equities, commodities and currencies with `graph_query` and `sx_search`
+    (Step 1).
+  command: graph_query
+  verify: '`multi-asset-historical-prices` covers every requested ticker over the same date range.'
+  on_failure: Stop, read the output of `graph_query`, fix the input it names and run the step again.
+- objective: Fit the rolling correlation matrices and eigenvalues with `graph_analyze` (Step 2).
+  command: graph_analyze
+  verify: '`rolling-correlation-matrices` is square and symmetric for each window.'
+  on_failure: Shorten the window in Step 2 and compare the eigenvalue series against the stress dates
+- objective: Detect eigenvalue breakdowns in sector correlations (Step 3).
+  command: eigenvalue-breakdown-signals
+  verify: '`eigenvalue-breakdown-signals` lists each flagged sector or states that none breached the threshold.'
+  on_failure: Stop, read the output of `eigenvalue-breakdown-signals`, fix the input it names and run
+    the step again.
+- objective: Update portfolio limit scales from the signals with `graph_write` (Step 4).
+  command: graph_write
+  verify: '`adjusted-portfolio-limits` shows a changed limit for every flagged sector.'
+  on_failure: Check the Step 3 signals, confirm access with `graph_query`, and rerun Step 4 on the saved
+    signals
+- objective: Persist the results with `graph_write` (Step 5).
+  command: graph_write
+  verify: '`graph_query` returns the stored correlation node.'
+  on_failure: Check the Step 3 signals, confirm access with `graph_query`, and rerun Step 4 on the saved
+    signals

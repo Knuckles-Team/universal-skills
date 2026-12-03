@@ -1,0 +1,25 @@
+goal: Parses lot ledger dates, computes unrealized holding gains, harvests short/long term losses, and
+  synthesizes lot trades.
+outputs:
+- A `graph_query` lookup of the new nodes returns the persisted records.
+steps:
+- objective: Parse the lot ledger with `graph_query` and `sx_search`.
+  command: graph_query
+  verify: '`tax-lot-inventories` lists acquisition dates and cost basis for every lot.'
+  on_failure: Re-export the ledger with dates and cost basis and re-run the parse step.
+- objective: Compute unrealized gains with `graph_analyze`.
+  command: graph_analyze
+  verify: '`unrealized-capital-gains` separates short-term and long-term totals.'
+  on_failure: Stop, read the output of `graph_analyze`, fix the input it names and run the step again.
+- objective: Select harvest candidates under MinTax or FIFO with `graph_query` and `graph_analyze`.
+  command: graph_query
+  verify: '`harvest-lot-candidates` names the policy used.'
+  on_failure: Report that no harvest is available and skip order synthesis.
+- objective: Synthesize order proposals with `graph_write` and `document_tools`.
+  command: graph_write
+  verify: '`tax-optimized-order-proposals` references only lots from the inventory.'
+  on_failure: Report that no harvest is available and skip order synthesis.
+- objective: Persist results with `graph_write` as typed nodes and edges.
+  command: graph_write
+  verify: A `graph_query` lookup of the new nodes returns the persisted records.
+  on_failure: Stop, read the output of `graph_write`, fix the input it names and run the step again.

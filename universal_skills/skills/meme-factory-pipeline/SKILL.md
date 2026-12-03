@@ -7,6 +7,7 @@ description: >-
   schedules it.
 license: MIT
 metadata:
+  spec_digest: 'e0ec88ca1b40e8342cb72efb44ed7ddc4ad5b1710c07bbb46c89f1a3a72490ee'
   version: '1.7.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -34,11 +35,43 @@ here.
 
 Provide the topic/reference, voice guide, and publication requirements.
 
+<!-- spec:begin -->
+## Goal
+
+Draft caption copy and render it composed onto a visual asset, then run a final readiness check.
+
 ## Steps
 
-1. Invoke `$content-draft-writer` with the topic, reference and voice guide. Verify that the result contains a non-empty `caption_draft`.
-2. Invoke `$canvas-design` with `caption_draft`. Verify that the result contains a non-empty `meme_image`.
-3. Invoke `$publication-preflight` with `meme_image` and the publication requirements. Verify that the result contains a non-empty `readiness_decision`.
+1. Invoke `$content-draft-writer` with the topic, reference and voice guide.
+   - Run: `$content-draft-writer`
+   - Verify: The result contains a non-empty `caption_draft`.
+2. Invoke `$canvas-design` with `caption_draft`.
+   - Run: `$canvas-design`
+   - Verify: The result contains a non-empty `meme_image`.
+3. Invoke `$publication-preflight` with `meme_image` and the publication requirements.
+   - Run: `$publication-preflight`
+   - Verify: The result contains a non-empty `readiness_decision`.
+
+## Outputs
+
+- The result contains a non-empty `readiness_decision`.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The result contains a non-empty `caption_draft` | Provide the voice guide and re-invoke `$content-draft-writer` |
+| Step 2 fails | The check did not hold: The result contains a non-empty `meme_image` | Shorten `caption_draft` and re-invoke `$canvas-design` |
+| Step 3 fails | The check did not hold: The result contains a non-empty `readiness_decision` | Read the objections in `readiness_decision`, fix the named items, and re-run `$publication-preflight` |
+<!-- spec:end -->
 
 ### Step 0: content-draft-writer [skill: content-draft-writer]
 

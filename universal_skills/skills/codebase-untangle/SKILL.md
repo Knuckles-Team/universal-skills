@@ -4,6 +4,7 @@ description: >-
   Redesign a tangled repository so that a change lands in one place. Use when a repository resists change, when gates keep finding the same kind of problem, or when asked to refactor, untangle, simplify or restructure.
 license: MIT
 metadata:
+  spec_digest: '9ed784fb2a2b3e5c8287c350678c07f94f375697953a79faf007171dcc248d55'
   version: '1.7.0'
   domain: development
   skill_type: skill
@@ -41,20 +42,55 @@ The binding principles are in constitution Articles I, XI and XXV. This skill is
 6. **Fix everything.** Fix each cause at the root; do not add an exemption, baseline or suppression. Delete what step 2 marked as surplus in the same change. Keep every pull request inside the repository's time and size limits, with the `Spec:` trailer in the commit.
 7. **Review until clean.** Run a fresh review pass over the diff, using a reviewer that has not seen the decision log, and compare its list against the original. Re-run step 3. Repeat steps 2 to 6 on what remains. Stop when a pass finds nothing worth fixing, and report the special-case count before and after.
 
+<!-- spec:begin -->
+## Goal
+
+Redesign a tangled repository so that a change lands in one place.
+
 ## Steps
 
-1. Settle comment pruning and test rewrites with the owner before structural work.
-   Run `git status --short` to confirm a clean tree. Verify that the owner's answer is recorded in the scratch list.
-2. Write the numbered problem list in a scratch file outside the repository.
-   Use `mktemp -d` for the location. Verify that every item carries one of the listed categories.
-3. Attach the read-only gate findings.
-   Run the census modes named in the Procedure (`kiss-census`, `complexity-census`, `dupehound`, `state-machine-census`). Verify that every gate finding appears as a listed problem and that no file changed.
-4. Write the decision log and file spec rows before any code.
-   Run `ls specs/` in the owning repository. Verify that each decision names problem numbers and each part has a row.
-5. Fix each cause at the root and delete the surplus.
-   Run the repository's test command after each change. Verify that the suite passes and that no exemption, baseline, or shim was added (`git diff --stat`).
-6. Review with a fresh reviewer and repeat the census.
-   Re-run the census modes from step 3, for example `complexity-census`. Verify that the special-case count fell and that every gate is green on the whole tree.
+1. Settle comment pruning and test rewrites with the owner before structural work. Run `git status --short` to confirm a clean tree.
+   - Run: `git status --short`
+   - Verify: The owner's answer is recorded in the scratch list.
+2. Write the numbered problem list in a scratch file outside the repository. Use `mktemp -d` for the location.
+   - Run: `mktemp -d`
+   - Verify: Every item carries one of the listed categories.
+3. Attach the read-only gate findings. Run the census modes named in the Procedure (`kiss-census`, `complexity-census`, `dupehound`, `state-machine-census`).
+   - Run: `kiss-census`
+   - Verify: Every gate finding appears as a listed problem and that no file changed.
+4. Write the decision log and file spec rows before any code. Run `ls specs/` in the owning repository.
+   - Run: `ls specs/`
+   - Verify: Each decision names problem numbers and each part has a row.
+5. Fix each cause at the root and delete the surplus. Run the repository's test command after each change.
+   - Run: `git diff --stat`
+   - Verify: The suite passes and that no exemption, baseline, or shim was added (`git diff --stat`).
+6. Review with a fresh reviewer and repeat the census. Re-run the census modes from step 3, for example `complexity-census`.
+   - Run: `complexity-census`
+   - Verify: The special-case count fell and that every gate is green on the whole tree.
+
+## Outputs
+
+- The special-case count fell and that every gate is green on the whole tree.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: The owner's answer is recorded in the scratch list | Stop, read the output of `git status --short`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Every item carries one of the listed categories | Stop, read the output of `mktemp -d`, fix the input it names and run the step again. |
+| Step 3 fails | The check did not hold: Every gate finding appears as a listed problem and that no file changed | Stop, read the output of `kiss-census`, fix the input it names and run the step again. |
+| Step 4 fails | The check did not hold: Each decision names problem numbers and each part has a row | Delete the decision and the abstraction; keep concrete code until two call sites need it |
+| Step 5 fails | The check did not hold: The suite passes and that no exemption, baseline, or shim was added (`git diff --stat`) | Revert the patch, return to the problem list, and redesign the unit so the finding disappears with no allowance |
+| Step 6 fails | The check did not hold: The special-case count fell and that every gate is green on the whole tree | Revert the patch, return to the problem list, and redesign the unit so the finding disappears with no allowance |
+<!-- spec:end -->
 
 ## Failure recovery
 
