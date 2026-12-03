@@ -1,33 +1,72 @@
-"""esg-screening-pipeline: automated test for spec rows."""
+"""US-ESG-SCREENING-PIPELINE: the public ESG disclosure gathering and validated normalization workflow."""
 
+from __future__ import annotations
+
+import sys
 from pathlib import Path
 
 import pytest
 
-SKILL = (
-    Path(__file__).resolve().parents[1]
-    / "universal_skills"
-    / "skills"
-    / "esg-screening-pipeline"
-    / "SKILL.md"
-)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _workflow_skill import Workflow  # noqa: E402
 
 
-@pytest.fixture()
-def skill_text():
-    """Read the skill file."""
-    return SKILL.read_text(encoding="utf-8")
+@pytest.fixture(scope="module")
+def wf() -> Workflow:
+    return Workflow("esg-screening-pipeline")
 
 
-@pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R001")
-def test_esg_screening_pipeline_row_1(skill_text) -> None:
-    """Frontmatter validation."""
-    assert "---" in skill_text
-    assert "name:" in skill_text
-    # skill may or may not have description/license
+@pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R001.1")
+def test_step0_web_search(wf: Workflow) -> None:
+    """Step 0 searches for disclosures given the company universe and categories."""
+    wf.check_skill_step(0, "web-search", ["workflow inputs"], "esg_source_packet")
+    assert "company universe and categories" in wf.numbered()[0]
+    assert "source link for each company" in wf.numbered()[0]
 
-@pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R003")
-def test_esg_screening_pipeline_row_4(skill_text) -> None:
-    """Error handling is present."""
-    error_kw = ["fail", "retry", "error", "check", "verify", "confirm"]
-    assert any(kw in skill_text.lower() for kw in error_kw)
+
+@pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R001.2")
+def test_step1_ingest(wf: Workflow) -> None:
+    """Step 1 normalizes the source packet into Timeseries Memory."""
+    wf.check_skill_step(1, "quant-data-ingest", ["esg_source_packet"], "normalized_esg_dataset")
+    assert "Timeseries Memory" in wf.numbered()[1]
+
+
+@pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R001.3")
+def test_step2_quality(wf: Workflow) -> None:
+    """Step 2 audits the dataset against the rule set and lists pass or fail per rule."""
+    wf.check_skill_step(2, "data-quality-auditor", ["normalized_esg_dataset", "rule set"], "quality_report")
+    assert "pass or fail for each rule" in wf.numbered()[2]
+
+
+@pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R002")
+def test_scope_boundaries(wf: Workflow) -> None:
+    """The output is the dataset and report only; no proprietary ESG score is computed or asserted."""
+    out = " ".join(wf.section("Output").split())
+    assert "`normalized_esg_dataset` and `quality_report`" in out
+    assert "Does not compute or assert a proprietary ESG score" in out
+
+
+@pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R003.1")
+def test_recovery_no_disclosure(wf: Workflow) -> None:
+    """A company without disclosure is recorded as a gap in the report and never inferred."""
+    wf.check_recovery("no disclosure", "Record the gap in `quality_report`", "do not infer values")
+
+
+@pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R003.2")
+def test_recovery_quality_fail(wf: Workflow) -> None:
+    """Many rule failures are recovered by fixing the normalization and rerunning the audit."""
+    wf.check_recovery("rule failures", "Fix the normalization in `$quant-data-ingest`", "rerun the audit")
+
+
+@pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R003.3")
+def test_recovery_scope_creep(wf: Workflow) -> None:
+    """A request to compute an ESG score is declined; only the dataset and report are output."""
+    wf.check_recovery("compute an ESG score", "Decline", "only the dataset and report")
+    assert len(wf.recovery()) == 3
+
+
+@pytest.mark.spec("US-ESG-SCREENING-PIPELINE-R004")
+def test_declares_specialists_and_mode(wf: Workflow) -> None:
+    """The frontmatter declares the workflow type, agent, sequential mode and three specialists."""
+    wf.check_declares("sequential", ["web-search", "quant-data-ingest", "data-quality-auditor"])
+    wf.check_depends_chain()
