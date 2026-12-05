@@ -8,7 +8,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '6a9658b43b5e1d1a9c285c9385671992d9e1687dd86e07c55f59d7681db26d18'
-  version: '1.7.2'
+  version: '1.7.3'
   domain: development
   skill_type: skill
   tags: [arbora, development, public-contribution]

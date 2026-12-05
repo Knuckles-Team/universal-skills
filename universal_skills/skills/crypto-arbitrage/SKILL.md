@@ -4,7 +4,7 @@ description: >-
   Parallel execution workflow for crypto arbitrage using the Unified Parallel Engine
 metadata:
   spec_digest: '7323f41e7e225ccc8341b89142ee2b4b16e80168f33c0bd9c3cb7209a177321a'
-  version: '1.7.2'
+  version: '1.7.3'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

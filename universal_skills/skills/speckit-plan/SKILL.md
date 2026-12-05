@@ -4,7 +4,7 @@ description: "Execute the implementation planning workflow using the plan templa
 license: MIT
 metadata:
   spec_digest: 'd8d2dd3beb9f21e9be3934a0ae9baf71739fae245afe24e68fe22fce0dd25265'
-  version: '1.7.2'
+  version: '1.7.3'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
   domain: development

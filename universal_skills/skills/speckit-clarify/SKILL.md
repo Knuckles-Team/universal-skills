@@ -4,7 +4,7 @@ description: "Identify underspecified areas in the current feature spec by askin
 license: MIT
 metadata:
   spec_digest: '179282aeaaff7ccd7b1ccbf6f45145cf88af73e3a9d89299535989a3f8c48520'
-  version: '1.7.2'
+  version: '1.7.3'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
   domain: development

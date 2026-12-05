@@ -4,7 +4,7 @@ description: Creates or updates constitution.md with project governance rules an
 license: MIT
 metadata:
   spec_digest: '8c058843d38237ffa1080f15f2a9cf35f50daa4c0b46a2df93019c2f9f22ddbf'
-  version: '1.7.2'
+  version: '1.7.3'
   author: Knuckles-Team
   domain: development
   skill_type: skill

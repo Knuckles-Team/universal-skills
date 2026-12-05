@@ -7,7 +7,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: 'c7dfa5d687d985d7e8a4331b51662d44642c939e16c892ae832c9fa5c3106d38'
-  version: '1.7.2'
+  version: '1.7.3'
   domain: business-roles
   skill_type: skill
   tags: [website, release, deployment, publishing]

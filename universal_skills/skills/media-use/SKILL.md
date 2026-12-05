@@ -4,7 +4,7 @@ license: Apache-2.0
 description: Get or make any media for a HyperFrames video - music, sound effects, images, icons, logos, voiceover, avatar and generated video, transcripts, cutouts, colour grades and looks - with HeyGen or free local tools, and mix placed audio. Also for footage that looks dark, flat or dull, or should be stylized or hidden.
 metadata:
   spec_digest: '17bdf1c0e137fb6082399b352be2f0095971b028c74b8a462eb4d2f621c21dcc'
-  version: '1.7.2'
+  version: '1.7.3'
   domain: creative
   skill_type: skill
 ---

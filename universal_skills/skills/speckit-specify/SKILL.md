@@ -4,7 +4,7 @@ description: "Create or update the feature specification from a natural language
 license: MIT
 metadata:
   spec_digest: 'e1f61d7b5677b305ff140905f28e84515c4722380e8f0fa752818df911ed79a4'
-  version: '1.7.2'
+  version: '1.7.3'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
   domain: development

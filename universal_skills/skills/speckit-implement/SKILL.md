@@ -4,7 +4,7 @@ description: "Execute the implementation plan by processing and executing all ta
 license: MIT
 metadata:
   spec_digest: 'c5c566b259629a813957cb3f3b8ae53da30dc4a949d212e671f4f5dd245dbd79'
-  version: '1.7.2'
+  version: '1.7.3'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
   domain: development

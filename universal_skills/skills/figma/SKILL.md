@@ -4,7 +4,7 @@ license: Apache-2.0
 description: Bring Figma into a HyperFrames video - rendered assets, brand tokens, components, storyboard frames as reconstructed motion (frames read as states, not slides), shaders and connector-assisted motion. Use when the person pastes a figma.com link or asks to use a Figma design, frame, logo or brand.
 metadata:
   spec_digest: 'b901017614cbf48018278ef621798b1cf94324044243bf2d90c9067e4c25154a'
-  version: '1.7.2'
+  version: '1.7.3'
   domain: creative
   skill_type: skill
 ---

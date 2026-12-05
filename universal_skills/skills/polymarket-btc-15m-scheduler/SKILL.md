@@ -4,7 +4,7 @@ description: Run 7-phase predicative up/down BTC trend prediction strategies on 
   contracts
 metadata:
   spec_digest: 'c29d788c2833761e945d3d38f9bc9ebfc3f32b7416f5e4c38b7d1976a6721f6c'
-  version: '1.7.2'
+  version: '1.7.3'
   skill_type: workflow
   domain: finance-workflows
   tags:

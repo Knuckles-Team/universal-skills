@@ -4,7 +4,7 @@ description: >-
   Parallel execution workflow for portfolio analysis using the Unified Parallel Engine
 metadata:
   spec_digest: 'fd9430ca9a05c4af0eda6c30999bd8a50e5066774ba54541e4674151f22de17d'
-  version: '1.7.2'
+  version: '1.7.3'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

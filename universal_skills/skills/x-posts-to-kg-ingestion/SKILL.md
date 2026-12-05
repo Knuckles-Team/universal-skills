@@ -4,7 +4,7 @@ description: >-
   Search X posts, threads and articles via the xAI Responses API and ingest them into the Knowledge Graph with classification, tiered memory and provenance. Use when asked to search X, ingest X posts, or run an X research pipeline. Do NOT use for other social sources (pulselink-social-research).
 metadata:
   spec_digest: '4defd78b15264674f69084b5efd77ad312d6e98964b2b92de3733ddee345f11e'
-  version: '1.7.2'
+  version: '1.7.3'
   author: Knuckles-Team
   concepts:
     - CONCEPT:ECO-4.6

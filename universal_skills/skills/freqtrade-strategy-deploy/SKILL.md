@@ -4,7 +4,7 @@ description: >-
   Scaffolds standard-compliant Python strategy files for Freqtrade, runs parallel hyperparameter optimizations, dry-runs them, and elevates to live webhook monitoring.
 metadata:
   spec_digest: 'cf9117bb821cbec8c0dcb6362144f7ab675efd0ae14620d4095c4afac06d9a8e'
-  version: '1.7.2'
+  version: '1.7.3'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst
