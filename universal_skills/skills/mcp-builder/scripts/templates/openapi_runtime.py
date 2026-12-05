@@ -14,6 +14,7 @@ from scion_sdk.http.options import HttpClientOptions
 from scion_sdk.http.retry import RetryPolicy
 from scion_sdk.mcp.concurrency import run_blocking
 from fastmcp.tools import Tool, ToolResult
+from fastmcp.tools.base import InputRequiredToolResult
 from jsonschema import Draft202012Validator, FormatChecker
 from jsonschema.exceptions import ValidationError
 from jsonschema.validators import extend
@@ -204,7 +205,7 @@ class OpenApiTool(Tool):
         client = self.client_factory()
         confirmation = await confirm_write(operation, arguments, client)
         if isinstance(confirmation, InputRequiredResult):
-            return confirmation
+            return InputRequiredToolResult(confirmation)
         result = await run_blocking(client.execute, self.domain, arguments)
         return ToolResult(structured_content=result)
 

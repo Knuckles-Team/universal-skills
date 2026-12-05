@@ -69,8 +69,12 @@ def test_real_modern_sdk_confirmation_never_dispatches_unconfirmed(
             if decision is True:
                 assert (await call).structured_content["data"] == {"ok": True}
             else:
+                # The client validates a malformed answer against the requested
+                # schema and refuses it before the server sees it; either way
+                # the write is refused and never dispatched.
                 with pytest.raises(
-                    (MCPError, ToolError), match="Write was not confirmed"
+                    (MCPError, ToolError),
+                    match="Write was not confirmed|is not of type 'boolean'|is a required property",
                 ):
                     await call
             assert len(elicitations) == 1

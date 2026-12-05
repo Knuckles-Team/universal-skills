@@ -38,7 +38,8 @@ def test_declares_one_content_only_entry_point() -> None:
     providers = [group for group in entry_points if group.startswith("scion_sdk.") and group != "scion_sdk.connector"]
     assert providers == []
     dependencies = " ".join(data["project"]["dependencies"])
-    assert re.search(r"scion-sdk\[[^\]]*\]>=\d+\.\d+\.\d+,<\d+\.\d+", dependencies)
+    assert re.search(r"scion-sdk\[[^\]]*\]>=\d+\.\d+\.\d+", dependencies)
+    assert not re.search(r"scion-sdk[^\s]*,\s*<", dependencies), "scion-sdk is a floor, never capped"
 
 
 @pytest.mark.spec("US-CONTENT-R001.2")

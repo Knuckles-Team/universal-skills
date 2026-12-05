@@ -203,7 +203,8 @@ def test_tool_confirmation_result_never_dispatches_until_exact_true(
     )
     try:
         if decision == "pending":
-            assert asyncio.run(tool.run(arguments)) is pending
+            result = asyncio.run(tool.run(arguments))
+            assert result.input_required is pending
         elif decision is True:
             assert asyncio.run(tool.run(arguments)).structured_content["data"] == {
                 "ok": True
