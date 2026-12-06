@@ -19,6 +19,9 @@ Governing spec: [spec.md](spec.md).
 | T-012 | FR-004 | Contract | Every child row. | See each child. | |
 | T-013 | `US-SKILL-GRAPH-BUILDER-R004.1` | Contract | `tests/test_skill_graph_builder_pipeline.py::test_builder_imports_no_retired_package` (planned). | No file imports `meristem`. | |
 | T-014 | `US-SKILL-GRAPH-BUILDER-R004.2` | Contract | `tests/test_skill_graph_builder_pipeline.py::test_retired_flags_are_refused` (planned). | `--no-kg`, `--ingest-kg` and `--append` exit with a usage error. | |
+| T-015 | FR-005 | Contract | Every child row. | See each child. | |
+| T-016 | `US-SKILL-GRAPH-BUILDER-R005.1` | Contract | `tests/test_skill_graph_builder_pipeline.py::test_export_manifest_carries_typed_properties_verbatim` (planned). | Every typed property survives the export byte-for-byte; an empty-properties entry keeps the R001.3 shape. | |
+| T-017 | `US-SKILL-GRAPH-BUILDER-R005.2` | Integration | `tests/test_skill_graph_builder_pipeline.py::test_distill_then_pack_import_round_trips_properties` (planned). | A distilled graph re-ingested through the pack route carries every property; research statuses and layers survive as properties. | |
 
 ## Negative and boundary cases
 
