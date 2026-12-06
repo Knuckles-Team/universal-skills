@@ -41,3 +41,8 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T037 US-MCP-BUILDER-R015.3 The generated Api class is one method per operation.
 - [ ] T038 US-MCP-BUILDER-R015.4 The whole connector follows the operation list.
 - [ ] T039 US-MCP-BUILDER-R015.5 The provider MCP server is an optional upstream, off by default.
+- [ ] T040 US-MCP-BUILDER-R016 The geospatial connector recipe.
+- [ ] T041 US-MCP-BUILDER-R016.1 The recipe refuses a class the vocabulary does not declare.
+- [ ] T042 US-MCP-BUILDER-R016.2 The stream rolls up through its hint and the ontology holds bookkeeping only.
+- [ ] T043 US-MCP-BUILDER-R016.3 The surface names the geospatial class.
+- [ ] T044 US-MCP-BUILDER-R016.4 The default mode is unchanged.
