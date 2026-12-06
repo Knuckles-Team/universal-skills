@@ -46,6 +46,15 @@ arbora entries). Options:
   does the same from a recorded operation list (`scripts/api_surface.py` states
   its format). The risk class follows the verb and the SDK name tokens. A document
   that the extractor refuses (`SURFACE_*` code) writes nothing.
+- `--geospatial <CLASS>`: the geospatial live-feed recipe. `<CLASS>` is one of
+  the twenty classes medulla's geospatial-v1 module declares (`EarthquakeEvent`,
+  `Aircraft`, `Vessel`, …); any other class refuses with exit 2 and writes
+  nothing. The generated stream rolls up onto that class through its
+  `ontology_class` hint in `connector_sources.py`, the package ontology holds
+  only the connector's own sync-lifecycle bookkeeping (never a re-declared
+  domain class), the contracts and prompts serve the class, and `plan.md`
+  records the mapping with its binding contracts. Exclusive with `--wrap-mcp`,
+  `--openapi` and `--spec-surface`.
 - `--upstream-proxy`: add the provider's own MCP server as an optional upstream
   of an API connector. It is off until `<NAME>_UPSTREAM_PROXY` is true and
   `<NAME>_UPSTREAM_URL` is set; the API tools are always served. The SDK owns the
