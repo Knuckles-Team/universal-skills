@@ -972,7 +972,7 @@ def test_geospatial_recipe_rolls_the_stream_onto_the_named_class():
     # The domain class is medulla's: the package never redeclares it.
     assert "EarthquakeEvent a owl:Class" not in ttl
     assert "DemoSyncRun a owl:Class" in ttl
-    assert "rdfs:subClassOf core:Concept" in ttl
+    assert "rdfs:subClassOf core:Event" in ttl
     assert "connector-geospatial-mapping.md" in ttl
 
 

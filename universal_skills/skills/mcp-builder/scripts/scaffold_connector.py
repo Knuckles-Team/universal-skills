@@ -428,7 +428,7 @@ ONTOLOGY = """@prefix : <https://knuckles-team.github.io/ontology/connector/{sho
 """
 
 # The geospatial recipe swaps the sample ontology for this one: the package
-# holds its own sync-lifecycle bookkeeping only and never re-declares a
+# holds its own sync-lifecycle bookkeeping only and never redeclares a
 # geospatial domain class — the stream rolls up onto medulla's geospatial-v1
 # module through its `ontology_class` hint (US-MCP-BUILDER-R016.2).
 GEOSPATIAL_ONTOLOGY = """@prefix : <https://knuckles-team.github.io/ontology/connector/{short}#> .
@@ -446,7 +446,7 @@ GEOSPATIAL_ONTOLOGY = """@prefix : <https://knuckles-team.github.io/ontology/con
 # and scion-sdk specs/scion-source-ingest/contracts/geospatial-live-feed.md.
 
 :{Class}SyncRun a owl:Class ;
-    rdfs:subClassOf core:{core} ;
+    rdfs:subClassOf core:Event ;
     rdfs:label "{Display} Sync Run" ;
     rdfs:comment "One bounded sweep of the {Display} feed: a durable record of the ask and its checkpoint, not the ingested data itself." .
 
@@ -911,7 +911,7 @@ def tree(
         out[f"{spec}/plan.md"] += (
             f"\n## Geospatial mapping\n\nThe stream rolls up onto medulla's geospatial-v1 `:{geospatial}` "
             f"through the `ontology_class` hint in `{pkg}/connector_sources.py`; the package ontology holds "
-            f"only this connector's sync-lifecycle bookkeeping and never re-declares a domain class. Binding "
+            f"only this connector's sync-lifecycle bookkeeping and never redeclares a domain class. Binding "
             f"contracts: medulla `specs/geospatial-world-model/contracts/connector-geospatial-mapping.md` "
             f"and scion-sdk `specs/scion-source-ingest/contracts/geospatial-live-feed.md`.\n"
         )

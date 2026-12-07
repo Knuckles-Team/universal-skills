@@ -51,7 +51,7 @@ arbora entries). Options:
   `Aircraft`, `Vessel`, …); any other class refuses with exit 2 and writes
   nothing. The generated stream rolls up onto that class through its
   `ontology_class` hint in `connector_sources.py`, the package ontology holds
-  only the connector's own sync-lifecycle bookkeeping (never a re-declared
+  only the connector's own sync-lifecycle bookkeeping (never a redeclared
   domain class), the contracts and prompts serve the class, and `plan.md`
   records the mapping with its binding contracts. Exclusive with `--wrap-mcp`,
   `--openapi` and `--spec-surface`.
