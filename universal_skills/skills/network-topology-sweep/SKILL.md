@@ -6,7 +6,7 @@ description: >
   using tunnel-manager-mcp.
 metadata:
   spec_digest: '60c2b4826c611f6fb30f1a82982754b38eccff636238528f62d9225c29a281fc'
-  version: '1.7.3'
+  version: '1.7.4'
   skill_type: skill
   domain: infrastructure
   tags:

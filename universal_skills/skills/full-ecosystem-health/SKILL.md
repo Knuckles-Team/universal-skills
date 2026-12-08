@@ -4,7 +4,7 @@ description: >-
   End-to-end ecosystem health check across containers, system resources, workspace, and observability stack. This is the "canary" workflow that validates all infrastructure layers are operational.
 metadata:
   spec_digest: '771708dfb7fb6a0497bbfd322085771d1012f0cfbc8f3253b0b985f14215d07e'
-  version: '1.7.3'
+  version: '1.7.4'
   skill_type: workflow
   domain: ops-workflows
   agent: operations_coordinator

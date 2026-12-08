@@ -4,7 +4,7 @@ description: >-
   Fetch active ServiceNow TRM (Technology Reference Model) Requests
 metadata:
   spec_digest: '50ad40cd2e52888738bebe51a62ad2cfbb6a1d728b3e9b4147562c57ce22c73a'
-  version: '1.7.3'
+  version: '1.7.4'
   skill_type: workflow
   domain: ops-workflows
   agent: operations_coordinator

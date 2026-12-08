@@ -4,7 +4,7 @@ description: >-
   Automated alpha mining: Scan market data → Generate factors → Score → Fuse signals.
 metadata:
   spec_digest: 'e0511354603054131f677eb4f97acc2ac1dd48329f80c82c97721934b3c4d071'
-  version: '1.7.3'
+  version: '1.7.4'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
   domain: finance-workflows

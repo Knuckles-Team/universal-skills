@@ -5,7 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/gates-and-code-placement/`
-Depends-on: kiss-census, complexity-census (cccc), jscpd-census, dupehound, tracked-privacy, secret-history, coupling gate, state-machine-census.
+Depends-on: kiss-census, complexity-census (cccc), jscpd-census, dupehound, tracked-privacy, secret-history, coupling gate, state-machine-census, sql-interpolation, select-star.
 Code: `tests/test_gates_and_code_placement.py`
 
 ## User Scenarios & Testing
@@ -58,12 +58,14 @@ The skill declares failure recovery cases with concrete actions.
 - **FR-002**: The skill enforces code placement by repository ownership. Rows: `US-GATES-AND-CODE-PLACEMENT-R002`.
 - **FR-003**: The skill enforces clone gate identity mechanisms (no suppression, no baseline). Rows: `US-GATES-AND-CODE-PLACEMENT-R003`.
 - **FR-004**: The skill enforces privacy/secret history zero tolerance. Rows: `US-GATES-AND-CODE-PLACEMENT-R004`.
+- **FR-005**: The skill documents the two query-security gates as the gate source implements them: `sql-interpolation` refuses SQL statement text built by interpolation and `select-star` refuses a production `SELECT` that projects every column with a star, each with its finding code, its fix path and its per-repo policy table. Rows: `US-GATES-AND-CODE-PLACEMENT-R005`.
 
 ## Success Criteria
 
 - **SC-001**: The skill explains all six quality gates. Rows: `US-GATES-AND-CODE-PLACEMENT-R001.1` through `.6`.
 - **SC-002**: The skill enforces the pipelines → medulla → scion-sdk → meristem → agent-webui → arbora dependency direction. Rows: `US-GATES-AND-CODE-PLACEMENT-R002`.
 - **SC-003**: The skill documents clone gate identity mechanisms (no suppression, no baseline). Rows: `US-GATES-AND-CODE-PLACEMENT-R003`.
+- **SC-004**: The skill documents both query-security gates with their finding codes (`SQL_INTERPOLATION`, `SELECT_STAR`) and both policy tables. Rows: `US-GATES-AND-CODE-PLACEMENT-R005`.
 
 ## Assumptions
 

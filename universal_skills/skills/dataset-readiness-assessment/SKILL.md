@@ -6,7 +6,7 @@ description: Profile a dataset, validate it against reviewed quality rules, and 
 license: MIT
 metadata:
   spec_digest: 'b8114791a3117802f40216391b53aa282184d71564366acfa968b56335311608'
-  version: '1.7.3'
+  version: '1.7.4'
   author: Knuckles-Team
   domain: data-workflows
   skill_type: workflow

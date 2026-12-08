@@ -9,7 +9,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '926810214a7853579a72754b4d99eb3ce3d1da826625f752258171a5271844b2'
-  version: '1.7.3'
+  version: '1.7.4'
   domain: development
   skill_type: skill
   tags: [pipelines, gates, complexity, kiss, clones, privacy, code-placement]
@@ -183,6 +183,32 @@ come closest — the dupehound distinct-pairs register and the secret-history
 inline marker — are both hand-written, require a stated reason, and are
 designed to force re-review when the code they cover changes, not to
 permanently suppress a finding.
+
+## Query security
+
+Two gates refuse unsafe query text. Both are advisory-first (published at
+pre-push and manual, entering no gate set), state their denominator, and
+refuse an empty universe with exit 2 rather than a quiet pass:
+
+- **`sql-interpolation`** refuses SQL statement text built by interpolation
+  (`pipelines_hooks/code/sql_interpolation.py`): an f-string, a
+  percent-format, a concatenation or a `format` call whose literal text is
+  SQL-shaped. A value slot is always a finding, `SQL_INTERPOLATION
+  <path>:<line>`; an identifier slot — a table, index or column name after
+  `FROM`, `INTO`, `JOIN`, `TABLE` and friends — passes only through a
+  recognized validation guard. Fix: bind the value as a parameter, and
+  validate an identifier through the guard family before it reaches the
+  statement; a guard never makes a value slot safe.
+- **`select-star`** refuses a production `SELECT` that projects every column
+  with a star (`pipelines_hooks/code/select_star.py`): tracked `.sql` files
+  comment-aware, Python string literals through the AST (a docstring is not
+  a query), and TypeScript/JavaScript string and template literals. One
+  `SELECT_STAR <path>:<line>` per site; `COUNT(*)`, comments and test paths
+  are never findings. Fix: name the columns the reader actually consumes —
+  a star couples the query to the table's full column set.
+- Per-repo policy is only through `[tool.pipelines_hooks.sql_interpolation]`
+  and `[tool.pipelines_hooks.select_star]`: each accepts an `exclude` glob
+  array. Neither gate has a baseline or a count-based allowance.
 
 ## Code placement
 

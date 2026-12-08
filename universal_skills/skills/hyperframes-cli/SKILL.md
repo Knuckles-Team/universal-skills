@@ -4,7 +4,7 @@ license: Apache-2.0
 description: HyperFrames CLI - scaffold, check frames, edit timelines, preview, render, share and project history; read JSON and recover from failures.
 metadata:
   spec_digest: 'a7592edb86d1b321c0f084e703cf5e12bc30f9b6fa9bb610b262cd436fc6f1bf'
-  version: '1.7.3'
+  version: '1.7.4'
   domain: creative
   skill_type: skill
 ---

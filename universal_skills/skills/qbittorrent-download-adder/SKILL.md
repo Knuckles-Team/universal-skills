@@ -4,7 +4,7 @@ description: >-
   Prompts the user for a torrent/magnet download link and custom save parameters, then schedules and starts the download on qBittorrent.
 metadata:
   spec_digest: '62d5f24bb6c8c039bc65026af961a65544420218112847614e163095dbab4e61'
-  version: '1.7.3'
+  version: '1.7.4'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator
