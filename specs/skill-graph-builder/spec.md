@@ -47,12 +47,14 @@ A maintainer builds a graph and gets its concept layer as an ontology module who
 - **FR-002**: Web sources come from the web-crawler skill only. Rows: `US-SKILL-GRAPH-BUILDER-R002`, `US-SKILL-GRAPH-BUILDER-R002.1`, `US-SKILL-GRAPH-BUILDER-R002.2`.
 - **FR-003**: The builder writes provenance and the ontology layer. Rows: `US-SKILL-GRAPH-BUILDER-R003`, `US-SKILL-GRAPH-BUILDER-R003.1`, `US-SKILL-GRAPH-BUILDER-R003.2`.
 - **FR-004**: The builder runs without the retired package. Rows: `US-SKILL-GRAPH-BUILDER-R004`, `US-SKILL-GRAPH-BUILDER-R004.1`, `US-SKILL-GRAPH-BUILDER-R004.2`.
+- **FR-005**: The builder exports an engine subgraph with its typed properties. Rows: `US-SKILL-GRAPH-BUILDER-R005`, `US-SKILL-GRAPH-BUILDER-R005.1`, `US-SKILL-GRAPH-BUILDER-R005.2`.
 
 ## Success Criteria
 
 - **SC-001**: The CLI helper tests pass in a clean environment. Rows: `US-SKILL-GRAPH-BUILDER-R001.3`.
 - **SC-002**: A fresh build passes the `skill-graphs` gate. Rows: `US-SKILL-GRAPH-BUILDER-R003.1`.
 - **SC-003**: No file under the skill imports `meristem`. Rows: `US-SKILL-GRAPH-BUILDER-R004.1`.
+- **SC-004**: A distilled graph re-ingested through the engine pack route carries every typed property. Rows: `US-SKILL-GRAPH-BUILDER-R005.2`.
 
 ## Assumptions
 
@@ -75,3 +77,4 @@ In scope: the builder CLI, its pipeline package and its output records. Out of s
 | FR-002 | `US-SKILL-GRAPH-BUILDER-R002` | Phase 1: Design | T-006 | |
 | FR-003 | `US-SKILL-GRAPH-BUILDER-R003` | Phase 1: Design | T-009 | |
 | FR-004 | `US-SKILL-GRAPH-BUILDER-R004` | Phase 1: Design | T-012 | |
+| FR-005 | `US-SKILL-GRAPH-BUILDER-R005` | Phase 1: Design | T-015 | |

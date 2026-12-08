@@ -19,3 +19,6 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. The task nu
 - [ ] T012 [US2] US-SKILL-GRAPH-BUILDER-R003 Record provenance and the ontology layer (rollup).
 - [ ] T013 [US2] US-SKILL-GRAPH-BUILDER-R003.1 Write the provenance record.
 - [ ] T014 [US3] US-SKILL-GRAPH-BUILDER-R003.2 Write the ontology module.
+- [ ] T015 [US2] US-SKILL-GRAPH-BUILDER-R005 Export an engine subgraph with its typed properties (rollup).
+- [ ] T016 [US2] US-SKILL-GRAPH-BUILDER-R005.1 The export manifest carries typed properties.
+- [ ] T017 [US2] US-SKILL-GRAPH-BUILDER-R005.2 The round trip re-ingests without loss.
