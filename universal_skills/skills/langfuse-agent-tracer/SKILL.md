@@ -4,7 +4,7 @@ description: >-
   Automatically queries Langfuse sessions and traces to isolate meristem execution runs and diagnose spawned agent orchestration errors or performance drops.
 metadata:
   spec_digest: 'a55731c8050cf5fb5841a6611af1db5d4aa3ebf1fa5344e6e4c41668904a675c'
-  version: '1.7.3'
+  version: '1.7.4'
   skill_type: workflow
   domain: development-workflows
   agent: dev_ops_engineer

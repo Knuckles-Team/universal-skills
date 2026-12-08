@@ -4,7 +4,7 @@ license: Apache-2.0
 description: Build a HyperFrames slideshow to present live - slides, fragment reveals, branching hotspots and presenter mode with speaker notes, served by `hyperframes present` - or turn an existing page into one. Use when the person wants a deck or presentation rather than a rendered video.
 metadata:
   spec_digest: '7bd1f20d8cf0ae9e045880fc422a3113c886804af6578812d73f886a02e4ea1e'
-  version: '1.7.3'
+  version: '1.7.4'
   domain: creative
   skill_type: skill
 ---

@@ -50,3 +50,13 @@ def test_gates_and_code_placement_row_5(skill_text) -> None:
     output_kw = ["output", "then", "returns", "response", "result"]
     assert any(k in skill_text.lower() for k in input_kw)
     assert any(k in skill_text.lower() for k in output_kw)
+
+@pytest.mark.spec("US-GATES-AND-CODE-PLACEMENT-R005")
+def test_gates_and_code_placement_row_6(skill_text) -> None:
+    """The query-security gates are documented with their codes and policy."""
+    assert "sql-interpolation" in skill_text
+    assert "select-star" in skill_text
+    assert "SQL_INTERPOLATION" in skill_text
+    assert "SELECT_STAR" in skill_text
+    assert "[tool.pipelines_hooks.sql_interpolation]" in skill_text
+    assert "[tool.pipelines_hooks.select_star]" in skill_text

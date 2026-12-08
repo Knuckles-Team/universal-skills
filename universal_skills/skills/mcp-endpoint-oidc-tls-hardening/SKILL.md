@@ -9,7 +9,7 @@ description: >-
   verification.
 metadata:
   spec_digest: 'a85f294911567a413f363c326970ec810b1a1dd0151e0f6938f2cf9ce173e765'
-  version: '1.7.3'
+  version: '1.7.4'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

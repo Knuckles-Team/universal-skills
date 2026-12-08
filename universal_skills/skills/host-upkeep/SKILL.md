@@ -7,7 +7,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: 'e5b39ddc50285827b547c5be9fd388750e7bcb740272559cd2afcd692be9c754'
-  version: '1.7.3'
+  version: '1.7.4'
   domain: business-roles
   skill_type: skill
   tags: [infrastructure, host, upkeep, incidents]

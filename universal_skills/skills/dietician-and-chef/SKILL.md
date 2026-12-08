@@ -4,7 +4,7 @@ description: >-
   Generates a customized healthy meal plan, adds selected recipes, and compiles an organized, scaled household shopping list in Mealie using mealie-mcp tools.
 metadata:
   spec_digest: '14f7904a5e5f832c1780697a8e8bad2ec18742ebef682b41bd048344a0b596d6'
-  version: '1.7.3'
+  version: '1.7.4'
   skill_type: workflow
   domain: health-workflows
   agent: health_wellness_coordinator
