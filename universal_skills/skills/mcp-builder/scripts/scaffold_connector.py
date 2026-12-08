@@ -32,6 +32,35 @@ from api_surface import SurfaceError  # noqa: E402
 SDK_FLOOR = "0.13.0"
 SDK_CAP = "0.14"
 CORE_CLASS = "Concept"  # a class of the parent ontology (core-foundation)
+
+#: The twenty classes geospatial-v1.ttl declares (MEDULLA-GEOSPATIAL-R001);
+#: the same twenty scion_sdk.geospatial.GEOSPATIAL_CLASS_IRIS resolves. The
+#: geospatial recipe refuses any other class: the family rolls up onto
+#: geospatial-v1 and nothing else.
+GEOSPATIAL_CLASSES = frozenset(
+    {
+        "Aircraft",
+        "Vessel",
+        "SpaceObject",
+        "GroundStation",
+        "Camera",
+        "Datacenter",
+        "Dam",
+        "SubmarineCable",
+        "Airport",
+        "Corridor",
+        "Airspace",
+        "Fix",
+        "Track",
+        "Prediction",
+        "ForecastCone",
+        "CoverageVolume",
+        "EarthquakeEvent",
+        "WildfireEvent",
+        "SpaceLaunchEvent",
+        "CycloneAdvisoryEvent",
+    }
+)
 VERBS = (
     ("get", "GET", "readOnlyHint", "Read one {thing} by id."),
     ("create", "POST", "", "Create a {thing}."),
@@ -171,9 +200,9 @@ SOURCES = (
     source_meta(
         tool="{short_snake}_get_item",
         source_id="{short_snake}_items",
-        record_type="{Class}Item",
+        record_type="{domain_class}",
         id_field="id",
-        ontology_class="{Class}Item",
+        ontology_class="{domain_class}",
         fields={{"name": "name"}},
     ),
 )
@@ -203,7 +232,7 @@ PROMPT = {
     "identity": {"role": "{Display} operator", "goal": "Use the {Display} tools safely."},
     "metadata": {"topic": "{short}"},
     "prompt_version": "1",
-    "serves": "{Class}Item",
+    "serves": "{domain_class}",
     "agent": _agent("operator", None),
 }
 
@@ -213,7 +242,7 @@ ROLE_PROMPT = {
     "identity": {"role": "{Display} item steward", "goal": "Keep every {Display} item accurate and current."},
     "metadata": {"topic": "{short}"},
     "prompt_version": "1",
-    "serves": "{Class}Item",
+    "serves": "{domain_class}",
     "agent": _agent("business-role", "steward"),
 }
 
@@ -268,7 +297,7 @@ LINKS = (
         skills=("{short}-operations",),
     ),
 )
-LOCATIONS = (DataLocation("{short_snake}_items", ("{Class}Item",), "{upper}_BASE_URL", "{short_snake}_get_item", federation_key="id"),)
+LOCATIONS = (DataLocation("{short_snake}_items", ("{domain_class}",), "{upper}_BASE_URL", "{short_snake}_get_item", federation_key="id"),)
 ROLES = (BusinessRole("steward", tasks=("read-item", "change-item", "delete-item")),)
 """
 
@@ -395,6 +424,36 @@ ONTOLOGY = """@prefix : <https://knuckles-team.github.io/ontology/connector/{sho
     rdfs:label "{Display} related to" ;
     rdfs:comment "Links a {Display} item to any core concept it describes." ;
     rdfs:domain :{Class}Item ;
+    rdfs:range core:{core} .
+"""
+
+# The geospatial recipe swaps the sample ontology for this one: the package
+# holds its own sync-lifecycle bookkeeping only and never redeclares a
+# geospatial domain class — the stream rolls up onto medulla's geospatial-v1
+# module through its `ontology_class` hint (US-MCP-BUILDER-R016.2).
+GEOSPATIAL_ONTOLOGY = """@prefix : <https://knuckles-team.github.io/ontology/connector/{short}#> .
+@prefix core: <https://knuckles-team.github.io/ontology/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# {fleet} ontology — this connector's OWN admin/lifecycle record.
+# It does NOT redeclare the geospatial domain classes: the {Display} stream
+# maps onto medulla's geospatial-v1 :{domain_class} (geospatial-v1.ttl,
+# MEDULLA-GEOSPATIAL-R001) through `{pkg}/connector_sources`'s
+# `ontology_class` hint — never by duplicating the class here. See the
+# binding contracts: medulla
+# specs/geospatial-world-model/contracts/connector-geospatial-mapping.md
+# and scion-sdk specs/scion-source-ingest/contracts/geospatial-live-feed.md.
+
+:{Class}SyncRun a owl:Class ;
+    rdfs:subClassOf core:Event ;
+    rdfs:label "{Display} Sync Run" ;
+    rdfs:comment "One bounded sweep of the {Display} feed: a durable record of the ask and its checkpoint, not the ingested data itself." .
+
+:syncsStream a owl:ObjectProperty ;
+    rdfs:label "syncs stream" ;
+    rdfs:comment "Links a {Display} SyncRun to the feed it swept." ;
+    rdfs:domain :{Class}SyncRun ;
     rdfs:range core:{core} .
 """
 
@@ -796,10 +855,19 @@ def tree(
     surface: Path | None = None,
     scope_args: tuple[str, ...] = (),
     upstream_proxy: bool = False,
+    geospatial: str | None = None,
 ) -> dict[str, str]:
     """Return every generated file as relative path -> text."""
+    if geospatial is not None and geospatial not in GEOSPATIAL_CLASSES:
+        raise SurfaceError(
+            f"--geospatial must name one of the geospatial-v1 classes; {geospatial!r} is not declared "
+            "(the family rolls up onto medulla's geospatial-v1 module and nothing else)"
+        )
     n = _names(fleet)
     n.update(sdk=SDK_FLOOR, sdk_cap=SDK_CAP, core=CORE_CLASS, short_snake=n["short"].replace("-", "_"), short_camel=n["Class"][0].lower() + n["Class"][1:])
+    # The mapped class every stream declaration names: the geospatial-v1 class
+    # under the recipe, the sample item class in the default mode (R016.4).
+    n["domain_class"] = geospatial or f"{n['Class']}Item"
     pkg, spec = n["pkg"], f"specs/{fleet}"
 
     def fmt(text: str) -> str:
@@ -828,7 +896,7 @@ def tree(
         f"{pkg}/connector_contracts.py": CONTRACTS,
         f"{pkg}/skills/{n['short']}-operations/SKILL.md": SKILL,
         f"{pkg}/skills/{fleet}-development/SKILL.md": DEVELOPMENT_SKILL,
-        f"{pkg}/ontology/{n['short']}.ttl": ONTOLOGY,
+        f"{pkg}/ontology/{n['short']}.ttl": GEOSPATIAL_ONTOLOGY if geospatial else ONTOLOGY,
         "tests/test_api_client.py": TEST,
         ".specify/memory/constitution.md": CONSTITUTION,
         "specs/README.md": "# Specifications\n\n- [`{spec_id}`]({fleet}/spec.md) — {Display} connector tools.\n",
@@ -839,6 +907,14 @@ def tree(
     for name, text in SPEC_FILES.items():
         out[f"{spec}/{name}"] = fmt(text)
     out[".gitignore"] = "# Spec status is computed at read time, never committed.\nspecs/*/status.json\n"
+    if geospatial:
+        out[f"{spec}/plan.md"] += (
+            f"\n## Geospatial mapping\n\nThe stream rolls up onto medulla's geospatial-v1 `:{geospatial}` "
+            f"through the `ontology_class` hint in `{pkg}/connector_sources.py`; the package ontology holds "
+            f"only this connector's sync-lifecycle bookkeeping and never redeclares a domain class. Binding "
+            f"contracts: medulla `specs/geospatial-world-model/contracts/connector-geospatial-mapping.md` "
+            f"and scion-sdk `specs/scion-source-ingest/contracts/geospatial-live-feed.md`.\n"
+        )
     if wrap_mcp:
         import scaffold_wrap as w
 
@@ -899,11 +975,12 @@ def project(
     scope_args: tuple[str, ...] = (),
     profile: Path | None = None,
     upstream_proxy: bool = False,
+    geospatial: str | None = None,
 ) -> dict[str, str]:
     """The whole project: the repository under `<fleet>/` and the deployment bundle (R013)."""
     import scaffold_deploy
 
-    out = {f"{fleet}/{rel}": text for rel, text in tree(fleet, wrap_mcp, surface, scope_args, upstream_proxy).items()}
+    out = {f"{fleet}/{rel}": text for rel, text in tree(fleet, wrap_mcp, surface, scope_args, upstream_proxy, geospatial).items()}
     upstream_url = wrap_mcp if wrap_mcp and wrap_mcp.startswith(("http://", "https://")) else None
     out.update(scaffold_deploy.bundle(_names(fleet), scaffold_deploy.load_profile(profile), upstream_url))
     return dict(sorted(out.items()))
@@ -917,10 +994,11 @@ def scaffold(
     scope_args: tuple[str, ...] = (),
     profile: Path | None = None,
     upstream_proxy: bool = False,
+    geospatial: str | None = None,
 ) -> list[Path]:
     """Write the project under `output_dir`; never overwrite an existing file."""
     written: list[Path] = []
-    for rel, text in project(fleet, wrap_mcp, surface, scope_args, profile, upstream_proxy).items():
+    for rel, text in project(fleet, wrap_mcp, surface, scope_args, profile, upstream_proxy, geospatial).items():
         path = output_dir / rel
         if path.exists():
             continue
@@ -954,6 +1032,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--openapi", metavar="SPEC", type=Path, help="OpenAPI 3 document (JSON or YAML) the operations are extracted from")
     parser.add_argument("--spec-surface", metavar="LIST", type=Path, help="recorded operation list (JSON) the operations come from")
     parser.add_argument("--upstream-proxy", action="store_true", help="add the optional provider MCP server, off until its setting is on")
+    parser.add_argument(
+        "--geospatial",
+        metavar="CLASS",
+        help="geospatial recipe: one of the geospatial-v1 classes the stream rolls up onto (US-MCP-BUILDER-R016)",
+    )
     parser.add_argument("--scope-arg", action="append", default=[], help="argument name checked against the scope allow list")
     parser.add_argument("--deploy-profile", type=Path, help="YAML site values for the deployment bundle")
     args = parser.parse_args(argv)
@@ -961,10 +1044,12 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--wrap-mcp and --openapi/--spec-surface are exclusive")
     if args.openapi and args.spec_surface:
         parser.error("--openapi and --spec-surface are exclusive")
+    if args.geospatial and (args.wrap_mcp or args.openapi or args.spec_surface):
+        parser.error("--geospatial is exclusive with --wrap-mcp, --openapi and --spec-surface")
     try:
         written = scaffold(
             args.fleet_name, args.output_dir, args.wrap_mcp, args.openapi or args.spec_surface,
-            tuple(args.scope_arg), args.deploy_profile, args.upstream_proxy,
+            tuple(args.scope_arg), args.deploy_profile, args.upstream_proxy, args.geospatial,
         )
     except SurfaceError as error:
         print(f"refused: {error}", file=sys.stderr)

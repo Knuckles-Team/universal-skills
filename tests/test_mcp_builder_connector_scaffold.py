@@ -945,3 +945,47 @@ def test_every_proposed_operation_is_one_method_and_one_tool(tmp_path):
             assert tool["destructive"] == (operation.risk == "destructive"), operation.name
             assert tool["read"] == (operation.risk == "read"), operation.name
         mcp_builder_support.assert_passes_gates(python, connector, base)
+
+
+# spec: US-MCP-BUILDER-R016.1
+def test_geospatial_recipe_refuses_a_class_the_vocabulary_does_not_declare(tmp_path):
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), FLEET, "--geospatial", "Dragon", "--output-dir", str(tmp_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 2
+    assert "refused" in result.stderr
+    assert not (tmp_path / FLEET).exists()
+
+
+# spec: US-MCP-BUILDER-R016.2
+def test_geospatial_recipe_rolls_the_stream_onto_the_named_class():
+    import scaffold_connector
+
+    files = scaffold_connector.tree(FLEET, geospatial="EarthquakeEvent")
+    sources = files["demo_mcp/connector_sources.py"]
+    assert 'ontology_class="EarthquakeEvent"' in sources
+    assert 'record_type="EarthquakeEvent"' in sources
+    ttl = files["demo_mcp/ontology/demo.ttl"]
+    # The domain class is medulla's: the package never redeclares it.
+    assert "EarthquakeEvent a owl:Class" not in ttl
+    assert "DemoSyncRun a owl:Class" in ttl
+    assert "rdfs:subClassOf core:Event" in ttl
+    assert "connector-geospatial-mapping.md" in ttl
+
+
+# spec: US-MCP-BUILDER-R016.3
+def test_geospatial_recipe_names_the_class_across_the_surface():
+    import scaffold_connector
+
+    files = scaffold_connector.tree(FLEET, geospatial="EarthquakeEvent")
+    contracts = files["demo_mcp/connector_contracts.py"]
+    assert '("EarthquakeEvent",)' in contracts
+    for prompt in ("demo-operator.json", "demo-steward.json"):
+        assert '"serves": "EarthquakeEvent"' in files[f"demo_mcp/prompts/{prompt}"]
+    plan = files["specs/demo-mcp/plan.md"]
+    assert "## Geospatial mapping" in plan
+    assert "connector-geospatial-mapping.md" in plan
+    assert "geospatial-live-feed.md" in plan
