@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/full-infrastructure-discovery/`
+Part: skills.library — Skill library
 Depends-on: tunnel-manager-mcp, container-manager-mcp, portainer-mcp, technitium-dns-mcp, arbora.
 Code: `tests/test_full_infrastructure_discovery.py`
 

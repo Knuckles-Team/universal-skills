@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/polymarket-clob-order-routing/`
+Part: skills.library — Skill library
 Depends-on: emerald-exchange, mcp_market_data, mcp_orders, mcp_portfolio (atomic skills/tools).
 Code: `tests/test_polymarket_clob_order_routing.py`
 

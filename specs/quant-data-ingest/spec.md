@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/quant-data-ingest/`
+Part: skills.library — Skill library
 Depends-on: akshare, graph_orchestrate, graph_query, IntelligenceGraphEngine.
 Code: `tests/test_quant_data_ingest.py`
 

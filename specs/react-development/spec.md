@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `WEBDEV
 ## Delivery mapping
 
 Component: `universal_skills/skills/react-development/`
+Part: skills.library — Skill library
 Depends-on: TypeScript (tsc), React rules/references, npm test/lint.
 Code: `tests/test_react_development.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/polymarket-whale-copy-trading/`
+Part: skills.library — Skill library
 Depends-on: mcp_signals, database-tools, mcp_risk, mcp_orders (atomic skills/tools).
 Code: `tests/test_polymarket_whale_copy_trading.py`
 

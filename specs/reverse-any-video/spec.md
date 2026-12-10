@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATI
 ## Delivery mapping
 
 Component: `universal_skills/skills/reverse-any-video/`
+Part: skills.library — Skill library
 Depends-on: HyperFrames Pro CLI (npx hyperframes reverse), FFmpeg, HyperFrames media-use.
 Code: `tests/test_reverse_any_video.py`
 

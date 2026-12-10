@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`, `MERISTE
 ## Delivery mapping
 
 Component: `universal_skills/skills/feature-store-builder/`
+Part: skills.finance — Quantitative finance skills
 Depends-on: quant-data-ingest, data-quality-auditor, data-dictionary-builder, dataset-profiler (atomic skills).
 Code: `tests/test_feature_store_builder.py`
 

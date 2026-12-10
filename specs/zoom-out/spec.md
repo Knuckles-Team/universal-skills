@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SYSTEM
 ## Delivery mapping
 
 Component: `universal_skills/skills/zoom-out/`
+Part: skills.library — Skill library
 Depends-on: grep, ls (shell commands).
 Code: `tests/test_zoom_out.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `BUSINE
 ## Delivery mapping
 
 Component: `universal_skills/skills/production-batch-record/`
+Part: skills.library — Skill library
 Depends-on: arbora act/op, erpnext-inventory, paperless-ngx-document-management.
 Code: `tests/test_production_batch_record.py`
 

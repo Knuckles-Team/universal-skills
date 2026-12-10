@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/google-workspace/`
+Part: skills.library — Skill library
 Depends-on: Google Workspace OAuth (Gmail, Calendar, Chat, Docs, Drive, Sheets, Slides scripts).
 Code: `tests/test_google_workspace.py`
 

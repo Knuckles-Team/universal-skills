@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/max-drawdown-recovery/`
+Part: skills.library — Skill library
 Depends-on: quant-data-ingest, qlib-backtester, trading-debate (atomic skills).
 Code: `tests/test_max_drawdown_recovery.py`
 

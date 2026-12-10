@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/diagnose/`
+Part: skills.library — Skill library
 Depends-on: KG tools (kg_blast_radius, kg_memory_recall), debugger/REPL, test runner.
 Code: `tests/test_diagnose.py`
 

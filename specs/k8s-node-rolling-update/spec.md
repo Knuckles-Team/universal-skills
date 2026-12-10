@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/k8s-node-rolling-update/`
+Part: skills.library — Skill library
 Depends-on: systems-manager, devops-engineer (specialist agents with tools).
 Code: `tests/test_k8s_node_rolling_update.py`
 

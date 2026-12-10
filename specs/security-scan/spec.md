@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SECURI
 ## Delivery mapping
 
 Component: `universal_skills/skills/security-scan/`
+Part: skills.library — Skill library
 Depends-on: Bandit, cargo-deny, semgrep, safety, Ruff, custom rules.
 Code: `tests/test_security_scan.py`
 

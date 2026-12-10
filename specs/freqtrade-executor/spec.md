@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/freqtrade-executor/`
+Part: skills.library — Skill library
 Depends-on: graph_query, graph_orchestrate, freqtrade CLI, user_data/strategies/.
 Code: `tests/test_freqtrade_executor.py`
 

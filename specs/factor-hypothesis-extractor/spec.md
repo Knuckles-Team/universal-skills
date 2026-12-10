@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/factor-hypothesis-extractor/`
+Part: skills.library — Skill library
 Depends-on: citation-audited paper/evidence packet, signal-auditor.
 Code: `tests/test_factor_hypothesis_extractor.py`
 

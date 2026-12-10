@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-
 ## Delivery mapping
 
 Component: `universal_skills/skills/mcp-installer/`
+Part: skills.library — Skill library
 Depends-on: install.py script, MCP config JSON, supported client config files.
 Code: `tests/test_mcp_installer.py`
 

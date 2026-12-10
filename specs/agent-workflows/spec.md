@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-
 ## Delivery mapping
 
 Component: `universal_skills/skills/agent-workflows/`
+Part: skills.library — Skill library
 Depends-on: agent-manager CLI (scripts/main.py), A2A client (scripts/a2a_client.py).
 Code: `tests/test_agent_workflows.py`
 

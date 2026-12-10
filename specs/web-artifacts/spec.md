@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `WEBDEV
 ## Delivery mapping
 
 Component: `universal_skills/skills/web-artifacts/`
+Part: skills.library — Skill library
 Depends-on: init-artifact.sh, bundle-artifact.sh (scripts).
 Code: `tests/test_web_artifacts.py`
 

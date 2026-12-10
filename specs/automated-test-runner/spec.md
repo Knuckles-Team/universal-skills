@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `MERIST
 ## Delivery mapping
 
 Component: `universal_skills/skills/automated-test-runner/`
+Part: skills.library — Skill library
 Depends-on: rep_rm_projects (for bulk workspace operations, dependency tracking, cross-project package orchestration).
 Code: `tests/test_automated_test_runner.py`
 

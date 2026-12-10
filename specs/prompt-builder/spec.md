@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-
 ## Delivery mapping
 
 Component: `universal_skills/skills/prompt-builder/`
+Part: skills.library — Skill library
 Depends-on: StructuredPrompt Pydantic model, validate_canonical script, prompt.schema.json.
 Code: `tests/test_prompt_builder.py`
 

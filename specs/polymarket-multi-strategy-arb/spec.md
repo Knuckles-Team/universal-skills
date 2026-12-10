@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/polymarket-multi-strategy-arb/`
+Part: skills.library — Skill library
 Depends-on: mcp_market_data, web-search, mcp_signals, mcp_strategy, mcp_orders (atomic skills/tools).
 Code: `tests/test_polymarket_multi_strategy_arb.py`
 

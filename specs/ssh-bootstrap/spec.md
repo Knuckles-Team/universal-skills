@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/ssh-bootstrap/`
+Part: skills.library — Skill library
 Depends-on: SSH access, sudo privileges, ssh-keygen.
 Code: `tests/test_ssh_bootstrap.py`
 

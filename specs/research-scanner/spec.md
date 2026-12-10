@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEAR
 ## Delivery mapping
 
 Component: `universal_skills/skills/research-scanner/`
+Part: skills.library — Skill library
 Depends-on: scholarx MCP, PulseLink MCP, graph_query, graph_write.
 Code: `tests/test_research_scanner.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/mcp-service-secret-onboarding/`
+Part: skills.library — Skill library
 Depends-on: identity-agent, vault-agent, deployer-agent (specialist agents with tools).
 Code: `tests/test_mcp_service_secret_onboarding.py`
 

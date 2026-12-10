@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`, `MERISTE
 ## Delivery mapping
 
 Component: `universal_skills/skills/alpha-discovery/`
+Part: skills.finance — Quantitative finance skills
 Depends-on: emerald_exchange_get_historical, emerald_signals_alpha, emerald_signals_regime, emerald_signals_fuse, graph_write (tools).
 Code: `tests/test_alpha_discovery.py`
 

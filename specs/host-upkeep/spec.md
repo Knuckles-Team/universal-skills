@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `BUSINE
 ## Delivery mapping
 
 Component: `universal_skills/skills/host-upkeep/`
+Part: skills.library — Skill library
 Depends-on: arbora act/op, tunnel-manager-remote-execution, tunnel-manager-host-inventory, container-manager-lifecycle, lgtm-alertmanager-alerts, uptime-kuma-sync, ssl-certificate-sweep.
 Code: `tests/test_host_upkeep.py`
 

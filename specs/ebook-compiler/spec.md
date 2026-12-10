@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SOCIAL
 ## Delivery mapping
 
 Component: `universal_skills/skills/ebook-compiler/`
+Part: skills.library — Skill library
 Depends-on: content-outline-builder, content-draft-writer, copy-editor, document-tools, publication-preflight (specialist agents with tools).
 Code: `tests/test_ebook_compiler.py`
 

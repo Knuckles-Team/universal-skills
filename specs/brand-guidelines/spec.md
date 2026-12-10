@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATI
 ## Delivery mapping
 
 Component: `universal_skills/skills/brand-guidelines/`
+Part: skills.library — Skill library
 Depends-on: brand discovery, logo design, color palette, typography, imagery, voice/tone guidelines.
 Code: `tests/test_brand_guidelines.py`
 

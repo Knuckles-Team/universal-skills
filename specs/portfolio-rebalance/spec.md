@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/portfolio-rebalance/`
+Part: skills.library — Skill library
 Depends-on: emerald_exchange, data-science-mcp, meristem (profit_attribution), emerald_risk, emerald_orders (tools).
 Code: `tests/test_portfolio_rebalance.py`
 

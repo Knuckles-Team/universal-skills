@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/trading-signal-fusion/`
+Part: skills.library — Skill library
 Depends-on: quant-data-ingest, trading-debate, qlib-backtester (atomic skills).
 Code: `tests/test_trading_signal_fusion.py`
 

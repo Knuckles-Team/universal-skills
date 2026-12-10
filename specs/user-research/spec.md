@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEAR
 ## Delivery mapping
 
 Component: `universal_skills/skills/user-research/`
+Part: skills.library — Skill library
 Depends-on: interview-guide.md, jtbd.md, personas.md, memo.md templates.
 Code: `tests/test_user_research.py`
 

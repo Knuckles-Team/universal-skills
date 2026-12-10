@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `BUSINE
 ## Delivery mapping
 
 Component: `universal_skills/skills/procurement-reorder/`
+Part: skills.library — Skill library
 Depends-on: arbora act/op, erpnext-inventory, erpnext-accounting.
 Code: `tests/test_procurement_reorder.py`
 

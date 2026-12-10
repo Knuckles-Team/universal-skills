@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/service-deployment-orchestrator/`
+Part: skills.library — Skill library
 Depends-on: gitlab-repository-seeder, dns-record-manager, caddy-route-manager, keycloak-client-onboarder, portainer-sync-agent (specialist agents with tools).
 Code: `tests/test_service_deployment_orchestrator.py`
 

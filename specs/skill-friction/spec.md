@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/skill-friction/`
+Part: skills.library — Skill library
 Depends-on: skills.friction.report (MCP operation).
 Code: `tests/test_skill_friction.py`
 

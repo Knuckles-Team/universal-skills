@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DOCS-H
 ## Delivery mapping
 
 Component: `universal_skills/skills/mermaid-diagrams/`
+Part: skills.library — Skill library
 Depends-on: Mermaid syntax, diagram rendering.
 Code: `tests/test_mermaid_diagrams.py`
 

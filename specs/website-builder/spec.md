@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `WEBDEV
 ## Delivery mapping
 
 Component: `universal_skills/skills/website-builder/`
+Part: skills.library — Skill library
 Depends-on: AskUserQuestion, React/Tailwind/GSAP templates, design presets A-D.
 Code: `tests/test_website_builder.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/macro-indicator-tracker/`
+Part: skills.library — Skill library
 Depends-on: web-search, quant-data-ingest (atomic skills).
 Code: `tests/test_macro_indicator_tracker.py`
 

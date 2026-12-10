@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/skill-eval-author/`
+Part: skills.library — Skill library
 Depends-on: skills.eval.case.add, skills.eval.calibrate (MCP operations).
 Code: `tests/test_skill_eval_author.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DATA-H
 ## Delivery mapping
 
 Component: `universal_skills/skills/data-quality-auditor/`
+Part: skills.library — Skill library
 Depends-on: validate_dataset.py script, quality-rules.json.
 Code: `tests/test_data_quality_auditor.py`
 

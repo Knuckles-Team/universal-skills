@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `SCION-CONNECTOR-CONTROL-R071.1`, `SCIO
 ## Delivery mapping
 
 Component: Skill catalog
+Part: skills.catalog — Skill catalog
 Depends-on: SCION-CONNECTOR-CONTROL-R071.1
 References: [SCION-CONNECTOR-CONTROL](https://github.com/Knuckles-Team/scion-sdk/tree/main/specs)
 Code: ../../pyproject.toml ../../scripts/sync_upstream_skills.py ../../tests/test_catalog_content.py

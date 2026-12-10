@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DATA-H
 ## Delivery mapping
 
 Component: `universal_skills/skills/dataset-readiness-assessment/`
+Part: skills.library — Skill library
 Depends-on: profiling-specialist, quality-specialist, documentation-specialist (specialist agents).
 Code: `tests/test_dataset_readiness_assessment.py`
 

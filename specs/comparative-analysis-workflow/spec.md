@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEAR
 ## Delivery mapping
 
 Component: `universal_skills/skills/comparative-analysis-workflow/`
+Part: skills.library — Skill library
 Depends-on: classification-agent, audit-agent, security-agent, innovation-agent, synthesis-agent (specialist agents with tools).
 Code: `tests/test_comparative_analysis_workflow.py`
 

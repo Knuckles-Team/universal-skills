@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/mcp-client-onboarder/`
+Part: skills.library — Skill library
 Depends-on: Keycloak, Eunomia policy manager, reaper (TTL support).
 Code: `tests/test_mcp_client_onboarder.py`
 

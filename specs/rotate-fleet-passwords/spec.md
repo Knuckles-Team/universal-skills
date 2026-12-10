@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/rotate-fleet-passwords/`
+Part: skills.library — Skill library
 Depends-on: rotate-credentials.sh script, ipmitool (optional for BMC), SSH access.
 Code: `tests/test_rotate_fleet_passwords.py`
 

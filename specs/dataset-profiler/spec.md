@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DATA-H
 ## Delivery mapping
 
 Component: `universal_skills/skills/dataset-profiler/`
+Part: skills.library — Skill library
 Depends-on: profile_dataset.py script, CSV/TSV/JSON/JSONL support.
 Code: `tests/test_dataset_profiler.py`
 

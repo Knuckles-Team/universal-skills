@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SYS-HA
 ## Delivery mapping
 
 Component: `universal_skills/skills/capability-discovery/`
+Part: skills.library — Skill library
 Depends-on: scanner-agent, analyzer-agent, remediator-agent (specialist agents with tools).
 Code: `tests/test_capability_discovery.py`
 

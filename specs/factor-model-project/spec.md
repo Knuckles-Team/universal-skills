@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`, `MERISTE
 ## Delivery mapping
 
 Component: `universal_skills/skills/factor-model-project/`
+Part: skills.finance — Quantitative finance skills
 Depends-on: data-science-mcp, statsmodels, yfinance, GitHub, graph_write.
 Code: `tests/test_factor_model_project.py`
 

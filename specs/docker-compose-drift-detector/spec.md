@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SYSTEM
 ## Delivery mapping
 
 Component: `universal_skills/skills/docker-compose-drift-detector/`
+Part: skills.library — Skill library
 Depends-on: container-manager-mcp (tools).
 Code: `tests/test_docker_compose_drift_detector.py`
 

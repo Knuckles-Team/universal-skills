@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/multi-exchange-arbitrage/`
+Part: skills.library — Skill library
 Depends-on: data-fetcher, compute-engine, risk-assessor, report-generator (specialist agents with tools).
 Code: `tests/test_multi_exchange_arbitrage.py`
 

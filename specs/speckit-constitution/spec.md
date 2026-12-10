@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `MERIST
 ## Delivery mapping
 
 Component: `universal_skills/skills/speckit-constitution/`
+Part: skills.library — Skill library
 Depends-on: .specify/templates/constitution-template.md, .specify/memory/constitution.md.
 Code: `tests/test_speckit_constitution.py`
 

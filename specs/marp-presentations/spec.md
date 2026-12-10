@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DOCS-H
 ## Delivery mapping
 
 Component: `universal_skills/skills/marp-presentations/`
+Part: skills.library — Skill library
 Depends-on: Marp CLI, Markdown-to-slides framework.
 Code: `tests/test_marp_presentations.py`
 

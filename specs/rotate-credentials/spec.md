@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/rotate-credentials/`
+Part: skills.library — Skill library
 Depends-on: AgentConfig profiles (rotation_profile_ref, inventory, remote-execution, account-selector, secret-generator, verification/rollback policy, BMC provider).
 Code: `tests/test_rotate_credentials.py`
 

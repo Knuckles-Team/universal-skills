@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEAR
 ## Delivery mapping
 
 Component: `universal_skills/skills/comparative-analysis/`
+Part: skills.library — Skill library
 Depends-on: analysis tools, C4 diagrams, concept registries, TRIZ, biomimicry.
 Code: `tests/test_comparative_analysis.py`
 

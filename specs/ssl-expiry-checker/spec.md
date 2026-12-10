@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SYSTEM
 ## Delivery mapping
 
 Component: `universal_skills/skills/ssl-expiry-checker/`
+Part: skills.library — Skill library
 Depends-on: systems-manager-mcp (tools).
 Code: `tests/test_ssl_expiry_checker.py`
 

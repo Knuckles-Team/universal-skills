@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATI
 ## Delivery mapping
 
 Component: `universal_skills/skills/style-sampling/`
+Part: skills.library — Skill library
 Depends-on: HyperFrames Pro CLI, HeyGen (voice/face), five style templates.
 Code: `tests/test_style_sampling.py`
 

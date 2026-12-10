@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/service-observability-provisioner/`
+Part: skills.library — Skill library
 Depends-on: systems-manager-mcp, portainer-mcp (tools).
 Code: `tests/test_service_observability_provisioner.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEAR
 ## Delivery mapping
 
 Component: `universal_skills/skills/second-brain-sync/`
+Part: skills.library — Skill library
 Depends-on: graph_ingest (action=sync_second_brain), fact_extractor, EntityClaimExtractor, ClaimFlywheel.propose, ContradictionDetector.
 Code: `tests/test_second_brain_sync.py`
 

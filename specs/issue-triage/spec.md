@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `OPS-HA
 ## Delivery mapping
 
 Component: `universal_skills/skills/issue-triage/`
+Part: skills.library — Skill library
 Depends-on: GitHub issue tracker, project board, out-of-scope/.
 Code: `tests/test_issue_triage.py`
 

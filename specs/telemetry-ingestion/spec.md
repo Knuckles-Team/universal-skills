@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `OPS-HA
 ## Delivery mapping
 
 Component: `universal_skills/skills/telemetry-ingestion/`
+Part: skills.library — Skill library
 Depends-on: intake-agent, processor-agent, validator-agent (specialist agents with tools).
 Code: `tests/test_telemetry_ingestion.py`
 

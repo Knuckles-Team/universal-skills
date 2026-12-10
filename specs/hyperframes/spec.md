@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATI
 ## Delivery mapping
 
 Component: `universal_skills/skills/hyperframes/`
+Part: skills.library — Skill library
 Depends-on: HyperFrames CLI (npx hyperframes), FFmpeg, HTML/CSS/GSAP.
 Code: `tests/test_hyperframes.py`
 

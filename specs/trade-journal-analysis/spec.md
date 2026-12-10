@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/trade-journal-analysis/`
+Part: skills.library — Skill library
 Depends-on: freqtrade-executor, dataset-profiler (atomic skills).
 Code: `tests/test_trade_journal_analysis.py`
 

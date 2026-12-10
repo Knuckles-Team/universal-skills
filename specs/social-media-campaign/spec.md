@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SOCIAL
 ## Delivery mapping
 
 Component: `universal_skills/skills/social-media-campaign/`
+Part: skills.library — Skill library
 Depends-on: content-outline-builder, content-draft-writer, copy-editor, canvas-design, publication-preflight (specialist agents with tools).
 Code: `tests/test_social_media_campaign.py`
 

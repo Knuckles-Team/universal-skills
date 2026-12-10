@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CONTEN
 ## Delivery mapping
 
 Component: `universal_skills/skills/content-draft-writer/`
+Part: skills.library — Skill library
 Depends-on: approved outline, source packet, voice guide.
 Code: `tests/test_content_draft_writer.py`
 

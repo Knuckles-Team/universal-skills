@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/systems-issue-troubleshooter/`
+Part: skills.library — Skill library
 Depends-on: discovery-agent, deployer-agent, verifier-agent, dns-configurator (specialist agents with tools).
 Code: `tests/test_systems_issue_troubleshooter.py`
 

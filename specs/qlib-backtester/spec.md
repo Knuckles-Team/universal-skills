@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/qlib-backtester/`
+Part: skills.library — Skill library
 Depends-on: graph_analyze, graph_orchestrate, graph_query, graph_write, pyqlib.
 Code: `tests/test_qlib_backtester.py`
 

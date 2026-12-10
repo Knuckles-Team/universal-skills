@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATI
 ## Delivery mapping
 
 Component: `universal_skills/skills/slideshow/`
+Part: skills.library — Skill library
 Depends-on: HyperFrames CLI (present), HyperFrames composition contract.
 Code: `tests/test_slideshow.py`
 

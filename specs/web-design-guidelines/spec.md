@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `WEBDEV
 ## Delivery mapping
 
 Component: `universal_skills/skills/web-design-guidelines/`
+Part: skills.library — Skill library
 Depends-on: WebFetch, git ls-files, grep, curl.
 Code: `tests/test_web_design_guidelines.py`
 

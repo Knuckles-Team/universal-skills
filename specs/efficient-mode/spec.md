@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CORE-H
 ## Delivery mapping
 
 Component: `universal_skills/skills/efficient-mode/`
+Part: skills.library — Skill library
 Depends-on: LLM prompt formatting.
 Code: `tests/test_efficient_mode.py`
 

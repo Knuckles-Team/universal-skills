@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CONTEN
 ## Delivery mapping
 
 Component: `universal_skills/skills/content-outline-builder/`
+Part: skills.library — Skill library
 Depends-on: content brief, source packet, voice guide.
 Code: `tests/test_content_outline_builder.py`
 

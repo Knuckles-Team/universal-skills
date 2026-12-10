@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `WEBDEV
 ## Delivery mapping
 
 Component: `universal_skills/skills/theme-factory/`
+Part: skills.library — Skill library
 Depends-on: CSS variables, design tokens, theme switching.
 Code: `tests/test_theme_factory.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATI
 ## Delivery mapping
 
 Component: `universal_skills/skills/canvas-design/`
+Part: skills.library — Skill library
 Depends-on: HTML Canvas, SVG APIs.
 Code: `tests/test_canvas_design.py`
 

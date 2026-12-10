@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`, `MERISTE
 ## Delivery mapping
 
 Component: `universal_skills/skills/alternative-data-pipeline/`
+Part: skills.finance — Quantitative finance skills
 Depends-on: web-search, web-crawler, quant-data-ingest, data-quality-auditor (atomic skills).
 Code: `tests/test_alternative_data_pipeline.py`
 

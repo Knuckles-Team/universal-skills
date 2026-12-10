@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SYSTEM
 ## Delivery mapping
 
 Component: `universal_skills/skills/host-resource-sampler/`
+Part: skills.library — Skill library
 Depends-on: systems-manager-mcp, tunnel-manager-mcp (tools).
 Code: `tests/test_host_resource_sampler.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `HEALTH
 ## Delivery mapping
 
 Component: `universal_skills/skills/container-fleet-audit/`
+Part: skills.library — Skill library
 Depends-on: docker-compose-drift-detector, document-converter (atomic skills).
 Code: `tests/test_container_fleet_audit.py`
 

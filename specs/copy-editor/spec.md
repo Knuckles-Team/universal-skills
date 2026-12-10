@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CONTEN
 ## Delivery mapping
 
 Component: `universal_skills/skills/copy-editor/`
+Part: skills.library — Skill library
 Depends-on: draft, voice/style guide.
 Code: `tests/test_copy_editor.py`
 

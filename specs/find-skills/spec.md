@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/find-skills/`
+Part: skills.library — Skill library
 Depends-on: skills.find, skills.peers.recommend (MCP operations).
 Code: `tests/test_find_skills.py`
 

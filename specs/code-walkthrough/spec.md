@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/code-walkthrough/`
+Part: skills.library — Skill library
 Depends-on: pure-prompt capability (no bundled script).
 Code: `tests/test_code_walkthrough.py`
 

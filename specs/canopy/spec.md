@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CORE-H
 ## Delivery mapping
 
 Component: `universal_skills/skills/canopy/`
+Part: skills.library — Skill library
 Depends-on: arbora MCP (six intent tools: find, ask, why, write, act, manage).
 Code: `tests/test_canopy.py`
 

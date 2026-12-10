@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `OPS-HA
 ## Delivery mapping
 
 Component: `universal_skills/skills/unified-ticket-fetcher/`
+Part: skills.library — Skill library
 Depends-on: unified-task-tracker (tool for orchestrating multi-provider authentication).
 Code: `tests/test_unified_ticket_fetcher.py`
 

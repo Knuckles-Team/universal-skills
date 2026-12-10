@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/gates-and-code-placement/`
+Part: skills.library — Skill library
 Depends-on: kiss-census, complexity-census (cccc), jscpd-census, dupehound, tracked-privacy, secret-history, coupling gate, state-machine-census, sql-interpolation, select-star.
 Code: `tests/test_gates_and_code_placement.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SYSTEM
 ## Delivery mapping
 
 Component: `universal_skills/skills/host-disk-reclaimer/`
+Part: skills.library — Skill library
 Depends-on: discover_disk.sh, cleanup scripts (scripts/), df, du, tunnel-manager-mcp, container-manager-mcp.
 Code: `tests/test_host_disk_reclaimer.py`
 

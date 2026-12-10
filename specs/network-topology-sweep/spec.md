@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/network-topology-sweep/`
+Part: skills.library — Skill library
 Depends-on: tunnel-manager-mcp, systems-manager-mcp (tools).
 Code: `tests/test_network_topology_sweep.py`
 

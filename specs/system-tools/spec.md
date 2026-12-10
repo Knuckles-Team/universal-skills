@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SYSTEM
 ## Delivery mapping
 
 Component: `universal_skills/skills/system-tools/`
+Part: skills.library — Skill library
 Depends-on: tmux.py/tmux.sh, take_screenshot.py, webcam.py, bluetooth.py, find-sessions.sh, wait-for-text.sh (scripts).
 Code: `tests/test_system_tools.py`
 

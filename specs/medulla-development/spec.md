@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MEDULLA-HARNESS-CYCLE-R093`, `PIPELINE
 ## Delivery mapping
 
 Component: `universal_skills/skills/medulla-development/`
+Part: skills.library — Skill library
 Depends-on: medulla Cargo workspace (48 member crates), speckit tools, pre-commit gates.
 Code: `tests/test_medulla_development.py`
 

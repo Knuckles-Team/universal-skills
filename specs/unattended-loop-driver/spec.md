@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-
 ## Delivery mapping
 
 Component: `universal_skills/skills/unattended-loop-driver/`
+Part: skills.library — Skill library
 Depends-on: Claude Code, arbora Loop engine, governance-derived permission fence.
 Code: `tests/test_unattended_loop_driver.py`
 

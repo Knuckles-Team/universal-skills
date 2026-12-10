@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `MERIST
 ## Delivery mapping
 
 Component: `universal_skills/skills/sdd-implementer/`
+Part: skills.library — Skill library
 Depends-on: SDDManager, Task Pydantic models, spec.md, plan.md, tasks.md, KG tools.
 Code: `tests/test_sdd_implementer.py`
 

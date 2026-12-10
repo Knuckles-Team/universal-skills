@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEAR
 ## Delivery mapping
 
 Component: `universal_skills/skills/multi-perspective-inquiry/`
+Part: skills.library — Skill library
 Depends-on: inquiry-agent (specialist agent with tools: research_artifact, graph_query).
 Code: `tests/test_multi_perspective_inquiry.py`
 

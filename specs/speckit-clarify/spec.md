@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `MERIST
 ## Delivery mapping
 
 Component: `universal_skills/skills/speckit-clarify/`
+Part: skills.library — Skill library
 Depends-on: spec.md (current feature spec), .specify/extensions.yml (hook config).
 Code: `tests/test_speckit_clarify.py`
 

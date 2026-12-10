@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/volatility-forecast-project/`
+Part: skills.library — Skill library
 Depends-on: data-science-mcp, arch library, gh CLI, graph_write.
 Code: `tests/test_volatility_forecast_project.py`
 

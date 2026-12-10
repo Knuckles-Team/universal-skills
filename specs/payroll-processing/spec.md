@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `OPS-HA
 ## Delivery mapping
 
 Component: `universal_skills/skills/payroll-processing/`
+Part: skills.library — Skill library
 Depends-on: accounting-agent, tax-calculator, compliance-checker, payment-processor (specialist agents with tools).
 Code: `tests/test_payroll_processing.py`
 

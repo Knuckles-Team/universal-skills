@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `OPS-HA
 ## Delivery mapping
 
 Component: `universal_skills/skills/employee-onboarding/`
+Part: skills.library — Skill library
 Depends-on: hr-coordinator, document-generator, payroll-agent, benefits-agent, systems-provisioner (specialist agents with tools).
 Code: `tests/test_employee_onboarding.py`
 

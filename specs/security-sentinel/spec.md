@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `BUSINE
 ## Delivery mapping
 
 Component: `universal_skills/skills/security-sentinel/`
+Part: skills.library — Skill library
 Depends-on: arbora act/op, github-dependabot-review, gitlab-vulnerabilities, okta-access-management, security-tools.
 Code: `tests/test_security_sentinel.py`
 

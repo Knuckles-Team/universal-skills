@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `PRODUC
 ## Delivery mapping
 
 Component: `universal_skills/skills/pre-mortem/`
+Part: skills.library — Skill library
 Depends-on: plan file, workspace tools (ls, grep).
 Code: `tests/test_pre_mortem.py`
 

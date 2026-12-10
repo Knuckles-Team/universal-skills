@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-
 ## Delivery mapping
 
 Component: `universal_skills/skills/skill-catalog-auditor/`
+Part: skills.library — Skill library
 Depends-on: audit_catalog.py script, universal_skills directory.
 Code: `tests/test_skill_catalog_auditor.py`
 

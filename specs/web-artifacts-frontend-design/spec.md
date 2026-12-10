@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `WEBDEV
 ## Delivery mapping
 
 Component: `universal_skills/skills/web-artifacts-frontend-design/`
+Part: skills.library — Skill library
 Depends-on: DESIGN-BRIEF.md, HTML/CSS/JS/React/Vue templates.
 Code: `tests/test_web_artifacts_frontend_design.py`
 

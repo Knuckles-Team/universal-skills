@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`, `MERISTE
 ## Delivery mapping
 
 Component: `universal_skills/skills/alpha-factor-mining/`
+Part: skills.finance — Quantitative finance skills
 Depends-on: data-fetcher, compute-engine, risk-assessor, report-generator (specialist agents with tools).
 Code: `tests/test_alpha_factor_mining.py`
 

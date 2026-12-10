@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/news-event-detector/`
+Part: skills.library — Skill library
 Depends-on: web-search, web-crawler, citation-auditor (atomic skills).
 Code: `tests/test_news_event_detector.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `OPS-HA
 ## Delivery mapping
 
 Component: `universal_skills/skills/atlassian-assigned-issues-manager/`
+Part: skills.library — Skill library
 Depends-on: intake-agent, processor-agent, validator-agent (specialist agents with tools).
 Code: `tests/test_atlassian_assigned_issues_manager.py`
 

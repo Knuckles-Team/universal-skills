@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/security-tools-security-threat-model/`
+Part: skills.library — Skill library
 Depends-on: references/prompt-template.md, repo scripts.
 Code: `tests/test_security_threat_model.py`
 

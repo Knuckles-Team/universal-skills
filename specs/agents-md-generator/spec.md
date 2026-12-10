@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-
 ## Delivery mapping
 
 Component: `universal_skills/skills/agents-md-generator/`
+Part: skills.library — Skill library
 Depends-on: generate_agents_md.py script, pyproject.toml, project tree viewer.
 Code: `tests/test_agents_md_generator.py`
 

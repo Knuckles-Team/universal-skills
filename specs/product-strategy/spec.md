@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `PRODUC
 ## Delivery mapping
 
 Component: `universal_skills/skills/product-strategy/`
+Part: skills.library — Skill library
 Depends-on: PESTEL, SWOT, TAM/SAM/SOM, positioning frameworks, SaaS metrics.
 Code: `tests/test_product_strategy.py`
 

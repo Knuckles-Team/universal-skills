@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/manual-testing-enhanced/`
+Part: skills.library — Skill library
 Depends-on: curl_explorer, python_executor, ExecutionNotes artifact.
 Code: `tests/test_manual_testing_enhanced.py`
 

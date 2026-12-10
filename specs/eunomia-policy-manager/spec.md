@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/eunomia-policy-manager/`
+Part: skills.library — Skill library
 Depends-on: Eunomia Server, eunomia-sdk, policy JSON files.
 Code: `tests/test_eunomia_policy_manager.py`
 

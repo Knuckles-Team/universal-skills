@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CONTEN
 ## Delivery mapping
 
 Component: `universal_skills/skills/publication-preflight/`
+Part: skills.library — Skill library
 Depends-on: artifact file, channel-specific rules.
 Code: `tests/test_publication_preflight.py`
 

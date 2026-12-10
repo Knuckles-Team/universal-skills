@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `HEALTH
 ## Delivery mapping
 
 Component: `universal_skills/skills/full-infra-health-check/`
+Part: skills.library — Skill library
 Depends-on: hardware-profile-sweep, host-resource-sampler, docker-compose-drift-detector, ssl-expiry-checker, document-converter (atomic skills).
 Code: `tests/test_full_infra_health_check.py`
 

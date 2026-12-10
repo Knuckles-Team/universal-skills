@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `WEBDEV
 ## Delivery mapping
 
 Component: `universal_skills/skills/browser-tools/`
+Part: skills.library — Skill library
 Depends-on: agent-browser CLI, Playwright scripts, bootstrap.sh.
 Code: `tests/test_browser_tools.py`
 

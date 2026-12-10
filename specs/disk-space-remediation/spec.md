@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `HEALTH
 ## Delivery mapping
 
 Component: `universal_skills/skills/disk-space-remediation/`
+Part: skills.library — Skill library
 Depends-on: host-resource-sampler, host-disk-reclaimer (atomic skills).
 Code: `tests/test_disk_space_remediation.py`
 

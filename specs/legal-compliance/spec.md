@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `OPS-HA
 ## Delivery mapping
 
 Component: `universal_skills/skills/legal-compliance/`
+Part: skills.library — Skill library
 Depends-on: legal-research-agent, contract-analyzer, compliance-checker (specialist agents with tools).
 Code: `tests/test_legal_compliance.py`
 

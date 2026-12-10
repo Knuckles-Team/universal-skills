@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SYSTEM
 ## Delivery mapping
 
 Component: `universal_skills/skills/developer-utilities/`
+Part: skills.library — Skill library
 Depends-on: dev_tools.py, converter_tools.py, generator_tools.py, crypto_tools.py, network_tools.py (scripts).
 Code: `tests/test_developer_utilities.py`
 

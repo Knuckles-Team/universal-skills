@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SOCIAL
 ## Delivery mapping
 
 Component: `universal_skills/skills/podcast-show-notes/`
+Part: skills.library — Skill library
 Depends-on: content-outline-builder, content-draft-writer, copy-editor, publication-preflight (specialist agents with tools).
 Code: `tests/test_podcast_show_notes.py`
 

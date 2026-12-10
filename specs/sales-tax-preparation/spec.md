@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `BUSINE
 ## Delivery mapping
 
 Component: `universal_skills/skills/sales-tax-preparation/`
+Part: skills.library — Skill library
 Depends-on: arbora act/op, erpnext-accounting, legal-peripherals-entity-compliance-tracker.
 Code: `tests/test_sales_tax_preparation.py`
 

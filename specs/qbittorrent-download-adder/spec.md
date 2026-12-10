@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/qbittorrent-download-adder/`
+Part: skills.library — Skill library
 Depends-on: discovery-agent, deployer-agent (specialist agents with tools).
 Code: `tests/test_qbittorrent_download_adder.py`
 

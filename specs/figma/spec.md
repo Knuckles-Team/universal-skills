@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATI
 ## Delivery mapping
 
 Component: `universal_skills/skills/figma/`
+Part: skills.library — Skill library
 Depends-on: HyperFrames CLI, Figma API (FIGMA_TOKEN), Figma connector.
 Code: `tests/test_figma.py`
 

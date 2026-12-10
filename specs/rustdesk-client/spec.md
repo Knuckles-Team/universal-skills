@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/rustdesk-client/`
+Part: skills.library — Skill library
 Depends-on: SSH access, sudo privileges, deb package download.
 Code: `tests/test_rustdesk_client.py`
 

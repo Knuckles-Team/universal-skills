@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `MERIST
 ## Delivery mapping
 
 Component: `universal_skills/skills/ecosystem-bootstrap/`
+Part: skills.library — Skill library
 Depends-on: systems-manager-mcp, container-manager-mcp, portainer-mcp, technitium-dns-mcp, tunnel-manager-mcp, arbora.
 Code: `tests/test_ecosystem_bootstrap.py`
 

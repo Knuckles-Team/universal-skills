@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/service-dependency-map/`
+Part: skills.library — Skill library
 Depends-on: discovery-agent, deployer-agent, verifier-agent (specialist agents with tools).
 Code: `tests/test_service_dependency_map.py`
 

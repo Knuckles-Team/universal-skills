@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/market-microstructure-surveillance/`
+Part: skills.library — Skill library
 Depends-on: quant-analyst specialist agent with emerald_exchange and emerald_signals tools.
 Code: `tests/test_market_microstructure_surveillance.py`
 

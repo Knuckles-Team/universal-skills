@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATI
 ## Delivery mapping
 
 Component: `universal_skills/skills/algorithmic-art/`
+Part: skills.library — Skill library
 Depends-on: p5.js, HTML Canvas.
 Code: `tests/test_algorithmic_art.py`
 

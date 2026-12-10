@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/portfolio-analysis/`
+Part: skills.library — Skill library
 Depends-on: data-fetcher, compute-engine, risk-assessor (specialist agents with tools).
 Code: `tests/test_portfolio_analysis.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `HEALTH
 ## Delivery mapping
 
 Component: `universal_skills/skills/ssl-certificate-sweep/`
+Part: skills.library — Skill library
 Depends-on: ssl-expiry-checker, document-converter (atomic skills).
 Code: `tests/test_ssl_certificate_sweep.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SOCIAL
 ## Delivery mapping
 
 Component: `universal_skills/skills/autonomous-content-pipeline/`
+Part: skills.library — Skill library
 Depends-on: web-search, content-outline-builder, content-draft-writer, citation-auditor, copy-editor, publication-preflight (specialist agents with tools).
 Code: `tests/test_autonomous_content_pipeline.py`
 

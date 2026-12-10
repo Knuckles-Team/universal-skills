@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `PRODUC
 ## Delivery mapping
 
 Component: `universal_skills/skills/internal-comms/`
+Part: skills.library — Skill library
 Depends-on: communication templates, internal comms guidelines.
 Code: `tests/test_internal_comms.py`
 

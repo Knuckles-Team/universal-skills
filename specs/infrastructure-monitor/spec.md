@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`, `MERISTE
 ## Delivery mapping
 
 Component: `universal_skills/skills/infrastructure-monitor/`
+Part: skills.infra — Infrastructure monitor skill
 Depends-on: portainer, langfuse, systems_manager, technitium_dns, graph_write (tools).
 Code: `tests/test_infrastructure_monitor.py`
 

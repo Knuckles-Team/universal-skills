@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `OPS-HA
 ## Delivery mapping
 
 Component: `universal_skills/skills/performance-review/`
+Part: skills.library — Skill library
 Depends-on: hr-coordinator, analytics-agent, report-generator (specialist agents with tools).
 Code: `tests/test_performance_review.py`
 

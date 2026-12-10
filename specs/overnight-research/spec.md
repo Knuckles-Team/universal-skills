@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/overnight-research/`
+Part: skills.library — Skill library
 Depends-on: emerald_signals_alpha, data-science-mcp, graph_orchestrate, graph_write, graph_query.
 Code: `tests/test_overnight_research.py`
 

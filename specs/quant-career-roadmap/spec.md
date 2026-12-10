@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/quant-career-roadmap/`
+Part: skills.library — Skill library
 Depends-on: quant-career-docs, quant_developer, quant_researcher, quant_trader, risk_analyst (role specialists).
 Code: `tests/test_quant_career_roadmap.py`
 

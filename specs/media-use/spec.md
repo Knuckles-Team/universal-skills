@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATI
 ## Delivery mapping
 
 Component: `universal_skills/skills/media-use/`
+Part: skills.library — Skill library
 Depends-on: HyperFrames CLI (media-use resolve), HeyGen, local tools (MusicGen, Kokoro, FLUX, Parakeet, whisper).
 Code: `tests/test_media_use.py`
 

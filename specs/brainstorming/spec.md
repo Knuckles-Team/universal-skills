@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEAR
 ## Delivery mapping
 
 Component: `universal_skills/skills/brainstorming/`
+Part: skills.library — Skill library
 Depends-on: AskUserQuestion, collaborative dialogue.
 Code: `tests/test_brainstorming.py`
 

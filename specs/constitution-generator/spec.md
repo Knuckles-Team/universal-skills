@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`, `PIPELIN
 ## Delivery mapping
 
 Component: `universal_skills/skills/constitution-generator/`
+Part: skills.library — Skill library
 Depends-on: meristem SDDManager (for structured constitution persistence).
 Code: `tests/test_constitution_generator.py`
 

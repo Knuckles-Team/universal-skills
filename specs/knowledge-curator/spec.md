@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/knowledge-curator/`
+Part: skills.library — Skill library
 Depends-on: knowledge.curation.inputs, knowledge.flag.list, knowledge.flag.raise (MCP operations).
 Code: `tests/test_knowledge_curator.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `WEBDEV
 ## Delivery mapping
 
 Component: `universal_skills/skills/website-cloner/`
+Part: skills.library — Skill library
 Depends-on: init_scaffold.py, component_spec_template.md, npx tsc, npm run dev.
 Code: `tests/test_website_cloner.py`
 

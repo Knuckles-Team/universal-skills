@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-
 ## Delivery mapping
 
 Component: `universal_skills/skills/autonomous-research-loop/`
+Part: skills.library — Skill library
 Depends-on: Arbora MCP (graph_orchestrate), KG, UniversalKnowledgeClassifier.
 Code: `tests/test_autonomous_research_loop.py`
 

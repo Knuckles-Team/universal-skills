@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/market-regime-report/`
+Part: skills.library — Skill library
 Depends-on: quant-data-ingest, qlib-backtester, document-converter (atomic skills).
 Code: `tests/test_market_regime_report.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DEV-HA
 ## Delivery mapping
 
 Component: `universal_skills/skills/workspace-health-check/`
+Part: skills.library — Skill library
 Depends-on: scanner-agent, builder-agent, validator-agent (specialist agents with tools).
 Code: `tests/test_workspace_health_check.py`
 

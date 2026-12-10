@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/cloudflare-deploy/`
+Part: skills.library — Skill library
 Depends-on: wrangler CLI, Cloudflare API.
 Code: `tests/test_cloudflare_deploy.py`
 

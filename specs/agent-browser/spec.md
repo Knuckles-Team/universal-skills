@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `ARBORA-HARNESS-CYCLE-R093`, `MERISTEM-
 ## Delivery mapping
 
 Component: `universal_skills/skills/agent-browser/`
+Part: skills.agents — Agent harness skills
 Depends-on: agent-browser CLI tool, pnpm, Playwright Chromium.
 Code: `tests/test_agent_browser.py`
 

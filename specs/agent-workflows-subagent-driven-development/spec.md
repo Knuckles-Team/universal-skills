@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-
 ## Delivery mapping
 
 Component: `universal_skills/skills/agent-workflows-subagent-driven-development/`
+Part: skills.library — Skill library
 Depends-on: subagent dispatch, spec compliance review, code quality review.
 Code: `tests/test_agent_workflows_subagent_driven_development.py`
 

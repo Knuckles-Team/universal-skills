@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `WEBDEV
 ## Delivery mapping
 
 Component: `universal_skills/skills/react-native-skills/`
+Part: skills.library — Skill library
 Depends-on: React Native rules (list-performance-, animation-, navigation-, ui-).
 Code: `tests/test_react_native_skills.py`
 

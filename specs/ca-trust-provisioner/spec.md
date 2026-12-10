@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/ca-trust-provisioner/`
+Part: skills.library — Skill library
 Depends-on: tunnel-manager-mcp, root-CA bundle (PEM).
 Code: `tests/test_ca_trust_provisioner.py`
 

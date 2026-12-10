@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/tdd-methodology/`
+Part: skills.library — Skill library
 Depends-on: test runner, TDD cycle (red → green → refactor).
 Code: `tests/test_tdd_methodology.py`
 

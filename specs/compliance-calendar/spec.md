@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `BUSINE
 ## Delivery mapping
 
 Component: `universal_skills/skills/compliance-calendar/`
+Part: skills.library — Skill library
 Depends-on: arbora act/op, legal-peripherals-entity-compliance-tracker, legal-peripherals-compliance-watch, paperless-ngx-document-management.
 Code: `tests/test_compliance_calendar.py`
 

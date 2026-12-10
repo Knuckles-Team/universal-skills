@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/database-tools/`
+Part: skills.library — Skill library
 Depends-on: postgres_query.py, mysql_query.py, mssql_query.py (scripts).
 Code: `tests/test_database_tools.py`
 

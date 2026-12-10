@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `BUSINE
 ## Delivery mapping
 
 Component: `universal_skills/skills/owner-weekly-digest/`
+Part: skills.library — Skill library
 Depends-on: arbora act/op, lgtm-grafana-dashboards, plane-my-priority-queue, mattermost-channel-messaging.
 Code: `tests/test_owner_weekly_digest.py`
 

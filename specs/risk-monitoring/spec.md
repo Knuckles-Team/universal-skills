@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/risk-monitoring/`
+Part: skills.library — Skill library
 Depends-on: emerald_exchange, emerald_risk, emerald_signals, emerald_orders (tools).
 Code: `tests/test_risk_monitoring.py`
 

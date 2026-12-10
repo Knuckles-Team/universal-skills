@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-
 ## Delivery mapping
 
 Component: `universal_skills/skills/skill-workflow-builder/`
+Part: skills.library — Skill library
 Depends-on: workflow DAG builder, atomic skills catalog, team config generator.
 Code: `tests/test_skill_workflow_builder.py`
 

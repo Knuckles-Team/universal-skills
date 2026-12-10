@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATI
 ## Delivery mapping
 
 Component: `universal_skills/skills/creative-media/`
+Part: skills.library — Skill library
 Depends-on: FFmpeg, Pillow, image/video processing tools.
 Code: `tests/test_creative_media.py`
 

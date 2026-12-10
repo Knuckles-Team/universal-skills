@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/slippage-analysis/`
+Part: skills.library — Skill library
 Depends-on: quant-data-ingest, freqtrade-executor (atomic skills).
 Code: `tests/test_slippage_analysis.py`
 

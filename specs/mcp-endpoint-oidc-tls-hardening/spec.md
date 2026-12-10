@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/mcp-endpoint-oidc-tls-hardening/`
+Part: skills.library — Skill library
 Depends-on: config-agent, identity-agent, deployer-agent, tls-agent, verify-agent, evidence-agent (specialist agents with tools).
 Code: `tests/test_mcp_endpoint_oidc_tls_hardening.py`
 

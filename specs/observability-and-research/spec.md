@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEAR
 ## Delivery mapping
 
 Component: `universal_skills/skills/observability-and-research/`
+Part: skills.library — Skill library
 Depends-on: search-agent, analyzer-agent, synthesizer-agent (specialist agents with tools).
 Code: `tests/test_observability_and_research.py`
 

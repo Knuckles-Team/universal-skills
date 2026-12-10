@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SOCIAL
 ## Delivery mapping
 
 Component: `universal_skills/skills/x-posts-to-kg-ingestion/`
+Part: skills.library — Skill library
 Depends-on: x_search, browse_x_post, UniversalKnowledgeClassifier, XIngestionBridge, graph_query, graph_write (tools).
 Code: `tests/test_x_posts_to_kg_ingestion.py`
 

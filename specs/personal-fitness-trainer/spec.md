@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `HEALTH
 ## Delivery mapping
 
 Component: `universal_skills/skills/personal-fitness-trainer/`
+Part: skills.library — Skill library
 Depends-on: data-collector, analyzer-agent (specialist agents with tools).
 Code: `tests/test_personal_fitness_trainer.py`
 

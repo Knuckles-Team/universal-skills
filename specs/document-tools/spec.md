@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DOCS-H
 ## Delivery mapping
 
 Component: `universal_skills/skills/document-tools/`
+Part: skills.library — Skill library
 Depends-on: pdf_scripts, spreadsheet_scripts, word_scripts, pptx_scripts, epub_scripts (subdirectories under scripts/).
 Code: `tests/test_document_tools.py`
 

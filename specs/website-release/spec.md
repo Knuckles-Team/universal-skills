@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `BUSINE
 ## Delivery mapping
 
 Component: `universal_skills/skills/website-release/`
+Part: skills.library — Skill library
 Depends-on: arbora act/op, gitlab-merge-request-create, gitlab-pipelines, container-manager-kubernetes-operations, uptime-kuma-sync.
 Code: `tests/test_website_release.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/tax-lot-optimization/`
+Part: skills.library — Skill library
 Depends-on: data-fetcher, compute-engine, risk-assessor, report-generator (specialist agents with tools).
 Code: `tests/test_tax_lot_optimization.py`
 

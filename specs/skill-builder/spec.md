@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CORE-H
 ## Delivery mapping
 
 Component: `universal_skills/skills/skill-builder/`
+Part: skills.library — Skill library
 Depends-on: universal-skills catalog directory structure, routing metadata.
 Code: `tests/test_skill_builder.py`
 

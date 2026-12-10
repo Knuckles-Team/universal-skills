@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/knowledge-flag/`
+Part: skills.library — Skill library
 Depends-on: knowledge.flag.raise, knowledge.flag.list (MCP operations).
 Code: `tests/test_knowledge_flag.py`
 

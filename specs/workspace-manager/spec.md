@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/workspace-manager/`
+Part: skills.library — Skill library
 Depends-on: git, file system tools, workspace utilities.
 Code: `tests/test_workspace_manager.py`
 

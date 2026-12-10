@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SOCIAL
 ## Delivery mapping
 
 Component: `universal_skills/skills/meme-factory-pipeline/`
+Part: skills.library — Skill library
 Depends-on: content-draft-writer, canvas-design, publication-preflight (specialist agents with tools).
 Code: `tests/test_meme_factory_pipeline.py`
 

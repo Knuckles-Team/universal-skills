@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/database-environment-setup/`
+Part: skills.library — Skill library
 Depends-on: arbora (graph_configure tool), OpenBao/Vault, container-manager-mcp (optional).
 Code: `tests/test_database_environment_setup.py`
 

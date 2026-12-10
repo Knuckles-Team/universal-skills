@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEAR
 ## Delivery mapping
 
 Component: `universal_skills/skills/knowledge-assimilation/`
+Part: skills.library — Skill library
 Depends-on: scout (multi-source discovery), UniversalKnowledgeClassifier, comparative-analysis, sdd-implementer.
 Code: `tests/test_knowledge_assimilation.py`
 

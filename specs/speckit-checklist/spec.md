@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `MERIST
 ## Delivery mapping
 
 Component: `universal_skills/skills/speckit-checklist/`
+Part: skills.library — Skill library
 Depends-on: spec.md, plan.md (from speckit-specify and speckit-plan).
 Code: `tests/test_speckit_checklist.py`
 

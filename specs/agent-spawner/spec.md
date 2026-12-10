@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `ARBORA-HARNESS-CYCLE-R093`, `MERISTEM-
 ## Delivery mapping
 
 Component: `universal_skills/skills/agent-spawner/`
+Part: skills.agents — Agent harness skills
 Depends-on: AgentConfig model, MCP, TLS, skills catalogs.
 Code: `tests/test_agent_spawner.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DEV-HA
 ## Delivery mapping
 
 Component: `universal_skills/skills/workspace-validator-workflow/`
+Part: skills.library — Skill library
 Depends-on: repository-manager-mcp (tools).
 Code: `tests/test_workspace_validator_workflow.py`
 

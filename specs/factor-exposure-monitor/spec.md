@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`, `MERISTE
 ## Delivery mapping
 
 Component: `universal_skills/skills/factor-exposure-monitor/`
+Part: skills.finance — Quantitative finance skills
 Depends-on: quant-data-ingest, qlib-backtester (atomic skills).
 Code: `tests/test_factor_exposure_monitor.py`
 

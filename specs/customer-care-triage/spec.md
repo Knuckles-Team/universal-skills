@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `BUSINE
 ## Delivery mapping
 
 Component: `universal_skills/skills/customer-care-triage/`
+Part: skills.library — Skill library
 Depends-on: arbora act/op, microsoft-mail-operations, servicenow-knowledge.
 Code: `tests/test_customer_care_triage.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`, `MERISTE
 ## Delivery mapping
 
 Component: `universal_skills/skills/academic-alpha-scanner/`
+Part: skills.finance — Quantitative finance skills
 Depends-on: scholarx-operations, citation-auditor, factor-hypothesis-extractor, quant-data-ingest, qlib-backtester (all atomic skills).
 Code: `tests/test_academic_alpha_scanner.py`
 

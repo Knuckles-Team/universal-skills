@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/uptime-self-healer/`
+Part: skills.library — Skill library
 Depends-on: uptime-kuma-agent, container-manager-mcp, portainer-agent, tunnel-manager.
 Code: `tests/test_uptime_self_healer.py`
 

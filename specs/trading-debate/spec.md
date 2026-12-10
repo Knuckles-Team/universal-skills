@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/trading-debate/`
+Part: skills.library — Skill library
 Depends-on: arbora, graph_orchestrate, graph_query, graph_search (tools).
 Code: `tests/test_trading_debate.py`
 

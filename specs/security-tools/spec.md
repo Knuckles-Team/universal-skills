@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/security-tools/`
+Part: skills.library — Skill library
 Depends-on: sentry_api.py, run_ownership_map.py, query_ownership.py, findings_filter.py (scripts).
 Code: `tests/test_security_tools.py`
 

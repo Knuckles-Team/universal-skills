@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/sentiment-alpha-project/`
+Part: skills.library — Skill library
 Depends-on: data-science-mcp, FinBERT, Backtrader/Zipline, gh CLI, graph_write.
 Code: `tests/test_sentiment_alpha_project.py`
 

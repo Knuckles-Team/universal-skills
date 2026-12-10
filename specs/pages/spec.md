@@ -1,5 +1,7 @@
 # US-PAGES — Consolidate published documentation
 
+Part: skills.pages — Published documentation
+
 **Delivery:** SPECIFIED
 
 **Acceptance:** NOT_AUDITED

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DEV-HA
 ## Delivery mapping
 
 Component: `universal_skills/skills/github-issue-sdd-planner/`
+Part: skills.library — Skill library
 Depends-on: scanner-agent, builder-agent, validator-agent, publisher-agent (specialist agents with tools).
 Code: `tests/test_github_issue_sdd_planner.py`
 

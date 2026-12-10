@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/c4-architecture/`
+Part: skills.library — Skill library
 Depends-on: meristem-kg MCP server (kg_query, kg_pillar_view tools), Mermaid.
 Code: `tests/test_c4_architecture.py`
 

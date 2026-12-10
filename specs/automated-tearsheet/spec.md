@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`, `MERISTE
 ## Delivery mapping
 
 Component: `universal_skills/skills/automated-tearsheet/`
+Part: skills.finance — Quantitative finance skills
 Depends-on: quant-data-ingest, qlib-backtester, document-converter (atomic skills).
 Code: `tests/test_automated_tearsheet.py`
 

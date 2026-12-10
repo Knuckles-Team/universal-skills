@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `MEDULL
 ## Delivery mapping
 
 Component: `universal_skills/skills/codebase-untangle/`
+Part: skills.library — Skill library
 Depends-on: kiss-census, complexity-census (cccc), dupehound, jscpd-census, coupling gate, state-machine-census.
 Code: `tests/test_codebase_untangle.py`
 

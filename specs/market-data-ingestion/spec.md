@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/market-data-ingestion/`
+Part: skills.library — Skill library
 Depends-on: quant-data-ingest, data-quality-auditor, dataset-profiler (atomic skills).
 Code: `tests/test_market_data_ingestion.py`
 

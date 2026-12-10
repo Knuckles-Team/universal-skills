@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `SG-CONTENT-R002`, `SG-CONTENT-R003`, `
 ## Delivery mapping
 
 Component: the `skill-graph-builder` skill.
+Part: skills.builder — Skill graph builder
 
 Depends-on: `US-WEB-RESEARCH-R001`, `SG-CONTENT-R002`.
 

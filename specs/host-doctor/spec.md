@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/host-doctor/`
+Part: skills.library — Skill library
 Depends-on: discovery-agent, inspector-agent, remediation-agent (specialist agents with tools).
 Code: `tests/test_host_doctor.py`
 

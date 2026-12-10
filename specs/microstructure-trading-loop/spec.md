@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/microstructure-trading-loop/`
+Part: skills.library — Skill library
 Depends-on: market-analyst, alpha-strategist, risk-manager, execution-specialist, attribution-analyst (specialist agents with tools).
 Code: `tests/test_microstructure_trading_loop.py`
 

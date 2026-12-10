@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/portfolio-tearsheet-gen/`
+Part: skills.library — Skill library
 Depends-on: quant-data-ingest, qlib-backtester, document-converter (atomic skills).
 Code: `tests/test_portfolio_tearsheet_gen.py`
 

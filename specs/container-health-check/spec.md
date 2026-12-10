@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/container-health-check/`
+Part: skills.library — Skill library
 Depends-on: discovery-agent, deployer-agent, verifier-agent, dns-configurator (specialist agents with tools).
 Code: `tests/test_container_health_check.py`
 

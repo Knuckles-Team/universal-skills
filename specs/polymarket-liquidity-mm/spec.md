@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/polymarket-liquidity-mm/`
+Part: skills.library — Skill library
 Depends-on: mcp_market_data, mcp_portfolio, mcp_risk, mcp_orders (atomic skills/tools).
 Code: `tests/test_polymarket_liquidity_mm.py`
 

@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/git-in-shared-repos/`
+Part: skills.library — Skill library
 Depends-on: git worktree, git stash, git add -A safety checks.
 Code: `tests/test_git_in_shared_repos.py`
 

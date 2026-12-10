@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/deploy-observability-stack/`
+Part: skills.library — Skill library
 Depends-on: discovery-agent, deployer-agent, verifier-agent, dns-configurator (specialist agents with tools).
 Code: `tests/test_deploy_observability_stack.py`
 

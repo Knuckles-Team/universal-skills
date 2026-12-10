@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/gitlab-repository-seeder/`
+Part: skills.library — Skill library
 Depends-on: gitlab-mcp (project tools, token management).
 Code: `tests/test_gitlab_repository_seeder.py`
 

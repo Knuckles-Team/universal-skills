@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `ML-HAR
 ## Delivery mapping
 
 Component: `universal_skills/skills/train-model/`
+Part: skills.library — Skill library
 Depends-on: ml_orchestrator, data_curator, training_engineer, eval_judge (specialist agents with tools).
 Code: `tests/test_train_model.py`
 

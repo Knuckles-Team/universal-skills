@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CORE-H
 ## Delivery mapping
 
 Component: `universal_skills/skills/universal-installer/`
+Part: skills.library — Skill library
 Depends-on: skills, skill-graphs, workflows, ontologies, prompts, MCP config for arbora.
 Code: `tests/test_universal_installer.py`
 

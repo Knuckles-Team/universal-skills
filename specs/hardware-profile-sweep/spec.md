@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/hardware-profile-sweep/`
+Part: skills.library — Skill library
 Depends-on: systems-manager-mcp, tunnel-manager-mcp (tools).
 Code: `tests/test_hardware_profile_sweep.py`
 

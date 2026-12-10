@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`.
 ## Delivery mapping
 
 Component: `universal_skills/skills/dependency-modernizer/`
+Part: skills.library — Skill library
 Depends-on: tomlkit (for formatting-preserving TOML edits), PyPI.
 Code: `tests/test_dependency_modernizer.py`
 

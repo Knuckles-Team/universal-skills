@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/polymarket-btc-15m-scheduler/`
+Part: skills.library — Skill library
 Depends-on: mcp_market_data, mcp_signals, mcp_strategy, mcp_risk, mcp_orders, infrastructure-orchestrator (atomic skills/tools).
 Code: `tests/test_polymarket_btc_15m_scheduler.py`
 

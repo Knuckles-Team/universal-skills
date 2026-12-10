@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SYSTEM
 ## Delivery mapping
 
 Component: `universal_skills/skills/docker-compose-operator/`
+Part: skills.library — Skill library
 Depends-on: container-manager-mcp (tools).
 Code: `tests/test_docker_compose_operator.py`
 

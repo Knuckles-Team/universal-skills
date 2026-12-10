@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `ARBORA
 ## Delivery mapping
 
 Component: `universal_skills/skills/arbora-development/`
+Part: skills.dev — Arbora development skill
 Depends-on: speckit-specify, speckit-plan, speckit-tasks, speckit-analyze, sdd-implementer, sdd-full-lifecycle (tools).
 Code: `tests/test_arbora_development.py`
 

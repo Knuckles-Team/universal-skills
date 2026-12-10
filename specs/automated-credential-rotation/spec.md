@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-
 ## Delivery mapping
 
 Component: `universal_skills/skills/automated-credential-rotation/`
+Part: skills.library — Skill library
 Depends-on: OpenBao, Portainer, Keycloak, GitLab/GitHub, rotate-credentials (tools/skills).
 Code: `tests/test_automated_credential_rotation.py`
 

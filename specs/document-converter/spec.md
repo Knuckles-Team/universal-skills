@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DOCS-H
 ## Delivery mapping
 
 Component: `universal_skills/skills/document-converter/`
+Part: skills.library — Skill library
 Depends-on: Python docx-to-markdown, pdfplumber, pypdf scripts.
 Code: `tests/test_document_converter.py`
 

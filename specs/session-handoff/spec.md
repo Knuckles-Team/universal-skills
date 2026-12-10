@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CORE-H
 ## Delivery mapping
 
 Component: `universal_skills/skills/session-handoff/`
+Part: skills.library — Skill library
 Depends-on: arbora write/ask tools, workstream.checkpoint, workstream.get.
 Code: `tests/test_session_handoff.py`
 

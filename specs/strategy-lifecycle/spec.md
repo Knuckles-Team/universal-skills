@@ -5,6 +5,7 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANC
 ## Delivery mapping
 
 Component: `universal_skills/skills/strategy-lifecycle/`
+Part: skills.library — Skill library
 Depends-on: emerald-exchange, data-science-mcp, arbora (required infrastructure services).
 Code: `tests/test_strategy_lifecycle.py`
 
