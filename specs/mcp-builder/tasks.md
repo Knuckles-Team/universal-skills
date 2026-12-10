@@ -55,3 +55,4 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T051 US-MCP-BUILDER-R017.6 Follow-up: the guard switches to RefusalError with the SDK release.
 - [ ] T052 US-MCP-BUILDER-R017.7 Every variant starts at the standard.
 - [ ] T053 US-MCP-BUILDER-R018 Pages publication configures Pages for the connector pipeline.
+- [x] T054 US-MCP-BUILDER-R019 The generated documentation layout matches the connector workflow defaults.
