@@ -1,0 +1,565 @@
+"""The requirement rows and spec files of each generated connector variant (US-CONNECTOR-BUILDER-R017.5).
+
+`spec_files` returns the whole `specs/<fleet>/` directory for the plain, the
+OpenAPI or recorded-surface, the geospatial and the wrapped-upstream variants.
+It reads the generated files for the `file:line` citations of `research.md`, so
+every citation points at a real line of the tree it ships with.
+"""
+
+from __future__ import annotations
+
+from scaffold_spec import Row, line_of, plan, requirements, research, spec, tasks, test_spec
+
+NA_STATE = "n/a: the tool holds no state"
+NA_SDK_HTTP = "n/a: the SDK client owns the HTTP dependency"
+NA_SDK_TIMEOUT = "n/a: the SDK client owns the timeout and the retries"
+NA_AUTHZ = "n/a: the SDK client sends the declared credential and the provider enforces access"
+NA_STORE = "n/a: the tool holds no stored data"
+
+CHECKLIST = """# {sid} — Requirements quality checklist
+
+Fill this before landing. Check an item only when the spec text satisfies it; an unchecked item blocks landing.
+The scaffold checks these items for the generated sample spec only (the generator tests assert each one);
+re-check them when you replace the sample operations.
+
+## Content quality
+
+- [x] No implementation detail leaks into the user stories
+- [x] Every story states a user, an outcome and a reason
+- [x] Every mandatory section is complete
+
+## Requirement completeness
+
+- [x] No `[NEEDS CLARIFICATION: ...]` marker remains
+- [x] Each row is testable and unambiguous
+- [x] Each `SC-` criterion is measurable and technology-agnostic
+- [x] Acceptance scenarios cover each story
+- [x] Edge cases are listed
+- [x] Scope is bounded and dependencies are named by row ID
+- [x] Assumptions are listed
+
+## Readiness
+
+- [x] Every row has a task line and a bound test or a test-spec entry
+- [x] Each story can be delivered and proven on its own
+"""
+
+
+def plain_rows(n: dict[str, str], guard: bool, typed: bool, geo: str | None = None) -> list[Row]:
+    """The rows of an API connector: one tool per operation, the typed refusal of an empty id, and the geospatial mapping."""
+    pkg = n["pkg"]
+    rows = [
+        Row(
+            "R001",
+            "One tool per operation",
+            f"The connector must register each {n['Display']} API operation as its own tool: one public method of `Api`, one served tool named `<prefix>_<method>`.",
+            f"the SDK `Connector` in `{pkg}/__init__.py` serves each public method of `{pkg}/api_client.py` as a tool.",
+            f"one `Api` method per operation in `{pkg}/api_client.py`; the SDK `client_factory` in `{pkg}/auth.py` owns transport, authentication and TLS.",
+            f"When a caller invokes a served {n['Display']} tool.",
+            "The tool sends its one HTTP request through the SDK client and returns the decoded body.",
+            (),
+            (),
+            ("tests/test_api_client.py::test_each_operation_calls_its_endpoint",),
+            (
+                "@R002 (an empty id refuses before any request)" if guard else "n/a: the sample operations validate nothing beyond their typed signature",
+                NA_SDK_HTTP,
+                NA_STATE,
+                "n/a: one request returns one reply",
+                "n/a: the SDK client owns retries and each tool call is independent",
+                NA_SDK_TIMEOUT,
+                NA_AUTHZ,
+                NA_STORE,
+            ),
+        )
+    ]
+    if guard:
+        how = (
+            "the guard raises the SDK `RefusalError` with the reason `NOT_FOUND`, which the SDK serves as an MCP error that carries the code"
+            if typed
+            else "the guard raises `ValueError` whose message starts with the code, which the SDK serves as -32602 Invalid params"
+        )
+        rows.append(
+            Row(
+                "R002",
+                "An empty id refuses with a typed code",
+                f"A tool that takes an id must refuse an empty id with the code `NOT_FOUND` that `{pkg}/connector_contracts.py` declares, before any request: {how}.",
+                f"a served tool that takes an id calls `{pkg}/api_client.py` through the `_require_id` guard.",
+                f"the one `_require_id` helper in `{pkg}/api_client.py` and the `Refusal` of the contract in `{pkg}/connector_contracts.py`; no second check.",
+                "When a caller invokes a tool with an empty id.",
+                "The call refuses with `NOT_FOUND` before any request is sent.",
+                ("NOT_FOUND",),
+                ("R001",),
+                ("tests/test_api_client.py::test_an_empty_id_refuses_with_not_found",),
+                (
+                    "@self (an empty id refuses)",
+                    "@R001 (the guard sits in front of the tool request)",
+                    NA_STATE,
+                    "n/a: the guard runs before any request, so nothing is half done",
+                    "n/a: the guard is a pure check and every call repeats it",
+                    "n/a: the guard does no I/O",
+                    "n/a: the guard reads no credential",
+                    "n/a: the guard holds no stored data",
+                ),
+            )
+        )
+    if geo:
+        rows += _geo_rows(n, geo)
+    return rows
+
+
+def _geo_rows(n: dict[str, str], geo: str) -> list[Row]:
+    """The rows of the geospatial recipe (US-CONNECTOR-BUILDER-R016)."""
+    pkg = n["pkg"]
+    return [
+        Row(
+            "R003",
+            f"The stream maps onto :{geo}",
+            f"The declared source `{n['short_snake']}_items` maps each record onto the medulla geospatial-v1 `{geo}` class (`MEDULLA-GEOSPATIAL-R001`) through its `ontology_class` hint. The connector never redeclares the class.",
+            f"the SDK `load_declaration` reads `SOURCES` from `{pkg}/connector_sources.py` for an ingest sweep.",
+            f"one `source_meta` entry in `{pkg}/connector_sources.py` whose `ontology_class` is `{geo}`; bounded sweeps and receipts are the SDK lifecycle (`SCION-SOURCE-INGEST-R018`).",
+            "When the SDK loads the declared sources for an ingest sweep.",
+            f"The declared source names the geospatial-v1 class `{geo}` in its `ontology_class` hint.",
+            (),
+            ("R001",),
+            ("tests/test_api_client.py::test_the_declared_source_maps_onto_the_geospatial_class",),
+            (
+                "n/a: the declaration is static data",
+                "@R001 (the source reads through the item tool)",
+                "n/a: the SDK source lifecycle owns sweeps",
+                "n/a: the SDK source lifecycle owns receipts and checkpoints",
+                "n/a: the SDK source lifecycle owns replay",
+                "n/a: the SDK source lifecycle bounds each sweep",
+                "n/a: the source reads through the tool with the declared credential",
+                "n/a: the declaration is static data and the engine owns retention",
+            ),
+        ),
+        Row(
+            "R004",
+            "The ontology holds bookkeeping only",
+            f"The package ontology must declare the sync-lifecycle class only and never redeclare `{geo}` or another geospatial domain class.",
+            f"the SDK serves `{pkg}/ontology/{n['short']}.ttl` as an ontology resource.",
+            "one `SyncRun` class under `core:Event`; the domain class comes from the geospatial-v1 module through the source hint.",
+            "When the SDK serves the connector ontology.",
+            f"The ontology declares the sync-lifecycle class and no geospatial domain class.",
+            (),
+            ("R003",),
+            ("tests/test_api_client.py::test_the_ontology_declares_only_sync_bookkeeping",),
+            (
+                "n/a: the ontology file takes no input",
+                "@R003 (the domain class comes from the source hint)",
+                "n/a: the ontology file is static",
+                "n/a: the ontology file loads whole",
+                "n/a: the ontology file is static",
+                "n/a: no I/O beyond a file read",
+                "n/a: the ontology holds no credential or data",
+                "@self (a domain class in this file fails the test)",
+            ),
+        ),
+    ]
+
+
+def contract_files(n: dict[str, str], geo: str) -> dict[str, str]:
+    """The two seam documents of the geospatial recipe, one per cross-repo seam."""
+    sid = n["spec_id"]
+    return {
+        "contracts/geospatial-event-mapping.md": f"""# Seam: geospatial class mapping
+
+Provider: medulla MEDULLA-GEOSPATIAL-R001
+Consumer: {n['fleet']} {sid}-R003
+
+## Wire shape
+
+The declared source `{n['short_snake']}_items` sets `ontology_class` to `{geo}`. The connector never redeclares the class.
+
+## Refusal codes
+
+The connector adds no refusal code. The engine refuses a mapping onto an unknown class.
+
+## Authoritative types
+
+The geospatial-v1 `{geo}` class in medulla. The `source_meta` helper in `scion_sdk.ingest.live_declaration`.
+
+## Test vectors
+
+`tests/test_api_client.py::test_the_declared_source_maps_onto_the_geospatial_class`.
+""",
+        "contracts/geospatial-live-feed.md": f"""# Seam: geospatial live-feed convention
+
+Provider: scion-sdk SCION-SOURCE-INGEST-R018
+Consumer: {n['fleet']} {sid}-R003
+
+## Wire shape
+
+The source declaration follows the geospatial live-feed family convention. The SDK source lifecycle owns bounded sweeps, durable receipts and checkpoint advance. The connector holds no retention code.
+
+## Refusal codes
+
+The connector adds no refusal code of its own for the sweep.
+
+## Authoritative types
+
+The `source_meta` helper in `scion_sdk.ingest.live_declaration`.
+
+## Test vectors
+
+`tests/test_api_client.py::test_the_declared_source_maps_onto_the_geospatial_class`.
+""",
+    }
+
+
+def wrap_rows(n: dict[str, str]) -> list[Row]:
+    """The rows of a wrapped-upstream connector (US-CONNECTOR-BUILDER-R012.2)."""
+    pkg, upper = n["pkg"], n["upper"]
+    na_state = "n/a: the middleware holds no state between calls"
+    return [
+        Row(
+            "R001",
+            "Declare the upstream",
+            f"The connector must declare one upstream MCP server in `{pkg}/upstreams.py` with a credential reference and a TLS profile setting. The repository must ship no host name.",
+            f"the SDK `Connector` in `{pkg}/__init__.py` reads `UPSTREAMS` from `{pkg}/upstreams.py`.",
+            f"one `UpstreamDecl` built by `build_upstreams`; the URL, the credential reference and the TLS profile are settings.",
+            f"When the connector starts with `{upper}_UPSTREAM_URL` set.",
+            "The connector declares one upstream with a credential reference and ships no host name.",
+            (),
+            (),
+            ("tests/test_upstreams.py::test_upstream_declared_without_host",),
+            (
+                "n/a: the declaration takes settings only and a missing URL declares no upstream",
+                "@R004 (an unset credential refuses the call)",
+                "n/a: the declaration is built once at import",
+                "n/a: the declaration loads whole or not at all",
+                "n/a: the declaration is static data",
+                "n/a: the SDK upstream registry owns connection timeouts",
+                "n/a: the declaration holds a credential reference and never a value",
+                "n/a: the declaration holds no stored data",
+            ),
+        ),
+        Row(
+            "R002",
+            "Serve every upstream tool typed",
+            "The connector must serve every upstream tool as `<prefix>_<tool>` with a typed input schema.",
+            f"the SDK upstream registry mounts the upstream of `{pkg}/upstreams.py` under the connector namespace.",
+            "the provider's own schemas pass through the SDK registry unchanged; the connector adds no tool of its own for them.",
+            "When the SDK mounts the declared upstream.",
+            "Every upstream tool is served under the connector namespace with a typed input schema.",
+            (),
+            ("R001",),
+            ("tests/test_coverage.py::test_served_tools_cover_upstream_with_typed_schemas",),
+            (
+                "n/a: the provider's schemas define the input and the SDK validates it",
+                "@R001 (the declaration names the upstream)",
+                "n/a: the SDK registry serializes mounting",
+                "n/a: the SDK registry mounts the tool list as a whole",
+                "n/a: listing tools is a read",
+                "n/a: the SDK upstream registry owns connection timeouts",
+                "@R003 (a write needs approval)",
+                "@R001 (a changed upstream is caught by the fingerprint check of the declaration)",
+            ),
+        ),
+        Row(
+            "R003",
+            "Write approval",
+            "Every write tool must ask for approval through the SDK confirmation. An unapproved write must send nothing upstream.",
+            f"every served call passes `GovernanceMiddleware.on_call_tool` in `{pkg}/governance.py` before the upstream.",
+            "one middleware; a write is a tool whose verb changes state and that is not annotated read-only.",
+            "When a caller invokes a write tool.",
+            "The write asks for approval and an unapproved write sends nothing upstream.",
+            ("WRITE_NOT_APPROVED",),
+            ("R002",),
+            ("tests/test_governance.py::test_unapproved_write_sends_nothing_upstream",),
+            (
+                "@self (an unapproved write is refused)",
+                "n/a: the SDK confirmation is part of the server",
+                na_state,
+                "@R006 (an approved write that fails is still audited)",
+                "n/a: a repeated write asks for approval again",
+                "n/a: the SDK confirmation owns the wait",
+                "@self (the approval is the authorization boundary)",
+                "n/a: the middleware holds no stored data",
+            ),
+        ),
+        Row(
+            "R004",
+            "Typed refusals",
+            "An unset credential, a rate limit and an upstream error must each return a typed code.",
+            f"`GovernanceMiddleware.on_call_tool` in `{pkg}/governance.py` wraps the upstream call and maps each failure to a code.",
+            "the codes are the `REFUSAL_CODES` tuple of `governance.py`; the tool `connector_refusal_codes` lists them.",
+            "If the credential is unset, the upstream rate-limits the call or the upstream fails.",
+            "The call returns a typed refusal code instead of a raw exception.",
+            ("CREDENTIAL_UNSET", "RATE_LIMITED", "UPSTREAM_ERROR"),
+            ("R002",),
+            ("tests/test_governance.py::test_each_failure_has_a_typed_code",),
+            (
+                "@R005 (a scope outside the allow list refuses)",
+                "@self (an unset credential refuses)",
+                na_state,
+                "@self (an upstream error becomes a code)",
+                "n/a: a failed call is repeated by the caller and the middleware keeps no record",
+                "@self (a rate limit becomes a code)",
+                "n/a: the credential reference is the only secret and it is never returned",
+                "n/a: the codes are a fixed tuple of the generated package",
+            ),
+        ),
+        Row(
+            "R005",
+            "Scope allow list",
+            f"A call that names a scope outside `{upper}_ALLOWED_SCOPES` must be refused before any upstream request.",
+            f"`GovernanceMiddleware.on_call_tool` in `{pkg}/governance.py` checks each argument named in `SCOPE_ARGUMENTS`.",
+            "one allow-list check before the upstream call; the scope argument names are generated from `--scope-arg`.",
+            f"If a call names a scope outside `{upper}_ALLOWED_SCOPES`.",
+            "The call is refused before any upstream request.",
+            ("SCOPE_NOT_ALLOWED",),
+            ("R002",),
+            ("tests/test_governance.py::test_foreign_scope_refused_before_upstream",),
+            (
+                "@self (a foreign scope refuses)",
+                "n/a: the allow list is a setting and an empty list refuses every scope",
+                na_state,
+                "n/a: the check runs before any request",
+                "n/a: the check is a pure read",
+                "n/a: the check does no I/O",
+                "@self (the allow list is the scope boundary)",
+                "n/a: the allow list is a setting read per call",
+            ),
+        ),
+        Row(
+            "R006",
+            "Audit",
+            "Every write must record the tool, the arguments, the caller and the approval. The record must hold no credential.",
+            f"`GovernanceMiddleware.on_call_tool` in `{pkg}/governance.py` logs each completed write to the `{pkg}.audit` logger.",
+            "one `_redacted` helper masks every argument whose name holds a secret word.",
+            "When a write tool completes.",
+            "The audit log records the tool, the arguments, the caller and the approval without a credential.",
+            (),
+            ("R003",),
+            ("tests/test_governance.py::test_audit_record_redacts_secrets",),
+            (
+                "n/a: the record is built from the arguments the call already validated",
+                "n/a: the logger is part of the Python runtime",
+                na_state,
+                "@R003 (a write that never completed is not recorded)",
+                "n/a: each completed write is one record",
+                "n/a: logging does no network I/O",
+                "@self (the secret words are redacted)",
+                "n/a: the record holds no stored data beyond the log line",
+            ),
+        ),
+    ]
+
+
+def _stories(rows: list[Row], n: dict[str, str]) -> list[tuple[str, str, str, str]]:
+    first = rows[0]
+    out = [("Call a tool", f"An operator calls a served {n['Display']} tool.", "a valid call", first.outcome.rstrip(".").lower().replace("the tool", "the tool"))]
+    if len(rows) > 1:
+        second = rows[1]
+        out.append((second.title, f"A caller makes the call the row refuses: {second.trigger.rstrip('.').lower()}.", "that call", second.outcome.rstrip(".")))
+    return out
+
+
+def spec_files(
+    n: dict[str, str],
+    out: dict[str, str],
+    kind: str,
+    rows: list[Row],
+    notes: list[tuple[str, str]],
+    proxy: bool = False,
+    typed: bool = False,
+    geo: str | None = None,
+) -> dict[str, str]:
+    """Every file of `specs/<fleet>/`, keyed by file name."""
+    sid, pkg, short, fleet = n["spec_id"], n["pkg"], n["short"], n["fleet"]
+    wrap = kind == "wrap"
+
+    def cite(path: str, needle: str) -> str:
+        return f"`{path}:{line_of(out[path], needle)}`"
+
+    ontology = f"{pkg}/ontology/{short}.ttl"
+    test_file = "tests/test_governance.py" if wrap else "tests/test_api_client.py"
+    if wrap:
+        grounding = [
+            f"Entry point: {cite(f'{pkg}/__init__.py', 'connector = Connector(')} declares the SDK `Connector` over the upstream and the governance registration.",
+            f"Data store: none. The connector holds no store; the upstream is declared in {cite(f'{pkg}/upstreams.py', 'def build_upstreams')}.",
+            f"Caller: every served call passes {cite(f'{pkg}/governance.py', 'class GovernanceMiddleware')} before the upstream.",
+            f"Probe: {cite(f'{pkg}/probe.py', 'def main')} reports upstream drift without writing a file.",
+            f"Contract: {cite(f'{pkg}/connector_contracts.py', 'CONTRACTS = (')} declares the tool-use contracts and the typed refusal `CREDENTIAL_UNSET`.",
+            f"Source declaration: {cite(f'{pkg}/connector_sources.py', 'SOURCES = ')} holds no source until a read is mapped.",
+            f"Ontology: {cite(ontology, ' a owl:Class')} declares the operation class.",
+            f"Tests: {cite(test_file, 'def test_')} and the files beside it bind rows `{sid}-R001` to `{sid}-R006`.",
+            f"Existing rows: `{sid}-R001` to `{sid}-R006` in [requirements.md](requirements.md).",
+            "Cross-repo row: `SCION-CONNECTOR-CONTROL-R914` (the SDK upstream registry the declaration relies on).",
+        ]
+        assumptions = [
+            f"A-1: The provider publishes one MCP server reachable over HTTP or stdio. Status: resolved-by-fact {cite(f'{pkg}/upstreams.py', 'kind=')}. Decision: declare it as the one upstream.",
+            f"A-2: Typed refusals are the connector's own codes. Status: resolved-by-fact {cite(f'{pkg}/governance.py', 'REFUSAL_CODES = (')}. Decision: return a code, never a raw exception.",
+            "A-3: The scope argument names are known when the connector is generated. Status: decided D-1. Decision: pass them with `--scope-arg`; with none, no scope check runs.",
+        ]
+        gap = {
+            "crud": f"`{sid}-R002`",
+            "consumers": f"`{sid}-R002`",
+            "config": f"`{sid}-R001`",
+            "docs": "n/a: README and packaged skills describe the tools; no row owns prose",
+            "observability": f"`{sid}-R006`",
+            "security-privacy": f"`{sid}-R003`",
+            "performance": "n/a: the SDK upstream registry owns pooling and timeouts",
+            "deploy": "n/a: the SDK and pipelines own images and rendering",
+            "non-goals": f"`{sid}-R005`",
+        }
+        decisions = ["D-1: With no `--scope-arg` the scope check is empty; add the argument names before the first release."]
+        contradictions: list[str] = []
+        alternatives = [
+            "Re-implement the provider tools as `Api` methods. Rejected: the provider's typed schemas already pass through the SDK registry.",
+            "Skip write approval for read-looking verbs. Rejected: the verb list is the only signal a wrapped tool gives, so a write is anything not annotated read-only.",
+            "Call the provider from the connector without governance. Rejected: refusals, approval and audit are the point of the wrapper.",
+        ]
+        summary = (
+            f"The connector mounts the provider's MCP server as one SDK upstream and adds governance on every call: typed refusals, write approval, a scope allow list and an audit record. "
+            "A fleet agent reaches it through arbora. The runtime owner is `scion-sdk`, whose `Connector` and upstream registry this package reuses."
+        )
+        structure = [
+            (f"{pkg}/__init__.py", "new", "Connector declaration"),
+            (f"{pkg}/upstreams.py", "new", "the one declared upstream"),
+            (f"{pkg}/governance.py", "new", "refusals, approval, scope, audit"),
+            (f"{pkg}/probe.py", "new", "upstream drift probe"),
+            (f"{pkg}/connector_contracts.py", "new", "tool use, links, locations, roles"),
+            (f"{pkg}/connector_sources.py", "new", "declared sources (none yet)"),
+            (f"{pkg}/ontology/", "new", "operation ontology"),
+            ("tests/", "new", "bound tests"),
+        ]
+        design = [
+            f"**Owner:** {fleet} owns every row; `scion-sdk` owns the runtime and the upstream registry.",
+            "**Cohesion:** the connector adds data and one middleware; it re-implements no provider tool.",
+            "**Dependency direction:** the package depends on `scion-sdk` only.",
+            "**Interface depth:** None. The middleware reuses the SDK confirmation and registration hooks.",
+            "**Special cases:** an unset credential, a rate limit and an upstream error each return a typed code.",
+            "**State:** none.",
+            "**Environment:** Python 3.12–3.14; the tests start no provider and open no external socket.",
+        ]
+        chain = [
+            "A fleet agent reaches the server through arbora over MCP.",
+            f"The `Connector` in `{pkg}/__init__.py` mounts the upstream and installs the governance middleware.",
+            "The SDK upstream registry forwards each approved call to the provider server.",
+        ]
+        seams = ["none: the SDK upstream registry owns the wire shape and the connector shares no contract with another repository."]
+        code = [f"../../{pkg}/upstreams.py", f"../../{pkg}/governance.py", "../../tests/"]
+        scope_in = f"the upstream declaration, the governance, the prompts, skills and ontology of {n['Display']}."
+        outcome = f"The {n['Display']} connector serves the provider's MCP tools under governance: typed refusals, write approval, a scope allow list and an audit record."
+    else:
+        guard = any(r.rid == "R002" for r in rows)
+        grounding = [
+            f"Entry point: {cite(f'{pkg}/__init__.py', 'connector = Connector(')} declares the SDK `Connector` over `Api` and `get_client`.",
+            f"Caller: each served tool calls {cite(f'{pkg}/api_client.py', 'class Api')} (`Api`).",
+            f"Client: {cite(f'{pkg}/auth.py', '_http = client_factory(')} builds the SDK-governed HTTP client.",
+            f"Data store: none. The connector holds no store; the provider is read through {cite(f'{pkg}/auth.py', 'def get_client')}.",
+            f"Contract: {cite(f'{pkg}/connector_contracts.py', 'CONTRACTS = (')} declares the tool-use contracts and the typed refusal `NOT_FOUND`.",
+            f"Source declaration: {cite(f'{pkg}/connector_sources.py', 'SOURCES = (')} holds the declared sources.",
+            f"Ontology: {cite(ontology, ' a owl:Class')} declares the connector classes.",
+            f"Tests: {cite(test_file, 'def test_each_operation_calls_its_endpoint')} binds row `{sid}-R001`.",
+            f"Existing rows: {', '.join(f'`{sid}-{r.rid}`' for r in rows)} in [requirements.md](requirements.md).",
+        ]
+        if guard:
+            grounding.insert(2, f"Guard: {cite(f'{pkg}/api_client.py', 'def _require_id')} refuses an empty id before any request.")
+            grounding.append(f"Test of the guard: {cite(test_file, 'def test_an_empty_id_refuses_with_not_found')} binds row `{sid}-R002`.")
+        if proxy:
+            grounding.append(f"Optional upstream: {cite(f'{pkg}/upstreams.py', 'def build_upstreams')} declares the provider MCP server while its switch is on.")
+        grounding.append("Cross-repo row: `SCION-CONNECTOR-CONTROL-R019.1` (the SDK components the connector builds on).")
+        if guard and not typed:
+            grounding.append(
+                "Cross-repo row: `SCION-CONNECTOR-CONTROL-R025.9` (the typed `RefusalError`, not yet in a scion-sdk release; the guard raises `ValueError` until it is)."
+            )
+        assumptions = [
+            f"A-1: The provider API takes a bearer token over the base URL. Status: decided D-1. Decision: {cite(f'{pkg}/auth.py', 'auth=Bearer(')} uses `Bearer`; swap it for the provider's scheme.",
+            f"A-2: The sample operations stand in for the provider's real ones. Status: decided D-2. Decision: replace `Api` and its rows with the real operations before the first release.",
+        ]
+        if guard:
+            assumptions.append(
+                f"A-3: An empty id is the one input the connector guards. Status: resolved-by-fact {cite(f'{pkg}/api_client.py', 'def _require_id')}. Decision: guard that one input and let the provider refuse the rest."
+            )
+        gap = {
+            "crud": f"`{sid}-R001`",
+            "consumers": f"`{sid}-R001`",
+            "config": "n/a: the connector adds one base-URL variable and one token variable owned by the SDK client factory",
+            "docs": "n/a: README and packaged skills describe the tools; no row owns prose",
+            "observability": "n/a: the SDK serve path owns trace events and metrics for every tool",
+            "security-privacy": f"`{sid}-R002`" if guard else f"`{sid}-R001`",
+            "performance": "n/a: one provider request per call, bounded by the SDK client",
+            "deploy": "n/a: the SDK and pipelines own images and rendering",
+            "non-goals": f"`{sid}-R001`",
+        }
+        decisions = [
+            "D-1: Bearer authentication is the starting point; the provider's scheme replaces it in `auth.py`.",
+            "D-2: The generated operations are samples; the connector author replaces them and extends the rows in the same change.",
+        ]
+        contradictions = []
+        if guard and not typed:
+            contradictions.append(
+                "C-1: The contract names the refusal `NOT_FOUND` but the client raises `ValueError`, and the SDK serves it as -32602 Invalid params. Resolution: decided D-3."
+            )
+            decisions.append(
+                "D-3: The contract code documents the refusal and the message starts with it. The SDK `RefusalError` (`SCION-CONNECTOR-CONTROL-R025.9`) replaces the `ValueError` once a scion-sdk release carries it."
+            )
+        alternatives = [
+            "One generic tool with an action argument. Rejected: each operation is its own tool so risk classes and approvals attach to one operation.",
+            "A hand-written HTTP client. Rejected: the SDK client factory owns authentication, TLS, retries and rotation.",
+            "A bespoke error type per connector. Rejected: refusals are one SDK type, and a second type would diverge from the fleet.",
+        ]
+        summary = (
+            f"The connector serves one tool per {n['Display']} API operation and declares its sources, contracts, prompts, skills and ontology as data. "
+            "A fleet agent reaches it through arbora. The runtime owner is `scion-sdk`, whose `Connector` and `client_factory` this package reuses."
+        )
+        structure = [
+            (f"{pkg}/__init__.py", "new", "Connector declaration"),
+            (f"{pkg}/api_client.py", "new", "one method per operation" + (" and the id guard" if guard else "")),
+            (f"{pkg}/auth.py", "new", "client from SDK components"),
+            (f"{pkg}/connector_contracts.py", "new", "tool use, links, locations, roles"),
+            (f"{pkg}/connector_sources.py", "new", "declared sources"),
+            (f"{pkg}/ontology/", "new", "connector ontology"),
+            ("tests/test_api_client.py", "new", "bound tests"),
+        ]
+        design = [
+            f"**Owner:** {fleet} owns every row; `scion-sdk` owns the runtime.",
+            "**Cohesion:** one method per operation; sources and contracts are data.",
+            "**Dependency direction:** the package depends on `scion-sdk` only.",
+            "**Interface depth:** None. The tools reuse the SDK `Connector` registration; no extra abstraction layer exists.",
+            "**Special cases:** " + ("an empty id refuses before any request." if guard else "none."),
+            "**State:** none.",
+            "**Environment:** Python 3.12–3.14; the tests mock the HTTP client and open no socket.",
+        ]
+        chain = [
+            "A fleet agent reaches the server through arbora over MCP.",
+            f"The `Connector` in `{pkg}/__init__.py` serves each public `Api` method as a tool.",
+            "The SDK source lifecycle reads the declared sources and calls the read tool for each sweep.",
+        ]
+        seams = ["none: the SDK components own the wire shape and the connector shares no contract with another repository."]
+        if geo:
+            seams = [
+                f"`MEDULLA-GEOSPATIAL-R001`: the stream maps onto `{geo}` ([contract](contracts/geospatial-event-mapping.md)).",
+                "`SCION-SOURCE-INGEST-R018`: the source follows the live-feed convention ([contract](contracts/geospatial-live-feed.md)).",
+            ]
+            grounding += [
+                "Cross-repo row: `MEDULLA-GEOSPATIAL-R001` (the geospatial-v1 vocabulary the stream maps onto).",
+                "Cross-repo row: `SCION-SOURCE-INGEST-R018` (the geospatial live-feed convention).",
+            ]
+        code = [f"../../{pkg}/api_client.py", f"../../{pkg}/connector_sources.py", "../../tests/"]
+        scope_in = f"the operations, source mappings, prompts, skills and ontology of {n['Display']}."
+        outcome = f"The {n['Display']} connector serves one MCP tool per {n['Display']} API operation."
+    stories = _stories(rows, n)
+    proof = [r.tests[0] for r in rows[:1]] if not wrap else [r.tests[0] for r in rows[2:3]]
+    files = {
+        "quickstart.md": (
+            f"# {sid} quickstart\n\nRun the served proof from a fresh checkout after `uv sync --all-extras`:\n\n"
+            + "".join(f"- `uv run pytest {t} -q`\n" for t in proof)
+            + f"- `uv run pytest -q`\n\nThe served scenario calls one tool of {n['Display']} through the SDK `Connector` with a mocked client.\n"
+        ),
+        "checklists/requirements.md": CHECKLIST.format(sid=sid),
+    }
+    if geo:
+        files.update(contract_files(n, geo))
+    files.update({
+        "spec.md": spec(n, rows, outcome, scope_in, stories),
+        "plan.md": plan(n, summary, structure, design, seams, code, chain, notes),
+        "requirements.md": requirements(sid, rows),
+        "tasks.md": tasks(sid, rows),
+        "test-spec.md": test_spec(sid, rows),
+        "research.md": research(n, grounding, assumptions, gap, contradictions, decisions, alternatives),
+    })
+    return files

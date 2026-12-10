@@ -9,7 +9,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-READINESS_PACKAGE = "universal_skills.skills.mcp-builder.scripts"
+READINESS_PACKAGE = "universal_skills.skills.connector-builder.scripts"
 READINESS_RESOURCES = {"agent_readiness.py", "agent_readiness_schema.json"}
 RETIRED_SKILLS = {"agent-builder", "agent-package-builder"}
 
@@ -20,7 +20,7 @@ def test_readiness_resources_are_declared_on_their_owning_package() -> None:
     assert READINESS_RESOURCES <= set(package_data[READINESS_PACKAGE])
     extras = metadata["project"]["optional-dependencies"]
     assert not RETIRED_SKILLS.intersection(extras)
-    assert "universal-skills[mcp-builder]>=1.0.0" in extras["all"]
+    assert "universal-skills[connector-builder]>=1.0.0" in extras["all"]
     for name in RETIRED_SKILLS:
         assert not any(name in key for key in package_data)
         assert not any("[" + name + "]" in requirement for requirement in extras["all"])

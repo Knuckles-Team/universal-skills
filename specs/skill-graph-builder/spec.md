@@ -65,7 +65,7 @@ A maintainer builds a graph and gets its concept layer as an ontology module who
 
 ## Why a new spec
 
-A search of `specs/` of this repository found `US-WEB-RESEARCH` for the crawler, `US-MCP-BUILDER` for the connector scaffold and `US-CONTENT` for catalog serving. None owns the `skill-graph-builder` skill. The crawler stays owned by `US-WEB-RESEARCH`; the builder consumes its output. The format rows are in `SG-CONTENT`.
+A search of `specs/` of this repository found `US-WEB-RESEARCH` for the crawler, `US-CONNECTOR-BUILDER` for the connector scaffold and `US-CONTENT` for catalog serving. None owns the `skill-graph-builder` skill. The crawler stays owned by `US-WEB-RESEARCH`; the builder consumes its output. The format rows are in `SG-CONTENT`.
 
 ## Scope and interfaces
 

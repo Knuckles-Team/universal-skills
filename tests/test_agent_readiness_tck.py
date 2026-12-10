@@ -14,7 +14,7 @@ SCRIPT = (
     Path(__file__).parents[1]
     / "universal_skills"
     / "skills"
-    / "mcp-builder"
+    / "connector-builder"
     / "scripts"
     / "agent_readiness_tck.py"
 )

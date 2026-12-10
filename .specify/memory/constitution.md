@@ -30,9 +30,9 @@ Tracked paths stay within the path and name length limits below and hold no char
 
 ### R-III. The connector scaffold is the only connector generator
 
-The `mcp-builder` scaffold writes new connectors: one SDK dependency, one tool per API operation, fastmcp-native skills, prompts and resources, and the connector constitution. A connector copies none of the SDK or pipelines files.
+The `connector-builder` scaffold writes new connectors: one SDK dependency, one tool per API operation, fastmcp-native skills, prompts and resources, and the connector constitution. A connector copies none of the SDK or pipelines files.
 
-**Enforced by:** `scripts/scaffold_connector.py` and `scripts/check_connector_contract.py` in the `mcp-builder` skill; the connector gates of pipelines.
+**Enforced by:** `scripts/scaffold_connector.py` and `scripts/check_connector_contract.py` in the `connector-builder` skill; the connector gates of pipelines.
 
 **Plan check:** Does a new or regenerated connector come from the scaffold, with its constitution?
 

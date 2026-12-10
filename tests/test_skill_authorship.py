@@ -33,7 +33,7 @@ def test_first_party_skills_name_the_organization_as_author() -> None:
     generators = (
         SKILLS / "skill-builder/scripts/init_skill.py",
         SKILLS / "skill-workflow-builder/scripts/build_workflow.py",
-        SKILLS / "mcp-builder/scripts/scaffold_connector.py",
+        SKILLS / "connector-builder/scripts/scaffold_connector.py",
         ROOT / "STANDARDS.md",
     )
     for generator in generators:
@@ -52,6 +52,6 @@ def test_bundled_scripts_hold_no_private_topology_account_or_model() -> None:
         text = script.read_text(encoding="utf-8")
         assert not private_address.search(text), script.name
         assert "genius" not in text.lower(), script.name
-    evaluation = (SKILLS / "mcp-builder/scripts/evaluation.py").read_text(encoding="utf-8")
+    evaluation = (SKILLS / "connector-builder/scripts/evaluation.py").read_text(encoding="utf-8")
     assert re.search(r'"--model",\s*required=True', evaluation)
     assert not re.search(r"model: str = \"", evaluation)

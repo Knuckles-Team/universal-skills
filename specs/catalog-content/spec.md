@@ -83,7 +83,7 @@ A developer installs the arbora bundle into a coding harness. The catalog skills
 
 ## Why a new spec
 
-The search covered `specs/` of this repository. The existing specs own published documentation, web research and the mcp-builder scaffold. None owns how the catalog is declared and served.
+The search covered `specs/` of this repository. The existing specs own published documentation, web research and the connector-builder scaffold. None owns how the catalog is declared and served.
 
 ## Scope and interfaces
 
