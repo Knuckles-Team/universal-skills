@@ -2,6 +2,7 @@
 
 ## Grounding
 
+- Generator: pipelines `pipelines_hooks/specs/scaffold.py:1` writes spec headers, rows and rollups for `PIPE-READINESS-R006`; the specify and tasks overlays call it.
 - Requirement source: pipelines `reference/spec-standard.md:316` names the `spec-red-team` skill for readiness step 9, which `PIPE-READINESS-R001.7` gates.
 - Cross-repo row: `PIPE-READINESS-R001` is the gate these skills teach. Its research (pipelines `specs/spec-readiness/research.md:13`) names this spec as the skill owner.
 - Entry point: `pyproject.toml:144` declares the `scion_sdk.connector` entry point that exposes the skills tree.
@@ -54,8 +55,9 @@
 
 - D-1: The readiness authoring formula lives in the `speckit-plan` overlay, not in a new skill.
 - D-2: `US-SPECREADY-R002` owns only the readiness section of the overlay. `US-CONTENT-R002.9` makes the overlay the home of repository extensions. `US-SPECKIT-PLAN` has no `requirements.md`, so its row IDs do not resolve. It keeps the rest of the skill as narrative.
-- D-3: This spec keeps two rows. The pipelines spec should cite `US-SPECREADY-R002` for the authoring skill. That edit belongs to pipelines.
+- D-3: This spec keeps one row per skill change. The pipelines spec should cite `US-SPECREADY-R002` for the authoring skill. That edit belongs to pipelines.
 - D-4: Step 7 of `spec-red-team` runs `pipelines-hook spec-standard` by hand, as the standard names it. Wiring the `spec` hook into this repository is a separate gate change.
+- D-5: The `speckit-specify` and `speckit-tasks` overlays call the pipelines generator (`PIPE-READINESS-R006.1`, `PIPE-READINESS-R006.2`) and no longer describe the header or row format. The format then has one owner, and a skill cannot drift from the gates.
 
 ## Review
 
@@ -73,3 +75,5 @@
 - R-10: A-1 cited a private task brief, and its statement contradicted its decision. Closed by: US-SPECREADY-R002
 - R-11: Rows, scenarios, edge cases and test-spec lines held sentences over 20 words. Closed by: US-SPECREADY-R001
 - R-12: The R002 Outcome joined two outcomes with "and". Closed by: US-SPECREADY-R002
+- R-13: (reviewer: adversarial reviewer for the how-to change) the specify step let up to 3 `[NEEDS CLARIFICATION]` markers stay, yet the pipelines check fails every marker left. The overlay now says an open question goes to the owner and no marker remains at landing. Closed by: US-SPECREADY-R003
+- R-14: `US-SPECREADY-R003` was checked against the generator: the commands, the `spec parts` listing and the task-line note match the pipelines code. The skill's row and header format text is gone, so no second owner remains. Closed by: decided D-5

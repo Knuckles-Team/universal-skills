@@ -41,6 +41,7 @@ An author plans a spec with the `speckit-plan` skill. The author wants the plan 
 
 - **FR-001**: The `spec-red-team` skill states the independent review of readiness step 9. Rows: `US-SPECREADY-R001`.
 - **FR-002**: The `speckit-plan` skill states the readiness formula for authors. Rows: `US-SPECREADY-R002`.
+- **FR-003**: The `speckit-specify` and `speckit-tasks` skills call the spec generator instead of describing the format. Rows: `US-SPECREADY-R003`.
 
 ## Success Criteria
 

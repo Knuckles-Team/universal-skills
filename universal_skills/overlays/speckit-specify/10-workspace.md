@@ -4,9 +4,12 @@ mode: append
 ## Intake and row output
 
 - Collect these inputs before writing; recommend a default for each and accept an empty answer: feature name (2 to 100 characters), owning domain, goal, key constraints, expected inputs, expected outputs.
-- Write `specs/<stable-id>/spec.md` and the `requirements.md` rows. The spec has prioritized user stories (`### User Story N - <title> (Priority: P1)`) with Given/When/Then scenarios, Edge Cases, Assumptions and out-of-scope items. Number functional requirements `FR-001` and success criteria `SC-001`; each label names the `-R` rows it maps to.
-- Each row states one verifiable behavior and its proving test. Creating a spec never marks a row landed.
-- Put an unresolved question in the spec as `[NEEDS CLARIFICATION: <question>]` with its effect on implementation.
+- Never write a spec header, a row or a rollup by hand; the pipelines generator writes them. Follow "How to add a requirement" in the spec standard (https://github.com/Knuckles-Team/pipelines/blob/main/reference/spec-standard.md#how-to-add-a-requirement).
+- A requirement of an existing family: run `pipelines-hook spec add-row <family> <parent>`. It numbers the child, wires the rollup and writes the test entry, the failure-mode matrix line and the task line.
+- A new family: run `pipelines-hook spec parts`, reuse a listed part or name a new child of the top-level part, then run `pipelines-hook spec new <family> --id <ID> --title <title> --component <component> --part <part>` (add `--label` for a new part).
+- Replace every `[NEEDS CLARIFICATION: ...]` marker the generator wrote with text from the feature description and the code. Put a real open question to the owner with its effect on implementation; the check fails any marker left, so none remains when the spec lands.
+- Each row states one verifiable behavior and its proving test as `path::name`. Creating a spec never marks a row landed.
+- Check the family with `PIPELINES_READINESS_BLOCKING=1 pipelines-hook spec`; each failing line names its fix.
 
 ## Workspace conventions
 

@@ -3,7 +3,7 @@ mode: append
 ---
 ## Task line format
 
-Write each task as `- [ ] T001 [P] [US1] <ROW-ID> description`. The task number and the requirement row ID are required; `[P]` and `[US1]` are optional. Every active row needs a task line and every task names an existing row; `pipelines-hook spec-standard` fails a touched spec that breaks either rule. Include tasks that reuse the named wiring, add positive and negative tests bound to the rows, verify the runtime path, and update the affected docs. Add a final evidence task that reconciles the rows against merged code, tests and documentation. Cross-repository work gets local tasks in each owning repository with links to the contract.
+`pipelines-hook spec new` and `pipelines-hook spec add-row` already write one task line per new row; replace its marker with the task text and never renumber it. Write each further task as `- [ ] T001 [P] [US1] <ROW-ID> description`. The task number and the requirement row ID are required; `[P]` and `[US1]` are optional. Every active row needs a task line and every task names an existing row; `pipelines-hook spec-standard` fails a touched spec that breaks either rule. Include tasks that reuse the named wiring, add positive and negative tests bound to the rows, verify the runtime path, and update the affected docs. Add a final evidence task that reconciles the rows against merged code, tests and documentation. Cross-repository work gets local tasks in each owning repository with links to the contract.
 
 ## Workspace conventions
 

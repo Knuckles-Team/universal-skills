@@ -3,7 +3,7 @@ name: speckit-tasks
 description: "Generate an actionable, dependency-ordered tasks.md for the feature based on available design artifacts. Use when a plan needs a dependency-ordered tasks.md."
 license: MIT
 metadata:
-  spec_digest: 'ff0095c1d9fa1fd9d17731fb222350162620f1834b1076849a6ac0fa7a23a5fd'
+  spec_digest: '9ecd8baca1dfe316a24144612bfa888415cae9bad703540091a33ba5420c0abb'
   version: '1.7.4'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -220,7 +220,7 @@ Every task MUST strictly follow this format:
 
 ## Task line format
 
-Write each task as `- [ ] T001 [P] [US1] <ROW-ID> description`. The task number and the requirement row ID are required; `[P]` and `[US1]` are optional. Every active row needs a task line and every task names an existing row; `pipelines-hook spec-standard` fails a touched spec that breaks either rule. Include tasks that reuse the named wiring, add positive and negative tests bound to the rows, verify the runtime path, and update the affected docs. Add a final evidence task that reconciles the rows against merged code, tests and documentation. Cross-repository work gets local tasks in each owning repository with links to the contract.
+`pipelines-hook spec new` and `pipelines-hook spec add-row` already write one task line per new row; replace its marker with the task text and never renumber it. Write each further task as `- [ ] T001 [P] [US1] <ROW-ID> description`. The task number and the requirement row ID are required; `[P]` and `[US1]` are optional. Every active row needs a task line and every task names an existing row; `pipelines-hook spec-standard` fails a touched spec that breaks either rule. Include tasks that reuse the named wiring, add positive and negative tests bound to the rows, verify the runtime path, and update the affected docs. Add a final evidence task that reconciles the rows against merged code, tests and documentation. Cross-repository work gets local tasks in each owning repository with links to the contract.
 
 ## Workspace conventions
 
@@ -243,7 +243,7 @@ Generate an actionable, dependency-ordered tasks.md for the feature based on ava
 2. Read `plan.md`, `spec.md` and the optional design documents listed in `AVAILABLE_DOCS`.
    - Run: `plan.md`
    - Verify: Verify that every user story in `spec.md` has a priority you can cite.
-3. Write `tasks.md` from the template, one phase per story, each task as `- [ ] T001 [P] [US1] <ROW-ID> description`.
+3. Fill the task lines `pipelines-hook spec add-row` wrote and add one task per further step, one phase per story, each as `- [ ] T001 [P] [US1] <ROW-ID> description`.
    - Run: `tasks.md`
    - Verify: Verify that `grep -c '^- \[ \] T[0-9]' <FEATURE_DIR>/tasks.md` equals the planned task count.
 4. Check row coverage: every active row has a task line and every task names an existing row.

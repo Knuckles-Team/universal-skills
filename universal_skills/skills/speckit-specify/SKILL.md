@@ -3,7 +3,7 @@ name: speckit-specify
 description: "Create or update the feature specification from a natural language feature description. Use when the user describes a feature and needs specs/<id>/spec.md and its requirement rows."
 license: MIT
 metadata:
-  spec_digest: 'e1f61d7b5677b305ff140905f28e84515c4722380e8f0fa752818df911ed79a4'
+  spec_digest: '202b77a2397034a05461614e4979bf92dbea028d524ebab83de8ef0dcd15b347'
   version: '1.7.4'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
@@ -351,9 +351,12 @@ Success criteria must be:
 ## Intake and row output
 
 - Collect these inputs before writing; recommend a default for each and accept an empty answer: feature name (2 to 100 characters), owning domain, goal, key constraints, expected inputs, expected outputs.
-- Write `specs/<stable-id>/spec.md` and the `requirements.md` rows. The spec has prioritized user stories (`### User Story N - <title> (Priority: P1)`) with Given/When/Then scenarios, Edge Cases, Assumptions and out-of-scope items. Number functional requirements `FR-001` and success criteria `SC-001`; each label names the `-R` rows it maps to.
-- Each row states one verifiable behavior and its proving test. Creating a spec never marks a row landed.
-- Put an unresolved question in the spec as `[NEEDS CLARIFICATION: <question>]` with its effect on implementation.
+- Never write a spec header, a row or a rollup by hand; the pipelines generator writes them. Follow "How to add a requirement" in the spec standard (https://github.com/Knuckles-Team/pipelines/blob/main/reference/spec-standard.md#how-to-add-a-requirement).
+- A requirement of an existing family: run `pipelines-hook spec add-row <family> <parent>`. It numbers the child, wires the rollup and writes the test entry, the failure-mode matrix line and the task line.
+- A new family: run `pipelines-hook spec parts`, reuse a listed part or name a new child of the top-level part, then run `pipelines-hook spec new <family> --id <ID> --title <title> --component <component> --part <part>` (add `--label` for a new part).
+- Replace every `[NEEDS CLARIFICATION: ...]` marker the generator wrote with text from the feature description and the code. Put a real open question to the owner with its effect on implementation; the check fails any marker left, so none remains when the spec lands.
+- Each row states one verifiable behavior and its proving test as `path::name`. Creating a spec never marks a row landed.
+- Check the family with `PIPELINES_READINESS_BLOCKING=1 pipelines-hook spec`; each failing line names its fix.
 
 ## Workspace conventions
 
@@ -370,25 +373,25 @@ Create or update the feature specification from a natural language feature descr
 
 ## Steps
 
-1. Generate a 2-4 word short name and the feature directory `specs/<stable-id>` (or the user's `SPECIFY_FEATURE_DIRECTORY`).
-   - Run: `specs/<stable-id>`
+1. Generate a 2-4 word short name and the feature directory `specs/<family>` (or the user's `SPECIFY_FEATURE_DIRECTORY`).
+   - Run: `specs/<family>`
    - Verify: Verify that `ls specs/` lists the directory with no duplicate prefix.
-2. Resolve the template with `.specify/scripts/bash/resolve-template.sh spec-template --json` and write `TEMPLATE_CONTENT` to `specs/<stable-id>/spec.md`.
-   - Run: `.specify/scripts/bash/resolve-template.sh spec-template --json`
-   - Verify: Verify that `head -n 5 specs/<stable-id>/spec.md` shows the template title.
-3. Fill the spec from the feature description, keeping section order, with at most 3 `[NEEDS CLARIFICATION]` markers.
-   - Run: `[NEEDS CLARIFICATION]`
-   - Verify: Verify that `grep -c 'NEEDS CLARIFICATION' specs/<stable-id>/spec.md` prints 3 or less.
-4. Validate the spec against the quality checklist in `specs/<stable-id>/checklists/requirements.md`.
-   - Run: `specs/<stable-id>/checklists/requirements.md`
+2. Write the spec structure with the generator: `pipelines-hook spec new <family> --id <ID> --title <title> --component <component> --part <part>` for a new family, or `pipelines-hook spec add-row <family> <parent>` for a row of an existing family.
+   - Run: `pipelines-hook spec new <family> --id <ID> --title <title> --component <component> --part <part>`
+   - Verify: Verify that `grep -c '^Part:' specs/<family>/spec.md` prints 1.
+3. Replace every generated `[NEEDS CLARIFICATION]` marker with text from the feature description and the code, and put at most 3 real open questions to the owner, because the check fails every marker left.
+   - Run: `PIPELINES_READINESS_BLOCKING=1 pipelines-hook spec`
+   - Verify: Verify that `cat specs/<family>/*.md | grep -c 'NEEDS CLARIFICATION'` prints 3 or less, and 0 before the spec lands.
+4. Validate the spec against the quality checklist in `specs/<family>/checklists/requirements.md`.
+   - Run: `specs/<family>/checklists/requirements.md`
    - Verify: Verify that every item is checked or that each failing item names a concrete fix.
 5. Report the feature directory, the spec file path and the checklist results to the user.
-   - Run: `ls specs/<stable-id>/spec.md`
-   - Verify: Verify that the report names the path printed by `ls specs/<stable-id>/spec.md`.
+   - Run: `ls specs/<family>/spec.md`
+   - Verify: Verify that the report names the path printed by `ls specs/<family>/spec.md`.
 
 ## Outputs
 
-- Verify that the report names the path printed by `ls specs/<stable-id>/spec.md`.
+- Verify that the report names the path printed by `ls specs/<family>/spec.md`.
 
 ## Tool actions
 
@@ -402,17 +405,17 @@ Forbidden:
 
 | Failure | Cause | Recovery |
 | --- | --- | --- |
-| Step 1 fails | The check did not hold: Verify that `ls specs/` lists the directory with no duplicate prefix | Stop, read the output of `specs/<stable-id>`, fix the input it names and run the step again. |
-| Step 2 fails | The check did not hold: Verify that `head -n 5 specs/<stable-id>/spec.md` shows the template title | Derive the directory from the repository root and the stable ID, and copy the section list from `.specify/templates/spec-template.md` |
-| Step 3 fails | The check did not hold: Verify that `grep -c 'NEEDS CLARIFICATION' specs/<stable-id>/spec.md` prints 3 or less | Replace each low-impact marker with a reasonable default recorded under Assumptions, and keep only scope, security and user-experience questions |
+| Step 1 fails | The check did not hold: Verify that `ls specs/` lists the directory with no duplicate prefix | Stop, read the output of `specs/<family>`, fix the input it names and run the step again. |
+| Step 2 fails | The check did not hold: Verify that `grep -c '^Part:' specs/<family>/spec.md` prints 1 | Run `pipelines-hook spec parts` and pass a part it lists, or a new child of the top-level part with `--label`. |
+| Step 3 fails | The check did not hold: Verify that `cat specs/<family>/*.md | grep -c 'NEEDS CLARIFICATION'` prints 3 or less, and 0 before the spec lands | Replace each low-impact marker with a reasonable default recorded under Assumptions, and keep only scope, security and user-experience questions |
 | Step 4 fails | The check did not hold: Verify that every item is checked or that each failing item names a concrete fix | Rewrite each hit as a measurable, technology-agnostic outcome and re-check with the quality checklist |
-| Step 5 fails | The check did not hold: Verify that the report names the path printed by `ls specs/<stable-id>/spec.md` | Rewrite each hit as a measurable, technology-agnostic outcome and re-check with the quality checklist |
+| Step 5 fails | The check did not hold: Verify that the report names the path printed by `ls specs/<family>/spec.md` | Rewrite each hit as a measurable, technology-agnostic outcome and re-check with the quality checklist |
 <!-- spec:end -->
 
 ## Failure recovery
 
 | Failure | Cause | Recovery |
 | --- | --- | --- |
-| The template resolver fails | `.specify/scripts/` is absent or a preset layer is broken | Derive the directory from the repository root and the stable ID, and copy the section list from `.specify/templates/spec-template.md` |
+| `pipelines-hook spec new` refuses the part | No `--part`, or a part outside this repository | Run `pipelines-hook spec parts` and pass a listed part, or a new child of the top-level part with `--label` |
 | More than 3 clarification markers remain | Gaps were left open instead of guessed | Replace each low-impact marker with a reasonable default recorded under Assumptions, and keep only scope, security and user-experience questions |
 | The spec names frameworks or databases | Implementation detail leaked into success criteria | Rewrite each hit as a measurable, technology-agnostic outcome and re-check with the quality checklist |

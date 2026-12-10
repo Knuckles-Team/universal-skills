@@ -7,10 +7,10 @@ This skill is vendored. Do not edit it by hand: put local changes in an overlay.
 - Path: `templates/commands/specify.md`
 - License: MIT (the upstream license text is in `LICENSE`)
 - Transform: `command-md`
-- Synced: 2026-10-31
+- Synced: 2026-12-10
 - Source digest: sha256:e34c3cbc778b7e036a2ccc341eb69d627919453bb8a3bf55a5d019213075146c
 - Local overlays:
-  - `overlays/speckit-specify/10-workspace.md` (sha256 874277aee1fe8607)
-  - `overlays/speckit-specify/20-steps.md` (sha256 3a7aa93127e12d15)
+  - `overlays/speckit-specify/10-workspace.md` (sha256 51085e8b489ff444)
+  - `overlays/speckit-specify/20-steps.md` (sha256 9625a7b981024d3a)
 
 Refresh with `python scripts/sync_upstream_skills.py --update spec-kit`; verify with `--check`.

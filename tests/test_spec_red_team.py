@@ -12,6 +12,7 @@ REPO = Path(__file__).resolve().parents[1]
 RED_TEAM = REPO / "universal_skills" / "skills" / "spec-red-team" / "SKILL.md"
 PLAN_OVERLAY = REPO / "universal_skills" / "overlays" / "speckit-plan" / "10-workspace.md"
 PLAN_SKILL = REPO / "universal_skills" / "skills" / "speckit-plan" / "SKILL.md"
+SKILLS = REPO / "universal_skills" / "skills"
 AGENTS = REPO / "AGENTS.md"
 
 FORMULA_STEPS = (
@@ -76,3 +77,13 @@ def test_plan_step_states_readiness_formula() -> None:
             assert f"{number}. **{step}.**" in body, (path.name, step)
         assert "`spec-red-team`" in body
         assert "only when Phase 0 lists unknowns" not in text
+
+
+def test_specify_and_tasks_call_the_spec_generator() -> None:
+    # spec: US-SPECREADY-R003
+    specify = (SKILLS / "speckit-specify" / "SKILL.md").read_text(encoding="utf-8")
+    tasks = (SKILLS / "speckit-tasks" / "SKILL.md").read_text(encoding="utf-8")
+    assert "pipelines-hook spec new <family>" in specify and "pipelines-hook spec add-row <family> <parent>" in specify
+    assert "pipelines-hook spec parts" in specify and "#how-to-add-a-requirement" in specify
+    assert "Resolve the template with" not in specify
+    assert "`pipelines-hook spec add-row` already write one task line per new row" in tasks
