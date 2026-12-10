@@ -1,0 +1,43 @@
+goal: Attack one spec directory as its independent reviewer, close every finding by a row or a decision,
+  and record the review in research.md.
+outputs:
+- '`## Review` in research.md names a Reviewer different from the Author, and every `R-n` line ends in
+  `Closed by:`.'
+steps:
+- objective: Confirm you are not the author by reading the `Author:` line of the spec's research.md.
+  command: grep -n '^- Author:' specs/<dir>/research.md
+  verify: The Author line names a different agent or person than you.
+  on_failure: Stop and hand the review to another agent; an author never reviews its own spec.
+- objective: Read the spec standard section "Spec readiness" and the change to the spec directory.
+  command: git diff <base> -- specs/<dir>
+  verify: You can list every row the change adds or edits, and its Trigger, Outcome, Refuses and Depends
+    clauses.
+  on_failure: Fetch the base branch with `git fetch origin`, then read the diff against `origin/main`.
+- objective: Check code truth for at least a quarter of the rows and for every row with a refusal code
+    or a lifecycle.
+  command: git grep -n '<REFUSAL_CODE>'
+  verify: Each sampled Trigger starts the behaviour at the cited line, each Outcome is observable there,
+    and each refusal code is declared and reachable.
+  on_failure: Record a finding, correct the row text from the code, and close the finding by that row
+    ID.
+- objective: Challenge every `n/a:` cell of the `## Failure modes` matrix in test-spec.md.
+  command: sed -n '/^## Failure modes/,$p' specs/<dir>/test-spec.md
+  verify: Each `n/a:` reason is true, and each cited covering row really covers that failure.
+  on_failure: Replace the false cell with a covering row ID, or add the missing row, then record the finding.
+- objective: Verify research.md Grounding cites, closed assumptions, gap sweep answers and the four contradiction
+    scopes.
+  command: pipelines-hook spec-id-index
+  verify: Every cite resolves, no assumption is secretly open, and same-repo, cross-repo-index, constitution
+    and ecosystem-boundaries were each searched.
+  on_failure: Add the missing cite or `C-n` line with its resolution, or record a decision `D-n` and close
+    with it.
+- objective: Write `## Review` with a `Reviewer:` line and one `R-n` line per finding, each closed by
+    a row ID or `decided D-n`.
+  command: grep -n '^- R-[0-9]' specs/<dir>/research.md
+  verify: 'Every `R-n` line ends with `Closed by: <row ID>` or `Closed by: decided D-n`, and none is open.'
+  on_failure: Close the open finding by fixing a row or recording a `D-n` under `## Decisions`.
+- objective: Run the readiness gate in blocking mode on the reviewed directory.
+  command: PIPELINES_READINESS_BLOCKING=1 pipelines-hook spec-standard
+  verify: The output holds no `READY-` finding for `specs/<dir>`.
+  on_failure: Read the named finding, fix the element it names, and run `pipelines-hook spec-standard`
+    again.

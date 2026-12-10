@@ -14,3 +14,4 @@ This repository owns the specs with the ID prefix `US`.
 - [`US-CONTENT`](catalog-content/spec.md) — The catalog is served by the SDK content convention.
 - [`US-SKILL-GRAPH-BUILDER`](skill-graph-builder/spec.md) — The builder distills any source into a skill graph.
 - [`US-BUSINESS-ROLES`](business-roles/spec.md) — Business-agnostic workflow skills read the tenant profile and stop at human gates.
+- [`US-SPECREADY`](specready/spec.md) — Skills that write a spec by the readiness formula and review it independently.

@@ -183,7 +183,21 @@ Command ends after Phase 1 design. Report branch, IMPL_PLAN path, and generated 
 
 ### Optional artifacts
 
-Add each optional artifact only where it carries content, and the analysis check requires it there: `contracts/` holds one human-written `.md` contract per cross-repo seam (wire shape, refusal codes, and `Provider:` and `Consumer:` lines that name the row IDs on both sides; no generated contract); `data-model.md` when a row names new types, ontology classes or tables; `quickstart.md` when a row is a `served` behaviour row, naming the scenario or test command that runs its proof; `research.md` only when Phase 0 lists unknowns. File and directory names are lower-case kebab-case; plans live only in `specs/<family>/plan.md`, templates only in `.specify/templates/`, the constitution only in `.specify/memory/`. `checklists/requirements.md` is filled before landing.
+Add each optional artifact only where it carries content, and the analysis check requires it there: `contracts/` holds one human-written `.md` contract per cross-repo seam (wire shape, refusal codes, and `Provider:` and `Consumer:` lines that name the row IDs on both sides; no generated contract); `data-model.md` when a row names new types, ontology classes or tables; `quickstart.md` when a row is a `served` behaviour row, naming the scenario or test command that runs its proof; `research.md` for every spec (see Spec readiness below). File and directory names are lower-case kebab-case; plans live only in `specs/<family>/plan.md`, templates only in `.specify/templates/`, the constitution only in `.specify/memory/`. `checklists/requirements.md` is filled before landing.
+
+## Spec readiness
+
+Write every spec READY by the formula in the spec standard section "Spec readiness" (https://github.com/Knuckles-Team/pipelines/blob/main/reference/spec-standard.md). Start `research.md` from `templates/spec/research.md` of pipelines. `pipelines-hook spec-standard` checks each step as a `READY-` finding.
+
+1. **Grounding.** Before any row, `research.md` `## Grounding` lists every caller, entry point, store, contract and row the change touches, each with a `file:line` or a row ID. Find other repositories' rows with `pipelines-hook spec-id-index`.
+2. **Row shape.** Each non-rollup row holds `Trigger: When|While|If ...`, one `Outcome:` sentence, `Refuses: CODE_A, CODE_B.` or `Refuses: none.`, the bound test as `path::name`, and `Depends:`.
+3. **Failure modes.** `test-spec.md` `## Failure modes` holds one table line per non-rollup row. Each of the eight failure columns cites a covering row of the spec or `n/a: <reason>`.
+4. **Lifecycles.** A lifecycle row carries `Lifecycle: <name>`, and `data-model.md` holds its `## State machine: <name>` edge table with Initial, Terminal, Refusal and Illegal pairs.
+5. **Assumptions.** Each `A-n` is `resolved-by-fact <citation>` or `decided D-n`, with `Decision:` text. No entry stays `open`.
+6. **Gap sweep.** Answer crud, consumers, config, docs, observability, security-privacy, performance, deploy and non-goals with a row ID or `n/a: <reason>`.
+7. **Contradictions.** Write one line each for same-repo, cross-repo-index, constitution and ecosystem-boundaries. Resolve each `C-n`.
+8. **Alternatives.** List each alternative with `Rejected: <reason>`.
+9. **Review.** Write `Author:`, then hand the spec to a different agent. That reviewer runs the `spec-red-team` skill and fills `Reviewer:` and the `R-n` lines.
 
 <!-- spec:begin -->
 ## Goal
