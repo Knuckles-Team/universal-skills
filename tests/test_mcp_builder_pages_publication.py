@@ -32,7 +32,7 @@ ABSENT = object()
 
 
 class PagesAPI:
-    """Reject every endpoint outside repository reads, Pages, and dispatch."""
+    """Reject every endpoint outside repository reads and Pages."""
 
     def __init__(self, site=ABSENT, *, branch="main"):
         self.site = copy.deepcopy(site) if site is not ABSENT else ABSENT
@@ -46,7 +46,7 @@ class PagesAPI:
         }
         self.workflow = {
             "id": 73,
-            "path": ".github/workflows/pages.yml",
+            "path": ".github/workflows/connector.yml",
             "state": "active",
         }
         self.recheck_changes = {}
@@ -88,7 +88,7 @@ class PagesAPI:
                 else self.head
             )
             return {"object": {"sha": sha}}
-        if route == f"{BASE}/actions/workflows/pages.yml" and method == "GET":
+        if route == f"{BASE}/actions/workflows/connector.yml" and method == "GET":
             if self.workflow is None:
                 raise RuntimeError("Workflow is absent")
             return copy.deepcopy(self.workflow)
@@ -101,12 +101,6 @@ class PagesAPI:
             assert data["build_type"] == "workflow"
             self.site = copy.deepcopy(SITE)
             return copy.deepcopy(self.site)
-        if (
-            route == f"{BASE}/actions/workflows/pages.yml/dispatches"
-            and method == "POST"
-        ):
-            assert data == {"ref": self.branch}
-            return {}
         pytest.fail(f"Unexpected API operation: {method} {route}")
 
 
@@ -114,7 +108,7 @@ def provision(remote):
     return pages.provision(remote, REPOSITORY, REPOSITORY_ID, remote.branch, HEAD)
 
 
-def test_absent_pages_created_once_then_dispatches_rechecked_branch():
+def test_absent_pages_created_once_then_rechecks_branch_without_dispatch():
     remote = PagesAPI(branch="release/docs")
     result = provision(remote)
     assert result == {
@@ -122,32 +116,18 @@ def test_absent_pages_created_once_then_dispatches_rechecked_branch():
         "head": HEAD,
         "url": SITE["html_url"],
         "configured": True,
-        "dispatch_requested": True,
+        "dispatch_requested": False,
         "deployment_verified": False,
     }
-    assert remote.writes == [
-        (f"{BASE}/pages", "POST", {"build_type": "workflow"}),
-        (
-            f"{BASE}/actions/workflows/pages.yml/dispatches",
-            "POST",
-            {"ref": "release/docs"},
-        ),
-    ]
+    assert remote.writes == [(f"{BASE}/pages", "POST", {"build_type": "workflow"})]
     assert remote.repository_reads >= 2
-    dispatch = next(
-        i for i, call in enumerate(remote.calls) if call[0].endswith("/dispatches")
-    )
     creation = next(
         i
         for i, call in enumerate(remote.calls)
         if call[:2] == (f"{BASE}/pages", "POST")
     )
-    assert any(
-        call[:2] == (BASE, "GET") for call in remote.calls[creation + 1 : dispatch]
-    )
-    assert any(
-        "/git/ref/heads/" in call[0] for call in remote.calls[creation + 1 : dispatch]
-    )
+    assert any(call[:2] == (BASE, "GET") for call in remote.calls[creation + 1 :])
+    assert any("/git/ref/heads/" in call[0] for call in remote.calls[creation + 1 :])
 
 
 def test_existing_custom_domain_is_preserved_without_pages_mutation():
@@ -160,9 +140,7 @@ def test_existing_custom_domain_is_preserved_without_pages_mutation():
     result = provision(remote)
     assert result["url"] == custom["html_url"]
     assert remote.site == custom
-    assert remote.writes == [
-        (f"{BASE}/actions/workflows/pages.yml/dispatches", "POST", {"ref": "main"})
-    ]
+    assert remote.writes == []
     assert remote.repository_reads >= 2
     assert not result["deployment_verified"]
 
@@ -179,47 +157,47 @@ def test_existing_custom_domain_is_preserved_without_pages_mutation():
         {"default_branch": "other"},
     ],
 )
-@pytest.mark.parametrize("phase", ["initial", "before_creation", "before_dispatch"])
-def test_repository_drift_never_dispatches_or_changes_visibility(changes, phase):
+@pytest.mark.parametrize("phase", ["initial", "before_creation", "after_creation"])
+def test_repository_drift_never_changes_visibility(changes, phase):
     remote = PagesAPI()
     if phase == "initial":
         remote.repository.update(changes)
     else:
         remote.recheck_changes = changes
-        remote.recheck_after = 3 if phase == "before_dispatch" else 2
+        remote.recheck_after = 3 if phase == "after_creation" else 2
     with pytest.raises((ValueError, RuntimeError, PermissionError)):
         provision(remote)
-    assert not any(route.endswith("/dispatches") for route, _, _ in remote.writes)
+    assert not any("/dispatches" in route for route, _, _ in remote.writes)
     assert all(
         route == f"{BASE}/pages" and method == "POST"
         for route, method, _ in remote.writes
     )
     assert remote.writes == (
         [(f"{BASE}/pages", "POST", {"build_type": "workflow"})]
-        if phase == "before_dispatch"
+        if phase == "after_creation"
         else []
     )
 
 
-@pytest.mark.parametrize("phase", ["initial", "before_creation", "before_dispatch"])
-def test_head_drift_never_dispatches(phase):
+@pytest.mark.parametrize("phase", ["initial", "before_creation", "after_creation"])
+def test_head_drift_never_reports_a_receipt(phase):
     remote = PagesAPI()
     if phase == "initial":
         remote.head = "c" * 40
     else:
         remote.recheck_head = "c" * 40
-        remote.recheck_after = 3 if phase == "before_dispatch" else 2
+        remote.recheck_after = 3 if phase == "after_creation" else 2
     with pytest.raises((ValueError, RuntimeError)):
         provision(remote)
-    assert not any(route.endswith("/dispatches") for route, _, _ in remote.writes)
+    assert not any("/dispatches" in route for route, _, _ in remote.writes)
     assert remote.writes == (
         [(f"{BASE}/pages", "POST", {"build_type": "workflow"})]
-        if phase == "before_dispatch"
+        if phase == "after_creation"
         else []
     )
 
 
-def test_existing_pages_repository_drift_prevents_dispatch_without_mutation():
+def test_existing_pages_repository_drift_prevents_receipt_without_mutation():
     remote = PagesAPI(SITE)
     remote.recheck_changes = {"private": True}
     with pytest.raises(RuntimeError):
@@ -245,7 +223,7 @@ def test_explicit_identity_branch_and_head_required_before_api(arguments):
 
 
 @pytest.mark.parametrize("readback", [{}, SITE | {"public": False}])
-def test_new_pages_readback_must_be_verified_before_dispatch(readback):
+def test_new_pages_readback_must_be_verified_before_receipt(readback):
     remote = PagesAPI()
 
     def api(route, method="GET", data=None, **kwargs):
@@ -297,7 +275,6 @@ def test_missing_or_inactive_workflow_prevents_any_pages_mutation(workflow):
     [
         ("GET", "/pages"),
         ("POST", "/pages"),
-        ("POST", "/actions/workflows/pages.yml/dispatches"),
     ],
 )
 def test_provider_errors_and_uncertain_writes_are_not_retried(method, path):
@@ -306,8 +283,7 @@ def test_provider_errors_and_uncertain_writes_are_not_retried(method, path):
     with pytest.raises(RuntimeError):
         provision(remote)
     assert sum(call[:2] == remote.fail_at for call in remote.calls) == 1
-    if path == "/pages":
-        assert not any(route.endswith("/dispatches") for route, _, _ in remote.writes)
+    assert not any("/dispatches" in route for route, _, _ in remote.writes)
     assert all(method == "POST" for _, method, _ in remote.writes)
 
 
@@ -315,7 +291,7 @@ def test_provider_errors_and_uncertain_writes_are_not_retried(method, path):
 def public_source(tmp_path):
     for name, content in {
         "README.md": "Reviewed connector\n",
-        ".github/workflows/pages.yml": "name: Pages\non: workflow_dispatch\n",
+        ".github/workflows/connector.yml": "name: Connector\non: workflow_dispatch\n",
         "mkdocs.yml": "site_name: Connector\n",
         "docs/index.md": "# Connector\n",
     }.items():
@@ -403,7 +379,7 @@ def test_publication_defaults_private_and_only_public_provisions_attested_tree(
         calls.append(repository)
         return {
             "configured": True,
-            "dispatch_requested": True,
+            "dispatch_requested": False,
             "deployment_verified": False,
         }
 
@@ -422,7 +398,7 @@ def test_publication_defaults_private_and_only_public_provisions_attested_tree(
     if visibility == "public":
         expected["pages"] = {
             "configured": True,
-            "dispatch_requested": True,
+            "dispatch_requested": False,
             "deployment_verified": False,
         }
     assert result == expected
@@ -430,7 +406,7 @@ def test_publication_defaults_private_and_only_public_provisions_attested_tree(
 
 
 @pytest.mark.parametrize(
-    "missing", [".github/workflows/pages.yml", "mkdocs.yml", "docs/index.md"]
+    "missing", [".github/workflows/connector.yml", "mkdocs.yml", "docs/index.md"]
 )
 def test_publication_requires_checked_docs_assets_before_remote_calls(
     public_source, monkeypatch, missing
@@ -505,8 +481,7 @@ def test_public_publication_uses_shared_pages_helper_after_tree_readback(
     def api(route, method="GET", data=None, **kwargs):
         if route in {
             f"{BASE}/pages",
-            f"{BASE}/actions/workflows/pages.yml",
-            f"{BASE}/actions/workflows/pages.yml/dispatches",
+            f"{BASE}/actions/workflows/connector.yml",
         }:
             assert remote.tree_verified and remote.head == HEAD
             return PagesAPI.__call__(remote, route, method, data, **kwargs)
@@ -528,13 +503,11 @@ def test_public_publication_uses_shared_pages_helper_after_tree_readback(
         "head": HEAD,
         "url": SITE["html_url"],
         "configured": True,
-        "dispatch_requested": True,
+        "dispatch_requested": False,
         "deployment_verified": False,
     }
-    assert remote.writes[-2:] == [
-        (f"{BASE}/pages", "POST", {"build_type": "workflow"}),
-        (f"{BASE}/actions/workflows/pages.yml/dispatches", "POST", {"ref": "main"}),
-    ]
+    assert remote.writes[-1:] == [(f"{BASE}/pages", "POST", {"build_type": "workflow"})]
+    assert not any("/dispatches" in route for route, _, _ in remote.writes)
 
 
 @pytest.mark.parametrize("visibility", [None, "private", "public", "internal"])
@@ -626,18 +599,13 @@ def test_failed_write_404_is_not_allowed_absence_or_retried(monkeypatch):
     assert len(calls) == 1
 
 
-def test_empty_successful_204_dispatch_response_is_accepted(monkeypatch):
+def test_empty_successful_204_response_is_accepted(monkeypatch):
     monkeypatch.setattr(
         publisher.subprocess,
         "run",
         lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout="", stderr=""),
     )
-    assert (
-        publisher.api(
-            f"{BASE}/actions/workflows/pages.yml/dispatches", "POST", {"ref": "main"}
-        )
-        == {}
-    )
+    assert publisher.api(f"{BASE}/pages", "POST", {"build_type": "workflow"}) == {}
 
 
 @pytest.mark.parametrize("actor", ["Operator", "Other"])

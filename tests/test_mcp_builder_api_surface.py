@@ -312,7 +312,8 @@ def test_upstream_proxy_is_off_by_default_and_switches_per_connector(tmp_path, m
     assert not re.search(r"https?://", module_text), "the repository ships no upstream host"
     assert "SHOP_UPSTREAM_PROXY" in module_text and "SHOP_UPSTREAM_URL" in module_text
     assert "upstreams=UPSTREAMS" in (repo / PKG / "__init__.py").read_text(encoding="utf-8")
-    assert "SHOP_UPSTREAM_PROXY=true" in (repo / "README.md").read_text(encoding="utf-8")
+    readme = (repo / "README.md").read_text(encoding="utf-8")
+    assert "`SHOP_UPSTREAM_PROXY`" in readme and "off by default" in readme
 
     off, connector = _import_upstreams(repo, monkeypatch)
     assert off.UPSTREAMS == () and connector.upstreams == ()

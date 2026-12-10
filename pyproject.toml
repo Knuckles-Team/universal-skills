@@ -32,6 +32,10 @@ test = [
     "rfc3986-validator>=0.1.1",
     "rfc3339-validator>=0.1.4",
     "regex==2026.9.29",
+    # The Pages contract tests run mkdocs; the generated-connector gate test runs codespell.
+    "mkdocs==1.6.1",
+    "mkdocs-material==9.7.6",
+    "codespell>=2.4.1",
 ]
 agent-browser = []
 agent-spawner = []

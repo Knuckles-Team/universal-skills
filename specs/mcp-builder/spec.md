@@ -58,6 +58,16 @@ A maintainer points the scaffold at an OpenAPI document and gets a connector wit
 2. **Given** a destructive operation, **When** the connector serves it, **Then** it carries the destructive annotation and asks for confirmation.
 3. **Given** the optional upstream switch is off, **When** the connector starts, **Then** it serves its API tools alone.
 
+### User Story 6 - Start at the fleet standard (Priority: P1)
+
+A maintainer generates a connector and gets the files and content the fleet converges on, so that the first push passes CI and the spec gates without hand edits.
+
+**Acceptance scenarios**
+
+1. Given a fleet name, When the maintainer runs the scaffold, Then the tree carries one connector workflow, a licence, `pytest.ini`, the `test` extra and the standard README.
+2. Given a generated connector, When the pipelines spec gate runs, Then only the pending reviewer is reported.
+3. Given a generated tool that takes an id, When it is called with an empty id, Then it refuses with `NOT_FOUND` before any request.
+
 ## Edge Cases
 
 - `complete` never overwrites a file; an `owl:imports` of the core ontology yields a printed suggestion only.
@@ -70,7 +80,7 @@ A maintainer points the scaffold at an OpenAPI document and gets a connector wit
 
 ## Assumptions
 
-- The SDK floor is 0.13.0 and the generated dependency stays below 0.14.
+- The SDK floor is 0.15.1 and the generated dependency stays below 0.16.
 - The pipelines gates and the core ontology revision are fetched by the tests and need no local checkout.
 - Existing connectors are migrated by their own repositories, not by this scaffold.
 

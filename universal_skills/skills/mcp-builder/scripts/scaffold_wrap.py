@@ -82,22 +82,46 @@ tool the connector always serves. Add a contract per provider task once the
 upstream is mounted.
 \"\"\"
 
-from scion_sdk.surface_contracts import BusinessRole, DataLocation, Refusal, SurfaceLink, ToolStep, ToolUseContract
+from scion_sdk.surface_contracts import (
+    BusinessRole,
+    DataLocation,
+    Refusal,
+    SurfaceLink,
+    ToolStep,
+    ToolUseContract,
+)
 
 CONTRACTS = (
     ToolUseContract(
         "check-upstream",
         (
             ToolStep("registry_list_namespaces", result=("name",)),
-            ToolStep("registry_status", params=("name",), result=("name", "state"), refusals=(Refusal("CREDENTIAL_UNSET", "the upstream credential is not set"),)),
+            ToolStep(
+                "registry_status",
+                params=("name",),
+                result=("name", "state"),
+                refusals=(Refusal("CREDENTIAL_UNSET", "the credential is not set"),),
+            ),
         ),
     ),
-    ToolUseContract("read-refusal-codes", (ToolStep("connector_refusal_codes", result=("code",)),)),
+    ToolUseContract(
+        "read-refusal-codes",
+        (ToolStep("connector_refusal_codes", result=("code",)),),
+    ),
     ToolUseContract(
         "switch-upstream",
         (
-            ToolStep("registry_activate", params=("name",), result=("name", "state"), refusals=(Refusal("CREDENTIAL_UNSET", "the upstream credential is not set"),)),
-            ToolStep("registry_deactivate", params=("name",), result=("name", "state")),
+            ToolStep(
+                "registry_activate",
+                params=("name",),
+                result=("name", "state"),
+                refusals=(Refusal("CREDENTIAL_UNSET", "the credential is not set"),),
+            ),
+            ToolStep(
+                "registry_deactivate",
+                params=("name",),
+                result=("name", "state"),
+            ),
         ),
     ),
 )
@@ -121,8 +145,20 @@ LINKS = (
         skills=("{short}-operations",),
     ),
 )
-LOCATIONS = (DataLocation("{short_snake}_upstream", ("{Class}Operation",), "{upper}_UPSTREAM_URL", "registry_status"),)
-ROLES = (BusinessRole("steward", tasks=("check-upstream", "switch-upstream", "read-refusal-codes")),)
+LOCATIONS = (
+    DataLocation(
+        "{short_snake}_upstream",
+        ("{Class}Operation",),
+        "{upper}_UPSTREAM_URL",
+        "registry_status",
+    ),
+)
+ROLES = (
+    BusinessRole(
+        "steward",
+        tasks=("check-upstream", "switch-upstream", "read-refusal-codes"),
+    ),
+)
 """
 
 GOVERNANCE = """\"\"\"Governance on every served {Display} tool: refusals, approval, scope and audit.
@@ -157,6 +193,7 @@ __all__ = [
 ]
 
 AUDIT = logging.getLogger("{pkg}.audit")
+LOG = logging.getLogger("{pkg}.upstream")
 
 WRITE_NOT_APPROVED = "WRITE_NOT_APPROVED"
 SCOPE_NOT_ALLOWED = "SCOPE_NOT_ALLOWED"
@@ -262,7 +299,9 @@ class GovernanceMiddleware(Middleware):
             approval = "confirmed"
         try:
             result = await call_next(context)
-        except Exception as error:  # every upstream failure becomes a typed code
+        except Exception as error:
+            # Every upstream failure becomes a typed code; the trace goes to the log only.
+            LOG.warning("upstream call failed", exc_info=True)
             return _refusal(_failure_code(error), type(error).__name__)
         if write:
             caller = getattr(context.fastmcp_context, "client_id", None)
@@ -353,6 +392,8 @@ TEST_GOVERNANCE = """\"\"\"Governance of the wrapped upstream: approval, scope, 
 import asyncio
 from types import SimpleNamespace
 
+import pytest
+
 from {pkg} import governance
 from {pkg}.upstreams import NAMESPACE
 
@@ -368,6 +409,8 @@ def _context(name, arguments=None):
     )
 
 
+# spec: {spec_id}-R003
+@pytest.mark.spec("{spec_id}-R003")
 def test_write_verbs_and_read_only_annotation():
     assert governance.is_write(f"{{NAMESPACE}}_post_items")
     assert governance.is_write(f"{{NAMESPACE}}_delete_items_id")
@@ -427,19 +470,27 @@ async def _test_foreign_scope_refused_before_upstream(monkeypatch):
     assert sent == []
 
 
+# spec: {spec_id}-R006
+@pytest.mark.spec("{spec_id}-R006")
 def test_audit_record_redacts_secrets():
     record = governance._redacted({{"name": "a", "api_token": "s3cret"}})
     assert record == {{"api_token": "<redacted>", "name": "a"}}
 
 
+# spec: {spec_id}-R003
+@pytest.mark.spec("{spec_id}-R003")
 def test_unapproved_write_sends_nothing_upstream(monkeypatch):
     asyncio.run(_test_unapproved_write_sends_nothing_upstream(monkeypatch))
 
 
+# spec: {spec_id}-R004
+@pytest.mark.spec("{spec_id}-R004")
 def test_each_failure_has_a_typed_code(monkeypatch):
     asyncio.run(_test_each_failure_has_a_typed_code(monkeypatch))
 
 
+# spec: {spec_id}-R005
+@pytest.mark.spec("{spec_id}-R005")
 def test_foreign_scope_refused_before_upstream(monkeypatch):
     asyncio.run(_test_foreign_scope_refused_before_upstream(monkeypatch))
 """
@@ -455,6 +506,7 @@ import asyncio
 import os
 import socket
 
+import pytest
 from fastmcp import Client, FastMCP
 
 
@@ -533,6 +585,8 @@ async def _test_served_tools_cover_upstream_with_typed_schemas(monkeypatch):
             task.cancel()
 
 
+# spec: {spec_id}-R002
+@pytest.mark.spec("{spec_id}-R002")
 def test_served_tools_cover_upstream_with_typed_schemas(monkeypatch):
     asyncio.run(_test_served_tools_cover_upstream_with_typed_schemas(monkeypatch))
 """
@@ -541,9 +595,13 @@ TEST_UPSTREAMS = """\"\"\"The upstream declaration ships no host and holds a cre
 
 import importlib
 
+import pytest
+
 from {pkg} import upstreams
 
 
+# spec: {spec_id}-R001
+@pytest.mark.spec("{spec_id}-R001")
 def test_upstream_declared_without_host(monkeypatch):
     monkeypatch.delenv(upstreams.URL_SETTING, raising=False)
     assert importlib.reload(upstreams).UPSTREAMS == ()
@@ -605,11 +663,3 @@ SCHEMA_VERSION = 1
 SOURCES = ()
 """
 
-SPEC_ROWS = (
-    ("R001", "Declare the upstream", "The connector must declare one upstream MCP server in `{pkg}/upstreams.py` with a credential reference and a TLS profile setting. The repository must ship no host name.", "tests/test_upstreams.py::test_upstream_declared_without_host"),
-    ("R002", "Serve every upstream tool typed", "The connector must serve every upstream tool as `{short_snake}_<tool>` with a typed input schema.", "tests/test_coverage.py::test_served_tools_cover_upstream_with_typed_schemas"),
-    ("R003", "Write approval", "Every write tool must ask for approval through the SDK confirmation. An unapproved write must send nothing upstream.", "tests/test_governance.py::test_unapproved_write_sends_nothing_upstream"),
-    ("R004", "Typed refusals", "An unset credential, a rate limit and an upstream error must each return a typed code.", "tests/test_governance.py::test_each_failure_has_a_typed_code"),
-    ("R005", "Scope allow list", "A call that names a scope outside the allow list must be refused before any upstream request.", "tests/test_governance.py::test_foreign_scope_refused_before_upstream"),
-    ("R006", "Audit", "Every write must record the tool, the arguments, the caller and the approval. The record must hold no credential.", "tests/test_governance.py::test_audit_record_redacts_secrets"),
-)

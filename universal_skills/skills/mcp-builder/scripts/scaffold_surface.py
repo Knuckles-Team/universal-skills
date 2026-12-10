@@ -13,6 +13,7 @@ import json
 from typing import Any
 
 from api_surface import Operation, Param, snake
+from scaffold_standard import refusal_fields
 
 _SAMPLES = {"str": '"x"', "int": "1", "float": "1.0", "bool": "True", "list[Any]": "[]", "dict[str, Any]": "{}", "Any": '"x"'}
 _VERB_CALL = {"GET": "get", "HEAD": "head", "POST": "post", "PUT": "put", "PATCH": "patch", "DELETE": "delete"}
@@ -33,6 +34,18 @@ def _signature(params: tuple[Param, ...]) -> str:
     return ", ".join(parts)
 
 
+def _def(operation: Operation) -> list[str]:
+    """The `def` line, wrapped the way the formatter wraps it when it exceeds the line limit."""
+    one = f"    def {operation.name}({_signature(operation.params)}) -> dict[str, Any]:"
+    if len(one) <= 88:
+        return [one]
+    inner = f"        {_signature(operation.params)}"
+    if len(inner) <= 88:
+        return [f"    def {operation.name}(", inner, "    ) -> dict[str, Any]:"]
+    args = ["self"] + [f"{p.name}: {p.type}" if p.required else f"{p.name}: {p.type} | None = None" for p in operation.params]
+    return [f"    def {operation.name}("] + [f"        {arg}," for arg in args] + ["    ) -> dict[str, Any]:"]
+
+
 def _path_literal(operation: Operation) -> str:
     path = operation.path
     for param in operation.params:
@@ -45,9 +58,9 @@ def _method(operation: Operation) -> str:
     lines = []
     if operation.risk == "destructive":
         lines.append("    @destructive_operation")
+    lines += _def(operation) + [f'        """{operation.method} {operation.path}: {_clean(operation.summary)}."""']
+    lines += [f'        _require_id({p.name}, "{p.name}")' for p in operation.params if p.place == "path"]
     lines += [
-        f"    def {operation.name}({_signature(operation.params)}) -> dict[str, Any]:",
-        f'        """{operation.method} {operation.path}: {_clean(operation.summary)}."""',
         "        return _result(",
         f"            self._http.{_VERB_CALL[operation.method]}(",
         f"                {_path_literal(operation)},",
@@ -67,8 +80,20 @@ def _method(operation: Operation) -> str:
 
 def api_client(n: dict[str, str], operations: list[Operation], source: str) -> str:
     """The `Api` class: one public method per operation."""
+    n = {**refusal_fields(False), **n}
     destructive = any(o.risk == "destructive" for o in operations)
-    imports = "from typing import Any\n" + ("\nfrom scion_sdk.mcp.destructive import destructive_operation\n" if destructive else "")
+    guarded = any(p.place == "path" for o in operations for p in o.params)
+    imports = "from typing import Any" + (n["refusal_import"] if guarded else "") + "\n"
+    if destructive:
+        imports += ("" if guarded and n["refusal_import"] else "\n") + "from scion_sdk.mcp.destructive import destructive_operation\n"
+    guard = (
+        'def _require_id(value: Any, name: str = "id") -> None:\n'
+        '    """Refuse an empty path argument with the code `connector_contracts.py` declares, before any request."""\n'
+        '    if value is None or value == "":\n'
+        f"        {n['refusal_raise']}\n\n\n"
+        if guarded
+        else ""
+    )
     methods = "\n\n".join(_method(o) for o in operations)
     return (
         f'"""The {n["Display"]} API operations, generated from {source}. The SDK serves one MCP tool per public method.\n\n'
@@ -82,6 +107,7 @@ def api_client(n: dict[str, str], operations: list[Operation], source: str) -> s
         "def _result(response: Any) -> dict[str, Any]:\n"
         '    """The decoded body, or an empty object for a reply with no body."""\n'
         '    return response.json() if getattr(response, "content", b"") else {}\n\n\n'
+        f"{guard}"
         "class Api:\n"
         f'    """One method per {n["Display"]} API operation."""\n\n'
         "    def __init__(self, http: Any) -> None:\n"
@@ -90,12 +116,13 @@ def api_client(n: dict[str, str], operations: list[Operation], source: str) -> s
     )
 
 
-def _sample_call(operation: Operation) -> tuple[str, dict[str, str]]:
+def _sample_call(operation: Operation, empty_path: bool = False) -> tuple[str, dict[str, str]]:
+    """The path as sent and the sample arguments; `empty_path` leaves each path argument empty."""
     path, arguments = operation.path, {}
     for param in operation.params:
         if param.place == "path":
             path = path.replace("{" + param.wire + "}", "1")
-            arguments[param.name] = '"1"'
+            arguments[param.name] = '""' if empty_path else '"1"'
         elif param.required:
             arguments[param.name] = _SAMPLES.get(param.type, '"x"')
     return path, arguments
@@ -103,18 +130,27 @@ def _sample_call(operation: Operation) -> tuple[str, dict[str, str]]:
 
 def client_tests(n: dict[str, str], operations: list[Operation]) -> str:
     """One data row per operation, and a test that the class holds exactly those methods."""
-    rows = []
+    n = {**refusal_fields(False), **n}
+    rows, guarded = [], []
     for operation in operations:
         path, arguments = _sample_call(operation)
         args = "{" + ", ".join(f'"{k}": {v}' for k, v in arguments.items()) + "}"
         rows.append(f'    ("{operation.name}", "{_VERB_CALL[operation.method]}", "{path}", {args}),')
-    return (
+        if any(p.place == "path" for p in operation.params):
+            empty = _sample_call(operation, empty_path=True)[1]
+            guarded.append(f'    ("{operation.name}", {{' + ", ".join(f'"{k}": {v}' for k, v in empty.items()) + "}),")
+    sid = n["spec_id"]
+    text = (
         f'"""Tests of the {n["Display"]} client logic. SDK behavior is tested by the SDK plugin."""\n\n'
         "from unittest.mock import MagicMock\n\n"
         "import pytest\n\n"
-        f"from {n['pkg']}.api_client import Api\n\n"
+        f"from {n['pkg']}.api_client import Api\n"
+        + (f"from {n['pkg']}.connector_contracts import CONTRACTS\n" if guarded else "")
+        + "\n"
         "# (method, HTTP verb, path as sent, arguments)\n"
         "OPERATIONS = (\n" + "\n".join(rows) + "\n)\n\n\n"
+        f"# spec: {sid}-R001\n"
+        f'@pytest.mark.spec("{sid}-R001")\n'
         '@pytest.mark.parametrize(("name", "verb", "path", "arguments"), OPERATIONS)\n'
         "def test_each_operation_calls_its_endpoint(name, verb, path, arguments):\n"
         "    http = MagicMock()\n"
@@ -122,10 +158,34 @@ def client_tests(n: dict[str, str], operations: list[Operation]) -> str:
         "    call = getattr(http, verb)\n"
         "    call.assert_called_once()\n"
         "    assert call.call_args.args[0] == path\n\n\n"
+        f"# spec: {sid}-R001\n"
+        f'@pytest.mark.spec("{sid}-R001")\n'
         "def test_the_class_holds_one_public_method_per_operation():\n"
         '    public = sorted(name for name in vars(Api) if not name.startswith("_"))\n'
         "    assert public == sorted(name for name, *_ in OPERATIONS)\n"
     )
+    if guarded:
+        text += (
+            "\n\n# (method, arguments with the path argument empty)\n"
+            "GUARDED = (\n" + "\n".join(guarded) + "\n)\n\n\n"
+            f"# spec: {sid}-R002\n"
+            f'@pytest.mark.spec("{sid}-R002")\n'
+            '@pytest.mark.parametrize(("name", "arguments"), GUARDED)\n'
+            "def test_an_empty_id_refuses_with_not_found(name, arguments):\n"
+            "    declared = {\n"
+            "        refusal.code\n"
+            "        for contract in CONTRACTS\n"
+            "        for step in contract.steps\n"
+            "        for refusal in step.refusals\n"
+            "    }\n"
+            '    assert "NOT_FOUND" in declared\n'
+            "    http = MagicMock()\n"
+            f"    with pytest.raises({n['refusal_exception']}) as error:\n"
+            "        getattr(Api(http), name)(**arguments)\n"
+            f"    {n['refusal_assert']}\n"
+            "    assert http.method_calls == []\n"
+        )
+    return text
 
 
 def sources(n: dict[str, str], operations: list[Operation]) -> tuple[str, list[tuple[str, str]]]:
@@ -159,11 +219,6 @@ def sources(n: dict[str, str], operations: list[Operation]) -> tuple[str, list[t
     return text, found
 
 
-def _tuple(values: list[str]) -> str:
-    inner = ", ".join(json.dumps(v) for v in values)
-    return f"({inner},)" if len(values) == 1 else f"({inner})"
-
-
 def _groups(operations: list[Operation]) -> dict[str, list[Operation]]:
     groups: dict[str, list[Operation]] = {}
     for operation in operations:
@@ -171,38 +226,68 @@ def _groups(operations: list[Operation]) -> dict[str, list[Operation]]:
     return groups
 
 
+LINE_LIMIT = 88
+
+
+def _field(indent: str, label: str, items: list[str]) -> list[str]:
+    """`label=(items)` as one line when it fits, else one item per line with a trailing comma."""
+    one = f"{indent}{label}=({', '.join(items)}{',' if len(items) == 1 else ''}),"
+    if len(one) <= LINE_LIMIT:
+        return [one]
+    return [f"{indent}{label}=("] + [f"{indent}    {item}," for item in items] + [f"{indent}),"]
+
+
+def _quoted(values: list[str]) -> list[str]:
+    return [json.dumps(v) for v in values]
+
+
 def contracts(n: dict[str, str], operations: list[Operation], located: list[tuple[str, str]]) -> str:
     """The tool-use contracts, links, data locations and roles: one task per resource group."""
     prefix, short = n["short_snake"], n["short"]
-    tasks, steps_text, links = [], [], []
+    tasks, body, links = [], [], []
+    refusing = False
     for resource, group in _groups(operations).items():
         task = f"{short}-{resource.replace('_', '-')}"
         tasks.append(task)
         steps = []
         for operation in group:
             params = [p.name for p in operation.params if p.required]
-            refusal = ', refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)' if any(p.place == "path" for p in operation.params) else ""
-            steps.append(f'            ToolStep("{prefix}_{operation.name}", params={_tuple(params) if params else "()"}, result=("id",){refusal}),')
-        steps_text.append(f'    ToolUseContract(\n        "{task}",\n        (\n' + "\n".join(steps) + "\n        ),\n    ),")
-        tools = [f"{prefix}_{o.name}" for o in group]
-        links.append(
-            f'    SurfaceLink(\n        "{task}",\n        tools={_tuple(tools)},\n'
-            f'        prompts=("{short}-operator", "{short}-steward"),\n        skills=("{short}-operations",),\n    ),'
-        )
-    locations = [
-        f'DataLocation("{sid}", ("{n["Class"]}Item",), "{n["upper"]}_BASE_URL", "{tool}", federation_key="id")' for sid, tool in located
-    ]
-    location_text = "(" + ", ".join(locations) + ("," if len(locations) == 1 else "") + ")" if locations else "()"
+            step = ["            ToolStep(", f'                "{prefix}_{operation.name}",'] + _field("                ", "params", _quoted(params))
+            step.append('                result=("id",),')
+            if any(p.place == "path" for p in operation.params):
+                refusing = True
+                step.append('                refusals=(Refusal("NOT_FOUND", "no record has the id"),),')
+            steps += step + ["            ),"]
+        body.append(f'    ToolUseContract(\n        "{task}",\n        (\n' + "\n".join(steps) + "\n        ),\n    ),")
+        link = ["    SurfaceLink(", f'        "{task}",']
+        link += _field("        ", "tools", _quoted([f"{prefix}_{o.name}" for o in group]))
+        link += [f'        prompts=("{short}-operator", "{short}-steward"),', f'        skills=("{short}-operations",),', "    ),"]
+        links.append("\n".join(link))
+    if located:
+        locations = ["LOCATIONS = ("]
+        for sid, tool in located:
+            locations += [
+                "    DataLocation(",
+                f'        "{sid}",',
+                f'        ("{n["Class"]}Item",),',
+                f'        "{n["upper"]}_BASE_URL",',
+                f'        "{tool}",',
+                '        federation_key="id",',
+                "    ),",
+            ]
+        locations.append(")")
+    else:
+        locations = ["LOCATIONS = ()"]
+    roles = ["ROLES = (", "    BusinessRole(", '        "steward",'] + _field("        ", "tasks", _quoted(tasks)) + ["    ),", ")"]
+    names = ["BusinessRole"] + (["DataLocation"] if located else []) + (["Refusal"] if refusing else []) + ["SurfaceLink", "ToolStep", "ToolUseContract"]
     return (
         f'"""What the {n["Display"]} surface declares: tool use, links, data locations and roles.\n\n'
         'The SDK serves these as the `ontology://` contracts resource and answers "how\n'
         'do I do task X" from them. Every tool is called by a step and named by a link.\n'
         '"""\n\n'
-        "from scion_sdk.surface_contracts import BusinessRole, DataLocation, Refusal, SurfaceLink, ToolStep, ToolUseContract\n\n"
-        "CONTRACTS = (\n" + "\n".join(steps_text) + "\n)\n"
-        "LINKS = (\n" + "\n".join(links) + "\n)\n"
-        f"LOCATIONS = {location_text}\n"
-        f'ROLES = (BusinessRole("steward", tasks={_tuple(tasks)}),)\n'
+        "from scion_sdk.surface_contracts import (\n" + "".join(f"    {name},\n" for name in names) + ")\n\n"
+        "CONTRACTS = (\n" + "\n".join(body) + "\n)\n"
+        "LINKS = (\n" + "\n".join(links) + "\n)\n" + "\n".join(locations) + "\n" + "\n".join(roles) + "\n"
     )
 
 

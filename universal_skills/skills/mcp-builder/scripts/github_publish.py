@@ -185,12 +185,12 @@ def publish(root, owner, name, checks, expected_login, *, visibility="private"):
     if "README.md" not in captured:
         raise ValueError("Generated source must include README.md")
     if not private and not {
-        ".github/workflows/pages.yml",
+        ".github/workflows/connector.yml",
         "mkdocs.yml",
         "docs/index.md",
     }.issubset(captured):
         raise ValueError(
-            "Public publication requires the checked Pages workflow and docs"
+            "Public publication requires the checked connector workflow and docs"
         )
     create_route = preflight(owner, name, expected_login)
     repository = f"{owner}/{name}"

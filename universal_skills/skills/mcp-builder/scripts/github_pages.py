@@ -1,4 +1,9 @@
-"""Provision the checked public repository's existing Actions Pages workflow."""
+"""Configure Pages for the checked public repository's connector pipeline.
+
+The one connector workflow (`.github/workflows/connector.yml`) publishes Pages
+when a `v*` tag is pushed. Pages therefore has no dispatch of its own: this
+module configures the site and verifies the source, and a tag push deploys.
+"""
 
 from __future__ import annotations
 
@@ -41,8 +46,12 @@ def site_url(page):
     return url
 
 
+#: The one workflow a connector carries; a `v*` tag push runs its Pages job.
+WORKFLOW = "connector.yml"
+
+
 def provision(api, repository, repository_id, branch, expected_head):
-    """Configure once and request one build; live deployment needs separate proof."""
+    """Configure Pages once; a `v*` tag push deploys it, and live deployment needs separate proof."""
     if (
         not re.fullmatch(
             r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*", repository
@@ -54,9 +63,9 @@ def provision(api, repository, repository_id, branch, expected_head):
     ):
         raise ValueError("Explicit repository identity, branch and head are required")
     verify_target(api, repository, repository_id, branch, expected_head)
-    workflow = f"repos/{repository}/actions/workflows/pages.yml"
+    workflow = f"repos/{repository}/actions/workflows/{WORKFLOW}"
     if api(workflow).get("state") != "active":
-        raise RuntimeError("The existing Pages workflow must be active; preserved")
+        raise RuntimeError("The existing connector workflow must be active; preserved")
     route = f"repos/{repository}/pages"
     page = api(route, allow_not_found=True)
     if page is None:
@@ -65,12 +74,11 @@ def provision(api, repository, repository_id, branch, expected_head):
         page = api(route)
     url = site_url(page)
     verify_target(api, repository, repository_id, branch, expected_head)
-    api(workflow + "/dispatches", "POST", {"ref": branch})
     return {
         "repository": repository,
         "head": expected_head,
         "url": url,
         "configured": True,
-        "dispatch_requested": True,
+        "dispatch_requested": False,
         "deployment_verified": False,
     }

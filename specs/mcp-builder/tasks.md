@@ -46,3 +46,12 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T042 US-MCP-BUILDER-R016.2 The stream rolls up through its hint and the ontology holds bookkeeping only.
 - [ ] T043 US-MCP-BUILDER-R016.3 The surface names the geospatial class.
 - [ ] T044 US-MCP-BUILDER-R016.4 The default mode is unchanged.
+- [ ] T045 US-MCP-BUILDER-R017 The generated connector starts at the fleet standard (rollup).
+- [ ] T046 US-MCP-BUILDER-R017.1 The test extra, the pytest configuration and the newest SDK range.
+- [ ] T047 US-MCP-BUILDER-R017.2 A licence file.
+- [ ] T048 US-MCP-BUILDER-R017.3 The standard README.
+- [ ] T049 US-MCP-BUILDER-R017.4 Specs are ready out of the box.
+- [ ] T050 US-MCP-BUILDER-R017.5 The id guard refuses with the declared code.
+- [ ] T051 US-MCP-BUILDER-R017.6 Follow-up: the guard switches to RefusalError with the SDK release.
+- [ ] T052 US-MCP-BUILDER-R017.7 Every variant starts at the standard.
+- [ ] T053 US-MCP-BUILDER-R018 Pages publication configures Pages for the connector pipeline.
