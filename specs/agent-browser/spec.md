@@ -1,5 +1,7 @@
 # US-AGENT-BROWSER — Browser automation CLI for AI agents
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `ARBORA-HARNESS-CYCLE-R093`, `MERISTEM-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

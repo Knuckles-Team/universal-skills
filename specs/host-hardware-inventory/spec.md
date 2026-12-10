@@ -1,5 +1,7 @@
 # US-HOST-HARDWARE-INVENTORY — Consolidated hardware profile and utilization inventory
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `HEALTH-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

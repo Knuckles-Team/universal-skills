@@ -1,5 +1,7 @@
 # US-DOCKER-COMPOSE-OPERATOR — Deploy and monitor Docker Compose/Swarm stacks
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SYSTEM-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

@@ -1,5 +1,7 @@
 # US-MULTI-STRATEGY-ALLOCATION — Backtest multiple strategies and debate allocation evidence
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

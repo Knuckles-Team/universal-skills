@@ -1,5 +1,7 @@
 # US-GATES-AND-CODE-PLACEMENT — Quality gate enforcement and code placement rules
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

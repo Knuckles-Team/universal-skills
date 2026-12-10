@@ -1,5 +1,7 @@
 # US-PNL-ATTRIBUTION — Backtest multi-factor strategy and render attribution report
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

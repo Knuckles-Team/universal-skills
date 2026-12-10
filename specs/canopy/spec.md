@@ -1,5 +1,7 @@
 # US-CANOPY — Arbora's front door: live architecture website and MCP entry point
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CORE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

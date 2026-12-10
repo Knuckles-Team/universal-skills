@@ -1,5 +1,7 @@
 # US-KNOWLEDGE-ASSIMILATION — Push-based knowledge assimilation from X, ScholarX, and GitHub
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEARCH-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

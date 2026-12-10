@@ -1,5 +1,7 @@
 # US-PORTFOLIO-TEARSHEET-GEN — Backtest existing portfolio and render tearsheet
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

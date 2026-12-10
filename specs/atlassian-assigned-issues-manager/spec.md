@@ -1,5 +1,7 @@
 # US-ATLASSIAN-ASSIGNED-ISSUES-MANAGER — Query, flag, and update assigned Jira issues
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `OPS-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

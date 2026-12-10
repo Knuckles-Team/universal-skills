@@ -1,5 +1,7 @@
 # US-MCP-CLIENT — Universal MCP client for connecting to any MCP server
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

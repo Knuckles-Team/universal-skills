@@ -1,5 +1,7 @@
 # US-AGENTS-MD-GENERATOR — Generate AGENTS.md for AI coding agent optimization
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

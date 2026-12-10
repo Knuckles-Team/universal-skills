@@ -1,5 +1,7 @@
 # US-BRAND-GUIDELINES — Build comprehensive brand identity systems
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATIVE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

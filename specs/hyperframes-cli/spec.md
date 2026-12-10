@@ -1,5 +1,7 @@
 # US-HYPERFRAMES-CLI — HyperFrames CLI: scaffold, check, edit, preview, render, share
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATIVE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

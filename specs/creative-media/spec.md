@@ -1,5 +1,7 @@
 # US-CREATIVE-MEDIA — Create and manipulate animated GIFs, videos, image conversions
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATIVE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

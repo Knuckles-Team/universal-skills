@@ -1,5 +1,7 @@
 # US-TRAIN-MODEL — Agent-driven LLM training workflow: curate, train, align, evaluate, register
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `ML-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

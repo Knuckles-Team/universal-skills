@@ -1,5 +1,7 @@
 # US-DOCKER-COMPOSE-DRIFT — Detect drift and redeploy after operator confirmation
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `HEALTH-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

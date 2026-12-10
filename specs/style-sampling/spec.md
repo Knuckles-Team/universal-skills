@@ -1,5 +1,7 @@
 # US-STYLE-SAMPLING — Make a new episode in a proven video style
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATIVE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

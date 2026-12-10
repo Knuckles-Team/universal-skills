@@ -1,5 +1,7 @@
 # US-CONTENT-DRAFT-WRITER — Write a complete first draft from an approved outline with claim-to-source traceability
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CONTENT-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

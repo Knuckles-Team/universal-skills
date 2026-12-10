@@ -1,5 +1,7 @@
 # US-VIDEO-CONTENT-PIPELINE — Draft video script and produce edited video asset
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SOCIAL-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

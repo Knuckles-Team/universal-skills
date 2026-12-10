@@ -1,5 +1,7 @@
 # US-POLYMARKET-BTC-15M-SCHEDULER — 7-phase BTC trend prediction on 15m contracts
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

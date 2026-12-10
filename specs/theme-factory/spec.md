@@ -1,5 +1,7 @@
 # US-THEME-FACTORY — Generate design themes and token systems
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `WEBDEV-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

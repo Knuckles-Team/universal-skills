@@ -1,5 +1,7 @@
 # US-C4-ARCHITECTURE — Software architecture documentation and decisions
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

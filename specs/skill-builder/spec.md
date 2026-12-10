@@ -1,5 +1,7 @@
 # US-SKILL-BUILDER — Scaffold and package one atomic skill in the universal-skills catalog
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CORE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

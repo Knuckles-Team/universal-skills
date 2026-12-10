@@ -1,5 +1,7 @@
 # US-DEPENDENCY-MODERNIZER — Bump PyPI dependencies in pyproject.toml
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

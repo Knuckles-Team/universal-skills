@@ -1,5 +1,7 @@
 # US-CLOUDFLARE-DEPLOY — Deploy to Cloudflare Workers and Pages
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

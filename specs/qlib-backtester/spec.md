@@ -1,5 +1,7 @@
 # US-QLIB-BACKTESTER — Execute rigorous backtesting on alpha factors using Qlib
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

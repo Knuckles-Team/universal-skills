@@ -1,5 +1,7 @@
 # US-AI-RESEARCH-SURVEY — Comprehensive AI research survey with paper search and data science
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEARCH-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

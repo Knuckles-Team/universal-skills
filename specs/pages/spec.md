@@ -1,5 +1,7 @@
 # US-PAGES — Consolidate published documentation
 
+Part: skills — Universal Skills
+
 **Delivery:** SPECIFIED
 
 **Acceptance:** NOT_AUDITED

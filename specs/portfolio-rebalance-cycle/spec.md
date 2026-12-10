@@ -1,5 +1,7 @@
 # US-PORTFOLIO-REBALANCE-CYCLE — Audit positions and execute MVO rebalance cycle
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

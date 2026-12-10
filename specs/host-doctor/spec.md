@@ -1,5 +1,7 @@
 # US-HOST-DOCTOR — Onboard-diagnose a host and remediate under gate
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

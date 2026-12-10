@@ -1,5 +1,7 @@
 # US-WORKSPACE-HEALTH-CHECK — Combined workspace and system health validation
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DEV-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

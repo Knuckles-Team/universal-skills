@@ -1,5 +1,7 @@
 # US-DOCUMENT-CONVERTER — Bulk convert office documents (.doc, .docx, .pdf) to Markdown
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DOCS-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

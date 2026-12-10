@@ -1,5 +1,7 @@
 # US-FULL-INFRA-HEALTH-CHECK — Consolidated multi-signal fleet health snapshot
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `HEALTH-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

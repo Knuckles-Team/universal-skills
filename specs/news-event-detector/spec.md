@@ -1,5 +1,7 @@
 # US-NEWS-EVENT-DETECTOR — Search, crawl, and audit news events
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

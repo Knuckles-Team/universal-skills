@@ -1,5 +1,7 @@
 # US-MARKET-DATA-INGESTION — Ingest, validate, and profile quantitative market data
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

@@ -1,5 +1,7 @@
 # US-AUTOMATED-TEARSHEET — Single-strategy backtest and tearsheet workflow
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`, `MERISTEM-ORCH-R001`.
 
 ## Delivery mapping

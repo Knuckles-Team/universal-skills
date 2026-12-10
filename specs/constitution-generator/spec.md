@@ -1,5 +1,7 @@
 # US-CONSTITUTION-GENERATOR — Create or update project constitution.md
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`, `PIPELINES-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

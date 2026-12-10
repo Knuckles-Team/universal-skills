@@ -1,5 +1,7 @@
 # US-CAPABILITY-DISCOVERY — Probe available capabilities across MCP servers
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SYS-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

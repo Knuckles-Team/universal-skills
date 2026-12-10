@@ -1,5 +1,7 @@
 # US-RESEARCH-SCANNER — Discover and ingest research papers via ScholarX and PulseLink
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEARCH-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

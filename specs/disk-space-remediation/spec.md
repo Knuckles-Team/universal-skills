@@ -1,5 +1,7 @@
 # US-DISK-SPACE-REMEDIATION — Sample resource utilization and safely reclaim disk space
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `HEALTH-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

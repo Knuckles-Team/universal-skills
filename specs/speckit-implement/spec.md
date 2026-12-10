@@ -1,5 +1,7 @@
 # US-SPECKIT-IMPLEMENT — Implement and land Spec Kit work
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `MERISTEM-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

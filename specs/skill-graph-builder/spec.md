@@ -1,5 +1,7 @@
 # US-SKILL-GRAPH-BUILDER — The builder distills any source into a skill graph
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `SG-CONTENT-R002`, `SG-CONTENT-R003`, `US-WEB-RESEARCH-R001`, `ARBORA-OPS-R067.1`, `MEDULLA-TYPED-PACKS-R700.9`, `MEDULLA-TYPED-PACKS-R701`.
 
 ## Delivery mapping

@@ -1,5 +1,7 @@
 # US-SECURITY-TOOLS — Analyze Sentry errors, ownership, threat models
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

@@ -1,5 +1,7 @@
 # US-MEDIA-USE — Get or make media for HyperFrames videos (music, SFX, images, voice, avatar, grades)
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CREATIVE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

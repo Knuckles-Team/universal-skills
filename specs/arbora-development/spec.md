@@ -1,5 +1,7 @@
 # US-ARBORA-DEVELOPMENT — Spec-driven development in Arbora ecosystem repositories
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `ARBORA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

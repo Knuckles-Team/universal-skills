@@ -1,5 +1,7 @@
 # US-SSL-CERTIFICATE-SWEEP — TLS certificate expiry sweep and report
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `HEALTH-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

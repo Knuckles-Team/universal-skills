@@ -1,5 +1,7 @@
 # US-MCP-CLIENT-ONBOARDER — Onboard, scope, and revoke MCP multiplexer clients
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

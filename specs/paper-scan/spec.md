@@ -1,5 +1,7 @@
 # US-PAPER-SCAN — Parallel paper scan with topic extraction, scoring, and ingestion
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEARCH-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

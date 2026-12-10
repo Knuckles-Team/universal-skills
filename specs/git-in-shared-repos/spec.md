@@ -1,5 +1,7 @@
 # US-GIT-IN-SHARED-REPOS — Safe git operations in multi-worktree repositories
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

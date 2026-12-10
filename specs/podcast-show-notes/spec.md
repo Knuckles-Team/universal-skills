@@ -1,5 +1,7 @@
 # US-PODCAST-SHOW-NOTES — Draft review-ready show notes from episode transcript
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SOCIAL-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

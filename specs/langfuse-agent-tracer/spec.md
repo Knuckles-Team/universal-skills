@@ -1,5 +1,7 @@
 # US-LANGFUSE-AGENT-TRACER — Query Langfuse sessions and traces for agent debugging
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DEV-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

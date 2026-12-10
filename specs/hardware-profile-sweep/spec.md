@@ -1,5 +1,7 @@
 # US-HARDWARE-PROFILE-SWEEP — Collect CPU, memory, disk, GPU across nodes
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

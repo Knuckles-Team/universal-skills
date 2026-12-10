@@ -1,5 +1,7 @@
 # US-FIND-SKILLS — Discover and rank skills for a task
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

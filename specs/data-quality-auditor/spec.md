@@ -1,5 +1,7 @@
 # US-DATA-QUALITY-AUDITOR — Validate data against a JSON rule set and emit pass/fail report
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DATA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

@@ -1,5 +1,7 @@
 # US-SPECREADY — Spec readiness skills
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPE-READINESS-R001`.
 Public provenance: the [spec standard](https://github.com/Knuckles-Team/pipelines/blob/main/reference/spec-standard.md) section "Spec readiness".
 

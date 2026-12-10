@@ -1,5 +1,7 @@
 # US-QUANT-CAREER-ROADMAP — Zero-to-hired quant career roadmap as executable DAG
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

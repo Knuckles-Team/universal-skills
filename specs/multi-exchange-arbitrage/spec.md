@@ -1,5 +1,7 @@
 # US-MULTI-EXCHANGE-ARBITRAGE — Scan and execute multi-exchange arbitrage
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

@@ -1,5 +1,7 @@
 # US-POLYMARKET-WHALE-COPY-TRADING — Mirror whale wallet trades to local ledger
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

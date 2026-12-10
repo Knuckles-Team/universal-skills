@@ -1,5 +1,7 @@
 # US-UNATTENDED-LOOP-DRIVER — Run Claude Code unattended behind a permission fence
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

@@ -1,5 +1,7 @@
 # US-SKILL-WORKFLOW-BUILDER — Scaffold and validate dual-mode workflow with DAG
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

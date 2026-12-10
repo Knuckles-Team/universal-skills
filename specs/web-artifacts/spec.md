@@ -1,5 +1,7 @@
 # US-WEB-ARTIFACTS — Frontend design, UI building, and artifact generation
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `WEBDEV-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

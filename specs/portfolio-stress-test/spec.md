@@ -1,5 +1,7 @@
 # US-PORTFOLIO-STRESS-TEST — Run historical crash scenarios and rate shock exposures
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

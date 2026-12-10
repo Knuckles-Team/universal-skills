@@ -1,5 +1,7 @@
 # US-AUTOMATED-TEST-RUNNER — Universal automated testing atomic skill
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `MERISTEM-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

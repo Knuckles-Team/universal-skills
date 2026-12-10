@@ -1,5 +1,7 @@
 # US-SECOND-BRAIN-SYNC — Ingest personal corpus into the Knowledge Graph with provenance
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEARCH-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

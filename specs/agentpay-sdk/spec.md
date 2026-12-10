@@ -1,5 +1,7 @@
 # US-AGENTPAY-SDK — Install and operate the AgentPay SDK for agent-to-agent payments
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

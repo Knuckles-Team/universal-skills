@@ -1,5 +1,7 @@
 # US-WALK-FORWARD-VALIDATION — Generate walk-forward windows and test stability
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

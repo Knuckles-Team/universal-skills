@@ -1,5 +1,7 @@
 # US-BRAND-IDENTITY-GENERATOR — Generate brand identity system and visual mockups
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SOCIAL-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

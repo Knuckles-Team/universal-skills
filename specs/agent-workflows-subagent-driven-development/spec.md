@@ -1,5 +1,7 @@
 # US-AGENT-WORKFLOWS-SUBAGENT-DRIVEN-DEVELOPMENT — Dispatch subagents per task with two-stage review
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

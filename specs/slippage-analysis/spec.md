@@ -1,5 +1,7 @@
 # US-SLIPPAGE-ANALYSIS — Paper-trade strategy and capture slippage report
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `FINANCE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

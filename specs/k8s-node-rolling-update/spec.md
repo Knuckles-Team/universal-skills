@@ -1,5 +1,7 @@
 # US-K8S-NODE-ROLLING-UPDATE — Rolling OS updates across a Kubernetes cluster
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

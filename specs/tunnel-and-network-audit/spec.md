@@ -1,5 +1,7 @@
 # US-TUNNEL-AND-NETWORK-AUDIT — Audit SSH tunnels, network connectivity, and interface status
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

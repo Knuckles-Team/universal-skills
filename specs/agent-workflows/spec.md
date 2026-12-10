@@ -1,5 +1,7 @@
 # US-AGENT-WORKFLOWS — Manage, dispatch, and orchestrate agents via agent-manager CLI
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `AGENT-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

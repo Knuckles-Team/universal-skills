@@ -1,5 +1,7 @@
 # US-AUTONOMOUS-CONTENT-PIPELINE — Unattended batch content drafting and readiness review
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SOCIAL-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

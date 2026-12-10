@@ -1,5 +1,7 @@
 # US-MCP-SERVICE-SECRET-ONBOARDING — Onboard MCP service auth secrets
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

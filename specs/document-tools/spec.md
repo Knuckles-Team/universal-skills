@@ -1,5 +1,7 @@
 # US-DOCUMENT-TOOLS — Read, edit, analyze, or create PDF, spreadsheet, Word, PowerPoint, and Markdown
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DOCS-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

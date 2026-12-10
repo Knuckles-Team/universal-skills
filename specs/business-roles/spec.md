@@ -1,5 +1,7 @@
 # US-BUSINESS-ROLES — Business role workflow skills
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `ARBORA-IDENTITY-R019`.
 
 References: [ARBORA-IDENTITY](https://github.com/Knuckles-Team/arbora/blob/main/specs/identity-access/spec.md)

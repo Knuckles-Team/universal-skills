@@ -1,5 +1,7 @@
 # US-PRODUCTION-BATCH-RECORD — Record production batches and provide bidirectional lot traceability
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `BUSINESS-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

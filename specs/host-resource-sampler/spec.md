@@ -1,5 +1,7 @@
 # US-HOST-RESOURCE-SAMPLER — Gather CPU, memory, disk, and load average across hosts
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SYSTEM-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

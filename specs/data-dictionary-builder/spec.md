@@ -1,5 +1,7 @@
 # US-DATA-DICTIONARY-BUILDER — Create a data dictionary from schema, owner notes, and governance
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DATA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

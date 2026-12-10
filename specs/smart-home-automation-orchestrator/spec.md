@@ -1,5 +1,7 @@
 # US-SMART-HOME-AUTOMATION — Interact with Home Assistant for device state and automation
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

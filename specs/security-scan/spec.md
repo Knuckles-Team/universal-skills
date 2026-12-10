@@ -1,5 +1,7 @@
 # US-SECURITY-SCAN — Run automated security scanning across codebases
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SECURITY-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

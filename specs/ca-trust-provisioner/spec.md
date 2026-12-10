@@ -1,5 +1,7 @@
 # US-CA-TRUST-PROVISIONER — Bake enterprise CA bundle into host trust stores
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

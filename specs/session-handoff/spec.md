@@ -1,5 +1,7 @@
 # US-SESSION-HANDOFF — Create and restore comprehensive context handoff documents
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CORE-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

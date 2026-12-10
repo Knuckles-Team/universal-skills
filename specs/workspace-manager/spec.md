@@ -1,5 +1,7 @@
 # US-WORKSPACE-MANAGER — Manage development workspace operations
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

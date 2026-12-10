@@ -1,5 +1,7 @@
 # US-INTERNAL-COMS — Create internal communications: all-hands, announcements, memos, agendas
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `PRODUCT-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

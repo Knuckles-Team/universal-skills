@@ -1,5 +1,7 @@
 # US-WEB-RESEARCH — Web research skills call the served operation
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `ARBORA-OPS-R067`.
 
 References: [ARBORA-OPS](https://github.com/Knuckles-Team/arbora/blob/main/specs/hosted-api-operations/spec.md)

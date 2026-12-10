@@ -1,5 +1,7 @@
 # US-X-POSTS-TO-KG-INGESTION — Search X posts and ingest into Knowledge Graph
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `SOCIAL-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

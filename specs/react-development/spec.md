@@ -1,5 +1,7 @@
 # US-REACT-DEVELOPMENT — Type-safe React development with TypeScript (React 18/19)
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `WEBDEV-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

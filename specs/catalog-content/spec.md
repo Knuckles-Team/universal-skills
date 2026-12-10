@@ -1,5 +1,7 @@
 # US-CONTENT — The catalog is served by the SDK content convention
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `SCION-CONNECTOR-CONTROL-R071.1`, `SCION-QUALITY-RELEASE-R005.1`, `MERISTEM-SCM-R012`, `MEDULLA-SDLC-R019.7`.
 
 ## Delivery mapping

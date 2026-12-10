@@ -1,5 +1,7 @@
 # US-SECURITY-TOOLS-SECURITY-THREAT-MODEL — Repository-grounded threat modeling
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

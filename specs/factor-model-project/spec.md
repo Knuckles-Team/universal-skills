@@ -1,5 +1,7 @@
 # US-FACTOR-MODEL-PROJECT — Fama-French 3-factor portfolio project
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`, `MERISTEM-ORCH-R001`.
 
 ## Delivery mapping

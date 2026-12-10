@@ -1,5 +1,7 @@
 # US-SSH-BOOTSTRAP — Set up SSH access on a single host
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

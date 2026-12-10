@@ -1,5 +1,7 @@
 # US-SYSTEM-OBSERVABILITY-SWEEP — Cross-system health and resource check
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

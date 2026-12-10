@@ -1,5 +1,7 @@
 # US-MEDULLA-DEVELOPMENT — Develop inside the medulla Rust engine without sprawl
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `MEDULLA-HARNESS-CYCLE-R093`, `PIPELINES-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

@@ -1,5 +1,7 @@
 # US-ISSUE-TRIAGE — Triage issues through a state machine driven by triage roles
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `OPS-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

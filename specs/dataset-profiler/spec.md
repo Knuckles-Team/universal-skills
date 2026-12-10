@@ -1,5 +1,7 @@
 # US-DATASET-PROFILER — Produce read-only structural and statistical profile of data
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DATA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

@@ -1,5 +1,7 @@
 # US-CONTENT-OUTLINE-BUILDER — Create a structured, evidence-aware content outline
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `CONTENT-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

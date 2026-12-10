@@ -1,5 +1,7 @@
 # US-COMPARATIVE-ANALYSIS — Multi-modal comparative analysis engine across codebases and research
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `RESEARCH-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

@@ -1,5 +1,7 @@
 # US-DIVIDEND-REINVESTMENT — Dividend reinvestment with trade execution
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `MERISTEM-HARNESS-CYCLE-R093`, `MERISTEM-ORCH-R001`, `ARBORA-HARNESS-PLUGINS-R001.2`.
 
 ## Delivery mapping

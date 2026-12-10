@@ -1,5 +1,7 @@
 # US-PRE-MORTEM — Stress-test plans using Gary Klein's prospective hindsight technique
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `PRODUCT-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

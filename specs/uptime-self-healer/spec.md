@@ -1,5 +1,7 @@
 # US-UPTIME-SELF-HEALER — Detect down services in Uptime Kuma and automatically restore them
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `INFRA-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

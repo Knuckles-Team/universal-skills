@@ -1,5 +1,7 @@
 # US-WORKSPACE-INVENTORY — Full workspace discovery: actions, repositories, project structure
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `DEV-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping

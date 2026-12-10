@@ -1,5 +1,7 @@
 # US-PERSONAL-FITNESS-TRAINER — Assess fitness goals and register workout routines with wger
 
+Part: skills — Universal Skills
+
 Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `HEALTH-HARNESS-CYCLE-R093`.
 
 ## Delivery mapping
