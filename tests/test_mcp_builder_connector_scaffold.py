@@ -3,13 +3,14 @@
 The generated package is installed (editable, no dependencies) into a throwaway
 virtual environment that shares this interpreter's packages, so the SDK builds,
 serves and tests it exactly as it would a released connector. Requires
-scion-sdk>=0.13.0, `uv` and the pipelines hooks.
+scion-sdk>=0.15.1, `uv` and the pipelines hooks.
 """
 
 from __future__ import annotations
 
 import ast
 import getpass
+import importlib
 import json
 import os
 import re
@@ -33,12 +34,14 @@ import api_surface  # noqa: E402
 import mcp_builder_support  # noqa: E402
 import proposed_surfaces  # noqa: E402
 
+scaffold_connector = importlib.import_module("scaffold_connector")
+
 FLEET = "demo-mcp"
 EXPECTED = {
     ".github/spec-dashboard.json",
-    ".github/workflows/connector-pr.yml",
-    ".github/workflows/pages.yml",
-    ".github/workflows/pipeline.yml",
+    ".github/workflows/connector.yml",
+    "LICENSE",
+    "pytest.ini",
     ".pre-commit-config.yaml",
     "AGENTS.md",
     "CLAUDE.md",
@@ -55,12 +58,15 @@ EXPECTED = {
     "demo_mcp/skills/demo-mcp-development/SKILL.md",
     "demo_mcp/skills/demo-operations/SKILL.md",
     ".gitignore",
-    "pages/index.md",
+    "docs/index.md",
     "pyproject.toml",
     ".specify/memory/constitution.md",
     "specs/README.md",
+    "specs/demo-mcp/checklists/requirements.md",
     "specs/demo-mcp/plan.md",
+    "specs/demo-mcp/quickstart.md",
     "specs/demo-mcp/requirements.md",
+    "specs/demo-mcp/research.md",
     "specs/demo-mcp/spec.md",
     "specs/demo-mcp/tasks.md",
     "specs/demo-mcp/test-spec.md",
@@ -148,22 +154,34 @@ def test_identity_and_version_live_in_pyproject_only(connector):
         FLEET: "demo_mcp:connector"
     }
     assert project["scripts"] == {FLEET: "scion_sdk.cli:serve"}
-    assert project["dependencies"] == ["scion-sdk[mcp]>=0.13.0,<0.14"]
+    assert project["dependencies"] == ["scion-sdk[mcp]>=0.15.1,<0.16"]
     for path, text in _files(connector).items():
         if path != "pyproject.toml" and path.endswith(".py"):
             assert "__version__" not in text.decode(), path
             assert FLEET not in text.decode(), path
 
 
+TEMPLATES = SCRIPT.parent / "templates"
+
+
 # spec: US-MCP-BUILDER-R011.4
-def test_workflows_call_the_shared_pipelines_for_pypi_and_docker(connector):
-    release = (connector / ".github/workflows/pipeline.yml").read_text()
-    assert "connector: true" in release
-    assert "render_connector: true" in release
-    assert "pipelines/.github/workflows/python_pipeline.yml@main" in release
-    assert "pipelines/.github/workflows/container_pipeline.yml@main" in release
-    pr = (connector / ".github/workflows/connector-pr.yml").read_text()
-    assert "connector_pr_pipeline.yml@main" in pr
+def test_one_connector_workflow_is_a_byte_copy_of_the_pipelines_template(connector):
+    workflows = sorted(p.name for p in (connector / ".github/workflows").iterdir())
+    assert workflows == ["connector.yml"]
+    generated = (connector / ".github/workflows/connector.yml").read_bytes()
+    assert generated == (TEMPLATES / "connector.yml").read_bytes()
+    caller = yaml.safe_load(generated)
+    assert caller["jobs"]["pipeline"]["uses"] == (
+        "Knuckles-Team/pipelines/.github/workflows/connector_pipeline.yml@main"
+    )
+    assert caller["jobs"]["ci-required"]["name"] == "CI required"
+
+
+# spec: US-MCP-BUILDER-R011.4
+def test_retired_workflows_are_not_emitted(connector):
+    for retired in ("pipeline.yml", "connector-pr.yml", "pages.yml"):
+        assert not (connector / ".github/workflows" / retired).exists(), retired
+    assert not any(path.startswith("pages/") for path in _files(connector))
 
 
 def test_standard_connector_delivery_contract_is_scaffolded(connector):
@@ -180,22 +198,11 @@ def test_standard_connector_delivery_contract_is_scaffolded(connector):
         "dependency-readiness",
     ]
 
-    pages = yaml.safe_load((connector / ".github/workflows/pages.yml").read_text())
-    triggers = pages.get("on", pages.get(True))
-    assert "workflow_dispatch" in triggers
-    caller = pages["jobs"]["publish-pages"]
-    assert caller["uses"] == "Knuckles-Team/pipelines/.github/workflows/pages_pipeline.yml@main"
-    assert caller["with"] == {
-        "content_source": "pages",
-        "shared_theme_enabled": False,
-        "spec_dashboard_enabled": True,
-        "spec_dashboard_config": ".github/spec-dashboard.json",
-    }
     assert json.loads((connector / ".github/spec-dashboard.json").read_text()) == {
         "version": 1,
         "sources": [{"glob": "specs/*/status.json", "kind": "spec"}],
     }
-    assert (connector / "pages/index.md").is_file()
+    assert (connector / "docs/index.md").is_file()
 
     development = (connector / "demo_mcp/skills/demo-mcp-development/SKILL.md").read_text()
     for heading in (
@@ -238,20 +245,14 @@ def test_local_reference_validator_ignores_placeholders_and_commands(tmp_path):
 
 
 # spec: US-MCP-BUILDER-R011.1
-def test_generated_pages_caller_has_a_safe_shared_theme_preflight(connector):
-    """A minimal tree must not opt into a theme whose canonical assets it lacks."""
-    pages = yaml.safe_load((connector / ".github/workflows/pages.yml").read_text())
-    caller = pages["jobs"]["publish-pages"]
-    assert caller["with"]["content_source"] == "pages"
-    assert caller["with"]["shared_theme_enabled"] is False
-    assert (connector / "pages/index.md").read_text().startswith("# demo-mcp")
+def test_generated_docs_source_carries_no_theme_assets(connector):
+    """The pipeline publishes `docs/` (its default content source) and supplies the theme."""
+    assert (connector / "docs/index.md").read_text().startswith("# demo-mcp")
     assert not any(path.startswith(".pipeline-theme/") for path in _files(connector))
     assert not any(
-        path.startswith("pages/assets/") or path.startswith("pages/stylesheets/")
+        path.startswith("docs/assets/") or path.startswith("docs/stylesheets/")
         for path in _files(connector)
     )
-
-
 
 
 PROBE = """
@@ -676,8 +677,8 @@ def test_client_is_one_sdk_auth_declaration_with_no_own_transport(connector):
 # spec: US-MCP-BUILDER-R011.13
 def test_optional_dependencies_are_sdk_extras_only(connector):
     project = tomllib.loads((connector / "pyproject.toml").read_text())["project"]
-    assert project["dependencies"] == ["scion-sdk[mcp]>=0.13.0,<0.14"]
-    assert "optional-dependencies" not in project
+    assert project["dependencies"] == ["scion-sdk[mcp]>=0.15.1,<0.16"]
+    assert set(project["optional-dependencies"]) == {"test"}
     assert set(project["entry-points"]) == {"scion_sdk.connector"}
 
 
@@ -904,7 +905,7 @@ def _check_proposal(row_id: str, fleet: str, base: Path) -> None:
     # A credential is a reference, and the repository holds no host.
     for path, body in _files(connector).items():
         if path.endswith((".py", ".md", ".yml", ".json")):
-            assert not re.search(r"https?://(?!github\.com/Knuckles-Team|knuckles-team\.github\.io|pypi\.org)", body.decode()), path
+            assert not re.search(r"https?://(?!github\.com/Knuckles-Team|knuckles-team\.github\.io|pypi\.org|img\.shields\.io)", body.decode()), path
 
 
 def test_surface_diff_names_a_missing_and_an_extra_operation():
@@ -989,3 +990,312 @@ def test_geospatial_recipe_names_the_class_across_the_surface():
     assert "## Geospatial mapping" in plan
     assert "connector-geospatial-mapping.md" in plan
     assert "geospatial-live-feed.md" in plan
+
+
+# --- The fleet standard every generated connector starts at (US-MCP-BUILDER-R017) ---
+
+TEST_EXTRA = ["pytest>=9.1.1", "pytest-asyncio>=1.4.0", "pytest-timeout>=2.4.0"]
+README_SECTIONS = [
+    "Overview",
+    "Tools",
+    "Data sources",
+    "Installation",
+    "Configuration",
+    "Specifications",
+    "Development",
+    "License",
+]
+OPENAPI_DOCUMENT = {
+    "openapi": "3.0.3",
+    "info": {"title": "Shop", "version": "1"},
+    "paths": {
+        "/orders": {"get": {"operationId": "listOrders", "summary": "List the orders"}},
+        "/orders/{orderId}": {
+            "parameters": [{"name": "orderId", "in": "path", "required": True, "schema": {"type": "string"}}],
+            "get": {"operationId": "getOrder", "summary": "Read one order"},
+        },
+    },
+}
+#: name -> (fleet, scaffold arguments, whether the variant serves API tools)
+VARIANTS = {
+    "plain": ("demo-mcp", [], True),
+    "wrap": ("wrap-mcp", ["--wrap-mcp", "https://upstream.invalid/mcp", "--scope-arg", "org"], False),
+    "surface": ("shop-mcp", ["--openapi", "{document}"], True),
+    "proxy": ("prox-mcp", ["--upstream-proxy"], True),
+    "geospatial": ("quake-mcp", ["--geospatial", "EarthquakeEvent"], True),
+}
+
+
+def _variant(name: str, base: Path) -> Path:
+    fleet, extra, _ = VARIANTS[name]
+    document = base / "shop.json"
+    document.write_text(json.dumps(OPENAPI_DOCUMENT), encoding="utf-8")
+    out = base / name
+    out.mkdir()
+    arguments = [a.replace("{document}", str(document)) for a in extra]
+    subprocess.run(
+        [sys.executable, str(SCRIPT), fleet, "--output-dir", str(out), *arguments],
+        check=True,
+        capture_output=True,
+    )
+    return out / fleet
+
+
+@pytest.fixture(scope="module", params=sorted(VARIANTS))
+def variant(request, tmp_path_factory) -> tuple[str, Path]:
+    return request.param, _variant(request.param, tmp_path_factory.mktemp(request.param))
+
+
+# spec: US-MCP-BUILDER-R017.1
+def test_pyproject_carries_the_test_extra_and_the_newest_sdk_range(connector):
+    project = tomllib.loads((connector / "pyproject.toml").read_text())["project"]
+    assert project["optional-dependencies"] == {"test": TEST_EXTRA}
+    assert project["dependencies"] == ["scion-sdk[mcp]>=0.15.1,<0.16"]
+    assert (scaffold_connector.SDK_FLOOR, scaffold_connector.SDK_CAP) == ("0.15.1", "0.16")
+
+
+# spec: US-MCP-BUILDER-R017.1
+def test_pytest_ini_sets_timeout_testpaths_and_the_spec_marker(connector):
+    import configparser
+
+    config = configparser.ConfigParser()
+    config.read(connector / "pytest.ini", encoding="utf-8")
+    assert config["pytest"]["timeout"] == "60"
+    assert config["pytest"]["testpaths"] == "tests"
+    assert "spec(row_id)" in config["pytest"]["markers"]
+
+
+# spec: US-MCP-BUILDER-R017.2
+def test_license_is_the_mit_text(connector):
+    text = (connector / "LICENSE").read_text(encoding="utf-8")
+    assert "Permission is hereby granted, free of charge" in text
+    assert "THE SOFTWARE IS PROVIDED" in text
+    assert text == (TEMPLATES / "LICENSE").read_text(encoding="utf-8")
+    project = tomllib.loads((connector / "pyproject.toml").read_text())["project"]
+    assert project["license"] == {"text": "MIT"}
+
+
+def _headings(text: str) -> list[str]:
+    return [line[3:] for line in text.splitlines() if line.startswith("## ")]
+
+
+def _table(text: str, heading: str) -> list[list[str]]:
+    body = text.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
+    rows = [line for line in body.splitlines() if line.startswith("|")]
+    return [[cell.strip() for cell in row.strip("|").split("|")] for row in rows[2:]]
+
+
+# spec: US-MCP-BUILDER-R017.3
+def test_readme_has_the_standard_sections_in_order(variant):
+    _, root = variant
+    text = (root / "README.md").read_text(encoding="utf-8")
+    lines = text.splitlines()
+    assert lines[0] == f"# {root.name}"
+    assert [line for line in lines if line.startswith("![")] == [
+        f"![PyPI - Version](https://img.shields.io/pypi/v/{root.name})",
+        f"![PyPI - License](https://img.shields.io/pypi/l/{root.name})",
+        f"![GitHub last commit](https://img.shields.io/github/last-commit/Knuckles-Team/{root.name})",
+    ]
+    assert any(line.startswith("> MCP connector for ") for line in lines)
+    assert _headings(text) == README_SECTIONS
+
+
+# spec: US-MCP-BUILDER-R017.3
+def test_readme_tables_follow_the_generated_tree(variant):
+    name, root = variant
+    fleet, _, serves_api = VARIANTS[name]
+    pkg = fleet.replace("-", "_")
+    text = (root / "README.md").read_text(encoding="utf-8")
+    tools = {row[0].strip("`") for row in _table(text, "Tools")}
+    settings = {row[0].strip("`") for row in _table(text, "Configuration")}
+    if serves_api:
+        api = ast.parse((root / pkg / "api_client.py").read_text(encoding="utf-8"))
+        methods = {
+            f.name
+            for c in api.body
+            if isinstance(c, ast.ClassDef) and c.name == "Api"
+            for f in c.body
+            if isinstance(f, ast.FunctionDef) and not f.name.startswith("_")
+        }
+        prefix = fleet.removesuffix("-mcp").replace("-", "_")
+        assert {f"{prefix}_{m}" for m in methods} <= tools
+    else:
+        assert {"connector_refusal_codes", "registry_status"} <= tools
+    upper = fleet.removesuffix("-mcp").upper()
+    code = "\n".join(p.read_text(encoding="utf-8") for p in (root / pkg).glob("*.py"))
+    read = set(re.findall(rf"\b({upper}_[A-Z_]+)\b", code))
+    assert read, "the generated code reads no setting"
+    assert read <= settings
+    if name == "proxy":
+        assert f"{upper}_UPSTREAM_PROXY" in settings
+    for row in _table(text, "Configuration"):
+        assert len(row) == 3 and all(row), row
+
+
+def _row_texts(spec: Path) -> dict[str, str]:
+    rows = {}
+    for line in (spec / "requirements.md").read_text(encoding="utf-8").splitlines():
+        match = re.match(r"\| `([A-Z0-9-]+-R\d{3}(?:\.\d+)*)` \|", line)
+        if match:
+            rows[match.group(1)] = line
+    return rows
+
+
+# spec: US-MCP-BUILDER-R017.4
+def test_research_has_six_sections_and_a_pending_reviewer(variant):
+    _, root = variant
+    spec = root / "specs" / root.name
+    research = (spec / "research.md").read_text(encoding="utf-8")
+    assert _headings(research)[:3] == ["Grounding", "Assumptions", "Gap sweep"]
+    for section in ("Grounding", "Assumptions", "Gap sweep", "Contradictions", "Alternatives", "Review"):
+        assert f"## {section}\n" in research
+    for item in ("crud", "consumers", "config", "docs", "observability", "security-privacy", "performance", "deploy", "non-goals"):
+        assert re.search(rf"^- {item}: \S", research, re.M), item
+    for scope in ("same-repo", "cross-repo-index", "constitution", "ecosystem-boundaries"):
+        assert re.search(rf"^- {scope}: \S", research, re.M), scope
+    review = research.split("## Review\n", 1)[1]
+    assert re.search(r"^- Author: \S", review, re.M)
+    assert re.search(r"^- Reviewer: pending\b", review, re.M)
+    assert "independent" not in review.lower().replace("never claims", "")
+    for cited in re.findall(r"`([\w./-]+\.\w+):(\d+)`", research.split("## Assumptions")[0]):
+        path, line = cited
+        target = root / path
+        assert target.is_file(), path
+        assert int(line) <= len(target.read_text(encoding="utf-8").splitlines()), cited
+    agents = (root / "AGENTS.md").read_text(encoding="utf-8")
+    assert "Reviewer: pending" in agents and "different agent" in agents
+
+
+FM_COLUMNS = (
+    "Invalid input",
+    "Missing dependency",
+    "Concurrency or race",
+    "Partial failure",
+    "Retry and idempotency",
+    "Timeout or limit",
+    "Authz boundary",
+    "Upgrade, migration, rollback",
+)
+
+
+# spec: US-MCP-BUILDER-R017.4
+def test_every_row_carries_the_readiness_clauses_and_a_failure_mode_line(variant):
+    _, root = variant
+    spec = root / "specs" / root.name
+    rows = _row_texts(spec)
+    assert rows
+    test_spec = (spec / "test-spec.md").read_text(encoding="utf-8")
+    matrix = test_spec.split("## Failure modes\n", 1)[1]
+    assert [c.strip() for c in matrix.splitlines()[1].strip().strip("|").split("|")][1:] == list(FM_COLUMNS)
+    lines = {
+        line.split("|")[1].strip().strip("`"): [c.strip() for c in line.strip().strip("|").split("|")]
+        for line in matrix.splitlines()
+        if line.startswith("| `")
+    }
+    for rid, text in rows.items():
+        assert re.search(r"Trigger: (When|While|If) ", text), rid
+        assert re.search(r"Outcome: [^.]+\.( Refuses:)", text), rid
+        assert re.search(r"Refuses: (none|[A-Z]+(_[A-Z]+)+(, [A-Z]+(_[A-Z]+)+)*)\. Depends: ", text), rid
+        assert "Caller chain:" in text and "Shape:" in text, rid
+        cells = lines[rid]
+        assert len(cells) == 1 + len(FM_COLUMNS), rid
+        assert all(c.startswith("n/a: ") or rid.rsplit("-R", 1)[0] in c for c in cells[1:]), rid
+        assert test_spec.split("## Failure modes")[0].count(rid) >= 1, rid
+    plan = (spec / "plan.md").read_text(encoding="utf-8")
+    assert _headings(plan) == [
+        "Summary",
+        "Technical Context",
+        "Constitution Check",
+        "Project Structure",
+        "Phase 0: Research",
+        "Phase 1: Design",
+        "Phase 2: Task approach",
+        "Complexity Tracking",
+        "Build contract",
+        "Production caller chain",
+        "Cross-repo seams",
+    ]
+    assert plan.splitlines()[0] == f"# CONN-{spec.name.upper()} — Implementation plan"
+    checklist = (spec / "checklists" / "requirements.md").read_text(encoding="utf-8")
+    assert "- [ ]" not in checklist
+    assert "[NEEDS CLARIFICATION" not in "".join(p.read_text(encoding="utf-8") for p in spec.glob("*.md"))
+
+
+# spec: US-MCP-BUILDER-R017.4
+def test_generated_spec_passes_the_pipelines_spec_standard(variant):
+    pytest.importorskip("pipelines_hooks")
+    _, root = variant
+    repo = mcp_builder_support.committed_copy(root, root.parent, "gate")
+    run = _hooks("spec-standard", "--root", str(repo), cwd=repo)
+    findings = [line for line in (run.stdout + run.stderr).splitlines() if "READY-" in line or "FAIL" in line]
+    assert all("READY-REVIEW-REVIEWER" in line or "FAIL" in line for line in findings), findings
+
+
+# spec: US-MCP-BUILDER-R017.5
+@pytest.mark.parametrize("name", ["plain", "surface"])
+def test_the_id_guard_raises_the_code_the_contract_declares(name, tmp_path):
+    root = _variant(name, tmp_path)
+    pkg = root.name.replace("-", "_")
+    source = (root / pkg / "api_client.py").read_text(encoding="utf-8")
+    contracts = (root / pkg / "connector_contracts.py").read_text(encoding="utf-8")
+    assert 'Refusal("NOT_FOUND"' in contracts
+    assert 'raise ValueError(f"NOT_FOUND: ' in source
+    assert "RefusalError" not in source
+    namespace: dict = {}
+    exec(compile(source, "api_client.py", "exec"), namespace)
+    with pytest.raises(ValueError, match="^NOT_FOUND: "):
+        namespace["_require_id"]("", "item_id")
+    namespace["_require_id"]("1", "item_id")
+    sent = []
+
+    class Http:
+        def __getattr__(self, verb):
+            return lambda *args, **kwargs: sent.append((verb, args))
+
+    api = namespace["Api"](Http())
+    guarded = "get_item" if name == "plain" else "get_order"
+    with pytest.raises(ValueError, match="^NOT_FOUND: "):
+        getattr(api, guarded)("")
+    assert sent == []
+
+
+# spec: US-MCP-BUILDER-R017.6
+def test_the_typed_refusal_switch_generates_refusal_error(monkeypatch, tmp_path):
+    monkeypatch.setattr(scaffold_connector, "TYPED_REFUSAL_SDK", "0.16.0")
+    for fleet, arguments in (("demo-mcp", {}), ("shop-mcp", {"surface": _surface_file(tmp_path)})):
+        files = scaffold_connector.tree(fleet, **arguments)
+        pkg = fleet.replace("-", "_")
+        client = files[f"{pkg}/api_client.py"]
+        assert "from scion_sdk.exceptions import RefusalError" in client
+        assert 'raise RefusalError("NOT_FOUND", ' in client
+        assert "ValueError" not in client
+        assert "RefusalError" in files["tests/test_api_client.py"]
+        assert "error.value.reason" in files["tests/test_api_client.py"]
+        ast.parse(client)
+        ast.parse(files["tests/test_api_client.py"])
+        assert 'dependencies = ["scion-sdk[mcp]>=0.16.0,<0.16"]' in files["pyproject.toml"]
+    monkeypatch.setattr(scaffold_connector, "TYPED_REFUSAL_SDK", "0.15.1")
+    assert 'scion-sdk[mcp]>=0.15.1,<0.16"' in scaffold_connector.tree("demo-mcp")["pyproject.toml"]
+
+
+def _surface_file(base: Path) -> Path:
+    document = base / "shop.json"
+    document.write_text(json.dumps(OPENAPI_DOCUMENT), encoding="utf-8")
+    return document
+
+
+# spec: US-MCP-BUILDER-R017.7
+def test_every_variant_carries_the_standard_files(variant):
+    name, root = variant
+    files = _files(root)
+    assert files[".github/workflows/connector.yml"] == (TEMPLATES / "connector.yml").read_bytes()
+    assert sorted(p.name for p in (root / ".github/workflows").iterdir()) == ["connector.yml"]
+    assert files["LICENSE"] == (TEMPLATES / "LICENSE").read_bytes()
+    assert "pytest.ini" in files and "docs/index.md" in files
+    assert f"specs/{root.name}/research.md" in files
+    project = tomllib.loads(files["pyproject.toml"].decode())["project"]
+    assert project["optional-dependencies"] == {"test": TEST_EXTRA}
+    assert project["dependencies"] == ["scion-sdk[mcp]>=0.15.1,<0.16"]
+    assert not any(path.startswith("pages/") for path in files)
+    if name == "geospatial":
+        assert f"specs/{root.name}/contracts/geospatial-event-mapping.md" in files

@@ -134,33 +134,33 @@ and [Git tree publication](https://docs.github.com/en/rest/git/trees#create-a-tr
 
 ### Documentation delivery
 
-Public publication requires the checked `.github/workflows/pages.yml`,
+Public publication requires the checked `.github/workflows/connector.yml`,
 `mkdocs.yml` and `docs/index.md`. After attesting the complete remote tree, the
-publisher configures Pages with `build_type: workflow`, reads the site back, and
-requests one run of the existing active `pages.yml` workflow. It checks the
+publisher confirms the connector workflow is active, configures Pages with
+`build_type: workflow` and reads the site back. It requests no run: the connector
+pipeline publishes Pages when a `v*` tag is pushed, and a dispatch of the connector
+workflow would start an SDK rebuild instead. It checks the
 repository ID, name, public non-template status, default branch and expected head
 before each write phase. An existing Actions site is reused, including its custom
 domain. A legacy or private site is preserved and reported as a conflict; the
 helper never changes visibility, domains, TLS settings or runner permissions.
 
-Existing credentials must already permit repository creation, Pages configuration
-and workflow dispatch. The relevant API permissions are documented in GitHub's
-[Pages creation endpoint](https://docs.github.com/en/rest/pages/pages#create-a-github-pages-site)
-and [workflow dispatch endpoint](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event).
+Existing credentials must already permit repository creation and Pages configuration.
+The relevant API permission is documented in GitHub's
+[Pages creation endpoint](https://docs.github.com/en/rest/pages/pages#create-a-github-pages-site).
 Missing permissions are reported; the helper does not acquire broader access.
 
-The receipt records `configured`, `dispatch_requested` and
-`deployment_verified: false`. An accepted dispatch is not deployment evidence.
-Inspect the resulting Pages run, verify its actual `head_sha` against the published
-commit, require successful deployment, then check the returned HTTPS URL and the
-expected documentation/readiness assets anonymously. GitHub dispatches a branch
-reference, so a concurrent branch advance can change the run's source after the
-helper's last check. Record the run URL, revision and live HTTP results separately.
+The receipt records `configured`, `dispatch_requested: false` and
+`deployment_verified: false`. Configuring Pages is not deployment evidence. After the
+owner pushes the release tag, inspect the connector pipeline's Pages run, verify its
+actual `head_sha` against the published commit, require successful deployment, then
+check the returned HTTPS URL and the expected documentation/readiness assets
+anonymously. Record the run URL, revision and live HTTP results separately.
 
 If GitHub has not indexed the new workflow yet, or a Pages call fails, retain the
 published repository and inspect its state and existing workflow runs. Do not
 repeat repository creation or blindly retry a failed write. For an already
-reviewed public repository, the same provisioning operation is available directly:
+reviewed public repository, the same configuration operation is available directly:
 
 ```bash
 python3 scripts/github_publish.py pages --owner Example --name example-api --expected-login Operator --repository-id 123456 --expected-head <reviewed-commit-sha>
@@ -168,9 +168,9 @@ python3 scripts/github_publish.py pages --owner Example --name example-api --exp
 
 Supply the repository ID and full expected commit SHA from the reviewed
 publication. This command binds to the current default branch and refuses identity,
-visibility or head drift. Invoke it only when a build is intended: it requests one
-new workflow run even when the site is already configured. Neither command changes
-an existing repository's visibility or enables a disabled workflow.
+visibility or head drift. It changes nothing when the site is already configured.
+Neither command changes an existing repository's visibility or enables a disabled
+workflow.
 
 The client constructor uses `write_mode="read-only"` by default; the explicit
 `"read-write"` mode follows the unchanged operator `PACKAGE_ENV_ALLOW_WRITES`

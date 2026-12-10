@@ -13,7 +13,7 @@ only the connector-owned references to them.
 Output is deterministic: the same arguments yield byte-identical files, and
 no date, user or host name is written.
 
-The generated package requires scion-sdk>=0.13.0 (`Connector`, `run`,
+The generated package requires scion-sdk>=0.15.1 (`Connector`, `run`,
 `load_declaration`, `client_factory` and the pytest conformance plugin).
 """
 
@@ -29,8 +29,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # the scaffold_* helpe
 
 from api_surface import SurfaceError  # noqa: E402
 
-SDK_FLOOR = "0.13.0"
-SDK_CAP = "0.14"
+SDK_FLOOR = "0.15.1"
+SDK_CAP = "0.16"
+#: The first scion-sdk release that carries `scion_sdk.exceptions.RefusalError`
+#: (SCION-CONNECTOR-CONTROL-R025.9). `None` while no release has it: the generated
+#: guard then raises `ValueError` whose message starts with the contract code.
+#: Set it to that version and the guard raises `RefusalError` and the SDK floor
+#: is at least that version (US-MCP-BUILDER-R017.7); nothing else changes.
+TYPED_REFUSAL_SDK: str | None = None
 CORE_CLASS = "Concept"  # a class of the parent ontology (core-foundation)
 
 #: The twenty classes geospatial-v1.ttl declares (MEDULLA-GEOSPATIAL-R001);
@@ -96,6 +102,9 @@ description = "MCP connector for {Display}."
 readme = "README.md"
 requires-python = ">=3.12, <3.15"
 dependencies = ["scion-sdk[mcp]>={sdk},<{sdk_cap}"]
+
+[project.optional-dependencies]
+test = {test_extra}
 
 [project.license]
 text = "MIT"
@@ -164,7 +173,13 @@ The HTTP verb in each docstring sets the tool's risk class: GET is read-only,
 PUT and POST write, DELETE is destructive and asks the caller to confirm.
 \"\"\"
 
-from typing import Any
+from typing import Any{refusal_import}
+
+
+def _require_id(value: str, name: str = "id") -> None:
+    \"\"\"Refuse an empty id with the code `connector_contracts.py` declares, before any request.\"\"\"
+    if not value:
+        {refusal_raise}
 
 
 class Api:
@@ -175,6 +190,7 @@ class Api:
 
     def get_item(self, item_id: str) -> dict[str, Any]:
         \"\"\"GET /items/{{item_id}}: read one item by id.\"\"\"
+        _require_id(item_id, "item_id")
         return self._http.get(f"/items/{{item_id}}").json()
 
     def create_item(self, name: str) -> dict[str, Any]:
@@ -183,10 +199,12 @@ class Api:
 
     def update_item(self, item_id: str, name: str) -> dict[str, Any]:
         \"\"\"PUT /items/{{item_id}}: replace an item by id.\"\"\"
+        _require_id(item_id, "item_id")
         return self._http.put(f"/items/{{item_id}}", json={{"name": name}}).json()
 
     def delete_item(self, item_id: str) -> dict[str, Any]:
         \"\"\"DELETE /items/{{item_id}}: delete an item by id.\"\"\"
+        _require_id(item_id, "item_id")
         return self._http.delete(f"/items/{{item_id}}").json()
 """
 
@@ -252,18 +270,40 @@ The SDK serves these as the `ontology://` contracts resource and answers "how
 do I do task X" from them. Every tool is called by a step and named by a link.
 \"\"\"
 
-from scion_sdk.surface_contracts import BusinessRole, DataLocation, Refusal, SurfaceLink, ToolStep, ToolUseContract
+from scion_sdk.surface_contracts import (
+    BusinessRole,
+    DataLocation,
+    Refusal,
+    SurfaceLink,
+    ToolStep,
+    ToolUseContract,
+)
 
 CONTRACTS = (
     ToolUseContract(
         "read-item",
-        (ToolStep("{short_snake}_get_item", params=("item_id",), result=("id", "name"), refusals=(Refusal("NOT_FOUND", "no item has the id"),)),),
+        (
+            ToolStep(
+                "{short_snake}_get_item",
+                params=("item_id",),
+                result=("id", "name"),
+                refusals=(Refusal("NOT_FOUND", "no item has the id"),),
+            ),
+        ),
     ),
     ToolUseContract(
         "change-item",
         (
-            ToolStep("{short_snake}_get_item", params=("item_id",), result=("id", "name")),
-            ToolStep("{short_snake}_create_item", params=("name",), result=("id", "name")),
+            ToolStep(
+                "{short_snake}_get_item",
+                params=("item_id",),
+                result=("id", "name"),
+            ),
+            ToolStep(
+                "{short_snake}_create_item",
+                params=("name",),
+                result=("id", "name"),
+            ),
             ToolStep(
                 "{short_snake}_update_item",
                 params=("item_id", "name"),
@@ -274,7 +314,14 @@ CONTRACTS = (
     ),
     ToolUseContract(
         "delete-item",
-        (ToolStep("{short_snake}_delete_item", params=("item_id",), result=("id",), refusals=(Refusal("NOT_FOUND", "no item has the id"),)),),
+        (
+            ToolStep(
+                "{short_snake}_delete_item",
+                params=("item_id",),
+                result=("id",),
+                refusals=(Refusal("NOT_FOUND", "no item has the id"),),
+            ),
+        ),
     ),
 )
 LINKS = (
@@ -286,7 +333,11 @@ LINKS = (
     ),
     SurfaceLink(
         "change-item",
-        tools=("{short_snake}_get_item", "{short_snake}_create_item", "{short_snake}_update_item"),
+        tools=(
+            "{short_snake}_get_item",
+            "{short_snake}_create_item",
+            "{short_snake}_update_item",
+        ),
         prompts=("{short}-operator", "{short}-steward"),
         skills=("{short}-operations",),
     ),
@@ -297,8 +348,21 @@ LINKS = (
         skills=("{short}-operations",),
     ),
 )
-LOCATIONS = (DataLocation("{short_snake}_items", ("{domain_class}",), "{upper}_BASE_URL", "{short_snake}_get_item", federation_key="id"),)
-ROLES = (BusinessRole("steward", tasks=("read-item", "change-item", "delete-item")),)
+LOCATIONS = (
+    DataLocation(
+        "{short_snake}_items",
+        ("{domain_class}",),
+        "{upper}_BASE_URL",
+        "{short_snake}_get_item",
+        federation_key="id",
+    ),
+)
+ROLES = (
+    BusinessRole(
+        "steward",
+        tasks=("read-item", "change-item", "delete-item"),
+    ),
+)
 """
 
 SKILL = """---
@@ -385,14 +449,16 @@ keep that path and test name in sync when changing the starter operations.
 - Validate environment and TLS settings before provider calls.
 - Mock external provider calls in tests; never use live credentials in a local gate.
 - Keep `{pkg}/skills/` package data intact when adding skills.
-- Documentation lives under `pages/` and is published by the shared Pages
-  workflow; source status records live under `specs/`.
-- The scaffold leaves `shared_theme_enabled: false` because the shared Pages
-  workflow requires canonical theme outputs in the content tree. If this
-  connector adopts the shared theme, use the pinned pipelines checkout and its
-  `scripts/sync_mkdocs_theme.py sync` command to generate the assets, review
-  them, commit them, and only then enable the caller flag. Never hand-copy or
-  reimplement the provider assets.
+- Documentation lives under `docs/` and is published by the one connector
+  workflow (`.github/workflows/connector.yml`, a byte copy of the pipelines
+  template) when a `v*` tag is pushed. Do not add a second workflow; change the
+  shared pipeline in `pipelines` instead. Source status records live under `specs/`.
+- `specs/{fleet}/research.md` ends with `Reviewer: pending`. The author never
+  fills it: a different agent runs the `spec-red-team` skill, closes each finding
+  it records with a row or a decision, and replaces that line with its own name.
+- The test extra (`uv sync --all-extras`) provides pytest; CI runs the suite
+  with `pytest.ini` (60-second timeout, `spec(row_id)` marker). Bind each test to
+  its row with `@pytest.mark.spec("<ROW-ID>")`.
 
 ## Delivery discipline
 
@@ -457,17 +523,6 @@ GEOSPATIAL_ONTOLOGY = """@prefix : <https://knuckles-team.github.io/ontology/con
     rdfs:range core:{core} .
 """
 
-README = """# {fleet}
-
-MCP connector for {Display}. The SDK serves everything over MCP: tools, prompts,
-skills, ontology resources and the data-source declaration (`connector://resources`).
-
-    pip install {fleet}
-    {fleet} --transport stdio
-
-Settings: `{upper}_BASE_URL`, `{upper}_TOKEN`.
-"""
-
 AGENTS = """# {fleet}
 
 ## Spec-driven development
@@ -487,6 +542,8 @@ Every feature starts with a spec, in this order. Read `.specify/memory/constitut
 | Release | repository development skill | pipelines `releases/*.yml` bundles (the PIPE-RELEASE bundle rows) | `release-standard` |
 
 Never write code for a row that is not SPECIFIED in this repository's `specs/`. If no row owns the behavior, extend the owning spec first. Never write `status.json` or a `Status:` line; the state is computed.
+
+The generated spec is already thick (`research.md`, the Trigger, Outcome, Refuses and Depends clauses of each row, the failure-mode matrix). Its `research.md` ends with `Reviewer: pending`: the author never claims the review. A different agent runs `spec-red-team`, closes each finding it records, and replaces that line with its own name.
 
 ## Connector
 
@@ -545,55 +602,6 @@ repos:
   - id: dependency-readiness
 """
 
-PIPELINE = """name: Build|Upload|Release Python Package
-
-on:
-  push:
-    branches:
-      - 'main'
-
-permissions:
-  contents: read
-
-jobs:
-  publish-pypi:
-    uses: Knuckles-Team/pipelines/.github/workflows/python_pipeline.yml@main
-    with:
-      connector: true
-    permissions:
-      contents: write
-    secrets:
-      PYPI_API_TOKEN: ${{{{ secrets.PYPI_API_TOKEN }}}}
-  publish-docker:
-    needs: publish-pypi
-    uses: Knuckles-Team/pipelines/.github/workflows/container_pipeline.yml@main
-    with:
-      render_connector: true
-    permissions:
-      contents: read
-    secrets:
-      DOCKER_REGISTRY: ${{{{ secrets.DOCKER_REGISTRY }}}}
-      DOCKER_USERNAME: ${{{{ secrets.DOCKER_USERNAME }}}}
-      DOCKER_PASSWORD: ${{{{ secrets.DOCKER_PASSWORD }}}}
-      DOCKER_REPOSITORY: ${{{{ secrets.DOCKER_REPOSITORY }}}}
-"""
-
-CONNECTOR_PR = """name: Connector PR
-
-on: pull_request
-
-concurrency:
-  group: pr-${{{{ github.workflow }}}}-${{{{ github.event.pull_request.number }}}}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
-
-jobs:
-  gates:
-    uses: Knuckles-Team/pipelines/.github/workflows/connector_pr_pipeline.yml@main
-"""
-
 SPEC_DASHBOARD = """{{
   "version": 1,
   "sources": [
@@ -605,51 +613,24 @@ SPEC_DASHBOARD = """{{
 }}
 """
 
-PAGES = """name: Deploy GitHub Pages
+DOCS_INDEX = """# {fleet}
 
-on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'pages/**'
-      - 'specs/**'
-      - '.github/spec-dashboard.json'
-      - '.github/workflows/pages.yml'
-  workflow_dispatch: {{}}
-
-permissions:
-  contents: read
-
-jobs:
-  publish-pages:
-    uses: Knuckles-Team/pipelines/.github/workflows/pages_pipeline.yml@main
-    with:
-      content_source: pages
-      # Canonical theme assets are not scaffolded. Opt in only after running
-      # pipelines/scripts/sync_mkdocs_theme.py sync from a pinned checkout.
-      shared_theme_enabled: false
-      spec_dashboard_enabled: true
-      spec_dashboard_config: .github/spec-dashboard.json
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-"""
-
-PAGES_INDEX = """# {fleet}
-
-MCP connector for {Display}. The shared Pages workflow publishes this source
-tree and the spec-delivery dashboard.
+MCP connector for {Display}. The shared connector pipeline publishes this source
+tree and the spec-delivery dashboard to GitHub Pages when a `v*` tag is pushed.
 """
 
 TEST = """\"\"\"Tests of the {Display} client logic. SDK behavior is tested by the SDK plugin.\"\"\"
-
+{geo_stdlib}
 from unittest.mock import MagicMock
 
+import pytest
+
 from {pkg}.api_client import Api
+from {pkg}.connector_contracts import CONTRACTS{geo_imports}
 
 
+# spec: {spec_id}-R001
+@pytest.mark.spec("{spec_id}-R001")
 def test_each_operation_calls_its_endpoint():
     http = MagicMock()
     api = Api(http)
@@ -661,54 +642,26 @@ def test_each_operation_calls_its_endpoint():
     http.post.assert_called_once_with("/items", json={{"name": "a"}})
     http.put.assert_called_once_with("/items/1", json={{"name": "b"}})
     http.delete.assert_called_once_with("/items/1")
-"""
 
-SPEC_FILES = {
-    "spec.md": """# {spec_id} — {Display} connector
 
-Owner: {fleet}.
-
-## Outcome
-
-The {Display} connector serves one MCP tool per {Display} API operation.
-
-## Scope
-
-In scope: the operations, source mappings, prompts, skills and ontology of {Display}.
-Out of scope: server start, tests of SDK behavior, version files, container files and gates (the SDK and pipelines own them).
-
-## Why a new spec
-
-No spec in this repository owns the {Display} operations.
-""",
-    "plan.md": """# {spec_id} — Plan
-
-## Architecture
-
-`{pkg}/api_client.py` holds one method per operation. `{pkg}/auth.py` builds the client. The SDK `Connector` and `run` entry serve one tool per method.
-
-## Interfaces
-
-Entry point `scion_sdk.connector`: `{fleet} = "{pkg}:connector"`.
-""",
-    "requirements.md": """# {spec_id} — Requirements
-
-| ID | Requirement | Acceptance |
-|---|---|---|
-| `{spec_id}-R001` | **One tool per operation.** The connector must register each {Display} API operation as its own tool. | `tests/test_api_client.py::test_each_operation_calls_its_endpoint` |
-""",
-    "tasks.md": """# {spec_id} — Tasks
-
-- [ ] **{spec_id}-R001:** One tool per operation.
-""",
-    "test-spec.md": """# {spec_id} — Test specification
-
-| Test ID | Requirement | Proving test |
-|---|---|---|
-| T-001 | `{spec_id}-R001` | `tests/test_api_client.py::test_each_operation_calls_its_endpoint` |
-""",
-}
-
+# spec: {spec_id}-R002
+@pytest.mark.spec("{spec_id}-R002")
+@pytest.mark.parametrize("call", ["get_item", "update_item", "delete_item"])
+def test_an_empty_id_refuses_with_not_found(call):
+    declared = {{
+        refusal.code
+        for contract in CONTRACTS
+        for step in contract.steps
+        for refusal in step.refusals
+    }}
+    assert "NOT_FOUND" in declared
+    http = MagicMock()
+    arguments = ("", "b") if call == "update_item" else ("",)
+    with pytest.raises({refusal_exception}) as error:
+        getattr(Api(http), call)(*arguments)
+    {refusal_assert}
+    assert http.method_calls == []
+{geo_tests}"""
 
 CONSTITUTION = """# {Display} connector constitution
 
@@ -756,6 +709,31 @@ Amend this file in a reviewed change. State the impact in the pull request. When
 """
 
 
+GEO_TESTS = """
+
+# spec: {spec_id}-R003
+@pytest.mark.spec("{spec_id}-R003")
+def test_the_declared_source_maps_onto_the_geospatial_class():
+    entries = [
+        entry
+        for declaration in SOURCES
+        for value in declaration.values()
+        if isinstance(value, list)
+        for entry in value
+        if isinstance(entry, dict)
+    ]
+    (entry,) = entries
+    assert entry["mapping"]["ontology_class"] == "{domain_class}"
+
+
+# spec: {spec_id}-R004
+@pytest.mark.spec("{spec_id}-R004")
+def test_the_ontology_declares_only_sync_bookkeeping():
+    body = (PKG / "ontology" / "{short}.ttl").read_text(encoding="utf-8")
+    assert ":{Class}SyncRun a owl:Class" in body
+    assert ":{domain_class} a" not in body
+"""
+
 CLAUDE_MD = """# CLAUDE.md
 
 The canonical agent guidance lives in `AGENTS.md`, imported below. Edit `AGENTS.md`, never this file.
@@ -795,31 +773,6 @@ def _wrap_files(n: dict[str, str], upstream: str, scope_args: tuple[str, ...]) -
     return out
 
 
-def _wrap_spec(n: dict[str, str]) -> dict[str, str]:
-    import scaffold_wrap as w
-
-    sid = n["spec_id"]
-    rows = [(f"{sid}-{rid}", title, text.format(**n), test) for rid, title, text, test in w.SPEC_ROWS]
-    req = [f"# {sid} — Requirements\n", "| ID | Requirement | Acceptance |", "|---|---|---|"]
-    req += [f"| `{i}` | **{t}.** {x} | `{v}` |" for i, t, x, v in rows]
-    tasks = [f"# {sid} — Tasks\n"] + [f"- [ ] **{i}:** {t}." for i, t, _, _ in rows]
-    tspec = [f"# {sid} — Test specification\n", "| Test ID | Requirement | Proving test |", "|---|---|---|"]
-    tspec += [f"| T-{k:03d} | `{i}` | `{v}` |" for k, (i, _, _, v) in enumerate(rows, 1)]
-    return {
-        "requirements.md": "\n".join(req) + "\n",
-        "tasks.md": "\n".join(tasks) + "\n",
-        "test-spec.md": "\n".join(tspec) + "\n",
-        "plan.md": (
-            f"# {sid} — Plan\n\n## Architecture\n\n`{n['pkg']}/upstreams.py` declares the provider MCP server. "
-            "The SDK upstream registry mounts it under the connector namespace with the provider's typed schemas. "
-            f"`{n['pkg']}/governance.py` adds approval, scope, refusal codes and audit on every call.\n\n"
-            f"## Interfaces\n\nEntry point `scion_sdk.connector`: `{n['fleet']} = \"{n['pkg']}:connector\"`. "
-            f"Settings: `{n['upper']}_UPSTREAM_URL`, `{n['upper']}_TOKEN`, `{n['upper']}_ALLOWED_SCOPES`, "
-            f"`{n['upper']}_UPSTREAM_FINGERPRINT`.\n"
-        ),
-    }
-
-
 def _apply_surface(n: dict[str, str], out: dict[str, str], operations: list, source: str) -> None:
     """Replace the sample operations with the extracted ones in every file that names them (R015.4)."""
     import scaffold_surface
@@ -842,11 +795,13 @@ def _proxy_files(n: dict[str, str], out: dict[str, str]) -> None:
     pkg = n["pkg"]
     out[f"{pkg}/upstreams.py"] = scaffold_proxy.UPSTREAMS.format(**n)
     out[f"{pkg}/__init__.py"] = scaffold_proxy.connector_init(out[f"{pkg}/__init__.py"])
-    out["README.md"] = out["README.md"].replace(
-        f"Settings: `{n['upper']}_BASE_URL`, `{n['upper']}_TOKEN`.",
-        f"Settings: `{n['upper']}_BASE_URL`, `{n['upper']}_TOKEN`. The provider's own MCP server is off by default; "
-        f"set `{n['upper']}_UPSTREAM_PROXY=true` and `{n['upper']}_UPSTREAM_URL` to serve it beside the API tools.",
-    )
+
+
+def _sdk_floor() -> str:
+    """The lowest scion-sdk the generated code needs: the newest release, or the one with `RefusalError`."""
+    if TYPED_REFUSAL_SDK is None:
+        return SDK_FLOOR
+    return max(SDK_FLOOR, TYPED_REFUSAL_SDK, key=lambda v: tuple(int(part) for part in v.split(".")))
 
 
 def tree(
@@ -863,11 +818,27 @@ def tree(
             f"--geospatial must name one of the geospatial-v1 classes; {geospatial!r} is not declared "
             "(the family rolls up onto medulla's geospatial-v1 module and nothing else)"
         )
+    import scaffold_standard
+
     n = _names(fleet)
-    n.update(sdk=SDK_FLOOR, sdk_cap=SDK_CAP, core=CORE_CLASS, short_snake=n["short"].replace("-", "_"), short_camel=n["Class"][0].lower() + n["Class"][1:])
+    typed = TYPED_REFUSAL_SDK is not None
+    n.update(
+        sdk=_sdk_floor(),
+        sdk_cap=SDK_CAP,
+        test_extra=scaffold_standard.TEST_EXTRA,
+        core=CORE_CLASS,
+        short_snake=n["short"].replace("-", "_"),
+        short_camel=n["Class"][0].lower() + n["Class"][1:],
+        **scaffold_standard.refusal_fields(typed),
+    )
     # The mapped class every stream declaration names: the geospatial-v1 class
     # under the recipe, the sample item class in the default mode (R016.4).
     n["domain_class"] = geospatial or f"{n['Class']}Item"
+    n["geo_stdlib"] = "\nfrom pathlib import Path" if geospatial else ""
+    n["geo_imports"] = (
+        f"\nfrom {n['pkg']}.connector_sources import SOURCES\n\nPKG = Path(__file__).resolve().parents[1] / \"{n['pkg']}\"" if geospatial else ""
+    )
+    n["geo_tests"] = GEO_TESTS.format(**n) if geospatial else ""
     pkg, spec = n["pkg"], f"specs/{fleet}"
 
     def fmt(text: str) -> str:
@@ -879,15 +850,11 @@ def tree(
     prompt = render_prompt(PROMPT)
     files = {
         "pyproject.toml": PYPROJECT,
-        "README.md": README,
         "AGENTS.md": AGENTS,
         "CLAUDE.md": CLAUDE_MD,
         ".pre-commit-config.yaml": PRECOMMIT,
         ".github/spec-dashboard.json": SPEC_DASHBOARD,
-        ".github/workflows/pipeline.yml": PIPELINE,
-        ".github/workflows/connector-pr.yml": CONNECTOR_PR,
-        ".github/workflows/pages.yml": PAGES,
-        "pages/index.md": PAGES_INDEX,
+        "docs/index.md": DOCS_INDEX,
         f"{pkg}/__init__.py": INIT,
         f"{pkg}/__main__.py": MAIN,
         f"{pkg}/api_client.py": API_CLIENT,
@@ -902,34 +869,29 @@ def tree(
         "specs/README.md": "# Specifications\n\n- [`{spec_id}`]({fleet}/spec.md) — {Display} connector tools.\n",
     }
     out = {path: fmt(text) for path, text in files.items()}
+    out[".github/workflows/connector.yml"] = scaffold_standard.connector_workflow()
+    out["LICENSE"] = scaffold_standard.license_text()
+    out["pytest.ini"] = scaffold_standard.PYTEST_INI
     out[f"{pkg}/prompts/{n['short']}-operator.json"] = prompt + "\n"
     out[f"{pkg}/prompts/{n['short']}-steward.json"] = render_prompt(ROLE_PROMPT) + "\n"
-    for name, text in SPEC_FILES.items():
-        out[f"{spec}/{name}"] = fmt(text)
     out[".gitignore"] = "# Spec status is computed at read time, never committed.\nspecs/*/status.json\n"
+    notes: list[tuple[str, str]] = []
+    guard = True
     if geospatial:
-        out[f"{spec}/plan.md"] += (
-            f"\n## Geospatial mapping\n\nThe stream rolls up onto medulla's geospatial-v1 `:{geospatial}` "
-            f"through the `ontology_class` hint in `{pkg}/connector_sources.py`; the package ontology holds "
-            f"only this connector's sync-lifecycle bookkeeping and never redeclares a domain class. Binding "
-            f"contracts: medulla `specs/geospatial-world-model/contracts/connector-geospatial-mapping.md` "
-            f"and scion-sdk `specs/scion-source-ingest/contracts/geospatial-live-feed.md`.\n"
-        )
+        notes.append((
+            "Geospatial mapping",
+            f"The stream rolls up onto medulla's geospatial-v1 `:{geospatial}` through the `ontology_class` hint in `{pkg}/connector_sources.py`; "
+            "the package ontology holds only this connector's sync-lifecycle bookkeeping and never redeclares a domain class. Binding contracts: "
+            "medulla `specs/geospatial-world-model/contracts/connector-geospatial-mapping.md` and scion-sdk `specs/scion-source-ingest/contracts/geospatial-live-feed.md`.",
+        ))
     if wrap_mcp:
         import scaffold_wrap as w
 
         for gone in (f"{pkg}/api_client.py", f"{pkg}/auth.py", "tests/test_api_client.py"):
             out.pop(gone)
         out.update(_wrap_files(n, wrap_mcp, scope_args))
-        for name, text in _wrap_spec(n).items():
-            out[f"{spec}/{name}"] = text
         out["pyproject.toml"] = out["pyproject.toml"].replace(
             '[project.entry-points', f'{fleet}-probe = "{pkg}.probe:main"\n\n[project.entry-points', 1
-        )
-        out["README.md"] = out["README.md"].replace(
-            f"Settings: `{n['upper']}_BASE_URL`, `{n['upper']}_TOKEN`.",
-            f"Wraps the provider's MCP server. Settings: `{n['upper']}_UPSTREAM_URL`, `{n['upper']}_TOKEN`, "
-            f"`{n['upper']}_ALLOWED_SCOPES`.",
         )
         out[f"{pkg}/connector_contracts.py"] = fmt(w.CONTRACTS)
         for name in ("operator", "steward"):
@@ -948,12 +910,14 @@ def tree(
         import api_surface
 
         source = Path(surface)
-        _apply_surface(n, out, api_surface.load_surface(source), source.name)
-        out[f"{spec}/plan.md"] += (
-            f"\n## Operations source\n\nThe operations come from `{source.name}`, extracted with the mcp-builder "
-            "`api_surface.py`: one `Api` method and one served tool per operation. The generated methods are reviewed "
-            "source, not a build artifact.\n"
-        )
+        operations = api_surface.load_surface(source)
+        _apply_surface(n, out, operations, source.name)
+        guard = any(p.place == "path" for o in operations for p in o.params)
+        notes.append((
+            "Operations source",
+            f"The operations come from `{source.name}`, extracted with the mcp-builder `api_surface.py`: one `Api` method and one served tool per operation. "
+            "The generated methods are reviewed source, not a build artifact.",
+        ))
     import scaffold_complete
 
     for key in [k for k in out if k.startswith(f"{pkg}/prompts/")]:
@@ -965,6 +929,13 @@ def tree(
         if wrap_mcp:
             raise SystemExit("--upstream-proxy adds an optional upstream to an API connector; --wrap-mcp already wraps one")
         _proxy_files(n, out)
+    import scaffold_readme
+    import scaffold_rows
+
+    rows = scaffold_rows.wrap_rows(n) if wrap_mcp else scaffold_rows.plain_rows(n, guard, typed, geospatial)
+    for name, text in scaffold_rows.spec_files(n, out, "wrap" if wrap_mcp else "api", rows, notes, upstream_proxy, typed, geospatial).items():
+        out[f"{spec}/{name}"] = text
+    out["README.md"] = scaffold_readme.render(n, out, wrap=bool(wrap_mcp), proxy=upstream_proxy)
     return dict(sorted(out.items()))
 
 

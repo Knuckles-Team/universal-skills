@@ -19,7 +19,7 @@ metadata:
 # MCP Builder
 
 Build one MCP-only connector package on the SDK's components. A connector depends on
-`scion-sdk[mcp]>=0.13.0,<0.14` and nothing else from the agent ecosystem: no
+`scion-sdk[mcp]>=0.15.1,<0.16` and nothing else from the agent ecosystem: no
 agent server, no LLM client, no provider entry points. The connector holds only what
 is specific to one external system; the SDK and the shared pipelines own the rest.
 
@@ -66,14 +66,15 @@ Output is deterministic (no date, user or host name). `scaffold_connector.py` is
 only generator.
 
     example-mcp/
-      pyproject.toml                 name, version (only here), one SDK dependency, one entry point
-      README.md   AGENTS.md          connector section + Release section (bump first, tag last)
+      pyproject.toml                 name, version (only here), one SDK dependency, the `test` extra, one entry point
+      pytest.ini                     60-second timeout, testpaths, the `spec(row_id)` marker
+      LICENSE                        MIT
+      README.md                      title, badges, Overview, Tools table, Data sources, Installation, Configuration table, Specifications, Development, License
+      AGENTS.md                      connector section + Release section (bump first, tag last)
       .pre-commit-config.yaml        the pipelines reference config (connector-standard, secrets, spec, dependency-readiness)
       .github/spec-dashboard.json    connector-owned source selection for the shared dashboard
-      .github/workflows/pipeline.yml       python_pipeline (connector) + container_pipeline (render_connector)
-      .github/workflows/connector-pr.yml   shared PR gates
-      .github/workflows/pages.yml          dashboard Pages caller + workflow_dispatch (theme opt-in after canonical sync)
-      pages/index.md                  minimal source for the shared Pages workflow
+      .github/workflows/connector.yml      the one CI caller: a byte copy of the pipelines `templates/workflows/connector.yml`
+      docs/index.md                   minimal source for the Pages job of the connector pipeline (published on a `v*` tag)
       example_mcp/__init__.py        connector = Connector(api=Api, get_client=get_client, instructions=...)
       example_mcp/__main__.py        from scion_sdk import run; run()
       example_mcp/api_client.py      class Api: one public method per API operation
@@ -85,15 +86,23 @@ only generator.
       example_mcp/skills/<fleet>-development/SKILL.md  repository development contract
       example_mcp/ontology/<domain>.ttl    classes extend an EG core class
       .specify/memory/constitution.md  inherits the organization constitution; connector articles
-      specs/README.md  specs/<CONN-ID>/{spec,plan,requirements,tasks,test-spec}.md (status computed, never committed)
+      specs/README.md  specs/<CONN-ID>/{spec,plan,requirements,research,tasks,test-spec,quickstart}.md, checklists/requirements.md (status computed, never committed)
       tests/test_api_client.py       tests of the connector's own client logic only
 
-The scaffold writes only connector-owned delivery callers and content. The reusable
-Pages workflow, dashboard renderer, hook implementations, release jobs, container
-files, attestations and shapes remain owned by `pipelines` or the SDK. Shared theme
-assets are intentionally not generated: the Pages caller leaves `shared_theme_enabled`
-off until a pinned pipelines checkout generates the canonical files with
-`scripts/sync_mkdocs_theme.py sync`. Do not add
+The scaffold writes only connector-owned delivery callers and content. It writes
+exactly one workflow, `.github/workflows/connector.yml`; the old `pipeline.yml`,
+`connector-pr.yml` and `pages.yml` are retired (PIPE-RELEASE-R018). The reusable
+connector pipeline, Pages job, dashboard renderer, hook implementations, release jobs,
+container files, attestations and shapes remain owned by `pipelines` or the SDK. Shared
+theme assets are intentionally not generated; the pipeline takes them from `pipelines`.
+Refresh `scripts/templates/connector.yml` by copying the pipelines template, never by
+editing it. The generated spec is already thick (`research.md`, the Trigger, Outcome,
+Refuses and Depends clauses of each row, the failure-mode matrix), so it passes the
+pipelines readiness checks. Its `research.md` ends with `Reviewer: pending`: the scaffold
+never claims a review, and a different agent must run `spec-red-team` and replace that
+line. Until a scion-sdk release carries `RefusalError` (`SCION-CONNECTOR-CONTROL-R025.9`),
+the generated id guard raises `ValueError` whose message starts with the contract code;
+`TYPED_REFUSAL_SDK` in `scaffold_connector.py` switches it. Do not add
 `mcp_server.py`, `_version.py`, `.bumpversion.cfg`, `docker/` files,
 `certification.json`, a shapes file, `mcp_config.json`, `conftest.py`, `kg_ingest.py`
 boilerplate or copies of SDK tests: the SDK and pipelines own them, and everything
