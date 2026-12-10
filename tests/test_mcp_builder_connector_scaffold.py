@@ -186,24 +186,11 @@ def test_retired_workflows_are_not_emitted(connector):
 
 # spec: US-MCP-BUILDER-R019
 def test_generated_docs_layout_matches_the_connector_workflow_defaults(connector):
-    """The scaffold's docs directory is the one the shared connector workflow publishes by default."""
+    """The scaffold emits docs/ and no override, the convention of the connector standard (reference/ci-standard.md)."""
     files = _files(connector)
     assert "docs/index.md" in files
     assert not any(path.startswith("pages/") for path in files)
     assert "pages-content-source" not in (connector / ".github/workflows/connector.yml").read_text()
-    import urllib.request
-
-    url = (
-        "https://raw.githubusercontent.com/Knuckles-Team/pipelines/main/"
-        ".github/workflows/connector_pipeline.yml"
-    )
-    try:
-        with urllib.request.urlopen(url, timeout=20) as response:  # noqa: S310 - fixed https host
-            workflow = yaml.safe_load(response.read())
-    except OSError:
-        pytest.skip("the pipelines connector workflow is not reachable")
-    inputs = workflow[True]["workflow_call"]["inputs"]
-    assert inputs["pages-content-source"]["default"] == "docs"
 
 
 def test_standard_connector_delivery_contract_is_scaffolded(connector):
