@@ -38,7 +38,7 @@ This deterministic structural report excludes bundled `assets/` templates and ge
 | agent-tools | `subagent-driven-development` | skill | clean | No structural or advisory findings |
 | agent-tools | `agents-md-generator` | skill | warning | warning: `description-no-trigger` — description lacks an explicit trigger phrase |
 | agent-tools | `autonomous-research-loop` | skill | clean | No structural or advisory findings |
-| agent-tools | `mcp-builder` | skill | clean | No structural or advisory findings |
+| agent-tools | `connector-builder` | skill | clean | No structural or advisory findings |
 | agent-tools | `mcp-client` | skill | warning | warning: `description-no-trigger` — description lacks an explicit trigger phrase |
 | agent-tools | `mcp-installer` | skill | clean | No structural or advisory findings |
 | agent-tools | `prompt-builder` | skill | clean | No structural or advisory findings |

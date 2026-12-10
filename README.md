@@ -27,7 +27,7 @@ The content and data domains include evidence-aware drafting, publication prefli
 dataset profiling, deterministic data-quality validation, and data-dictionary
 authoring.
 
-Connector packages use [mcp-builder](universal_skills/skills/mcp-builder/SKILL.md)
+Connector packages use [connector-builder](universal_skills/skills/connector-builder/SKILL.md)
 for SDK scaffolding and shared pipeline contracts.
 
 ## Catalog quality and roadmap

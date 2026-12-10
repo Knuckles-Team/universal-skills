@@ -94,7 +94,7 @@ jobs:
 
   connector-scaffold:
     # Generates a connector, installs it and runs the SDK conformance plugin, the
-    # pipelines connector gates and the ontology graph check (US-MCP-BUILDER-R011).
+    # pipelines connector gates and the ontology graph check (US-CONNECTOR-BUILDER-R011).
     # Nothing in this job may skip.
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -124,10 +124,10 @@ jobs:
           # The SDK plugin is off for this run: it would also check this repository's own
           # content-only declaration, which the repository conformance job covers. The generated
           # packages run the plugin in their own environments.
-          /tmp/scaffold-venv/bin/python -m pytest tests/test_mcp_builder_connector_scaffold.py -q -rs -p no:cacheprovider -p no:scion_sdk | tee /tmp/scaffold.out
+          /tmp/scaffold-venv/bin/python -m pytest tests/test_connector_builder_connector_scaffold.py -q -rs -p no:cacheprovider -p no:scion_sdk | tee /tmp/scaffold.out
           if grep -q skipped /tmp/scaffold.out; then echo "a scaffold test skipped" >&2; exit 1; fi
 
-  mcp-builder-contracts:
+  connector-builder-contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -160,14 +160,14 @@ jobs:
         run: uv pip install --python .ci/scion-sdk/.venv/bin/python -r .github/requirements-pages.txt
       - name: Require real SDK behavior and built artifact tests
         env:
-          MCP_BUILDER_REQUIRE_SDK: '1'
-          MCP_BUILDER_REQUIRE_SITE: '1'
-          MCP_BUILDER_BUILD_PYTHON: ${{ github.workspace }}/.venv/bin/python
+          CONNECTOR_BUILDER_REQUIRE_SDK: '1'
+          CONNECTOR_BUILDER_REQUIRE_SITE: '1'
+          CONNECTOR_BUILDER_BUILD_PYTHON: ${{ github.workspace }}/.venv/bin/python
           PIPELINES_CONTRACT_ROOT: ${{ github.workspace }}/.ci/pipelines
           MCP_FLEET_REGISTRATION: 'false'
         run: |
           .ci/scion-sdk/.venv/bin/python -m pytest -q -ra \
-            tests/test_mcp_builder_site.py
+            tests/test_connector_builder_site.py
 
   openapi-contracts:
     runs-on: ubuntu-latest
@@ -193,8 +193,8 @@ jobs:
         run: uv pip install --python .ci/scion-sdk/.venv/bin/python --no-deps -e .
       - name: Test real governed transport and local-source publication boundaries
         env:
-          MCP_BUILDER_REQUIRE_SDK: '1'
-        run: .ci/scion-sdk/.venv/bin/python -m pytest -q -ra tests/test_mcp_builder_openapi.py tests/test_mcp_builder_openapi_parity.py tests/test_mcp_builder_source_parity.py tests/test_mcp_builder_openapi_security.py tests/test_mcp_builder_unicode_patterns.py tests/test_mcp_builder_session_auth.py tests/test_mcp_builder_github_publish.py tests/test_mcp_builder_pages_publication.py tests/test_mcp_builder_schema_budget.py tests/test_mcp_builder_provider_overlay.py tests/test_mcp_builder_native_confirmation.py tests/test_mcp_builder_reviewed_redirect.py tests/test_mcp_builder_format_validation.py tests/test_mcp_builder_authorization_runtime.py
+          CONNECTOR_BUILDER_REQUIRE_SDK: '1'
+        run: .ci/scion-sdk/.venv/bin/python -m pytest -q -ra tests/test_connector_builder_openapi.py tests/test_connector_builder_openapi_parity.py tests/test_connector_builder_source_parity.py tests/test_connector_builder_openapi_security.py tests/test_connector_builder_unicode_patterns.py tests/test_connector_builder_session_auth.py tests/test_connector_builder_github_publish.py tests/test_connector_builder_pages_publication.py tests/test_connector_builder_schema_budget.py tests/test_connector_builder_provider_overlay.py tests/test_connector_builder_native_confirmation.py tests/test_connector_builder_reviewed_redirect.py tests/test_connector_builder_format_validation.py tests/test_connector_builder_authorization_runtime.py
 
   build-and-contracts:
     runs-on: ubuntu-latest
@@ -221,7 +221,7 @@ jobs:
       - full
       - backward-python
       - connector-scaffold
-      - mcp-builder-contracts
+      - connector-builder-contracts
       - openapi-contracts
       - build-and-contracts
     runs-on: ubuntu-latest

@@ -123,6 +123,6 @@ Forbidden:
   it is missing (`pip install meristem`).
 - A package contributes its prompt to the KG library by declaring a
   `[project.entry-points."scion_sdk.connector"]` entry point and
-  placing it in the package's `prompts/` directory (see `mcp-builder`).
+  placing it in the package's `prompts/` directory (see `connector-builder`).
 - For per-agent overrides without editing the package, drop a `*.json` into the
   XDG overlay `~/.config/arbora/prompts/`.

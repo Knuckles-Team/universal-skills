@@ -10,7 +10,7 @@ This repository owns the specs with the ID prefix `US`.
 
 - [`US-PAGES`](pages/spec.md) — Consolidate published documentation.
 - [`US-WEB-RESEARCH`](web-research/spec.md) — Web research skills call the served operation.
-- [`US-MCP-BUILDER`](mcp-builder/spec.md) — The mcp-builder scaffold builds connectors on SDK components.
+- [`US-CONNECTOR-BUILDER`](connector-builder/spec.md) — The connector-builder scaffold builds connectors on SDK components.
 - [`US-CONTENT`](catalog-content/spec.md) — The catalog is served by the SDK content convention.
 - [`US-SKILL-GRAPH-BUILDER`](skill-graph-builder/spec.md) — The builder distills any source into a skill graph.
 - [`US-BUSINESS-ROLES`](business-roles/spec.md) — Business-agnostic workflow skills read the tenant profile and stop at human gates.

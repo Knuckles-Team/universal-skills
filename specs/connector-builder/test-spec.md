@@ -1,0 +1,51 @@
+# US-CONNECTOR-BUILDER — Test specification
+
+Governing spec: [spec.md](spec.md).
+
+| Test ID | Requirement | Proving test | Expected observation |
+|---|---|---|---|
+| T-001 | `US-CONNECTOR-BUILDER-R011.1` | `tests/test_connector_builder_connector_scaffold.py::test_scaffold_emits_exactly_the_minimal_tree` | Exact 30-file connector-owned tree holds on a generated connector. |
+| T-002 | `US-CONNECTOR-BUILDER-R011.2` | `tests/test_connector_builder_connector_scaffold.py::test_generation_is_deterministic` | Deterministic output holds on a generated connector. |
+| T-003 | `US-CONNECTOR-BUILDER-R011.3` | `tests/test_connector_builder_connector_scaffold.py::test_identity_and_version_live_in_pyproject_only` | Identity and version in pyproject only holds on a generated connector. |
+| T-004 | `US-CONNECTOR-BUILDER-R011.4` | `tests/test_connector_builder_connector_scaffold.py::test_workflows_call_the_shared_pipelines_for_pypi_and_docker` | Shared workflows for release and PR holds on a generated connector. |
+| T-005 | `US-CONNECTOR-BUILDER-R011.5` | `tests/test_connector_builder_connector_scaffold.py::test_one_tool_per_operation_with_risk_annotations` | One tool per operation with risk classes holds on a generated connector. |
+| T-006 | `US-CONNECTOR-BUILDER-R011.6` | `tests/test_connector_builder_connector_scaffold.py::test_sources_load_as_typed_declaration_with_no_manifest_file` | Sources declared as data holds on a generated connector. |
+| T-007 | `US-CONNECTOR-BUILDER-R011.7` | `tests/test_connector_builder_connector_scaffold.py::test_prompt_skill_and_ontology_are_served_over_mcp` | Content served over MCP holds on a generated connector. |
+| T-008 | `US-CONNECTOR-BUILDER-R011.8` | `tests/test_connector_builder_connector_scaffold.py::test_ontology_rolls_up_to_a_core_class_and_never_imports_the_parent` | Ontology rolls up to a core class holds on a generated connector. |
+| T-009 | `US-CONNECTOR-BUILDER-R011.9` | `tests/test_connector_builder_connector_scaffold.py::test_pipelines_connector_gates_pass` | Pipelines connector gates pass holds on a generated connector. |
+| T-010 | `US-CONNECTOR-BUILDER-R011.10` | `tests/test_connector_builder_connector_scaffold.py::test_ontology_graph_check_passes_against_the_core_ontology` | Ontology graph check passes holds on a generated connector. |
+| T-011 | `US-CONNECTOR-BUILDER-R011.11` | `tests/test_connector_builder_connector_scaffold.py::test_generated_package_passes_the_sdk_conformance_plugin` | SDK conformance plugin passes holds on a generated connector. |
+| T-012 | `US-CONNECTOR-BUILDER-R011.12` | `tests/test_connector_builder_connector_scaffold.py::test_client_is_one_sdk_auth_declaration_with_no_own_transport` | Client from one SDK auth declaration holds on a generated connector. |
+| T-013 | `US-CONNECTOR-BUILDER-R011.13` | `tests/test_connector_builder_connector_scaffold.py::test_optional_dependencies_are_sdk_extras_only` | Dependencies through SDK extras holds on a generated connector. |
+| T-014 | `US-CONNECTOR-BUILDER-R011.1` | `tests/test_connector_builder_connector_scaffold.py::test_generated_pages_caller_has_a_safe_shared_theme_preflight` | A generated Pages caller leaves shared theme disabled until canonical provider assets are generated; no theme assets are duplicated in the minimal tree. |
+| T-015 | `US-CONNECTOR-BUILDER-R011.14` | `tests/test_connector_builder_connector_scaffold.py::test_connector_inherits_the_organization_constitution` | The generated constitution links the organization file, names its version and holds the connector articles. |
+| T-016 | `US-CONNECTOR-BUILDER-R012.1` | `tests/test_connector_builder_connector_scaffold.py::test_wrap_project_is_deterministic` | Deterministic whole project. |
+| T-017 | `US-CONNECTOR-BUILDER-R012.2` | `tests/test_connector_builder_connector_scaffold.py::test_wrap_mounts_the_upstream_with_governance_and_no_rest_client` | Namespaced upstream with governance. |
+| T-018 | `US-CONNECTOR-BUILDER-R012.3` | `tests/test_connector_builder_connector_scaffold.py::test_wrapped_repo_passes_its_own_gates` | The generated repository passes its own gates. |
+| T-019 | `US-CONNECTOR-BUILDER-R013.1` | `tests/test_connector_builder_connector_scaffold.py::test_deploy_bundle_is_emitted_beside_the_repo` | Bundle layout. |
+| T-020 | `US-CONNECTOR-BUILDER-R013.2` | `tests/test_connector_builder_connector_scaffold.py::test_deploy_bundle_holds_no_secret_value_and_installs_the_release` | No secret value and release-only image. |
+| T-021 | `US-CONNECTOR-BUILDER-R013.3` | `tests/test_connector_builder_connector_scaffold.py::test_deploy_profile_supplies_site_values` | Site values from a deploy profile. |
+| T-022 | `US-CONNECTOR-BUILDER-R011.15` | `tests/test_connector_builder_connector_scaffold.py::test_contracts_links_and_locations_name_generated_surface` | Every contract step, link and location names a generated tool, prompt, skill or class; refusals and result fields are present. |
+| T-023 | `US-CONNECTOR-BUILDER-R011.16` | `tests/test_connector_builder_connector_scaffold.py::test_generated_connector_passes_the_pipelines_surface_gate` | The strict surface gate returns 0 with a complete record. |
+| T-024 | `US-CONNECTOR-BUILDER-R011.16` | `tests/test_connector_builder_connector_scaffold.py::test_generated_connector_passes_the_sdk_surface_self_check` | The SDK surface self-check exits 0 on the installed package. |
+| T-025 | `US-CONNECTOR-BUILDER-R011.17` | `tests/test_connector_builder_connector_scaffold.py::test_complete_restores_missing_surface_and_is_idempotent` | Missing prompts, skills and contracts are restored; a second run changes nothing. |
+| T-026 | `US-CONNECTOR-BUILDER-R011.17` | `tests/test_connector_builder_connector_scaffold.py::test_complete_never_overwrites_and_suggests_import_removal` | Existing files keep their bytes; an import of the core ontology yields a suggestion. |
+| T-027 | `US-CONNECTOR-BUILDER-R011.18` | `tests/test_connector_builder_connector_scaffold.py::test_generated_prompts_are_complete_agent_definitions` | Operator and business-role prompts hold the agent definition and match the contracts, links and roles. |
+| T-028 | `US-CONNECTOR-BUILDER-R011.19` | `tests/test_connector_pack_onboarding_contract.py::test_check_sdk_rules_reports_both_defects` | The connector gate refuses engine-refused skill front matter and orphan ontology classes. |
+| T-029 | `US-CONNECTOR-BUILDER-R014` | `tests/test_connector_builder_connector_scaffold.py::test_every_proposed_operation_is_one_method_and_one_tool` | Every child row holds. |
+| T-030 | `US-CONNECTOR-BUILDER-R014.1` | `tests/test_connector_builder_connector_scaffold.py::test_payments_proposal_generates_one_tool_per_listed_operation` | The generated `Api` class holds one method per listed operation. |
+| T-031 | `US-CONNECTOR-BUILDER-R014.2` | `tests/test_connector_builder_connector_scaffold.py::test_cloud_hosting_proposal_generates_one_tool_per_listed_operation` | The generated `Api` class holds one method per listed operation. |
+| T-032 | `US-CONNECTOR-BUILDER-R014.3` | `tests/test_connector_builder_connector_scaffold.py::test_shipping_labels_proposal_generates_one_tool_per_listed_operation` | The generated `Api` class holds one method per listed operation. |
+| T-033 | `US-CONNECTOR-BUILDER-R014.4` | `tests/test_connector_builder_connector_scaffold.py::test_every_proposed_operation_is_one_method_and_one_tool` | The generated `Api` class holds one method per listed operation. |
+| T-034 | `US-CONNECTOR-BUILDER-R015` | Every child row. | See each child. |
+| T-035 | `US-CONNECTOR-BUILDER-R015.1` | `tests/test_connector_builder_api_surface.py::test_extractor_lists_one_operation_per_path_and_method` | Operations come out in document order with typed arguments, resolved references and record-named path arguments. |
+| T-036 | `US-CONNECTOR-BUILDER-R015.1` | `tests/test_connector_builder_api_surface.py::test_a_recorded_list_gives_the_same_operation_shape` | A recorded list and a YAML document give the same operation shape. |
+| T-037 | `US-CONNECTOR-BUILDER-R015.2` | `tests/test_connector_builder_api_surface.py::test_risk_classes_follow_the_verb_and_each_refusal_writes_nothing` | The verb sets the risk class; each refusal code exits 2 and writes nothing. |
+| T-038 | `US-CONNECTOR-BUILDER-R015.2` | `tests/test_connector_builder_api_surface.py::test_destructive_name_tokens_match_the_sdk_classification` | The destructive name tokens equal the SDK set. |
+| T-039 | `US-CONNECTOR-BUILDER-R015.3` | `tests/test_connector_builder_api_surface.py::test_generated_api_sends_each_operation_and_is_deterministic` | Each method sends its verb, path, query and body; two runs write the same bytes. |
+| T-040 | `US-CONNECTOR-BUILDER-R015.4` | `tests/test_connector_builder_api_surface.py::test_openapi_connector_serves_one_tool_per_operation_and_passes_the_gates` | The installed connector serves one annotated tool per operation and passes the gates. |
+| T-041 | `US-CONNECTOR-BUILDER-R015.5` | `tests/test_connector_builder_api_surface.py::test_upstream_proxy_is_off_by_default_and_switches_per_connector` | The upstream is declared only while its switch and URL are set. |
+| T-042 | `US-CONNECTOR-BUILDER-R016.1` | `tests/test_connector_builder_connector_scaffold.py::test_geospatial_recipe_refuses_a_class_the_vocabulary_does_not_declare` | `--geospatial Dragon` refuses with exit 2 and no files written; an unknown class never reaches a generator. |
+| T-043 | `US-CONNECTOR-BUILDER-R016.2` | `tests/test_connector_builder_connector_scaffold.py::test_geospatial_recipe_rolls_the_stream_onto_the_named_class` | The generated sources carry `ontology_class="EarthquakeEvent"` and the generated ontology holds a `SyncRun` bookkeeping class, never the domain class. |
+| T-044 | `US-CONNECTOR-BUILDER-R016.3` | `tests/test_connector_builder_connector_scaffold.py::test_geospatial_recipe_names_the_class_across_the_surface` | The data location holds the class, both prompts serve it, and plan.md records the mapping with its binding contracts. |
+| T-045 | `US-CONNECTOR-BUILDER-R016.4` | `tests/test_connector_builder_connector_scaffold.py::test_scaffold_emits_exactly_the_minimal_tree` (existing) | The default tree is byte-identical without the recipe: the sample `{Class}Item` mapping and the 30-file tree hold. |

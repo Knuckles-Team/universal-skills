@@ -11,7 +11,7 @@ os.environ["MERISTEM_TESTING"] = "true"
 
 def pytest_configure(config):
     """Register markers and fail closed for the dedicated SDK contract job."""
-    if os.environ.get("MCP_BUILDER_REQUIRE_SDK") == "1":
+    if os.environ.get("CONNECTOR_BUILDER_REQUIRE_SDK") == "1":
         # The required CI job must never turn missing SDK dependencies into skips.
         importlib.import_module("scion_sdk.mcp.server")
         importlib.import_module("scion_sdk.ingest")

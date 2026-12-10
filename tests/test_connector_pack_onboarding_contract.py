@@ -1,4 +1,4 @@
-"""US-MCP-BUILDER-R011.19: the contract check refuses what the engine refuses at onboarding.
+"""US-CONNECTOR-BUILDER-R011.19: the contract check refuses what the engine refuses at onboarding.
 
 The engine rejects a connector pack whose skill front matter holds ``& * ! { }``
 (``MALFORMED_BODY``) or whose ontology has a class with no ``rdfs:subClassOf`` path
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "universal_skills" / "skills" / "mcp-builder" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "universal_skills" / "skills" / "connector-builder" / "scripts"))
 import check_connector_contract as contract  # noqa: E402
 
 CORE = "https://knuckles-team.github.io/ontology/core#"
@@ -28,19 +28,19 @@ def skill(description: str, name: str = "x-ops") -> str:
     return f"---\nname: {name}\nskill_type: skill\ndescription: {description}\n---\n\nbody {{ok}} *\n"
 
 
-@pytest.mark.spec("US-MCP-BUILDER-R011.19")
+@pytest.mark.spec("US-CONNECTOR-BUILDER-R011.19")
 @pytest.mark.parametrize("bad", ["use x_* tools", "a & b", "stop!", "a {b}", "a }"])
 def test_front_matter_with_engine_forbidden_characters_is_refused(bad):
     assert contract.skill_front_matter_problem(skill(bad), "x-ops")
 
 
-@pytest.mark.spec("US-MCP-BUILDER-R011.19")
+@pytest.mark.spec("US-CONNECTOR-BUILDER-R011.19")
 def test_clean_front_matter_passes_and_the_body_may_use_the_characters():
     assert contract.skill_front_matter_problem(skill("use the x_ tools"), "x-ops") is None
     assert contract.skill_front_matter_problem(skill("ok", "other"), "x-ops")
 
 
-@pytest.mark.spec("US-MCP-BUILDER-R011.19")
+@pytest.mark.spec("US-CONNECTOR-BUILDER-R011.19")
 def test_orphan_class_is_found_without_an_ontology_header():
     orphan = HEADER + ':Widget a owl:Class ;\n    rdfs:label "Widget" .\n'
     assert contract.ontology_orphans([orphan]) == {
@@ -48,7 +48,7 @@ def test_orphan_class_is_found_without_an_ontology_header():
     }
 
 
-@pytest.mark.spec("US-MCP-BUILDER-R011.19")
+@pytest.mark.spec("US-CONNECTOR-BUILDER-R011.19")
 def test_every_class_reaching_core_directly_or_through_a_parent_passes():
     linked = (
         HEADER
@@ -58,13 +58,13 @@ def test_every_class_reaching_core_directly_or_through_a_parent_passes():
     assert contract.ontology_orphans([linked]) == set()
 
 
-@pytest.mark.spec("US-MCP-BUILDER-R011.19")
+@pytest.mark.spec("US-CONNECTOR-BUILDER-R011.19")
 def test_a_comment_or_label_mentioning_subclassof_does_not_link_a_class():
     text = HEADER + '# rdfs:subClassOf core:Concept\n:W a owl:Class ;\n    rdfs:comment "rdfs:subClassOf core:Concept" .\n'
     assert contract.ontology_orphans([text]) != set()
 
 
-@pytest.mark.spec("US-MCP-BUILDER-R011.19")
+@pytest.mark.spec("US-CONNECTOR-BUILDER-R011.19")
 def test_check_sdk_rules_reports_both_defects(tmp_path):
     package = tmp_path / "pkg"
     (package / "skills" / "x-ops").mkdir(parents=True)
@@ -75,7 +75,7 @@ def test_check_sdk_rules_reports_both_defects(tmp_path):
     assert len(found) == 2
 
 
-@pytest.mark.spec("US-MCP-BUILDER-R011.19")
+@pytest.mark.spec("US-CONNECTOR-BUILDER-R011.19")
 def test_the_scaffold_ontology_template_has_no_orphans():
     import scaffold_connector as scaffold
 
@@ -88,7 +88,7 @@ def test_the_scaffold_ontology_template_has_no_orphans():
     ) is None
 
 
-@pytest.mark.spec("US-MCP-BUILDER-R011.19")
+@pytest.mark.spec("US-CONNECTOR-BUILDER-R011.19")
 @pytest.mark.parametrize("module", ["scaffold_connector", "scaffold_wrap"])
 def test_both_scaffold_ontologies_name_the_parent_of_either_engine(module):
     import importlib
@@ -98,7 +98,7 @@ def test_both_scaffold_ontologies_name_the_parent_of_either_engine(module):
     assert "@prefix kg: <http://knuckles.team/kg#> ." in template
 
 
-@pytest.mark.spec("US-MCP-BUILDER-R011.19")
+@pytest.mark.spec("US-CONNECTOR-BUILDER-R011.19")
 def test_a_description_over_the_budget_is_refused_and_the_codemod_fixes_it():
     import skill_budget_codemod as codemod
 
@@ -112,7 +112,7 @@ def test_a_description_over_the_budget_is_refused_and_the_codemod_fixes_it():
     assert codemod.rewrite(fixed) == fixed
 
 
-@pytest.mark.spec("US-MCP-BUILDER-R011.19")
+@pytest.mark.spec("US-CONNECTOR-BUILDER-R011.19")
 def test_the_scaffold_skills_are_inside_the_budget():
     import scaffold_connector as scaffold
 
@@ -124,7 +124,7 @@ def test_the_scaffold_skills_are_inside_the_budget():
     assert contract.skill_front_matter_problem(rendered, "x-mcp-development") is None
 
 
-@pytest.mark.spec("US-MCP-BUILDER-R011.19")
+@pytest.mark.spec("US-CONNECTOR-BUILDER-R011.19")
 def test_a_skill_generated_from_an_operation_list_passes_the_onboarding_rule():
     import api_surface
     import scaffold_connector as scaffold
