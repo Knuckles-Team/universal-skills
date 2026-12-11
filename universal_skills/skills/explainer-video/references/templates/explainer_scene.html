@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Explainer scene</title>
+<!--
+  Flat vector explainer scene for the explainer-video skill.
+
+  Contract:
+  - window.__ASSETS_READY resolves once manifest.json is loaded.
+  - window.renderAtTime(t) paints the frame for time t (seconds), as a pure
+    function of t: no clock reads, no unseeded randomness, no timers.
+
+  manifest.json (fill from script.json + beats.json; see references/production.md):
+  {
+    "title": "What if the Sun vanished?",
+    "beats": [
+      {"start": 0.0, "end": 2.1,
+       "words": [{"word": "What", "start": 0.0, "end": 0.3}, ...]}
+    ],
+    "palette": {"bg1": "#0b1026", "bg2": "#1b2a6b", "accent": "#ffd166",
+                 "subject": "#ff9f43", "text": "#f5f7ff"}
+  }
+-->
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px;
+    overflow: hidden; background: #000; }
+  #stage { position: relative; width: 1920px; height: 1080px;
+    font-family: "DejaVu Sans", "Verdana", sans-serif; }
+  .layer { position: absolute; inset: 0; }
+  #stars-far, #stars-near { will-change: transform; }
+  .star { position: absolute; border-radius: 50%; background: #fff; }
+  #subject { position: absolute; left: 50%; top: 46%; border-radius: 50%;
+    transform: translate(-50%, -50%); }
+  #subject-glow { position: absolute; left: 50%; top: 46%; border-radius: 50%;
+    transform: translate(-50%, -50%); filter: blur(60px); }
+  #title { position: absolute; left: 0; right: 0; top: 12%;
+    text-align: center; color: #fff; font-weight: 700; letter-spacing: 0.02em; }
+  #caption { position: absolute; left: 50%; bottom: 9%;
+    transform: translateX(-50%); max-width: 1500px; text-align: center;
+    padding: 18px 34px; border-radius: 22px; background: rgba(8, 10, 24, 0.72);
+    color: #f5f7ff; font-size: 44px; line-height: 1.35; }
+  .word { transition: none; border-radius: 8px; padding: 0 4px; }
+  .word.active { background: #ffd166; color: #101322; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="layer" id="sky"></div>
+  <div class="layer" id="stars-far"></div>
+  <div class="layer" id="stars-near"></div>
+  <div id="subject-glow"></div>
+  <div id="subject"></div>
+  <div id="title"></div>
+  <div id="caption"></div>
+</div>
+<script>
+"use strict";
+
+// Deterministic hash in [0, 1): same input always gives the same value.
+function hash01(n) {
+  const x = Math.sin(n * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function lerp(a, b, k) { return a + (b - a) * k; }
+
+const state = { manifest: null, starsFar: [], starsNear: [] };
+
+function buildStars() {
+  const far = document.getElementById("stars-far");
+  const near = document.getElementById("stars-near");
+  for (let i = 0; i < 90; i++) {
+    const el = document.createElement("div");
+    el.className = "star";
+    const size = 1.5 + hash01(i * 3 + 1) * 2.5;
+    el.style.width = size + "px";
+    el.style.height = size + "px";
+    el.style.left = hash01(i * 3 + 2) * 1920 + "px";
+    el.style.top = hash01(i * 3 + 3) * 1080 + "px";
+    el.style.opacity = String(0.35 + hash01(i * 7) * 0.6);
+    far.appendChild(el);
+  }
+  for (let i = 0; i < 40; i++) {
+    const el = document.createElement("div");
+    el.className = "star";
+    const size = 2.5 + hash01(i * 5 + 11) * 3.5;
+    el.style.width = size + "px";
+    el.style.height = size + "px";
+    el.style.left = hash01(i * 5 + 12) * 1920 + "px";
+    el.style.top = hash01(i * 5 + 13) * 1080 + "px";
+    el.style.opacity = String(0.5 + hash01(i * 11) * 0.5);
+    near.appendChild(el);
+  }
+}
+
+function activeBeat(t) {
+  const beats = state.manifest.beats || [];
+  for (let i = 0; i < beats.length; i++) {
+    if (t >= beats[i].start && t < beats[i].end) return beats[i];
+  }
+  if (beats.length && t >= beats[beats.length - 1].end) {
+    return beats[beats.length - 1];
+  }
+  return beats.length ? beats[0] : null;
+}
+
+function activeWord(beat, t) {
+  const words = beat && beat.words ? beat.words : [];
+  for (let i = 0; i < words.length; i++) {
+    if (t >= words[i].start && t < words[i].end) return i;
+  }
+  return -1;
+}
+
+function renderCaption(beat, t) {
+  const caption = document.getElementById("caption");
+  if (!beat) { caption.textContent = ""; return; }
+  const words = beat.words && beat.words.length
+    ? beat.words.map((w) => w.word)
+    : (beat.text || "").split(/\s+/);
+  const hit = activeWord(beat, t);
+  caption.textContent = "";
+  words.forEach((word, i) => {
+    const span = document.createElement("span");
+    span.className = "word" + (i === hit ? " active" : "");
+    span.textContent = word + " ";
+    caption.appendChild(span);
+  });
+  const fadeIn = clamp01((t - beat.start) / 0.35);
+  const fadeOut = clamp01((beat.end - t) / 0.35);
+  caption.style.opacity = String(Math.min(fadeIn, fadeOut));
+}
+
+function renderSubject(t) {
+  const subject = document.getElementById("subject");
+  const glow = document.getElementById("subject-glow");
+  const palette = state.manifest.palette || {};
+  const intro = clamp01(t / 2.2);
+  const breathe = 1 + 0.03 * Math.sin((2 * Math.PI * t) / 6);
+  const scale = lerp(0.25, 1, intro) * breathe;
+  const size = 420;
+  subject.style.width = size + "px";
+  subject.style.height = size + "px";
+  subject.style.background =
+    "radial-gradient(circle at 38% 34%, " + (palette.subject || "#ff9f43") +
+    ", #b33c00 78%)";
+  subject.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
+  subject.style.opacity = String(0.35 + 0.65 * intro);
+  glow.style.width = size * 1.9 + "px";
+  glow.style.height = size * 1.9 + "px";
+  glow.style.background = palette.subject || "#ff9f43";
+  glow.style.opacity = String(0.25 * intro);
+  glow.style.transform = "translate(-50%, -50%) scale(" + scale + ")";
+}
+
+function renderSky(t) {
+  const sky = document.getElementById("sky");
+  const palette = state.manifest.palette || {};
+  const drift = (t * 6) % 200;
+  sky.style.background =
+    "linear-gradient(160deg, " + (palette.bg1 || "#0b1026") + " 0%, " +
+    (palette.bg2 || "#1b2a6b") + " 70%, #05070f 100%)";
+  sky.style.backgroundPosition = "0 " + drift + "px";
+}
+
+function renderStars(t) {
+  const far = document.getElementById("stars-far");
+  const near = document.getElementById("stars-near");
+  far.style.transform = "translateY(" + (-t * 4) + "px)";
+  near.style.transform = "translateY(" + (-t * 11) + "px)";
+}
+
+function renderTitle(t) {
+  const title = document.getElementById("title");
+  const manifest = state.manifest;
+  title.textContent = manifest.title || "";
+  title.style.fontSize = "84px";
+  const appear = clamp01((t - 0.2) / 0.8);
+  const leave = clamp01((6.5 - t) / 1.2);
+  title.style.opacity = String(Math.min(appear, Math.max(0, leave)));
+  title.style.transform = "translateY(" + lerp(30, 0, appear) + "px)";
+}
+
+window.renderAtTime = function renderAtTime(t) {
+  if (!state.manifest) {
+    throw new Error("renderAtTime called before __ASSETS_READY resolved");
+  }
+  renderSky(t);
+  renderStars(t);
+  renderSubject(t);
+  renderTitle(t);
+  const beat = activeBeat(t);
+  renderCaption(beat, t);
+};
+
+window.__ASSETS_READY = (async function () {
+  const response = await fetch("manifest.json", { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error("manifest.json is missing: " + response.status);
+  }
+  state.manifest = await response.json();
+  const sky = document.getElementById("sky");
+  sky.style.background = "#0b1026";
+  buildStars();
+  window.renderAtTime(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+goal: Produce a short fully animated explainer video with narration, beat-synced
+  scenes and mixed audio.
+outputs:
+- A rendered MP4 whose visual beats land on the spoken words.
+- A beats.json timing table and an asset ledger recording every fetched media
+  license.
+steps:
+- objective: Create the project folder and scaffold the narration script from the topic.
+  command: python scripts/narrate.py --init --topic "What if the Sun vanished?"
+    --out project/script.json
+  verify: Parsing `project/script.json` checks out and lists a non-empty
+    `sentences` array.
+  on_failure: Read the argparse error, fix the argument it names, and rerun the
+    scaffold command.
+- objective: Generate the narration audio and the word beat table with a local voice.
+  command: python scripts/narrate.py --script project/script.json --out-dir
+    project/assets
+  verify: '`project/assets/beats.json` confirms every sentence carries start, end
+    and word times.'
+  on_failure: Install the local voice the engine hint names, or pass
+    `--narration <file>` with audio recorded by any service, and rerun.
+- objective: Stitch the wide-bleed map tiles when the video uses the map style.
+  command: python scripts/stitch_tiles.py --config project/maps.json --out
+    project/assets
+  verify: '`project/assets/maps_meta.json` confirms each map with bounds, zoom and
+    its attribution note.'
+  on_failure: Correct the flagged bounding box or zoom in `maps.json`, lower the
+    zoom when the tile cap trips, and rerun.
+- objective: Fetch the archival photographs with their license ledger.
+  command: python scripts/fetch_archival.py --input project/photos.json --out
+    project/assets
+  verify: '`project/assets/ledger.json` confirms source page, license and artist
+    for every photograph.'
+  on_failure: Reword the search query the ledger marks unmatched, keep only
+    free-licensed results, and rerun.
+- objective: Build the scene page from the style template.
+  command: cp references/templates/map_scene.html project/scene.html
+  verify: The grep count confirms the `renderAtTime` contract and every manifest
+    path exists.
+  on_failure: Copy the vector template for a non-map topic, and fill
+    `project/manifest.json` from the beat table before rendering.
+- objective: Audit the beats as a contact sheet before the full render.
+  command: python scripts/render_video.py --html project/scene.html --audit
+    4.2,10.3,17.1 --out project/audit.jpg
+  verify: '`project/audit.jpg` exists and every cut was checked for seams,
+    clipped text and pin drift.'
+  on_failure: Adjust the beat times or the scene layout the sheet exposes, then
+    rerun the audit instead of rendering over a bad sheet.
+- objective: Mix the narration with the music bed and foley.
+  command: python scripts/mix_audio.py --vo project/assets/narration.wav --beats
+    project/assets/beats.json --out project/assets/mix.wav
+  verify: FFprobe on `project/assets/mix.wav` confirms the duration covers the
+    video and the voice sits above the bed.
+  on_failure: Check the reported duration against the plan, fix `--duration` or
+    the events file, and rerun.
+- objective: Render the master MP4 at 1080p 30 fps.
+  command: python scripts/render_video.py --html project/scene.html --audio
+    project/assets/mix.wav --duration 34 --out project/final.mp4
+  verify: '`ffprobe -hide_banner project/final.mp4` confirms 1920x1080, 30 fps and
+    H.264 with AAC audio.'
+  on_failure: Install the Chromium binary the renderer hint names, or lower
+    `--fps`, and rerun; never overwrite the master in place.
