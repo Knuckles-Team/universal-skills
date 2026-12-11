@@ -7,7 +7,7 @@ Owner: universal-skills.
 ## Delivery mapping
 
 Component: `universal_skills/skills/explainer-video/`
-Depends-on: FFmpeg, a Chromium binary for the renderer, Pillow, a free local voice.
+Depends-on: a local video encoder, a headless browser for the renderer, an image library, a free local voice.
 Code: `tests/test_explainer_video.py`
 
 ## User Scenarios & Testing
@@ -47,7 +47,7 @@ holding any key.
   the ledger records nothing for it.
 - A scene path tries to leave the project root: the render server refuses it.
 - A supplied narration file is not readable PCM: the run converts it through
-  FFmpeg or stops with the file it names.
+  a local video encoder or stops with the file it names.
 
 ## Requirements
 
@@ -69,8 +69,8 @@ holding any key.
 
 ## Assumptions
 
-- FFmpeg and a Chromium binary are installed on the rendering host; the skill
-  names both in its failure hints and installs nothing itself.
+- A local video encoder and a headless browser are installed on the rendering
+  host; the skill names both in its failure hints and installs nothing itself.
 - The free local voice is a system voice command or an importable local engine;
   paid voices arrive only as user-supplied audio files.
 - Tile and media endpoints keep their own terms; the skill records attribution

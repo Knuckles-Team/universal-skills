@@ -54,7 +54,7 @@
 
 - D-1: One atomic skill covers both genres through two scene template families, so the shared narration, mixer and renderer machinery stays in one place.
 - D-2: The default local voice is the system voice command with an importable engine slot; the engine package named by the source material is not a declared extra, and the CLI slot keeps a generic name.
-- D-3: The renderer is a plain-browser recording path (loopback server, frame seek, FFmpeg pipe); the vendored rendering-framework skills stay untouched.
+- D-3: The renderer is a plain-browser recording path (loopback server, frame seek, local video encoder pipe); the vendored rendering-framework skills stay untouched.
 - D-4: Paid voices enter only as user-supplied narration files; the skill reads, stores or embeds no credential.
 - D-5: Fetched media passes a free-license allowlist at fetch time and every asset keeps a ledger record; nothing bypasses the ledger.
 
