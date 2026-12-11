@@ -10,6 +10,15 @@ from typing import Any
 
 from . import maintain
 from .acquire import CrawlerFn, acquire
+from .export import (
+    SUBGRAPH_OP,
+    SubgraphFn,
+    build_manifest,
+    document_rel_path,
+    engine_subgraph,
+    node_document,
+    write_export_manifest,
+)
 from .manifest import content_hash, source_entry, write_sources_manifest
 from .models import AcquiredDoc, SourceSpec
 from .ontology import extract_concepts, write_ontology_module
@@ -35,8 +44,13 @@ def _bump(version: str) -> str:
 class SkillGraphPipeline:
     """Build, distill, restyle, check, refresh and rebuild skill graphs."""
 
-    def __init__(self, crawler_fn: CrawlerFn | None = None) -> None:
+    def __init__(
+        self,
+        crawler_fn: CrawlerFn | None = None,
+        subgraph_fn: SubgraphFn | None = None,
+    ) -> None:
         self.crawler_fn = crawler_fn
+        self.subgraph_fn = subgraph_fn
 
     def _acquire_all(
         self, specs: list[SourceSpec]
@@ -92,9 +106,65 @@ class SkillGraphPipeline:
             "validation_errors": maintain.verify(skill_dir),
         }
 
-    def distill(self, skill_dir: Path) -> Path:
-        """Write the offline ``OVERVIEW.md`` of a built graph."""
-        return maintain.distill(skill_dir)
+    def distill(
+        self,
+        name: str,
+        node_ids: list[str],
+        out_dir: Path,
+        *,
+        description: str | None = None,
+        max_file_kb: int = 50,
+        version: str = "1.0.0",
+    ) -> dict[str, Any]:
+        """Export one engine subgraph as the graph folder ``out_dir/name``.
+
+        The verb reads ``eg.graph.GetSubgraph`` and writes the graph directory
+        with ``export-manifest.json``: the typed properties ride verbatim in
+        the manifest, the markdown corpus stays the human carrier. A node
+        whose properties are not JSON-serializable refuses the export and
+        names the node; nothing is written when it refuses.
+        """
+        subgraph = (self.subgraph_fn or engine_subgraph)(node_ids)
+        manifest = build_manifest(subgraph)
+        skill_dir = out_dir / name
+        if skill_dir.exists():
+            shutil.rmtree(skill_dir)
+        nodes = subgraph.get("nodes") or []
+        docs = [
+            AcquiredDoc(
+                document_rel_path(entry["id"]),
+                node_document(node, entry),
+                SUBGRAPH_OP,
+            )
+            for node, entry in zip(nodes, manifest["nodes"], strict=True)
+        ]
+        sections = write_reference(docs, skill_dir / "reference", max_file_kb)
+        stamp = _now()
+        spec = SourceSpec("kg_query", SUBGRAPH_OP, {"node_ids": list(node_ids)})
+        meta: dict[str, Any] = {
+            "name": name,
+            "version": version,
+            "description": description or f"Engine subgraph export of {name}.",
+            "kinds": ["kg_query"],
+            "uris": [SUBGRAPH_OP],
+            "built_at": stamp,
+            "builder_version": builder_version(),
+            "kg_ontology": None,
+            "concepts": [],
+            "sources": [source_entry(spec, docs, stamp)],
+        }
+        write_index(skill_dir, meta, sections)
+        (skill_dir / "SKILL.md").write_text(
+            render_skill_md(meta, sections), encoding="utf-8"
+        )
+        write_export_manifest(skill_dir, manifest)
+        write_sources_manifest(skill_dir, meta, sections)
+        return {
+            "skill_dir": str(skill_dir),
+            "file_count": len(sections),
+            "version": version,
+            "validation_errors": maintain.verify(skill_dir),
+        }
 
     def restyle(self, skill_dir: Path) -> None:
         """Re-render SKILL.md and index.json without re-acquiring anything."""
