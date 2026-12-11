@@ -1,0 +1,183 @@
+---
+name: explainer-video
+description: >-
+  Produces short narrated animated explainer videos end to end: narration
+  script, local voice, beat-synced flat-vector or animated-map scenes, mixed
+  audio and a rendered MP4. Use when the agent must turn a topic into a
+  finished animated video with timed captions and a music bed. The default
+  path is free and local; paid voices enter only as user-supplied audio files.
+license: MIT
+metadata:
+  version: '1.7.4'
+  spec_digest: 'e0284e92f971a3987ec8a07b25f148c339e5dc13fee4b0e894e9c352738eb64b'
+  author: Knuckles-Team
+  domain: creative
+  skill_type: skill
+  tags: [video, animation, explainer, narration, maps, tts, rendering]
+---
+# Explainer Video
+
+Produce one finished deliverable: a short animated explainer video whose
+visual beats land on the spoken words, with narration, a music bed, and a
+per-asset license record for everything fetched along the way. The skill
+covers two scene styles under one capability — a flat vector explainer and
+an animated map explainer — because both share the same narration, timing,
+mixing and rendering machinery.
+
+## When to use this skill
+
+- The agent holds a topic and wants a finished narrated video, not advice
+  about video editing.
+- The topic is a "what if" question, a science explainer, or a story that
+  plays out on a map.
+- The default must be free and local: a system voice, local rendering, no
+  accounts, no API keys.
+
+For cutting, converting or re-encoding media that already exists, use the
+`creative-media` skill instead; this skill produces new videos from a topic.
+
+## What a run produces
+
+- `project/final.mp4` — the master video at 1920x1080, 30 fps, H.264 with
+  AAC audio.
+- `project/assets/beats.json` — the measured timing table: every sentence
+  and every word with start and end seconds.
+- `project/assets/ledger.json` — the license record for every fetched map
+  and photograph: source, license, license URL and artist.
+- `project/audit.jpg` — a contact sheet of chosen frames, produced before
+  every full render.
+
+## The scripts
+
+Five focused CLIs, each runnable with `--help` and each exiting non-zero
+with a recovery hint on failure:
+
+- `scripts/narrate.py` — scaffolds the narration script from the topic,
+  synthesizes every sentence with a free local voice (or reads a supplied
+  narration file), measures sentence times from the audio and writes the
+  beat table with word-level timing.
+- `scripts/stitch_tiles.py` — stitches wide-bleed map tiles for map topics:
+  Mercator clamping, antimeridian wrapping, a tile cap, and a per-map
+  attribution record.
+- `scripts/fetch_archival.py` — downloads archival photographs only under
+  a free license (public domain, CC0, CC BY, CC BY-SA) and records source,
+  license and artist per asset.
+- `scripts/mix_audio.py` — paces the narration through a numeric-only filter
+  chain, synthesizes a seeded music bed with event foley, and mixes both
+  through a limiter. The same arguments always give the same bytes.
+- `scripts/render_video.py` — serves the project on loopback behind a
+  root-containment guard, checks the scene contract, seeks every frame in
+  time order, pipes the frames into FFmpeg, and tiles an audit contact
+  sheet on demand.
+
+## Scene templates
+
+`references/templates/` carries two brand-free scene pages, one per style:
+
+- `explainer_scene.html` — flat vector style: gradient sky, parallax star
+  field, a glowing subject disc and karaoke caption pills.
+- `map_scene.html` — animated map style: slow camera moves over stitched
+  maps, archival photo cuts with captions, and a persistent attribution
+  chip.
+
+Both pages expose the same contract: `window.__ASSETS_READY` resolves once
+`manifest.json` and the named assets are loaded, and
+`window.renderAtTime(t)` paints the frame for time `t` as a pure function
+of time — no clock reads, no unseeded randomness, no timers, no remote
+fetches. Fill `manifest.json` from the beat table and the asset meta files;
+the full shapes are in the production notes.
+
+## Voice: free and local by default
+
+The engine order never changes the beat-table contract:
+
+1. `--narration <file>` — audio recorded by any service, paid or free. The
+   skill times and mixes the file and never reads, stores or embeds a key.
+2. An importable local neural engine, when the running Python can import
+   it, given explicit model and voices file paths.
+3. The system voice command — free, local, no Python package.
+
+When no engine is available the run stops with the install hint instead of
+synthesizing silence.
+
+## Licensing and attribution
+
+- Fetched media passes a free-license filter at fetch time; anything else
+  is refused and the ledger records nothing for it.
+- Every fetched asset keeps its source page, license, license URL and
+  artist in `ledger.json`, and its attribution stays on screen for the life
+  of the asset.
+- The skill downloads nothing at build time: no unpinned libraries, no
+  vendored blobs, no browser-impersonation user agents.
+
+## Host tools
+
+The skill installs nothing itself. The rendering host needs FFmpeg and a
+Chromium binary for the renderer; when either is missing the failing step
+names what to install. Playwright is an optional extra of this package and
+its browser install is a pinned companion command, never an unpinned
+download.
+
+## References
+
+- [Production notes](references/production.md) — beat structure, manifest
+  shapes, licensing rules and the deterministic render contract.
+
+<!-- spec:begin -->
+## Goal
+
+Produce a short fully animated explainer video with narration, beat-synced scenes and mixed audio.
+
+## Steps
+
+1. Create the project folder and scaffold the narration script from the topic.
+   - Run: `python scripts/narrate.py --init --topic "What if the Sun vanished?" --out project/script.json`
+   - Verify: Parsing `project/script.json` checks out and lists a non-empty `sentences` array.
+2. Generate the narration audio and the word beat table with a local voice.
+   - Run: `python scripts/narrate.py --script project/script.json --out-dir project/assets`
+   - Verify: `project/assets/beats.json` confirms every sentence carries start, end and word times.
+3. Stitch the wide-bleed map tiles when the video uses the map style.
+   - Run: `python scripts/stitch_tiles.py --config project/maps.json --out project/assets`
+   - Verify: `project/assets/maps_meta.json` confirms each map with bounds, zoom and its attribution note.
+4. Fetch the archival photographs with their license ledger.
+   - Run: `python scripts/fetch_archival.py --input project/photos.json --out project/assets`
+   - Verify: `project/assets/ledger.json` confirms source page, license and artist for every photograph.
+5. Build the scene page from the style template.
+   - Run: `cp references/templates/map_scene.html project/scene.html`
+   - Verify: The grep count confirms the `renderAtTime` contract and every manifest path exists.
+6. Audit the beats as a contact sheet before the full render.
+   - Run: `python scripts/render_video.py --html project/scene.html --audit 4.2,10.3,17.1 --out project/audit.jpg`
+   - Verify: `project/audit.jpg` exists and every cut was checked for seams, clipped text and pin drift.
+7. Mix the narration with the music bed and foley.
+   - Run: `python scripts/mix_audio.py --vo project/assets/narration.wav --beats project/assets/beats.json --out project/assets/mix.wav`
+   - Verify: FFprobe on `project/assets/mix.wav` confirms the duration covers the video and the voice sits above the bed.
+8. Render the master MP4 at 1080p 30 fps.
+   - Run: `python scripts/render_video.py --html project/scene.html --audio project/assets/mix.wav --duration 34 --out project/final.mp4`
+   - Verify: `ffprobe -hide_banner project/final.mp4` confirms 1920x1080, 30 fps and H.264 with AAC audio.
+
+## Outputs
+
+- A rendered MP4 whose visual beats land on the spoken words.
+- A beats.json timing table and an asset ledger recording every fetched media license.
+
+## Tool actions
+
+Required:
+- none
+
+Forbidden:
+- none
+
+## Error recovery
+
+| Failure | Cause | Recovery |
+| --- | --- | --- |
+| Step 1 fails | The check did not hold: Parsing `project/script.json` checks out and lists a non-empty `sentences` array | Read the argparse error, fix the argument it names, and rerun the scaffold command. |
+| Step 2 fails | The check did not hold: `project/assets/beats.json` confirms every sentence carries start, end and word times | Install the local voice the engine hint names, or pass `--narration <file>` with audio recorded by any service, and rerun. |
+| Step 3 fails | The check did not hold: `project/assets/maps_meta.json` confirms each map with bounds, zoom and its attribution note | Correct the flagged bounding box or zoom in `maps.json`, lower the zoom when the tile cap trips, and rerun. |
+| Step 4 fails | The check did not hold: `project/assets/ledger.json` confirms source page, license and artist for every photograph | Reword the search query the ledger marks unmatched, keep only free-licensed results, and rerun. |
+| Step 5 fails | The check did not hold: The grep count confirms the `renderAtTime` contract and every manifest path exists | Copy the vector template for a non-map topic, and fill `project/manifest.json` from the beat table before rendering. |
+| Step 6 fails | The check did not hold: `project/audit.jpg` exists and every cut was checked for seams, clipped text and pin drift | Adjust the beat times or the scene layout the sheet exposes, then rerun the audit instead of rendering over a bad sheet. |
+| Step 7 fails | The check did not hold: FFprobe on `project/assets/mix.wav` confirms the duration covers the video and the voice sits above the bed | Check the reported duration against the plan, fix `--duration` or the events file, and rerun. |
+| Step 8 fails | The check did not hold: `ffprobe -hide_banner project/final.mp4` confirms 1920x1080, 30 fps and H.264 with AAC audio | Install the Chromium binary the renderer hint names, or lower `--fps`, and rerun; never overwrite the master in place. |
+<!-- spec:end -->

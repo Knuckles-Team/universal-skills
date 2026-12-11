@@ -3495,6 +3495,10 @@ code-enhancer = [
     { name = "psutil" },
     { name = "requests" },
 ]
+connector-builder = [
+    { name = "defusedxml" },
+    { name = "fastmcp" },
+]
 creative-media = [
     { name = "pillow" },
 ]
@@ -3530,6 +3534,10 @@ document-tools = [
     { name = "python-pptx" },
     { name = "validators" },
 ]
+explainer-video = [
+    { name = "pillow" },
+    { name = "playwright" },
+]
 github-tools = [
     { name = "python-dotenv" },
     { name = "requests" },
@@ -3541,10 +3549,6 @@ google-workspace = [
 jupyter-notebook = [
     { name = "nbconvert" },
     { name = "nbformat" },
-]
-connector-builder = [
-    { name = "defusedxml" },
-    { name = "fastmcp" },
 ]
 mcp-client = [
     { name = "fastmcp" },
@@ -3604,8 +3608,8 @@ requires-dist = [
     { name = "codespell", marker = "extra == 'test'", specifier = ">=2.4.1" },
     { name = "cryptography", marker = "extra == 'developer-utilities'", specifier = ">=50.0.2" },
     { name = "ddgs", marker = "extra == 'web-search'", specifier = ">=9.16.1" },
-    { name = "defusedxml", marker = "extra == 'document-tools'", specifier = ">=0.7.1" },
     { name = "defusedxml", marker = "extra == 'connector-builder'", specifier = ">=0.7.1" },
+    { name = "defusedxml", marker = "extra == 'document-tools'", specifier = ">=0.7.1" },
     { name = "ebooklib", marker = "extra == 'document-tools'", specifier = ">=0.21" },
     { name = "fastmcp", marker = "extra == 'connector-builder'", specifier = ">=4.0.10" },
     { name = "fastmcp", marker = "extra == 'mcp-client'", specifier = ">=4.0.10" },
@@ -3631,7 +3635,9 @@ requires-dist = [
     { name = "pillow", marker = "extra == 'browser-tools'", specifier = ">=13.0.0" },
     { name = "pillow", marker = "extra == 'creative-media'", specifier = ">=13.0.0" },
     { name = "pillow", marker = "extra == 'document-tools'", specifier = ">=13.0.0" },
+    { name = "pillow", marker = "extra == 'explainer-video'", specifier = ">=13.0.0" },
     { name = "playwright", marker = "extra == 'browser-tools'", specifier = ">=1.65.3" },
+    { name = "playwright", marker = "extra == 'explainer-video'", specifier = ">=1.65.3" },
     { name = "psutil", marker = "extra == 'code-enhancer'", specifier = ">=7.2.2" },
     { name = "psutil", marker = "extra == 'system-tools'", specifier = ">=7.2.2" },
     { name = "psycopg2-binary", marker = "extra == 'database-tools'", specifier = ">=2.9.13" },
@@ -3683,15 +3689,16 @@ requires-dist = [
     { name = "universal-skills", extras = ["canvas-design"], marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "universal-skills", extras = ["cloudflare-deploy"], marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "universal-skills", extras = ["code-enhancer"], marker = "extra == 'all'", specifier = ">=1.0.0" },
+    { name = "universal-skills", extras = ["connector-builder"], marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "universal-skills", extras = ["creative-media"], marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "universal-skills", extras = ["database-tools"], marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "universal-skills", extras = ["developer-utilities"], marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "universal-skills", extras = ["document-converter"], marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "universal-skills", extras = ["document-tools"], marker = "extra == 'all'", specifier = ">=1.0.0" },
+    { name = "universal-skills", extras = ["explainer-video"], marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "universal-skills", extras = ["github-tools"], marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "universal-skills", extras = ["google-workspace"], marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "universal-skills", extras = ["internal-comms"], marker = "extra == 'all'", specifier = ">=1.0.0" },
-    { name = "universal-skills", extras = ["connector-builder"], marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "universal-skills", extras = ["mcp-client"], marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "universal-skills", extras = ["pre-mortem"], marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "universal-skills", extras = ["product-strategy"], marker = "extra == 'all'", specifier = ">=1.0.0" },
@@ -3719,7 +3726,7 @@ requires-dist = [
     { name = "validators", marker = "extra == 'document-tools'", specifier = ">=0.36.0" },
     { name = "wheel", marker = "extra == 'test'", specifier = ">=0.47.0" },
 ]
-provides-extras = ["test", "agent-browser", "agent-spawner", "mcp-client", "agent-workflows", "automated-credential-rotation", "algorithmic-art", "brainstorming", "brand-guidelines", "browser-tools", "c4-architecture", "canvas-design", "cloudflare-deploy", "creative-media", "database-tools", "document-converter", "developer-utilities", "document-tools", "github-backlog-planner", "github-ci-failure-sweep", "github-tools", "google-workspace", "internal-comms", "jupyter-notebook", "marp-presentations", "connector-builder", "mermaid-diagrams", "product-strategy", "pre-mortem", "react-development", "react-native-skills", "security-tools", "session-handoff", "canopy", "skill-builder", "skill-catalog-auditor", "universal-installer", "skill-graph-builder", "skill-workflow-builder", "system-tools", "tdd-methodology", "theme-factory", "user-research", "web-artifacts", "web-crawler", "web-design-guidelines", "web-search", "web-fetch", "website-builder", "website-cloner", "code-enhancer", "all"]
+provides-extras = ["test", "agent-browser", "agent-spawner", "mcp-client", "agent-workflows", "automated-credential-rotation", "algorithmic-art", "brainstorming", "brand-guidelines", "browser-tools", "c4-architecture", "canvas-design", "cloudflare-deploy", "creative-media", "database-tools", "document-converter", "developer-utilities", "document-tools", "explainer-video", "github-backlog-planner", "github-ci-failure-sweep", "github-tools", "google-workspace", "internal-comms", "jupyter-notebook", "marp-presentations", "connector-builder", "mermaid-diagrams", "product-strategy", "pre-mortem", "react-development", "react-native-skills", "security-tools", "session-handoff", "canopy", "skill-builder", "skill-catalog-auditor", "universal-installer", "skill-graph-builder", "skill-workflow-builder", "system-tools", "tdd-methodology", "theme-factory", "user-research", "web-artifacts", "web-crawler", "web-design-guidelines", "web-search", "web-fetch", "website-builder", "website-cloner", "code-enhancer", "all"]
 
 [[package]]
 name = "urllib3"

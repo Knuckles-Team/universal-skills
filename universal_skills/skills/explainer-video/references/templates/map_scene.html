@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Map scene</title>
+<!--
+  Animated map explainer scene for the explainer-video skill.
+
+  Contract:
+  - window.__ASSETS_READY resolves once manifest.json (and every map image it
+    names) is loaded.
+  - window.renderAtTime(t) paints the frame for time t (seconds), as a pure
+    function of t: no clock reads, no unseeded randomness, no timers.
+
+  manifest.json (fill from maps_meta.json + ledger.json + beats.json; see
+  references/production.md):
+  {
+    "title": "One harbor, two economies",
+    "duration": 34,
+    "maps": [
+      {"file": "harbor.png", "attribution": "...",
+       "cuts": [{"t0": 0, "t1": 8, "from": [0.5, 0.5, 1.0],
+                  "to": [0.42, 0.46, 1.25]}]}
+    ],
+    "photos": [
+      {"file": "01-old-harbor.jpg", "caption": "The harbor, 1962",
+       "attribution": "Photo by ... (CC BY 4.0)", "t0": 8, "t1": 12}
+    ],
+    "beats": [{"start": 0, "end": 4, "words": [{"word": "This", ...}]}]
+  }
+
+  Camera values are [centerX, centerY, zoom] as fractions of the map image;
+  zoom 1 shows the full frame. Keep moves inside the wide-bleed margin so no
+  stitched edge is ever visible.
+-->
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px;
+    overflow: hidden; background: #000; }
+  #stage { position: relative; width: 1920px; height: 1080px;
+    font-family: "DejaVu Sans", "Verdana", sans-serif; background: #101418; }
+  .layer { position: absolute; inset: 0; }
+  #map-wrap { overflow: hidden; }
+  #map-img { position: absolute; left: 0; top: 0; transform-origin: 0 0;
+    will-change: transform; }
+  #photo-layer { background: #000; opacity: 0; }
+  #photo-img { position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; }
+  #photo-caption { position: absolute; left: 0; right: 0; bottom: 14%;
+    text-align: center; color: #fff; font-size: 52px; font-weight: 700;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.8); padding: 0 120px; }
+  #attribution { position: absolute; right: 18px; bottom: 12px;
+    color: rgba(255,255,255,0.85); background: rgba(10, 12, 16, 0.6);
+    font-size: 20px; padding: 6px 12px; border-radius: 8px; max-width: 720px; }
+  #title-card { position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; background: rgba(8, 10, 14, 0.82); }
+  #title-text { color: #fff; font-size: 96px; font-weight: 800;
+    text-align: center; max-width: 1500px; line-height: 1.15; }
+  #caption { position: absolute; left: 50%; bottom: 6%;
+    transform: translateX(-50%); max-width: 1500px; text-align: center;
+    padding: 16px 32px; border-radius: 20px; background: rgba(8, 10, 16, 0.72);
+    color: #f2f4f8; font-size: 42px; line-height: 1.35; }
+  .word { border-radius: 8px; padding: 0 4px; }
+  .word.active { background: #ffd166; color: #101322; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="layer" id="map-wrap"><img id="map-img" alt=""></div>
+  <div class="layer" id="photo-layer">
+    <img id="photo-img" alt="">
+    <div id="photo-caption"></div>
+  </div>
+  <div id="title-card"><div id="title-text"></div></div>
+  <div id="caption"></div>
+  <div id="attribution"></div>
+</div>
+<script>
+"use strict";
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function lerp(a, b, k) { return a + (b - a) * k; }
+
+const state = { manifest: null, images: {} };
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("missing asset: " + src));
+    img.src = src;
+  });
+}
+
+function activeBeat(t) {
+  const beats = state.manifest.beats || [];
+  for (let i = 0; i < beats.length; i++) {
+    if (t >= beats[i].start && t < beats[i].end) return beats[i];
+  }
+  if (beats.length && t >= beats[beats.length - 1].end) {
+    return beats[beats.length - 1];
+  }
+  return beats.length ? beats[0] : null;
+}
+
+function activeWordIndex(beat, t) {
+  const words = beat && beat.words ? beat.words : [];
+  for (let i = 0; i < words.length; i++) {
+    if (t >= words[i].start && t < words[i].end) return i;
+  }
+  return -1;
+}
+
+function findCut(cuts, t) {
+  for (let i = 0; i < cuts.length; i++) {
+    if (t >= cuts[i].t0 && t < cuts[i].t1) return cuts[i];
+  }
+  if (cuts.length && t >= cuts[cuts.length - 1].t1) {
+    return cuts[cuts.length - 1];
+  }
+  return cuts.length ? cuts[0] : null;
+}
+
+function renderMap(t) {
+  const mapWrap = document.getElementById("map-wrap");
+  const img = document.getElementById("map-img");
+  const attribution = document.getElementById("attribution");
+  const maps = state.manifest.maps || [];
+  const photos = state.manifest.photos || [];
+  const inPhoto = photos.some((p) => t >= p.t0 && t < p.t1);
+  mapWrap.style.opacity = inPhoto ? "0" : "1";
+  if (inPhoto || !maps.length) {
+    attribution.textContent = photos.length
+      ? (photos.find((p) => t >= p.t0 && t < p.t1) || {}).attribution || ""
+      : (maps[0] || {}).attribution || "";
+    return;
+  }
+  const cut = findCut(maps[0].cuts || [], t);
+  if (!cut) return;
+  const image = state.images[maps[0].file];
+  if (!image) return;
+  const k = clamp01((t - cut.t0) / Math.max(0.001, cut.t1 - cut.t0));
+  const eased = k * k * (3 - 2 * k);
+  const cx = lerp(cut.from[0], cut.to[0], eased);
+  const cy = lerp(cut.from[1], cut.to[1], eased);
+  const zoom = lerp(cut.from[2], cut.to[2], eased);
+  const scale = zoom * (1920 / image.naturalWidth);
+  img.style.width = image.naturalWidth * scale + "px";
+  img.style.height = image.naturalHeight * scale + "px";
+  img.style.transform =
+    "translate(" + (960 - cx * image.naturalWidth * scale) + "px, " +
+    (540 - cy * image.naturalHeight * scale) + "px)";
+  attribution.textContent = maps[0].attribution || "";
+}
+
+function renderPhoto(t) {
+  const layer = document.getElementById("photo-layer");
+  const photoImg = document.getElementById("photo-img");
+  const caption = document.getElementById("photo-caption");
+  const photos = state.manifest.photos || [];
+  const current = photos.find((p) => t >= p.t0 && t < p.t1) || null;
+  if (!current) {
+    layer.style.opacity = "0";
+    return;
+  }
+  const image = state.images[current.file];
+  photoImg.src = image ? image.src : "";
+  caption.textContent = current.caption || "";
+  const span = current.t1 - current.t0;
+  const enter = clamp01((t - current.t0) / 0.4);
+  const leave = clamp01((current.t1 - t) / 0.4);
+  layer.style.opacity = String(Math.min(enter, leave));
+  const drift = 1 + 0.04 * clamp01((t - current.t0) / span);
+  photoImg.style.transform = "scale(" + drift + ")";
+}
+
+function renderTitleCard(t) {
+  const card = document.getElementById("title-card");
+  const text = document.getElementById("title-text");
+  text.textContent = state.manifest.title || "";
+  const appear = clamp01(t / 0.6);
+  const leave = clamp01((3.2 - t) / 0.8);
+  const opacity = Math.min(appear, Math.max(0, leave));
+  card.style.opacity = String(opacity);
+  card.style.visibility = opacity <= 0 ? "hidden" : "visible";
+}
+
+function renderCaption(t) {
+  const caption = document.getElementById("caption");
+  const beat = activeBeat(t);
+  if (!beat) { caption.textContent = ""; return; }
+  const words = beat.words && beat.words.length
+    ? beat.words.map((w) => w.word)
+    : (beat.text || "").split(/\s+/);
+  const hit = activeWordIndex(beat, t);
+  caption.textContent = "";
+  words.forEach((word, i) => {
+    const span = document.createElement("span");
+    span.className = "word" + (i === hit ? " active" : "");
+    span.textContent = word + " ";
+    caption.appendChild(span);
+  });
+  const fadeIn = clamp01((t - beat.start) / 0.35);
+  const fadeOut = clamp01((beat.end - t) / 0.35);
+  caption.style.opacity = String(Math.min(fadeIn, fadeOut));
+}
+
+window.renderAtTime = function renderAtTime(t) {
+  if (!state.manifest) {
+    throw new Error("renderAtTime called before __ASSETS_READY resolved");
+  }
+  renderMap(t);
+  renderPhoto(t);
+  renderTitleCard(t);
+  renderCaption(t);
+};
+
+window.__ASSETS_READY = (async function () {
+  const response = await fetch("manifest.json", { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error("manifest.json is missing: " + response.status);
+  }
+  state.manifest = await response.json();
+  const files = new Set();
+  (state.manifest.maps || []).forEach((m) => files.add(m.file));
+  (state.manifest.photos || []).forEach((p) => files.add(p.file));
+  if (!files.size) {
+    throw new Error("the manifest names no map or photo files");
+  }
+  await Promise.all(
+    Array.from(files).map(async (file) => {
+      state.images[file] = await loadImage(file);
+    })
+  );
+  window.renderAtTime(0);
+})();
+</script>
+</body>
+</html>
