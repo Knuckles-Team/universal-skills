@@ -1,0 +1,86 @@
+{
+  "query": {
+    "pages": {
+      "11": {
+        "title": "File:Old harbor cranes.jpg",
+        "imageinfo": [
+          {
+            "url": "https://upload.wikimedia.org/wikipedia/commons/test/old-harbor-cranes.jpg",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Old_harbor_cranes.jpg",
+            "mime": "image/jpeg",
+            "width": 4000,
+            "extmetadata": {
+              "Artist": {"value": "<a href=\"#\" title=\"Harbor Archive\">Harbor Archive</a>"},
+              "LicenseShortName": {"value": "CC BY 4.0"},
+              "LicenseUrl": {"value": "https://creativecommons.org/licenses/by/4.0"}
+            }
+          }
+        ]
+      },
+      "12": {
+        "title": "File:Container terminal aerial.png",
+        "imageinfo": [
+          {
+            "url": "https://upload.wikimedia.org/wikipedia/commons/test/container-terminal-aerial.png",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Container_terminal_aerial.png",
+            "mime": "image/png",
+            "width": 2400,
+            "extmetadata": {
+              "Artist": {"value": "Port Photo Office"},
+              "LicenseShortName": {"value": "CC0 1.0"},
+              "LicenseUrl": {"value": "https://creativecommons.org/publicdomain/zero/1.0"}
+            }
+          }
+        ]
+      },
+      "13": {
+        "title": "File:Rail yard 1962.jpg",
+        "imageinfo": [
+          {
+            "url": "https://upload.wikimedia.org/wikipedia/commons/test/rail-yard-1962.jpg",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Rail_yard_1962.jpg",
+            "mime": "image/jpeg",
+            "width": 3000,
+            "extmetadata": {
+              "Artist": {"value": "Unknown author"},
+              "LicenseShortName": {"value": "Public domain"},
+              "LicenseUrl": {"value": ""}
+            }
+          }
+        ]
+      },
+      "14": {
+        "title": "File:News clip still.jpg",
+        "imageinfo": [
+          {
+            "url": "https://upload.wikimedia.org/wikipedia/commons/test/news-clip-still.jpg",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:News_clip_still.jpg",
+            "mime": "image/jpeg",
+            "width": 2000,
+            "extmetadata": {
+              "Artist": {"value": "Newsroom Staff"},
+              "LicenseShortName": {"value": "CC BY-NC 2.0"},
+              "LicenseUrl": {"value": "https://creativecommons.org/licenses/by-nc/2.0"}
+            }
+          }
+        ]
+      },
+      "15": {
+        "title": "File:Small thumbnail.jpg",
+        "imageinfo": [
+          {
+            "url": "https://upload.wikimedia.org/wikipedia/commons/test/small-thumbnail.jpg",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Small_thumbnail.jpg",
+            "mime": "image/jpeg",
+            "width": 800,
+            "extmetadata": {
+              "Artist": {"value": "Someone"},
+              "LicenseShortName": {"value": "CC BY-SA 4.0"},
+              "LicenseUrl": {"value": "https://creativecommons.org/licenses/by-sa/4.0"}
+            }
+          }
+        ]
+      }
+    }
+  }
+}
