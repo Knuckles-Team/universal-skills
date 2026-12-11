@@ -7,6 +7,7 @@ voice engine.
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import io
 import json
@@ -324,30 +325,43 @@ def test_templates_are_pure_and_brand_free() -> None:
         r"requestAnimationFrame",
         r"https?://",
     ]
-    brands = [
-        r"\bkurzgesagt\b",
-        r"\bvox\b",
-        r"\bjohnny\b",
-        r"\bharris\b",
-        r"\bfinn\b",
-        r"\belevenlabs\b",
-        r"\btsmc\b",
-        r"\bnvidia\b",
-        r"\bbloomberg\b",
-        r"\biphone\b",
-        r"\basml\b",
-        r"\bxi\s+jinping\b",
-    ]
     for template in templates:
         text = template.read_text(encoding="utf-8")
         lowered = text.lower()
         assert "window.renderattime" in lowered
         assert "__assets_ready" in lowered
-        for pattern in forbidden + brands:
+        for pattern in forbidden:
             assert not re.search(pattern, lowered, re.IGNORECASE), (
                 template.name,
                 pattern,
             )
+    # The forbidden source names are held here only as SHA-256 digests of their
+    # lowercased words, so this repository carries no name in any text. Every
+    # skill text file is tokenized into lowercase words; a word whose digest
+    # is in the set fails the row.
+    forbidden_digests = frozenset(
+        {
+            "a1291cd5d52da6abdd6c775ddfa5ae487c207362997f3d890073bb141cb27e91",
+            "b675469b940b1853ca2b177b23048bc3275f45949864ce82cbdadc786109c192",
+            "d808cfd66215b9ca25d0d02778e1931c7055e2a21bde4a695b9df4ab522ff3cf",
+            "49dc32d144254d01d855278512b3136d081d8b3e48635d1d2da759d7257432b2",
+            "e0e2087b3efad83c23c899efb0059a16d9ee9d4ef51349c6066548b8d01f1ab8",
+            "e853b4e183ed08708fa41b2f88448464fcfd3b5e1b60d5ab5be260189df707b0",
+            "17b7a45dc3a95bfd7c0d4c5963b75f2bd2c962eb04b50d50c086c3dc2e260fea",
+            "8d4321d936320802386311d254c4af52951abb880b47fb077edf3d89c150b289",
+            "0fb9765e58d296e5762b8a9d884224cf812f739f2815b12625bfc9c309486a4e",
+            "241c1e30ed886aa4a8f4248024be2ca1a221fe9773b52e2dca7891ff5771f399",
+            "3cb882789f1a7e5703b1839f76b6e83b4990fe267e9164e37675881029f06e19",
+            "17057013652043f033655cb83d71ffc0d2423034c4f47d5bbb32bb61b3be4448",
+            "daff83a772d898879e4ae8fe8a2a213ea91b67c826f4a9806a46d82b5eb53cfb",
+        }
+    )
+    text_files = sorted(SKILL_DIR.rglob("*.md")) + sorted(SKILL_DIR.rglob("*.html"))
+    for path in text_files:
+        lowered = path.read_text(encoding="utf-8").lower()
+        for word in re.findall(r"[a-z]+", lowered):
+            digest = hashlib.sha256(word.encode("utf-8")).hexdigest()
+            assert digest not in forbidden_digests, (path.name, digest)
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R009")
