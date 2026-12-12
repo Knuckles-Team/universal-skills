@@ -4,8 +4,8 @@ description: >-
   Install and wire the fleet contribution surface into an agent tool in one step: skills, skill-graphs, workflows, ontologies, prompts, plus MCP config for arbora. Use when you need to install skills or ontologies into Claude Code, Windsurf, OpenCode, Codex, Cursor, or a custom path. Do NOT use to create skill content (skill-builder, skill-workflow-builder, skill-graph-builder).
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'ff3de436936c34da48af2004fdf7f757d392698117db97ca88f84e9ad1e3ca16'
-  version: '1.8.0'
   author: Knuckles-Team
   supersedes: skill-installer
   domain: core

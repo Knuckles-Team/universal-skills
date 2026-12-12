@@ -33,3 +33,10 @@
 - [x] T031 US-EXPLAINER-VIDEO-R021 Design the end card and bind `test_endcard_designs_its_links`.
 - [x] T032 US-EXPLAINER-VIDEO-R022 Check every on-screen number against the repository and bind `test_claim_findings_check_every_screen_number`.
 - [x] T033 US-EXPLAINER-VIDEO-R023 Grade the eval on leak-free text and the caption safe area and bind `test_repository_eval_grades_leak_and_caption`.
+- [ ] T034 US-EXPLAINER-VIDEO-R024 Compute the diagram window from element boxes and bind `test_diagram_window_cuts_between_elements`.
+- [ ] T035 US-EXPLAINER-VIDEO-R025 Keep the diagram source label in a reserved corner and bind `test_source_label_keeps_a_reserved_corner`.
+- [ ] T036 US-EXPLAINER-VIDEO-R026 Select chain scenes by the joinable-window rule and bind `test_chain_selection_shows_only_joinable_chains`.
+- [ ] T037 US-EXPLAINER-VIDEO-R027 Install the terminal scene in a fresh empty environment and bind `test_terminal_scene_shows_a_fresh_install`.
+- [ ] T038 US-EXPLAINER-VIDEO-R028 Ship the build driver with its claim gate and bind `test_build_driver_gates_claims_and_records_measurements`.
+- [ ] T039 US-EXPLAINER-VIDEO-R029 Resolve the installed engine class in the local seam and bind `test_local_engine_seam_resolves_the_installed_class`.
+- [ ] T040 US-EXPLAINER-VIDEO-R030 Grade the eval on the cut rule and the chain rule and bind `test_repository_eval_grades_cut_and_chain`.

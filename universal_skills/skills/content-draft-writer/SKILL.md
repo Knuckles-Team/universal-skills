@@ -8,8 +8,8 @@ description: >-
   editing, or publication.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '747038d45a9655f7ae8b699303eedd653f448859be5ff089612826239eb6cd54'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: content
   skill_type: skill

@@ -4,8 +4,8 @@ description: 'Review legal and regulatory compliance: research applicable regula
   contracts and policies, and check compliance. Use for legal compliance and regulatory
   review tasks.'
 metadata:
+  version: '1.9.0'
   spec_digest: 'e988ec22f48bccddb46aaa9e032401c247056bc7caeb7e120e275e794ced415c'
-  version: '1.8.0'
   skill_type: workflow
   domain: ops-workflows
   agent: legal_compliance_coordinator

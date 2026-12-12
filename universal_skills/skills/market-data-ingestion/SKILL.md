@@ -7,8 +7,8 @@ description: >-
   does not backtest or place trades.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '422d6dd2710f28dfb2775c4f5017d1cdc987d8ee0c376582f6664df4024a93ac'
-  version: '1.8.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: finance-workflows

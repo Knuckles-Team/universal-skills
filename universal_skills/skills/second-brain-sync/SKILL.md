@@ -4,8 +4,8 @@ description: >-
   Turn a notes, PDF, git and web corpus into a queryable second brain: ingest sources into the Knowledge Graph with provenance, extract facts and claims with evidence and confidence, run contradiction and gap analysis, then query with citations. Use to sync an Obsidian vault or PDFs into the KG or ask what you know and why. Do NOT use for push-based research content (knowledge-assimilation).
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'fe33a5f9a2e4d57cdf697a830017853e73f5861dfe9df139f2d0206085fde811'
-  version: '1.8.0'
   author: Knuckles-Team
   concepts:
     - CONCEPT:MERISTEM-KG.enrichment.atomic-triple-extraction

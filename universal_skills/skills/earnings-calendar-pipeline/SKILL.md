@@ -7,8 +7,8 @@ description: >-
   this workflow does not forecast earnings surprises or trade around them.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'f893b80d59cfe1f9335335936ceccbc1efbf41326d1f22fe1fa1e7c70e91a289'
-  version: '1.8.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: finance-workflows

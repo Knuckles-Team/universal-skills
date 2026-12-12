@@ -8,8 +8,8 @@ description: >-
   metadata from pyproject.toml and generates a project tree view.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '374154a421973f0d20f9645e71a1b5cf0c8aff9a152157deddd0ad99cabe1dea'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: agent-tools
   skill_type: skill

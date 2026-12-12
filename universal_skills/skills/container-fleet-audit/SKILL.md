@@ -7,8 +7,8 @@ description: >-
   fleet-wide drift audit; this workflow is read-only and does not redeploy.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '88b66c18fc17c0bbe0120a9fe9726c026f0866ebc2ebc60222f18fda760d9f7a'
-  version: '1.8.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: health-workflows

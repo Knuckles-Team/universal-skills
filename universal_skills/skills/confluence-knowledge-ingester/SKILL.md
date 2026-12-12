@@ -3,8 +3,8 @@ name: confluence-knowledge-ingester
 description: >-
   Fetches a Confluence wiki page, saves it locally as a standard markdown file, and pre-stages the artifact for seamless Knowledge Graph ingestion.
 metadata:
+  version: '1.9.0'
   spec_digest: 'c08063d9aa868d224030a574c4fcfe1173f291828044a0d0dcabed04fa62faf0'
-  version: '1.8.0'
   skill_type: workflow
   domain: ops-workflows
   agent: operations_coordinator

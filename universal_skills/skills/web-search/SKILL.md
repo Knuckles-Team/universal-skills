@@ -6,8 +6,8 @@ description: >-
   context from the internet.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'de875ae6f1bf3951d0df26d6e1ba523714e926e717ea61558abd0f673ae9309b'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: research
   skill_type: skill

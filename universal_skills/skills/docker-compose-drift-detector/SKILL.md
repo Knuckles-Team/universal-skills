@@ -5,8 +5,8 @@ description: >
   Compares running state against git configuration.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '7abbbda6cd17ff1b57d8848d580127e55cad93d0439838becabaf03f685fcc0c'
-  version: '1.8.0'
   author: Knuckles-Team
   skill_type: skill
   domain: system

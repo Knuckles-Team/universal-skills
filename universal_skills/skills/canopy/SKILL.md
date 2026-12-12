@@ -4,8 +4,8 @@ description: >-
   Canopy is arbora's front door: the live architecture website and the entry point to the ecosystem through arbora's MCP door. Use it to reach every operation, connector tool, skill and agent from this coding harness with the six intent tools find, ask, why, write, act and manage.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'e0d7781ae6fdaf6ac880b8f24b8db35100bf7b53412c781d6d418c464158323a'
-  version: '1.8.0'
   domain: core
   skill_type: skill
   tags: [arbora, door, mcp, intent-tools, workstream]

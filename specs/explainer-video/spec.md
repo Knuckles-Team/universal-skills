@@ -48,6 +48,14 @@ holding any key.
 - A scene path tries to leave the project root: the render server refuses it.
 - A supplied narration file is not readable PCM: the run converts it through
   a local video encoder or stops with the file it names.
+- A diagram zoom cannot find a window that cuts only between elements: the
+  window widens, shifts or zooms out until every element sits fully inside
+  or fully outside the viewport.
+- A catalogue holds no chain whose painted window involves the repository
+  and joins without gaps: the chain scene is dropped rather than painted.
+- The wheelhouse holds no artifact for an install command: the fresh
+  environment install refuses by name instead of falling back to the build
+  environment.
 
 ## Requirements
 
@@ -61,6 +69,9 @@ holding any key.
 - **FR-008**: The audit gate refuses leaking scene text and caption overlap. Rows: `US-EXPLAINER-VIDEO-R016`, `US-EXPLAINER-VIDEO-R017`.
 - **FR-009**: Repository scenes read at 1080p and paint what the narration names. Rows: `US-EXPLAINER-VIDEO-R018`, `US-EXPLAINER-VIDEO-R019`, `US-EXPLAINER-VIDEO-R020`, `US-EXPLAINER-VIDEO-R021`.
 - **FR-010**: Every on-screen number is grounded in the repository at render time. Rows: `US-EXPLAINER-VIDEO-R022`.
+- **FR-011**: The diagram zoom cuts only between elements and its source label keeps a reserved corner. Rows: `US-EXPLAINER-VIDEO-R024`, `US-EXPLAINER-VIDEO-R025`.
+- **FR-012**: A chain scene shows only joinable chains involving the repository, and a terminal scene shows a real install from a fresh environment. Rows: `US-EXPLAINER-VIDEO-R026`, `US-EXPLAINER-VIDEO-R027`.
+- **FR-013**: The build driver assembles the repository video and gates it before the audit. Rows: `US-EXPLAINER-VIDEO-R028`.
 
 ## Success Criteria
 
@@ -71,6 +82,8 @@ holding any key.
 - **SC-005**: The offline CLI run writes a beat table with no network and no voice engine. Rows: `US-EXPLAINER-VIDEO-R010`.
 - **SC-006**: An audit sheet that passes carries no host path, home directory or private name, and no content under its caption. Rows: `US-EXPLAINER-VIDEO-R016`, `US-EXPLAINER-VIDEO-R017`, `US-EXPLAINER-VIDEO-R023`.
 - **SC-007**: A repository video's code, counts and tool claims name real repository artifacts. Rows: `US-EXPLAINER-VIDEO-R020`, `US-EXPLAINER-VIDEO-R022`.
+- **SC-008**: A diagram frame never slices an element at its edge, its source label intersects nothing, and its chain frames show only joinable chains. Rows: `US-EXPLAINER-VIDEO-R024`, `US-EXPLAINER-VIDEO-R025`, `US-EXPLAINER-VIDEO-R026`.
+- **SC-009**: A terminal frame shows a real install with the published version from a fresh environment. Rows: `US-EXPLAINER-VIDEO-R027`.
 
 ## Assumptions
 

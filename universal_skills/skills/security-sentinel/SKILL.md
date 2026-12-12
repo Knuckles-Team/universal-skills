@@ -6,8 +6,8 @@ description: >-
   applying them. Use when reviewing security findings or proposing remediation.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '504694bcb31d79af6383a3eeaa1fb443a0f848433e4118ac30977b8cf2249360'
-  version: '1.8.0'
   domain: business-roles
   skill_type: skill
   tags: [security, vulnerabilities, secrets, access]

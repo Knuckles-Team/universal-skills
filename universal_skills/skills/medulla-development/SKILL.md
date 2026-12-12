@@ -4,8 +4,8 @@ description: >-
   Develop inside the medulla Rust engine without creating sprawl. Load BEFORE adding a crate, constant, predicate, table list, helper, gate, or second route to an existing capability in the medulla repository. References/ holds the deep material. Use when the agent must write, refactor, review, or plan work in the EG Rust workspace. Not for the Python meristem side or deploying the engine.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '7a3993fcb0501723cbab28f438eb204620329496a8f9652f968b3680cf2c65db'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: development
   skill_type: skill

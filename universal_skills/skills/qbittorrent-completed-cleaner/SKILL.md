@@ -3,8 +3,8 @@ name: qbittorrent-completed-cleaner
 description: >-
   Discovers completed downloads, prompts the user to select torrents to remove, and securely prunes the active dashboard list (optionally deleting files).
 metadata:
+  version: '1.9.0'
   spec_digest: '3d99f329118a0c76459f0cb1083b4a4263f957c72db1b5a2380889cc7d299266'
-  version: '1.8.0'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

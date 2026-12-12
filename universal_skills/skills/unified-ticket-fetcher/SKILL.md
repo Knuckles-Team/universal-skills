@@ -5,8 +5,8 @@ description: >
   aggregates assigned tickets, and outputs standardized tasks.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'a5560fb4deb1e164ca279c76f1ad062e2f27584c5f05481970b338434ecad00a'
-  version: '1.8.0'
   author: Knuckles-Team
   skill_type: skill
   domain: ops

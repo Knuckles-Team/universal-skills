@@ -3,8 +3,8 @@ name: constitution-generator
 description: Creates or updates constitution.md with project governance rules and principles.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '8c058843d38237ffa1080f15f2a9cf35f50daa4c0b46a2df93019c2f9f22ddbf'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: development
   skill_type: skill

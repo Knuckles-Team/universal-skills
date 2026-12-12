@@ -4,8 +4,8 @@ description: >
   Service Observability Provisioner atomic skill. Integrates new container log targets
   with Promtail and registers dynamic metrics scraping endpoints with Prometheus.
 metadata:
+  version: '1.9.0'
   spec_digest: '931030d36eca4e863f2c1331c5323b97f8190876feff3853b8ea9e53204c54b2'
-  version: '1.8.0'
   skill_type: skill
   domain: infrastructure
   tags:

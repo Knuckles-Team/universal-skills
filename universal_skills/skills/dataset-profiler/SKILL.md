@@ -8,8 +8,8 @@ description: >-
   clean, validate against business rules, or upload the dataset.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '7cfce0f45319b9349a719fc14470cd3575638280587cb9b8ea8b2928be86eeb8'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: data
   skill_type: skill

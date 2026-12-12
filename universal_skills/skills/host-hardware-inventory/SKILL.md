@@ -7,8 +7,8 @@ description: >-
   workflow is read-only.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'ce6bc90422848fa4b39fc92c4b3d6643949157faaad536df898b635cfbf3a728'
-  version: '1.8.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: health-workflows

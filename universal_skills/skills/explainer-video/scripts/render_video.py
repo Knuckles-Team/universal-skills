@@ -548,6 +548,100 @@ def layout_findings(frames: list[dict]) -> list[str]:
     return findings
 
 
+def diagram_findings(frames: list[dict]) -> list[str]:
+    """The cut-between-elements and source-corner refusals.
+
+    A diagram zoom may cut only between elements: every top-level element
+    of the SVG sits fully inside or fully outside the viewport, never
+    straddling its edge, and the source label intersects no other content
+    box. A frame that cuts through an element or paints its label over
+    content refuses the sheet, naming the frame and the element.
+    """
+    findings: list[str] = []
+    for index, frame in enumerate(frames):
+        diagram = frame.get("diagram") or {}
+        holder = diagram.get("holder") or {}
+        if holder:
+            for element in diagram.get("elements") or []:
+                inside = (
+                    element["left"] >= holder["left"] - 1
+                    and element["right"] <= holder["right"] + 1
+                    and element["top"] >= holder["top"] - 1
+                    and element["bottom"] <= holder["bottom"] + 1
+                )
+                outside = (
+                    element["right"] <= holder["left"]
+                    or element["left"] >= holder["right"]
+                    or element["bottom"] <= holder["top"]
+                    or element["top"] >= holder["bottom"]
+                )
+                if not inside and not outside:
+                    findings.append(
+                        f"frame {index}: the diagram zoom cuts through "
+                        f"{element['desc']} ({element['left']:.0f}-"
+                        f"{element['right']:.0f}px against a viewport "
+                        f"{holder['left']:.0f}-{holder['right']:.0f}px); "
+                        "widen, shift or zoom out until the cut falls "
+                        "between elements"
+                    )
+        for content in frame.get("content") or []:
+            if not content.get("source"):
+                continue
+            for other in frame.get("content") or []:
+                if other is content or other.get("source"):
+                    continue
+                if _boxes_overlap(content, other):
+                    findings.append(
+                        f"frame {index}: the diagram source label intersects "
+                        f"{other['desc']}; keep the label in its reserved "
+                        "corner"
+                    )
+    return findings
+
+
+def chain_findings(manifest: dict) -> list[str]:
+    """The chain rule re-checked on the manifest the page paints from.
+
+    Every painted chain window holds at most six hops, every hop EXISTS
+    with at most one INFERRABLE, and the repository itself among the hops,
+    so a manifest that slipped a gap or a foreign chain past the build
+    driver refuses the sheet instead of reaching the frame.
+    """
+    findings: list[str] = []
+    repo = str(manifest.get("repo") or "")
+    for index, beat in enumerate(manifest.get("beats") or []):
+        scene = beat.get("scene") if isinstance(beat.get("scene"), dict) else {}
+        if scene.get("kind") != "chain":
+            continue
+        where = f"scene {index} (chain)"
+        hops = (scene.get("data") or {}).get("hops") or []
+        joins = [str(hop.get("join") or "").upper() for hop in hops]
+        if len(hops) > 6:
+            findings.append(
+                f"{where}: the chain paints {len(hops)} hops; the cap is 6"
+            )
+        gaps = [join for join in joins if join not in ("EXISTS", "INFERRABLE")]
+        if gaps:
+            findings.append(
+                f"{where}: the chain paints a {gaps[0]} join; a chain scene "
+                "shows only EXISTS hops with at most one INFERRABLE"
+            )
+        if joins.count("INFERRABLE") > 1:
+            findings.append(
+                f"{where}: the chain paints {joins.count('INFERRABLE')} "
+                "INFERRABLE hops; at most one is allowed"
+            )
+        if repo and not any(
+            str(hop.get("node") or "") == repo
+            or str(hop.get("node") or "").startswith(repo + "-")
+            for hop in hops
+        ):
+            findings.append(
+                f"{where}: the chain paints without {repo} as a hop"
+            )
+    return findings
+
+
 def audit_findings(
     manifest: dict,
     spans: list[dict],
@@ -558,11 +652,13 @@ def audit_findings(
     cap: float,
     min_distance: int,
 ) -> list[str]:
-    """Every audit refusal in one list: variety, leaks and caption overlap."""
+    """Every audit refusal in one list: variety, leaks, layout, diagram and chain."""
     return (
         variety_findings(spans, times, stills, cap, min_distance)
         + leak_findings(manifest, dom_texts)
         + layout_findings(frames)
+        + diagram_findings(frames)
+        + chain_findings(manifest)
     )
 
 
@@ -663,10 +759,39 @@ AUDIT_PROBE_JS = """(t) => {
           desc: node.tagName.toLowerCase() +
             (className ? "." + className.split(" ")[0] : ""),
           top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right,
+          source: Boolean(node.classList) &&
+            node.classList.contains("diagram-source"),
         });
       }
     }
   });
+  // The diagram viewport and its unclipped element boxes: the cut-between-
+  // elements rule measures every top-level element against the holder it
+  // is painted in, so a zoom that slices a card at the frame edge refuses.
+  let diagram = null;
+  const holderEl = document.getElementById("diagram-svg");
+  const svgEl = holderEl && holderEl.querySelector("svg");
+  if (svgEl) {
+    const hr = holderEl.getBoundingClientRect();
+    const elements = [];
+    Array.from(svgEl.children).forEach((node) => {
+      const r = node.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        const className = node.getAttribute("class") || "";
+        elements.push({
+          desc: node.tagName.toLowerCase() +
+            (className ? "." + className.split(" ")[0] : ""),
+          top: r.top, bottom: r.bottom, left: r.left, right: r.right,
+        });
+      }
+    });
+    diagram = {
+      holder: {
+        top: hr.top, bottom: hr.bottom, left: hr.left, right: hr.right,
+      },
+      elements: elements,
+    };
+  }
   return {
     text: document.body.innerText,
     caption: {
@@ -674,6 +799,7 @@ AUDIT_PROBE_JS = """(t) => {
       left: caption.left, right: caption.right,
     },
     content: content,
+    diagram: diagram,
   };
 }"""
 
@@ -966,6 +1092,8 @@ def audit(args: argparse.Namespace) -> int:
             "min_hash_distance": min_distance,
             "leak_scan": "passed",
             "layout_check": "passed",
+            "diagram_cut_check": "passed",
+            "chain_check": "passed",
             "scanned_frames": len(times),
             "spans": spans,
         }

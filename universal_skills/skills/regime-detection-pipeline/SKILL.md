@@ -3,8 +3,8 @@ name: regime-detection-pipeline
 description: >-
   Collects pricing indicators, extracts structural features, fits Hidden Markov Model classifiers, and adapts strategy params to structural shifts.
 metadata:
+  version: '1.9.0'
   spec_digest: '9c700cecc6713c415815f984b5b99fbadae072b1a5192b5046b66d6ea84bac0c'
-  version: '1.8.0'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

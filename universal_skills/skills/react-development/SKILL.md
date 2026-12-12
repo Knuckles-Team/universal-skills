@@ -4,8 +4,8 @@ description: >-
   Type-safe React development with TypeScript covering components, hooks, events, Server Components, routing, performance optimization, and architectural best practices. Use when building React applications, optimizing rendering/bundle size, refactoring component APIs, or working with React 18/19 features. Do NOT use for non-React TypeScript or vanilla JavaScript projects.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '0cc4c0b6828f69c6efa9bd9be6728ddcc28ed453291cde2b31ac204d7300f635'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: web-development
   skill_type: skill

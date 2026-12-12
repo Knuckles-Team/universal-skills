@@ -4,8 +4,8 @@ description: >-
   Validate the workspace with repository-manager MCP tools, fix issues concurrently across projects until zero errors remain, optionally bump versions and push, and audit worktree state (merged, in flight, dangling). Use to validate projects, fix all project errors, or check which worktrees are safe to prune. Do NOT use for single-repository changes.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '178134365c2932b475bd467167a72d435858e3595ff9984a33e5d8f84d9e1253'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: development
   skill_type: skill

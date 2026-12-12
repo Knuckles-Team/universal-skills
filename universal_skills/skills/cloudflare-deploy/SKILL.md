@@ -6,8 +6,8 @@ description: >-
   set up a project on Cloudflare.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'f9ba0e04af0559ccde686ec8f25b1e43c880a320f80253f4c364401066b1cc34'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: infrastructure
   skill_type: skill

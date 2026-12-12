@@ -6,8 +6,8 @@ description: >-
   payment. Use when processing a new order or reconciling order to cash.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '4f055a9b085ad6a41ffa30a60b6f26ea15fbe468352543e7f635cdb3a5e47b68'
-  version: '1.8.0'
   domain: business-roles
   skill_type: skill
   tags: [finance, order-to-cash, erp, reconciliation]

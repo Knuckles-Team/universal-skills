@@ -7,8 +7,8 @@ description: >-
   discovery. Do not use for ongoing remote command execution, application
   credentials, or hosts outside the configured inventory.
 metadata:
+  version: '1.9.0'
   spec_digest: '32eab61151f8a66845e3ba066623932114ce54dcb455180f72c6db2a4c1202e1'
-  version: '1.8.0'
   domain: infrastructure
   skill_type: skill
   requires:

@@ -5,8 +5,8 @@ description: >-
   daily volatility, compare the forecast against realized volatility, evaluate the
   fit, and publish a GitHub repo. This is literally what risk desks do.
 metadata:
+  version: '1.9.0'
   spec_digest: '2e727f39431e1ecb4f9654a5bbab296bd26950b1fc593c689d409dc4a956daf7'
-  version: '1.8.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
   skill_type: workflow

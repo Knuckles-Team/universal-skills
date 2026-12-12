@@ -7,8 +7,8 @@ description: >-
   schedules it.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'e0ec88ca1b40e8342cb72efb44ed7ddc4ad5b1710c07bbb46c89f1a3a72490ee'
-  version: '1.8.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: social-workflows

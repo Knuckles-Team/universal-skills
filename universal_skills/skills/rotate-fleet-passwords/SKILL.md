@@ -4,8 +4,8 @@ description: >-
   Set one unified OS-account password across many hosts over SSH, and optionally the iDRAC/BMC user, verifying each host and reporting a per-host summary. Use to rotate, unify, or change login passwords across a fleet or rotate BMC passwords. Do NOT use for SSH key distribution (ssh-bootstrap), app secrets (secret-vault-manager), or a single-host passwd.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'aae39b5153afb0b32d96390cbaa8247e3c915287d11df8b04f1ebbea8ed58fb7'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: infrastructure
   skill_type: skill

@@ -3,8 +3,8 @@ name: ai-research-survey
 description: >-
   Comprehensive AI research survey combining paper search with data science capabilities for analysis.
 metadata:
+  version: '1.9.0'
   spec_digest: 'ab2164d71fae89f4f5f5b720d63f97e01b52794cf263946765a00db08a88707d'
-  version: '1.8.0'
   skill_type: workflow
   domain: research-workflows
   agent: research_coordinator

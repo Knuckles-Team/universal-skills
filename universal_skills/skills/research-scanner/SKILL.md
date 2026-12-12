@@ -4,8 +4,8 @@ description: >-
   Discover research papers: extract focus topics from the Knowledge Graph, build a relevance taxonomy, fetch daily papers via the scholarx MCP, sweep web and social sources via PulseLink, score locally, and ingest the best. Use when asked to scan for papers, find new research, or check arxiv. Do NOT use to analyze a single known paper (comparative-analysis).
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '3c5b698618b136d98e345c6119e9fbe1cc2922d637a72cba1652aa5468885220'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: research
   skill_type: skill

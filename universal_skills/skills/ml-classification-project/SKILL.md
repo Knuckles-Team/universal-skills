@@ -5,8 +5,8 @@ description: >-
   features, train an XGBoost model to predict whether the S and P 500 will be up or
   down tomorrow, benchmark it against a coin flip, and publish a GitHub repo.
 metadata:
+  version: '1.9.0'
   spec_digest: '548af8197410db5fc2271600bdc05e20c3f7f5c5958a063ad944761a506b2cff'
-  version: '1.8.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
   skill_type: workflow

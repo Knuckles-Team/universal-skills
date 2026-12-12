@@ -3,8 +3,8 @@ name: container-health-check
 description: >-
   Full Docker infrastructure health assessment. Lists containers, images, volumes, and networks, then retrieves logs from a running container.
 metadata:
+  version: '1.9.0'
   spec_digest: '037cb2344f04e1bbd51ab96e9bc81fd066e3f7415899b6566c785087feb99df6'
-  version: '1.8.0'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

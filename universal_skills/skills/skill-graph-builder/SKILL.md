@@ -4,8 +4,8 @@ description: >-
   Turn a documentation source (a site, a PDF or Office file, or a local directory of markdown) into a standard skill graph: SKILL.md, a flat reference corpus, index.json and sources.json. Use to capture a reference manual as a reusable skill graph. Do NOT use to hand-write a single skill (skill-builder).
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '57b9a4347951eac2bc35c3046f67680bc7b40f735c645fd2ec8893057bbbe90b'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: agent-tools
   skill_type: skill

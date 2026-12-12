@@ -4,8 +4,8 @@ description: >-
   Use this skill whenever the user wants to read, edit, analyze, or create document files. This includes PDFs (reading, merging, splitting, OCR, forms, watermarks), Spreadsheets (.xlsx, .csv, DataFrames, formulas with zero errors), Word Documents (.docx), PowerPoint Presentations (.pptx), and Markdown to EPUB conversion.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '3471a866b22cd216f547ab98b7e86318c8a2c3cfbd2a25f5853570cb6978c219'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: docs
   skill_type: skill

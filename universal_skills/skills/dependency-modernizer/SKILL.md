@@ -4,8 +4,8 @@ description: >-
   Bump every PyPI-resolvable dependency in pyproject.toml files to its newest version, preserving formatting via a tomlkit round trip and leaving workspace members, CVE-pinned floors, and URL/VCS/marker specs untouched. Use when asked to modernize, refresh, or bump dependencies across one repository or a fleet. Do NOT use for non-PyPI ecosystems.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '35c7bf9f7126303ee756b9633a595cce1471a54c4181dcdf9587942ac4218cd1'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: development
   skill_type: skill

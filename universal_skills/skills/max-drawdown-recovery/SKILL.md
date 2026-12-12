@@ -8,8 +8,8 @@ description: >-
   workflow does not place trades or guarantee recovery.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'f0327d98f4b4ef0bef1b7ba33fb4a2868929adc1ae530e93a2e43e2f2c3dc314'
-  version: '1.8.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: finance-workflows

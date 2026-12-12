@@ -9,8 +9,8 @@ description: >-
   only as user-supplied audio files.
 license: MIT
 metadata:
-  version: '1.8.0'
-  spec_digest: '76ff64700150c011687ed8f3c16635c7cc8908d29cf6977a35e6fa89298edaa4'
+  version: '1.9.0'
+  spec_digest: 'f6878d8523bdc1af718d1f538cf1d6a531fbafe624584332d4835f976d2379ad'
   author: Knuckles-Team
   domain: creative
   skill_type: skill
@@ -110,6 +110,18 @@ python scripts/narrate.py --init --style repository \
 cp references/templates/repo_scene.html project/scene.html
 ```
 
+The driver assembles and gates the whole video in one command — narration
+through the skill CLI, the manifest from the repository readers, the mix,
+the mandatory audit, the parallel master and the report stills:
+
+```bash
+python scripts/build_repo_video.py --repo-name <repo> --repo-dir <repo> \
+  --out-dir project --skill-dir <skill folder> \
+  --tokens-dir <tokens package> --catalogue <catalogue>/questions.md \
+  --wheelhouse <wheel dir> --work-dir <transient work dir> \
+  --model <engine model> --voices <engine voices> --jobs 8
+```
+
 Fill `project/manifest.json` from the script, the beat table and the repo
 readers in `narrate.py` (`repo_readme_lead`, `repo_architecture_svg`,
 `repo_spec_counts`, `repo_install_command`, `usecase_chain`,
@@ -154,6 +166,28 @@ The audit gate carries three more rules, each refusing by name:
   every on-screen count against the repository again at render time: the
   spec rows of the committed spec tree and the tools the connector contract
   declares, so a claim the repository no longer supports refuses the build.
+- **Diagram cut rule.** The diagram zoom window cuts only between elements:
+  the window is computed from the bounding boxes of the SVG's top-level
+  elements and widened, shifted or zoomed out until every element sits
+  fully inside or fully outside the viewport, so no card, column or chip is
+  ever sliced at the frame edge; a wide narrated part pans the window across
+  the diagram instead of being cropped through. The source path paints in a
+  reserved corner band above the scene box and intersects nothing. The
+  audit measures both on every frame and refuses a sheet that cuts through
+  an element or paints its label over content.
+- **Chain join rule.** A chain scene shows a chain the repository can
+  answer: the painted window of at most six hops involves the repository
+  itself as a hop and every painted hop is EXISTS with at most one
+  INFERRABLE. The build driver (`scripts/build_repo_video.py`) selects the
+  qualifying chains from the catalogue, longest first; a chain scene with no
+  unused qualifying chain is dropped rather than painted with gaps, and the
+  audit re-checks the manifest.
+- **Fresh install.** A terminal install scene runs in a fresh empty
+  environment under the work directory the build names, installs offline
+  from a pre-staged wheelhouse and keeps the first lines plus the final
+  "Successfully installed" line — the version actually published — with
+  every host path run masked, so the frame shows a real install instead of
+  an already-satisfied line from the build environment.
 
 Worked example: a scaffolded repository script holds a title, diagram,
 stat, chain, terminal and endcard sentence; the build fills the manifest

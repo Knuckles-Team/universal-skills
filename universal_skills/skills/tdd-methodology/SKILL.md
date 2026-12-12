@@ -8,8 +8,8 @@ description: >-
   research-only work.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '68cad32c649e25c64bb42f84811fcbb1332150250bf1e3e155741453244fa867'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: development
   skill_type: skill

@@ -247,6 +247,25 @@ def synthesize_espeak(text: str, out_wav: Path, voice: str | None, speed: int) -
         raise NarrateError(f"the local voice failed on {text_file.name!r}: {detail}")
 
 
+def engine_class(engine_module: object) -> object:
+    """The constructor the installed engine package publishes.
+
+    The local engine package has published its engine class under more than
+    one name across releases; the seam resolves whichever name the
+    importable module carries, so the documented local engine runs against
+    the installed package instead of failing on a class name it never
+    published.
+    """
+    for name in ("KokoroOnnx", "Kokoro"):
+        published = getattr(engine_module, name, None)
+        if published is not None:
+            return published
+    raise NarrateError(
+        "the local neural engine module publishes no engine class; use "
+        "--engine espeak or pass --narration <file>"
+    )
+
+
 def synthesize_local_engine(
     text: str,
     out_wav: Path,
@@ -268,7 +287,7 @@ def synthesize_local_engine(
             "the local engine needs --engine-model and --engine-voices file "
             "paths (see the engine setup docs)"
         )
-    engine = engine_module.KokoroOnnx(model_path, voices_path)
+    engine = engine_class(engine_module)(model_path, voices_path)
     samples, sample_rate = engine.create(
         text, voice=voice or "af_heart", speed=max(0.5, speed / DEFAULT_SPEED)
     )

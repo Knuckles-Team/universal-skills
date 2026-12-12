@@ -4,8 +4,8 @@ description: >-
   Manage Eunomia authorization policies for the MCP server fleet. Use when the user says "list policies", "show eunomia policies", "push policies", "create mcp policy", "delete policy", "audit authorization", "eunomia status", or needs to inspect or modify the authorization rules governing MCP tool execution. Do NOT use for Eunomia server deployment — use infrastructure-orchestrator for that.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '922aebab95c8514eea332b995f21fe78c071fd43cc00d077eab8bf92e9ba5d90'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: infrastructure
   skill_type: skill

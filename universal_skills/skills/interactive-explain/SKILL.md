@@ -3,8 +3,8 @@ name: interactive-explain
 description: Interactive codebase explanations
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '0e75da0f63f521479d979d57b6015d4b74c31cd81641d693272a27291d8c6dd6'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: development
   skill_type: skill

@@ -8,8 +8,8 @@ description: >-
   not create yourself, in any repository with more than one active worktree.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'dacd398a9c52d74f6eec71d92005472d5d899c131d165c9ad4fd5f4bdf3d070f'
-  version: '1.8.0'
   domain: development
   skill_type: skill
   tags: [git, worktree, shared-repository, hygiene]

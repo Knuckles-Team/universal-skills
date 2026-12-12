@@ -4,8 +4,8 @@ description: >-
   Comprehensive multi-modal comparative analysis engine for codebases, research papers, and cross-domain innovation extraction. Evaluates governance, architecture, quality, security, testing, docs, and performance. Supports concept-ID-seeded cross-referencing against project concept registries for targeted enhancement discovery.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '9db1502593c9741eb67f6d7e08a3726c0df36ecb84f7b9ed31bcd2c68f60415d'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: research
   skill_type: skill

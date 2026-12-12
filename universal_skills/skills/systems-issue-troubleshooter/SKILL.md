@@ -3,8 +3,8 @@ name: systems-issue-troubleshooter
 description: >-
   Inspect logs, find zombie/hung processes, disk space shortages, or corruptions, and remediate using Systems Manager
 metadata:
+  version: '1.9.0'
   spec_digest: '19924e4a0cdfe482885ec93e90f6915e1eadd8ce0b0891e343b306a98cfe8748'
-  version: '1.8.0'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

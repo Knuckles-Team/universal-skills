@@ -4,8 +4,8 @@ description: >-
   Gary Klein's and Daniel Kahneman's 30-year-old prospective hindsight technique to stress-test high-stakes decisions by time-traveling 6 months into the future when the plan is dead, reverse-engineering failure modes, spawning parallel investigators, and synthesizing revised plans/checklists.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '2632500a156a4e87799b79ea366af16a8b3ac2292a4856f6ac1fa2a0c5559ce6'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: product
   skill_type: skill

@@ -6,8 +6,8 @@ description: Convert an audited quantitative-finance paper or evidence packet in
   assumptions, test parameters, and falsification criteria before market-data ingestion.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'aef78e031319420ab3ac8419f63ddcbba9bc14fcce3ef39fd7b5d3c9cbe8b701'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: finance
   skill_type: skill

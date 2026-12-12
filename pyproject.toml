@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "universal-skills"
-version = "1.8.0"
+version = "1.9.0"
 description = "A collection of universal skills for SI agents"
 readme = "README.md"
 license = "MIT"
@@ -241,7 +241,10 @@ exclude = [
     "universal_skills/skills/reverse-any-video",
     "universal_skills/skills/remotion-to-hyperframes",
 ]
-ignore_words = ["afterAll", "SOM", "nin", "HSA", "HASS", "skelton", "intensional", "wile", "LOD", "Braket", "testng"]
+# INFERRABLE is the use-case catalogue's join-state vocabulary (the questions
+# catalogue publishes it; the explainer-video chain rule compares against it).
+# codespell matches ignore-words case-sensitively, so both forms are listed.
+ignore_words = ["afterAll", "SOM", "nin", "HSA", "HASS", "skelton", "intensional", "wile", "LOD", "Braket", "testng", "INFERRABLE", "inferrable"]
 
 [tool.pipelines_hooks.state_machine]
 paths = ["universal_skills"]

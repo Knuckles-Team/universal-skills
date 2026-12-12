@@ -8,8 +8,8 @@ description: >-
   replacement evidence or rewrite the document.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'b237867a6055dbfd1d11f1f2a980ded8a8fbe9fa78a14adcbaf20b7f7d9ed2c3'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: research
   skill_type: skill

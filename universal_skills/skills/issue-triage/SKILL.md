@@ -6,8 +6,8 @@ description: >-
   requests, prepare issues for an AFK agent, or manage issue workflow.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'af7878d226e80f775eca74af248f002a55470b4a31b5dd991cbfe50b226eb122'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: ops
   skill_type: skill

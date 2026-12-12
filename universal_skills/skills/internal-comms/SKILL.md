@@ -8,8 +8,8 @@ description: >-
   customer communications.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'd7ce4ee904df97e7e3d53827ce3cf74363e23250eba627ad4b2502149f5abcb0'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: product
   skill_type: skill

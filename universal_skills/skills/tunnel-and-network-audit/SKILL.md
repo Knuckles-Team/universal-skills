@@ -3,8 +3,8 @@ name: tunnel-and-network-audit
 description: >-
   Audit active SSH tunnels and network connectivity alongside system network interface status.
 metadata:
+  version: '1.9.0'
   spec_digest: 'b97b4cdfbffc090d57dbacfab9d207797362348a172cf83158f8dcbbec51e394'
-  version: '1.8.0'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

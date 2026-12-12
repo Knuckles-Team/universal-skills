@@ -6,8 +6,8 @@ description: >-
   content, messages, files, events, documents, spreadsheets, or presentations.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '223459efa1dddd5e4bf6b3f17b6a7553ec57df124598f328c9d3104850e3d8a8'
-  version: '1.8.0'
   author: Knuckles-Team
   domain: infrastructure
   skill_type: skill

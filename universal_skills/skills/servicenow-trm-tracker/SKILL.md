@@ -3,8 +3,8 @@ name: servicenow-trm-tracker
 description: >-
   Fetch active ServiceNow TRM (Technology Reference Model) Requests
 metadata:
+  version: '1.9.0'
   spec_digest: '50ad40cd2e52888738bebe51a62ad2cfbb6a1d728b3e9b4147562c57ce22c73a'
-  version: '1.8.0'
   skill_type: workflow
   domain: ops-workflows
   agent: operations_coordinator

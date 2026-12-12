@@ -8,8 +8,8 @@ description: >-
   or score signal predictiveness.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'cd21695712f27b9a7de4816ce52b8a52101701a9f83b34d8229b5c3312957311'
-  version: '1.8.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: finance-workflows
