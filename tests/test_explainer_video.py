@@ -1080,7 +1080,16 @@ def test_code_excerpt_names_a_documented_symbol(tmp_path: Path) -> None:
         "\n"
         "def find_records(bbox: str) -> int:\n"
         '    """Search the vessel record by area, mark or name."""\n'
-        "    return 2\n",
+        "    return 2\n"
+        "\n"
+        "\n"
+        "def find_stations(\n"
+        "    self,\n"
+        "    bbox: str | None = None,\n"
+        "    limit: int = 20,\n"
+        ") -> int:\n"
+        '    """Search the tide stations by area, mark or name."""\n'
+        "    return 3\n",
         encoding="utf-8",
     )
     (repo / "src").mkdir()
@@ -1103,6 +1112,13 @@ def test_code_excerpt_names_a_documented_symbol(tmp_path: Path) -> None:
     assert excerpt["focus"] == 0
     assert excerpt["lines"][0].startswith("def find_records(")
     assert len(excerpt["lines"]) <= 18
+    # A definition whose signature spans lines still opens its docstring:
+    # the probe starts past the closing paren, not on the line after def.
+    multiline = narrate.select_code_excerpt(
+        repo, "pkg/api.py", "Search the tide stations by area, mark or name."
+    )
+    assert multiline["symbol"] == "find_stations"
+    assert multiline["lines"][0].startswith("def find_stations(")
     rust = narrate.select_code_excerpt(repo, "src/lib.rs", "the claim as stored")
     assert rust["symbol"] == "ClaimRecord"
     assert rust["lines"][0].startswith("/// A claim as stored")
@@ -1171,6 +1187,10 @@ def test_claim_findings_check_every_screen_number(tmp_path: Path) -> None:
         ]
     }
     assert narrate.video_claim_findings(repo, grounded) == []
+    # A compound spoken count reads as its own number, not its base word.
+    assert narrate.claim_number("Twenty-one") == 21
+    assert narrate.claim_number("twenty two") == 22
+    assert narrate.claim_number("three") == 3
     stale = {
         "beats": [
             {

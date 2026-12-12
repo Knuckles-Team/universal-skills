@@ -641,9 +641,14 @@ def claim_number(word: str) -> int | None:
     if token.isdigit():
         return int(token)
     parts = token.split("-")
-    if parts[0] in NUMBER_WORDS:
-        return NUMBER_WORDS[parts[0]]
-    return None
+    if parts[0] not in NUMBER_WORDS:
+        return None
+    total = NUMBER_WORDS[parts[0]]
+    if len(parts) > 1:
+        if parts[1] not in NUMBER_WORDS:
+            return None
+        total += NUMBER_WORDS[parts[1]]
+    return total
 
 
 STOPWORDS = frozenset(
@@ -678,9 +683,26 @@ RUST_PUB = re.compile(r"^\s*pub (?:async )?fn (?P<name>\w+)")
 RUST_PUB_TYPE = re.compile(r"^\s*pub (?:struct|enum) (?P<name>\w+)")
 
 
+def _signature_end(lines: list[str], index: int) -> int:
+    """The first line after a definition's signature, spanning its parens.
+
+    A signature may run over many lines: the probe for the docstring starts
+    past the closing paren, not on the line after the ``def``.
+    """
+    depth = 0
+    offset = index
+    while offset < len(lines):
+        depth += lines[offset].count("(") - lines[offset].count(")")
+        offset += 1
+        if depth <= 0:
+            break
+    return offset
+
+
 def _docstring_after(lines: list[str], index: int) -> str:
     """The docstring a definition opens with, or the empty string."""
-    for offset in range(index + 1, min(index + 4, len(lines))):
+    start = _signature_end(lines, index)
+    for offset in range(start, min(start + 3, len(lines))):
         stripped = lines[offset].strip()
         if stripped.startswith(('"""', "'''")):
             body = [stripped]
