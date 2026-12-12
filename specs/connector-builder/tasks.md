@@ -66,3 +66,4 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T062 US-CONNECTOR-BUILDER-R020.7 The contracts module is the aggregator, from the start, inside the KISS cap.
 - [ ] T063 US-CONNECTOR-BUILDER-R020.8 The generated repository is hook-clean and needs no hand edit.
 - [ ] T064 US-CONNECTOR-BUILDER-R021 The skill document is short and the rationale lives in the reference.
+- [ ] T065 US-CONNECTOR-BUILDER-R020.9 The brief step refuses a connector the fleet already covers.
