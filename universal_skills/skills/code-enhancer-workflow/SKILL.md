@@ -4,7 +4,7 @@ description: >-
   Parallel execution workflow for code enhancement and multi-domain deep-dive auditing using the Unified Parallel Engine
 metadata:
   spec_digest: '25c710649dfa75966530cecce3ed091aa0e60cbf70dec83bf6e92e59c9123a8f'
-  version: '1.7.5'
+  version: '1.8.0'
   skill_type: workflow
   domain: development-workflows
   agent: dev_ops_engineer

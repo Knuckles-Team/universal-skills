@@ -25,6 +25,7 @@ import hashlib
 import json
 import math
 import mimetypes
+import re
 import shutil
 import struct
 import subprocess
@@ -42,6 +43,69 @@ CRF_RANGE = (0, 51)
 DEFAULT_KIND_CAP = 12.0
 DEFAULT_MIN_HASH_DISTANCE = 10
 MAX_JOBS = 16
+
+# The leak rules of the audit gate. Public media carries no internal host,
+# name or local path: a scene text hits one of these rules when it names a
+# filesystem root of the build host, a home directory, a private address or
+# private domain, or a tool name that only exists on the build host. The
+# neutral sandbox path a build runs terminal commands in is not a host root,
+# so a command run there stays public; the rules below name the roots that
+# never leave the host.
+LOCAL_ROOTS = (
+    "home",
+    "Users",
+    "var",
+    "tmp",
+    "usr",
+    "opt",
+    "etc",
+    "srv",
+    "root",
+    "private",
+    "proc",
+    "sys",
+    "run",
+    "dev",
+    "mnt",
+    "media",
+)
+INTERNAL_TOOL_NAMES = (
+    "oc-validate",
+    "render-venv",
+    "video-rerender",
+    "video-pilot",
+    "oc/lanes",
+    "lanes/",
+    "xdg-data",
+    "bwrap",
+)
+LEAK_RULES: list[tuple[str, "re.Pattern[str]"]] = [
+    (
+        "local-absolute-path",
+        re.compile(
+            r"(?<![\w.])(?:/" + "|/".join(LOCAL_ROOTS) + r")/[\w.-]+(?:/[\w.-]+)*/?"
+        ),
+    ),
+    (
+        "local-relative-path",
+        re.compile(r"(?<![\w.])\.{1,2}/[\w.-]+/[\w.-]+(?:/[\w.-]+)*/?"),
+    ),
+    ("home-dir", re.compile(r"(?<![\w.])~[\w.-]+/")),
+    (
+        "private-address",
+        re.compile(
+            r"(?<!\d)(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|"
+            r"172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})(?!\d)"
+        ),
+    ),
+    (
+        "private-domain",
+        re.compile(
+            r"(?<![\w.-])[\w-]+(?:\.[\w-]+)*\.(?:internal|local|lan|corp|home)(?![\w.-])"
+        ),
+    ),
+    ("localhost", re.compile(r"(?<![\w.-])localhost(?![\w.-])")),
+]
 
 
 class RenderError(RuntimeError):
@@ -416,6 +480,92 @@ def variety_findings(
     return findings
 
 
+def leak_findings(manifest: dict, dom_texts: list[str]) -> list[str]:
+    """The leak refusals: host roots, home dirs, private names in scene text.
+
+    Every scene's text is scanned twice: the manifest the page paints from,
+    and the text the rendered frame carries. A hit names the scene and the
+    offending string, so the build fixes the scene source instead of
+    guessing which of a hundred strings leaked.
+    """
+    findings: list[str] = []
+    seen: set[str] = set()
+
+    def scan(where: str, text: str) -> None:
+        for rule, pattern in LEAK_RULES:
+            for match in pattern.finditer(text):
+                finding = f"{where}: {rule} hit {match.group(0)!r}"
+                if finding not in seen:
+                    seen.add(finding)
+                    findings.append(finding)
+        for name in INTERNAL_TOOL_NAMES:
+            if name in text:
+                finding = f"{where}: internal-tool hit {name!r}"
+                if finding not in seen:
+                    seen.add(finding)
+                    findings.append(finding)
+
+    beats = manifest.get("beats") or []
+    for index, beat in enumerate(beats):
+        scene = beat.get("scene") if isinstance(beat.get("scene"), dict) else {}
+        scan(
+            f"scene {index} ({scene.get('kind')})",
+            json.dumps(scene.get("data") or {}),
+        )
+    scan("manifest title", str(manifest.get("title") or ""))
+    scan("manifest tagline", str(manifest.get("tagline") or ""))
+    for index, text in enumerate(dom_texts):
+        scan(f"rendered frame {index}", text)
+    return findings
+
+
+def _boxes_overlap(left: dict, right: dict) -> bool:
+    """True when two rectangles share more than a pixel on both axes."""
+    x = min(left["right"], right["right"]) - max(left["left"], right["left"])
+    y = min(left["bottom"], right["bottom"]) - max(left["top"], right["top"])
+    return x > 1 and y > 1
+
+
+def layout_findings(frames: list[dict]) -> list[str]:
+    """The caption-safe-area refusals: content must never sit under the pill.
+
+    The caption pill is the reading surface of the frame; a scene that
+    grows into it hides its own content. Every captured frame reports the
+    caption rectangle and the rectangles of its content boxes, and any
+    intersection refuses the sheet naming the frame and the box.
+    """
+    findings: list[str] = []
+    for index, frame in enumerate(frames):
+        caption = frame["caption"]
+        for content in frame["content"]:
+            if _boxes_overlap(content, caption):
+                findings.append(
+                    f"frame {index}: content box {content['desc']} spans "
+                    f"{content['top']:.0f}-{content['bottom']:.0f}px and "
+                    f"intersects the caption safe area (caption top "
+                    f"{caption['top']:.0f}px); lay the scene above the caption"
+                )
+    return findings
+
+
+def audit_findings(
+    manifest: dict,
+    spans: list[dict],
+    times: list[float],
+    stills: list[bytes],
+    dom_texts: list[str],
+    frames: list[dict],
+    cap: float,
+    min_distance: int,
+) -> list[str]:
+    """Every audit refusal in one list: variety, leaks and caption overlap."""
+    return (
+        variety_findings(spans, times, stills, cap, min_distance)
+        + leak_findings(manifest, dom_texts)
+        + layout_findings(frames)
+    )
+
+
 def capture_plan(times: list[float], jobs: int) -> list[list[tuple[int, float]]]:
     """Round-robin the frame indices over ``jobs`` pages of one browser."""
     if not isinstance(jobs, int) or isinstance(jobs, bool) or not 1 <= jobs <= MAX_JOBS:
@@ -476,8 +626,35 @@ async def _open_pages(
     return browser, pages
 
 
+AUDIT_PROBE_JS = """(t) => {
+  window.renderAtTime(t);
+  const caption = document.getElementById("caption").getBoundingClientRect();
+  const content = [];
+  document.querySelectorAll("#scene *").forEach((node) => {
+    const rect = node.getBoundingClientRect();
+    const text = String(node.innerText ?? node.textContent ?? "").trim();
+    if (rect.width > 0 && rect.height > 0 && text) {
+      content.push({
+        desc: node.tagName.toLowerCase() +
+          (node.className && String(node.className).split(" ")[0]
+            ? "." + String(node.className).split(" ")[0] : ""),
+        top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right,
+      });
+    }
+  });
+  return {
+    text: document.body.innerText,
+    caption: {
+      top: caption.top, bottom: caption.bottom,
+      left: caption.left, right: caption.right,
+    },
+    content: content,
+  };
+}"""
+
+
 async def _capture_chunked(
-    pages, times: list[float], chunk_frames: int, sink: dict, on_ready
+    pages, times: list[float], chunk_frames: int, sink: dict, on_ready, probe: dict | None = None
 ) -> None:
     """Capture frames across the pages in bounded chunks, emit in order."""
     size = chunk_frames
@@ -488,6 +665,8 @@ async def _capture_chunked(
 
         async def worker(page, items: list) -> None:
             for _index, t in items:
+                if probe is not None:
+                    probe[_index] = await page.evaluate(AUDIT_PROBE_JS, t)
                 await page.evaluate("(t) => window.renderAtTime(t)", t)
                 try:
                     buffer[_index] = await page.screenshot(type="png")
@@ -590,6 +769,48 @@ async def _capture_stills(
     return stills
 
 
+async def _capture_audit(
+    base_url: str,
+    html_name: str,
+    times: list[float],
+    width: int,
+    height: int,
+) -> tuple[list[bytes], list[dict]]:
+    """The audit capture: stills in time order plus each frame's DOM probe.
+
+    The probe is the leak and layout scan: the text the frame carries and
+    the caption and content rectangles the audit gate checks.
+    """
+    stills: list[bytes] = []
+    probe: dict = {}
+
+    async def drive() -> None:
+        try:
+            from playwright.async_api import async_playwright
+        except ImportError as exc:
+            raise RenderError(
+                "playwright is missing; run uv sync --extra explainer-video "
+                "and python -m playwright install chromium"
+            ) from exc
+
+        async with async_playwright() as playwright:
+            browser, pages = await _open_pages(
+                playwright, base_url, html_name, 1, width, height
+            )
+            try:
+
+                def on_ready(index: int, png: bytes) -> None:
+                    stills.append(png)
+
+                await _capture_chunked(pages, times, 1, {}, on_ready, probe)
+            finally:
+                await browser.close()
+
+    await drive()
+    order = sorted(probe)
+    return stills, [probe[index] for index in order]
+
+
 def render(args: argparse.Namespace) -> int:
     html_path = Path(args.html)
     if not html_path.is_file():
@@ -677,8 +898,8 @@ def audit(args: argparse.Namespace) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         audit_dir = out.parent / "audit_stills"
         audit_dir.mkdir(parents=True, exist_ok=True)
-        stills = asyncio.run(
-            _capture_stills(
+        stills, frames = asyncio.run(
+            _capture_audit(
                 base_url, html_path.name, times, int(args.width), int(args.height)
             )
         )
@@ -692,13 +913,22 @@ def audit(args: argparse.Namespace) -> int:
             raise RenderError(f"the contact sheet failed: {result.stderr.strip()}")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         spans = scene_spans(manifest)
-        findings = variety_findings(spans, times, stills, cap, min_distance)
+        findings = audit_findings(
+            manifest,
+            spans,
+            times,
+            stills,
+            [frame["text"] for frame in frames],
+            frames,
+            cap,
+            min_distance,
+        )
         if findings:
             for finding in findings:
                 print(f"render_video: {finding}", file=sys.stderr)
             print(
                 f"render_video: the audit sheet at {out} is refused; fix the "
-                "beat-to-scene mapping before the full render",
+                "scenes the findings name before the full render",
                 file=sys.stderr,
             )
             return 1
@@ -709,6 +939,9 @@ def audit(args: argparse.Namespace) -> int:
             "times": times,
             "max_kind_seconds": cap,
             "min_hash_distance": min_distance,
+            "leak_scan": "passed",
+            "layout_check": "passed",
+            "scanned_frames": len(times),
             "spans": spans,
         }
         write_audit_record(root / "audit.json", record)

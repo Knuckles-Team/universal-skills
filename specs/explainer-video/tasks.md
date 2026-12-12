@@ -25,3 +25,11 @@
 - [ ] T023 US-EXPLAINER-VIDEO-R013 Recalibrate the difference hash to 256 bits over a 17x16 grid and bind `test_variety_gate_default_separates_distinct_stills`.
 - [ ] T024 US-EXPLAINER-VIDEO-R013 Sample the dHash grid as block means and bind `test_variety_gate_sees_thin_strokes`.
 - [ ] T025 US-EXPLAINER-VIDEO-R014 Retry a timed-out capture screenshot once and bind `test_stalled_screenshot_is_retried_once`.
+- [x] T026 US-EXPLAINER-VIDEO-R016 Add the leak gate to the audit and bind `test_leak_gate_refuses_a_planted_leak`.
+- [x] T027 US-EXPLAINER-VIDEO-R017 Reserve the caption safe area in the repository template and bind `test_layout_check_refuses_caption_overlap`.
+- [x] T028 US-EXPLAINER-VIDEO-R018 Redesign the chain scene and bind `test_chain_scene_reads_at_1080p`.
+- [x] T029 US-EXPLAINER-VIDEO-R019 Fill the diagram and zoom to the narrated labels and bind `test_diagram_fills_and_zooms_to_named_labels`.
+- [x] T030 US-EXPLAINER-VIDEO-R020 Select code excerpts by the documented-symbol rule and bind `test_code_excerpt_names_a_documented_symbol`.
+- [x] T031 US-EXPLAINER-VIDEO-R021 Design the end card and bind `test_endcard_designs_its_links`.
+- [x] T032 US-EXPLAINER-VIDEO-R022 Check every on-screen number against the repository and bind `test_claim_findings_check_every_screen_number`.
+- [x] T033 US-EXPLAINER-VIDEO-R023 Grade the eval on leak-free text and the caption safe area and bind `test_repository_eval_grades_leak_and_caption`.

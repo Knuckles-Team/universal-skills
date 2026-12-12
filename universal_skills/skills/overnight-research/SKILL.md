@@ -4,7 +4,7 @@ description: >-
   Unattended overnight research loop: Generate → Backtest → Debate → Report.
 metadata:
   spec_digest: 'f167e8ac38cee05d1ecd6bebff314407e4d5f82c7387104bce365bdbdf6508ba'
-  version: '1.7.5'
+  version: '1.8.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
   domain: finance-workflows

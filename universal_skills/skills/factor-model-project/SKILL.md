@@ -6,7 +6,7 @@ description: >-
   size, and value factors, interpret the loadings, and publish a GitHub repo.
 metadata:
   spec_digest: '93ddc5e90f8939d34c4c3b765200c066a4077a56f16d1bce869cbab9138b9536'
-  version: '1.7.5'
+  version: '1.8.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
   skill_type: workflow

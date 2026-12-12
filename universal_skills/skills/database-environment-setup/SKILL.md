@@ -4,7 +4,7 @@ description: >-
   Provision the database environment from credentials: push the ontology to Stardog or a local SPARQL endpoint, stand up Postgres with AGE, pgvector and pg_search, wire the durable backend, backfill AGE. Use to set up Stardog, host an ontology over SPARQL, or connect Postgres. Do NOT use for OpenBao unseal alone (secret-vault-manager) or generic container deploys (docker-compose-operator).
 metadata:
   spec_digest: 'dbc7c6837550d3e16a1d63d59af56db4b5645b2d9f65f6f27233b2fc9d87cac3'
-  version: '1.7.5'
+  version: '1.8.0'
   skill_type: skill
   domain: infrastructure
   tags:

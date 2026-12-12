@@ -5,7 +5,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '8ebfe46ff0e762cb63d56cebae63e89bf5c98cdd38b92e8c8c1f61de280d864e'
-  version: '1.7.5'
+  version: '1.8.0'
   author: Knuckles-Team
   concepts:
     - CONCEPT:KG-2.7

@@ -4,7 +4,7 @@ description: >-
   Compute momentum, fundamental quality, and news sentiment factor signals in parallel to generate a fused target portfolio.
 metadata:
   spec_digest: '4acf08c686d369b60a2e5d224863f30644f89b86e0d5b583379d80bf78180af3'
-  version: '1.7.5'
+  version: '1.8.0'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

@@ -4,7 +4,7 @@ description: >-
   Collects multi-ticker price data, constructs rolling correlation matrices, flags eigen anomalies, and adjusts portfolio scale limits.
 metadata:
   spec_digest: '127d0a5a7f2aa1e625d1e94640258ed3722351a9eed1e7848764567b0734ae4f'
-  version: '1.7.5'
+  version: '1.8.0'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

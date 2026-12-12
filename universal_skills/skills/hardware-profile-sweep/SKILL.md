@@ -5,7 +5,7 @@ description: >
   and GPU/accelerator details across reachable hardware nodes using systems-manager-mcp.
 metadata:
   spec_digest: '619cbd132f3d2eb38ce4a17a69c2e832244085e66cececc7ff7294a4c6f8a21d'
-  version: '1.7.5'
+  version: '1.8.0'
   skill_type: skill
   domain: infrastructure
   tags:

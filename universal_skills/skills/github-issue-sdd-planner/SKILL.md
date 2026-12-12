@@ -4,7 +4,7 @@ description: >-
   Retrieves reported issues for a repository from GitHub, validates their correctness, investigates their root cause, and generates high-fidelity Spec-Driven Development (SDD) specifications and implementation plans within the project's .specify/ workspace directory.
 metadata:
   spec_digest: 'fd1145267f20a4e790fb0a5fa0e2204d6f8862932cbd2a2224dd836f1c8e29a1'
-  version: '1.7.5'
+  version: '1.8.0'
   skill_type: workflow
   domain: development-workflows
   agent: dev_ops_engineer

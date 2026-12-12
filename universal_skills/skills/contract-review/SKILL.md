@@ -5,7 +5,7 @@ description: 'Review a contract for risk and compliance: parse the document, ext
   when reviewing contracts or assessing contractual risk.'
 metadata:
   spec_digest: '3e0cebe561f2ca234395d9b9509e11eb2c3cf2021d1468b6ce2591ea51fc0975'
-  version: '1.7.5'
+  version: '1.8.0'
   skill_type: workflow
   domain: ops-workflows
   agent: legal_compliance_coordinator

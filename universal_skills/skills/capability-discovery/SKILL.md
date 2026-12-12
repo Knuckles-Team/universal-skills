@@ -4,7 +4,7 @@ description: >-
   Discovery workflow that probes available capabilities across MCP servers. Tests tool introspection, not execution — useful for building capability maps.
 metadata:
   spec_digest: '9a43c13ad097fd3feb3cf66bda47e3f6ca1938365f369b6a17d1f600fb2aa80c'
-  version: '1.7.5'
+  version: '1.8.0'
   skill_type: workflow
   domain: system-workflows
   agent: systems_engineer

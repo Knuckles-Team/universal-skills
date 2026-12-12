@@ -4,7 +4,7 @@ description: 'Process a payroll cycle: compute pay and taxes, check compliance, 
   Use when running payroll or computing employee compensation and deductions.'
 metadata:
   spec_digest: 'a903cb36430dd357325503cf02fe8d8ddbe185b88de373ec632f978f28a97697'
-  version: '1.7.5'
+  version: '1.8.0'
   skill_type: workflow
   domain: ops-workflows
   agent: finance_operations_coordinator

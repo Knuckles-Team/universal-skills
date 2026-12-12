@@ -4,7 +4,7 @@ description: >-
   Automatically lists active social integrations, discovers slot availabilities, prompts the user for text/media content, and schedules posts via the Postiz MCP server.
 metadata:
   spec_digest: 'd68edfdc3a1baf8cf3be73e46a1c445a8a306dba92774e151314dfa577471873'
-  version: '1.7.5'
+  version: '1.8.0'
   skill_type: workflow
   domain: ops-workflows
   agent: operations_coordinator

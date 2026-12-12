@@ -32,14 +32,26 @@
 
   Scene kinds and their data:
   - title:    {} (uses manifest.title and manifest.tagline)
-  - diagram:  {"svg": "<inline svg text>", "labels": ["..."]}
-  - code:     {"filename": "...", "language": "...", "lines": ["..."], "focus": 3}
+  - diagram:  {"svg": "<inline svg text>", "labels": ["..."],
+               "focus": ["label the narration names"]}
+  - code:     {"filename": "...", "language": "...", "lines": ["..."], "focus": 3,
+               "symbol": "the public symbol the lines open with"}
   - stat:     {"stats": [{"label": "...", "value": 12}]}
-  - chain:    {"question": "...", "hops": [{"node": "...", "class": "...", "join": "..."}]}
+  - chain:    {"question": "...", "title": "...",
+               "hops": [{"node": "...", "class": "...", "join": "...",
+                        "contribution": "what this hop contributes"}]}
   - terminal: {"command": "...", "output": ["..."]}
   - quote:    {"text": "one sentence"}
   - canopy:   {"card": {"repo": "...", "description": "...", "families": [{"family": "...", "rows": 3}]}}
-  - endcard:  {"links": [{"label": "...", "href": "..."}]}
+  - endcard:  {"repo": "...", "purpose": "one line",
+               "links": [{"label": "...", "href": "...", "icon": "pages|canopy|github|org"}]}
+
+  Layout contract: every content scene lays out inside .scene-box, which
+  stops above the caption pill; the audit gate refuses any frame whose
+  content boxes intersect the caption rectangle. The chain panel carries
+  the question and each hop's contribution in the lower frame, a MISSING
+  join paints as a dashed gap, and the diagram fills the safe area and
+  pans and zooms to the part the narration names.
 -->
 <style>
   html, body { margin: 0; padding: 0; width: 1920px; height: 1080px;
@@ -72,8 +84,9 @@
     margin-top: 28px; }
   .rule { height: 8px; width: 0; border-radius: 4px; margin-top: 40px;
     background: var(--primary, #04bd88); }
-  #diagram-svg svg { max-width: 100%; max-height: 640px; display: block;
-    margin: 0 auto; }
+  #diagram-svg { position: absolute; inset: 0; overflow: hidden; }
+  #diagram-svg svg { width: 100%; height: 100%; display: block; }
+  .diagram-chips { position: absolute; left: 0; bottom: 0; }
   .chip { display: inline-block; margin: 10px 12px 0 0; padding: 10px 18px;
     border-radius: var(--radius-control, 8px); font-size: 28px;
     background: var(--accent, #dde9d8); color: var(--accent-foreground, #111111);
@@ -102,10 +115,24 @@
   .chain-class { display: block; font-size: 22px; font-weight: 400;
     color: var(--muted-foreground, #738170); }
   .chain-join { width: 0; height: 6px; background: var(--border, #c5cfc1);
-    position: relative; }
-  .chain-join span { position: absolute; top: -34px; left: 50%;
-    transform: translateX(-50%); font-size: 20px;
+    position: relative; flex: none; }
+  .chain-join span { position: absolute; top: 14px; left: 50%;
+    transform: translateX(-50%); font-size: 22px; font-weight: 700;
     color: var(--muted-foreground, #738170); white-space: nowrap; }
+  .chain-join.missing { height: 0; background: none;
+    border-top: 5px dashed var(--destructive, #963f37); }
+  .chain-join.missing span { color: var(--destructive, #963f37); }
+  .chain-panel { margin-top: auto; border-top: 3px solid var(--border, #c5cfc1);
+    padding-top: 22px; }
+  .chain-question { font-size: 42px; font-weight: 800;
+    color: var(--foreground, #111111); }
+  .chain-hop { display: flex; gap: 24px; align-items: baseline;
+    font-size: 25px; margin-top: 10px; color:
+    var(--foreground, #111111); }
+  .chain-hop-node { font-weight: 700; width: 330px; flex: none; }
+  .chain-hop-join { font-weight: 700; width: 150px; flex: none;
+    color: var(--muted-foreground, #738170); }
+  .chain-hop-join.missing { color: var(--destructive, #963f37); }
   .term-window { background: var(--popover, #ffffff); border-radius:
     var(--radius-surface, 12px); border: 1px solid var(--border, #c5cfc1);
     padding: 34px 40px; font-family: "DejaVu Sans Mono", monospace; }
@@ -131,13 +158,22 @@
   .card-bar { height: 18px; border-radius: 9px; width: 0;
     background: var(--chart-2, #2a5c75); }
   .card-count { font-size: 26px; color: var(--muted-foreground, #738170); }
-  .end-grid { display: flex; gap: 36px; justify-content: center;
-    align-items: stretch; height: 100%; }
-  .end-card { flex: 1; text-align: center; padding: 40px 30px; }
-  .end-label { font-size: 44px; font-weight: 800; color:
-    var(--primary, #04bd88); }
-  .end-href { font-size: 24px; margin-top: 18px; color:
-    var(--muted-foreground, #738170); word-break: break-all; }
+  .end-wrap { display: flex; flex-direction: column; align-items: center;
+    justify-content: center; height: 100%; text-align: center; }
+  .end-repo { font-size: 96px; font-weight: 800; line-height: 1.05;
+    color: var(--foreground, #111111); }
+  .end-purpose { font-size: 36px; color: var(--muted-foreground, #738170);
+    margin-top: 18px; max-width: 1460px; }
+  .end-links { display: grid; grid-template-columns: 1fr 1fr;
+    gap: 30px 56px; margin-top: 54px; width: 100%; max-width: 1560px; }
+  .end-link { display: flex; align-items: center; gap: 24px; text-align: left;
+    border-top: 3px solid var(--border, #c5cfc1); padding-top: 20px; }
+  .end-link svg { width: 56px; height: 56px; flex: none;
+    color: var(--primary, #04bd88); }
+  .end-link-label { font-size: 44px; font-weight: 800;
+    color: var(--foreground, #111111); }
+  .end-link-href { font-size: 24px; margin-top: 6px; color:
+    var(--muted-foreground, #738170); }
 </style>
 </head>
 <body>
@@ -271,15 +307,80 @@ function buildDiagram(data) {
   const holder = el("div");
   holder.id = "diagram-svg";
   holder.innerHTML = String(data.svg || "");
-  const chips = el("div");
+  const svg = holder.querySelector("svg");
+  if (svg) {
+    svg.setAttribute("width", "100%");
+    svg.setAttribute("height", "100%");
+    svg.style.transformOrigin = "0 0";
+  }
+  const chips = el("div", "diagram-chips");
   (data.labels || []).forEach((label) => chips.appendChild(el("span", "chip", label)));
   box.append(holder, chips);
   const chipNodes = Array.from(chips.children);
+  let fitted = false;
+  let target = null;
+  function focusBox() {
+    if (!svg) return null;
+    const labels = data.focus || [];
+    if (!labels.length) return null;
+    const holderRect = holder.getBoundingClientRect();
+    let union = null;
+    labels.forEach((label) => {
+      svg.querySelectorAll("text").forEach((node) => {
+        if (node.textContent.trim() !== label) return;
+        const anchor = node.closest("g") || node;
+        const rect = anchor.getBoundingClientRect();
+        union = union
+          ? {
+              top: Math.min(union.top, rect.top),
+              left: Math.min(union.left, rect.left),
+              bottom: Math.max(union.bottom, rect.bottom),
+              right: Math.max(union.right, rect.right),
+            }
+          : { top: rect.top, left: rect.left, bottom: rect.bottom, right: rect.right };
+      });
+    });
+    if (!union) return null;
+    return {
+      left: union.left - holderRect.left,
+      top: union.top - holderRect.top,
+      width: Math.max(1, union.right - union.left),
+      height: Math.max(1, union.bottom - union.top),
+    };
+  }
   return {
     box: box,
     update: function (p) {
       holder.style.opacity = String(ease(p * 4));
-      holder.style.transform = "scale(" + lerp(0.96, 1, ease(p)) + ")";
+      if (svg && !fitted) {
+        fitted = true;
+        const holderRect = holder.getBoundingClientRect();
+        const focus = focusBox();
+        if (focus && holderRect.width > 0) {
+          const zoom = Math.max(
+            1,
+            Math.min(2.4, Math.min(holderRect.width / focus.width, holderRect.height / focus.height))
+          );
+          const cx = focus.left + focus.width / 2;
+          const cy = focus.top + focus.height / 2;
+          let tx = holderRect.width / 2 - zoom * cx;
+          let ty = holderRect.height / 2 - zoom * cy;
+          tx = Math.max(holderRect.width - zoom * holderRect.width, Math.min(0, tx));
+          ty = Math.max(holderRect.height - zoom * holderRect.height, Math.min(0, ty));
+          target = { zoom: zoom, tx: tx, ty: ty };
+        }
+      }
+      const k = ease(p);
+      if (target) {
+        svg.style.transform =
+          "translate(" +
+          lerp(0, target.tx, k) +
+          "px, " +
+          lerp(0, target.ty, k) +
+          "px) scale(" +
+          lerp(1, target.zoom, k) +
+          ")";
+      }
       chipNodes.forEach((chip, i) => {
         chip.style.opacity = String(ease((p - 0.2 - i * 0.15) * 4));
       });
@@ -299,9 +400,19 @@ function buildCode(data) {
   });
   box.append(head, lines);
   const rows = Array.from(lines.children);
+  let fitted = false;
   return {
     box: box,
     update: function (p) {
+      if (!fitted) {
+        fitted = true;
+        const avail = box.clientHeight - head.offsetHeight - 16;
+        const need = lines.scrollHeight;
+        if (avail > 0 && need > avail) {
+          lines.style.transform = "scale(" + avail / need + ")";
+          lines.style.transformOrigin = "top left";
+        }
+      }
       head.style.opacity = String(ease(p * 5));
       rows.forEach((row, i) => {
         row.style.opacity = String(ease((p - i * 0.04) * 4));
@@ -339,6 +450,8 @@ function buildStat(data) {
 
 function buildChain(data) {
   const box = el("div", "scene-box");
+  box.style.display = "flex";
+  box.style.flexDirection = "column";
   const kicker = el("div", "kicker", "one catalogue question, hop by hop");
   const row = el("div", "chain-row");
   const hops = data.hops || [];
@@ -348,15 +461,38 @@ function buildChain(data) {
     node.append(el("span", undefined, String(hop.node || "")));
     node.appendChild(el("span", "chain-class", String(hop.class || "")));
     row.appendChild(node);
-    parts.push({ node: node, delay: i * 0.16 });
+    parts.push({ node: node, delay: i * 0.12 });
     if (i < hops.length - 1) {
-      const join = el("div", "chain-join");
-      join.appendChild(el("span", undefined, String(hops[i].join || "")));
+      const joinValue = String(hops[i].join || "");
+      const missing = joinValue.toUpperCase() === "MISSING";
+      const join = el("div", "chain-join" + (missing ? " missing" : ""));
+      join.appendChild(el("span", undefined, joinValue));
       row.appendChild(join);
-      parts.push({ node: join, delay: i * 0.16 + 0.08, join: true });
+      parts.push({ node: join, delay: i * 0.12 + 0.06, join: true });
     }
   });
-  box.append(kicker, row);
+  const panel = el("div", "chain-panel");
+  panel.appendChild(
+    el("div", "chain-question", String(data.title || data.question || ""))
+  );
+  const hopList = el("div");
+  hops.forEach((hop, i) => {
+    const line = el("div", "chain-hop");
+    const missing = String(hop.join || "").toUpperCase() === "MISSING";
+    line.append(
+      el("div", "chain-hop-node", String(hop.node || "")),
+      el("div", undefined, String(hop.contribution || hop.class || "")),
+      el(
+        "div",
+        "chain-hop-join" + (missing ? " missing" : ""),
+        String(hop.join || "")
+      )
+    );
+    hopList.appendChild(line);
+    parts.push({ node: line, delay: 0.3 + i * 0.08 });
+  });
+  panel.appendChild(hopList);
+  box.append(kicker, row, panel);
   return {
     box: box,
     update: function (p) {
@@ -364,9 +500,11 @@ function buildChain(data) {
         const k = ease((p - part.delay) * 4);
         part.node.style.opacity = String(k);
         if (part.join) {
-          part.node.style.width = lerp(0, 90, k) + "px";
+          part.node.style.width = lerp(0, 130, k) + "px";
+        } else if (part.node.classList.contains("chain-hop")) {
+          part.node.style.transform = "translateY(" + lerp(16, 0, k) + "px)";
         } else {
-          part.node.style.transform = "scale(" + lerp(0.9, 1, k) + ")";
+          part.node.style.transform = "scale(" + lerp(0.92, 1, k) + ")";
         }
       });
     },
@@ -449,30 +587,48 @@ function buildCanopy(data) {
   };
 }
 
+const END_ICONS = {
+  pages:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14"/></svg>',
+  canopy:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l5 7h-3l4 6H6l4-6H7z"/><path d="M12 16v5"/></svg>',
+  github:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M6 8.5v7M8.5 6h5a2 2 0 0 1 2 2v5.5"/></svg>',
+  org:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/><path d="M3 20h18"/></svg>',
+};
+
 function buildEndcard(data) {
   const box = el("div", "scene-box");
-  box.style.display = "flex";
-  box.style.alignItems = "center";
-  const grid = el("div", "end-grid");
-  grid.style.width = "100%";
+  const wrap = el("div", "end-wrap");
+  wrap.append(
+    el("div", "end-repo", String(data.repo || state.manifest.title || "")),
+    el("div", "end-purpose", String(data.purpose || ""))
+  );
+  const links = el("div", "end-links");
   const cards = [];
   (data.links || []).forEach((link) => {
-    const card = el("div", "card end-card");
-    card.append(
-      el("div", "end-label", String(link.label || "")),
-      el("div", "end-href", String(link.href || ""))
+    const line = el("div", "end-link");
+    const icon = el("span");
+    icon.innerHTML = END_ICONS[String(link.icon || "")] || END_ICONS.github;
+    const text = el("div");
+    text.append(
+      el("div", "end-link-label", String(link.label || "")),
+      el("div", "end-link-href", String(link.href || ""))
     );
-    grid.appendChild(card);
-    cards.push(card);
+    line.append(icon, text);
+    links.appendChild(line);
+    cards.push(line);
   });
-  box.appendChild(grid);
+  wrap.appendChild(links);
+  box.appendChild(wrap);
   return {
     box: box,
     update: function (p) {
       cards.forEach((card, i) => {
-        const k = ease((p - i * 0.15) * 3);
+        const k = ease((p - i * 0.12) * 3);
         card.style.opacity = String(k);
-        card.style.transform = "translateY(" + lerp(30, 0, k) + "px)";
+        card.style.transform = "translateY(" + lerp(24, 0, k) + "px)";
       });
     },
   };
@@ -507,15 +663,28 @@ function setKind(beat) {
   state.update = built.update;
 }
 
+// The caption safe area: the content box stops below the caption pill the
+// frame actually paints, so no scene can grow into the reading surface.
+function reserveCaptionSpace() {
+  const caption = document.getElementById("caption");
+  const rect = caption.getBoundingClientRect();
+  if (!rect.height) return;
+  const bottom = Math.max(120, 1080 - rect.top + 18);
+  document.querySelectorAll(".scene-box").forEach((box) => {
+    box.style.bottom = bottom + "px";
+  });
+}
+
 window.renderAtTime = function renderAtTime(t) {
   if (!state.manifest) {
     throw new Error("renderAtTime called before __ASSETS_READY resolved");
   }
   const beat = activeBeat(t);
   if (!beat) return;
+  renderCaption(beat, t);
+  reserveCaptionSpace();
   setKind(beat);
   state.update(beatProgress(beat, t), t);
-  renderCaption(beat, t);
 };
 
 window.__ASSETS_READY = (async function () {

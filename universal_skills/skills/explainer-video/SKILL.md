@@ -9,8 +9,8 @@ description: >-
   only as user-supplied audio files.
 license: MIT
 metadata:
-  version: '1.7.5'
-  spec_digest: '44c95ad48352314e7f6d85622ef67ca2b8076b508d6e15fa32552addfa466bdc'
+  version: '1.8.0'
+  spec_digest: '76ff64700150c011687ed8f3c16635c7cc8908d29cf6977a35e6fa89298edaa4'
   author: Knuckles-Team
   domain: creative
   skill_type: skill
@@ -112,8 +112,10 @@ cp references/templates/repo_scene.html project/scene.html
 
 Fill `project/manifest.json` from the script, the beat table and the repo
 readers in `narrate.py` (`repo_readme_lead`, `repo_architecture_svg`,
-`repo_spec_counts`, `repo_install_command`, `usecase_chain`); each scene
-kind documents its data shape in the template header. Colors and type come
+`repo_spec_counts`, `repo_install_command`, `usecase_chain`,
+`select_code_excerpt`, `svg_focus_labels`, `repo_tool_count`,
+`video_claim_findings`, `redact_local_paths`); each scene kind documents
+its data shape in the template header. Colors and type come
 from the installed design-token package at the path you name —
 `narrate.design_tokens(<tokens package>)` returns the CSS variables for
 `manifest.tokens`; the skill vendors no copy of the tokens.
@@ -125,6 +127,33 @@ enforced by the audit gate: no scene kind may hold the frame longer than
 at least `--min-hash-distance` bits, and the full render refuses without a
 passing `project/audit.json` record. A refusal names the offending time
 span, so the fix is always a beat-to-scene remap, never a guess.
+
+The audit gate carries three more rules, each refusing by name:
+
+- **Leak-free scene text.** Every scene's text is scanned twice — the
+  manifest the page paints from and the text each rendered frame carries —
+  for filesystem roots of the build host, home directories, private
+  addresses and domains, and tool names that only exist on the build host.
+  A hit refuses the sheet naming the scene and the string. Terminal scenes
+  run their command in a neutral working directory and `narrate
+  .redact_local_paths` masks any host path run the command prints, so a
+  capture never carries the build host into the frame.
+- **Caption safe area.** The caption pill is the reading surface: every
+  content scene lays out inside `.scene-box`, which stops below the caption
+  the frame actually paints, and the audit refuses any frame whose content
+  boxes intersect the caption rectangle.
+- **Grounded scenes.** A code scene paints the public function or type its
+  narration names (`narrate.select_code_excerpt`), at most eighteen lines
+  with the definition line highlighted; the diagram fills the safe area and
+  pans and zooms to the labels the narration names
+  (`narrate.svg_focus_labels`); a MISSING hop paints as a dashed gap and the
+  chain panel carries the question and what each hop contributes in the
+  lower frame; the end card paints the repository name, its one-line
+  purpose and the Pages, Canopy, repository and org links as large text
+  with icons, never empty panels. `narrate.video_claim_findings` checks
+  every on-screen count against the repository again at render time: the
+  spec rows of the committed spec tree and the tools the connector contract
+  declares, so a claim the repository no longer supports refuses the build.
 
 Worked example: a scaffolded repository script holds a title, diagram,
 stat, chain, terminal and endcard sentence; the build fills the manifest

@@ -4,7 +4,7 @@ description: >-
   Crawls web news, evaluates social posts sentiment spikes, fuses sentiment signals, and backtests correlation results.
 metadata:
   spec_digest: '1c5d363bddf9f428e248c850ad04e3b759430679101b8616256678c2746c3f4a'
-  version: '1.7.5'
+  version: '1.8.0'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

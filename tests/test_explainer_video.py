@@ -928,3 +928,297 @@ def test_repository_eval_grades_scene_variety() -> None:
     assert "scene_variety" in grader["checks"]
     assert grader["reads"] == "project/audit.json"
     assert "audit sheet" in repo_rows[0]["prompt"].lower()
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R016")
+def test_leak_gate_refuses_a_planted_leak() -> None:
+    """T-026: the audit refuses scene text that names the build host."""
+    render = _load_module("render_video")
+    clean_output = "Requirement already satisfied: demo in site-packages (1.0)"
+    manifest = {
+        "title": "Demo",
+        "tagline": "a demo engine",
+        "beats": [
+            {
+                "start": 0.0,
+                "end": 2.0,
+                "text": "start with one install",
+                "scene": {
+                    "kind": "terminal",
+                    "data": {"command": "pip install demo", "output": [clean_output]},
+                },
+            },
+            {
+                "start": 2.0,
+                "end": 4.0,
+                "text": "the capture stays clean",
+                "scene": {
+                    "kind": "terminal",
+                    "data": {"command": "resolve server", "output": [clean_output]},
+                },
+            },
+        ],
+    }
+    clean_texts = ["start with one install pip install demo", "resolve server"]
+    assert render.leak_findings(manifest, clean_texts) == []
+    # The planted leak lives in the rendered frame text: the gate names the
+    # frame, the rule and the string.
+    findings = render.leak_findings(
+        manifest,
+        [
+            clean_texts[0],
+            "planted /var/tmp/lanes/demo/tmp/render-venv/lib/x/site-packages "
+            "and ~dev/checkouts/demo and 10.1.2.3 and oc-validate",
+        ],
+    )
+    joined = "\n".join(findings)
+    assert "rendered frame 1" in joined
+    assert "local-absolute-path" in joined
+    assert "home-dir" in joined
+    assert "private-address" in joined
+    assert "internal-tool" in joined
+    # A manifest whose own scene data leaks is refused by the manifest scan.
+    planted_manifest = {
+        "beats": [
+            {
+                "scene": {
+                    "kind": "terminal",
+                    "data": {"command": "echo", "output": ["~dev/checkouts/demo"]},
+                }
+            }
+        ]
+    }
+    manifest_findings = render.leak_findings(planted_manifest, [])
+    assert "scene 0 (terminal)" in manifest_findings[0]
+    assert "home-dir" in manifest_findings[0]
+    private = render.leak_findings({"beats": []}, ["a private host 192.168.4.7"])
+    assert len(private) == 1
+    assert "private-address" in private[0]
+    # The audit wiring carries the leak scan into the refusal list.
+    wired = render.audit_findings(
+        manifest, [], [], [], [clean_texts[0], "planted /home/example/x"], [], 12.0, 10
+    )
+    assert any("rendered frame 1" in finding for finding in wired)
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R017")
+def test_layout_check_refuses_caption_overlap() -> None:
+    """T-027: content never grows into the caption pill."""
+    render = _load_module("render_video")
+    caption = {"top": 876, "bottom": 1016, "left": 100, "right": 1800}
+    over = {"desc": "div.code-line", "top": 800, "bottom": 940, "left": 120, "right": 1800}
+    clear = {"desc": "div.code-line", "top": 700, "bottom": 840, "left": 120, "right": 1800}
+    findings = render.layout_findings([{"caption": caption, "content": [over]}])
+    assert findings
+    assert "frame 0" in findings[0]
+    assert "div.code-line" in findings[0]
+    assert render.layout_findings([{"caption": caption, "content": [clear]}]) == []
+    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
+    assert "reserveCaptionSpace" in text
+    assert text.index("reserveCaptionSpace();") < text.index("setKind(beat);")
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R018")
+def test_chain_scene_reads_at_1080p() -> None:
+    """T-028: edge labels under the line, MISSING dashed, hops in the lower frame."""
+    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
+    css = text.split("<style>", 1)[1].split("</style>", 1)[0]
+    assert ".chain-join span {" in css
+    assert "top: 14px" in css
+    assert ".chain-join.missing {" in css
+    assert "dashed" in css
+    assert ".chain-panel {" in css
+    assert "margin-top: auto" in css
+    assert "chain-question" in css
+    builder = text.split("function buildChain(data) {", 1)[1].split("function buildTerminal", 1)[0]
+    assert "hop.contribution" in builder
+    assert 'MISSING' in builder
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R019")
+def test_diagram_fills_and_zooms_to_named_labels() -> None:
+    """T-029: the diagram fills the safe area and zooms to the narrated part."""
+    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
+    css = text.split("<style>", 1)[1].split("</style>", 1)[0]
+    assert "#diagram-svg { position: absolute; inset: 0; overflow: hidden; }" in css
+    assert '#diagram-svg svg { width: 100%; height: 100%; display: block; }' in css
+    builder = text.split("function buildDiagram(data) {", 1)[1].split("function buildCode", 1)[0]
+    assert 'svg.setAttribute("width", "100%")' in builder
+    assert "focusBox" in builder
+    assert "Math.min(2.4" in builder
+    narrate = _load_module("narrate")
+    svg = (
+        "<svg><g><text class='t'>Connected data</text>"
+        "<text class='t'>Graph · RDF · relational</text></g>"
+        "<g><text class='t'>Durable store</text></g></svg>"
+    )
+    assert narrate.svg_focus_labels(
+        svg, "Graph and RDF records live in one engine."
+    ) == ["Graph · RDF · relational"]
+    assert narrate.svg_focus_labels(svg, "nothing shared here") == []
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R020")
+def test_code_excerpt_names_a_documented_symbol(tmp_path: Path) -> None:
+    """T-030: the excerpt rule picks the documented symbol the narration names."""
+    narrate = _load_module("narrate")
+    repo = tmp_path / "repo"
+    package = repo / "pkg"
+    package.mkdir(parents=True)
+    (package / "api.py").write_text(
+        '"""The demo surface."""\n'
+        "\n"
+        "\n"
+        "def _client() -> int:\n"
+        '    """A private helper."""\n'
+        "    return 1\n"
+        "\n"
+        "\n"
+        "class Api:\n"
+        '    """One method per provider operation."""\n'
+        "\n"
+        "\n"
+        "def find_records(bbox: str) -> int:\n"
+        '    """Search the vessel record by area, mark or name."""\n'
+        "    return 2\n",
+        encoding="utf-8",
+    )
+    (repo / "src").mkdir()
+    (repo / "src" / "lib.rs").write_text(
+        "/// A claim as stored and as read back.\n"
+        "pub struct ClaimRecord {\n"
+        "    pub claim_id: String,\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (repo / "docs").mkdir()
+    (repo / "docs" / "query.md").write_text(
+        "# Query\n\n```sql\nSELECT ?s WHERE { ?s ?p ?o }\nORDER BY ?s\n```\n",
+        encoding="utf-8",
+    )
+    excerpt = narrate.select_code_excerpt(
+        repo, "pkg/api.py", "Search the vessel record by area, mark or name."
+    )
+    assert excerpt["symbol"] == "find_records"
+    assert excerpt["focus"] == 0
+    assert excerpt["lines"][0].startswith("def find_records(")
+    assert len(excerpt["lines"]) <= 18
+    rust = narrate.select_code_excerpt(repo, "src/lib.rs", "the claim as stored")
+    assert rust["symbol"] == "ClaimRecord"
+    assert rust["lines"][0].startswith("/// A claim as stored")
+    markdown = narrate.select_code_excerpt(
+        repo, "docs/query.md#L4-L6", "you query it with SQL."
+    )
+    assert markdown["language"] == "markdown"
+    assert markdown["lines"] == ["SELECT ?s WHERE { ?s ?p ?o }", "ORDER BY ?s", "```"]
+    with pytest.raises(narrate.NarrateError):
+        narrate.select_code_excerpt(repo, "pkg/api.py", "the weather this week")
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R021")
+def test_endcard_designs_its_links() -> None:
+    """T-031: the end card is a composed card, not empty panels."""
+    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
+    css = text.split("<style>", 1)[1].split("</style>", 1)[0]
+    assert ".end-wrap {" in css
+    assert ".end-repo {" in css
+    assert ".end-purpose {" in css
+    assert ".end-links {" in css
+    assert ".end-link svg {" in css
+    assert ".end-card" not in css
+    builder = text.split("function buildEndcard(data) {", 1)[1].split("const BUILDERS", 1)[0]
+    assert "data.repo" in builder
+    assert "data.purpose" in builder
+    assert "END_ICONS" in builder
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R022")
+def test_claim_findings_check_every_screen_number(tmp_path: Path) -> None:
+    """T-032: every on-screen number is the repository's own at render time."""
+    narrate = _load_module("narrate")
+    repo = tmp_path / "repo"
+    family = repo / "specs" / "family-a"
+    family.mkdir(parents=True)
+    (family / "requirements.md").write_text(
+        "# Family A\n\n| ID | Requirement | Acceptance |\n|---|---|---|\n"
+        "| `DEMO-A-R001` | row | ok |\n| `DEMO-A-R002` | row | ok |\n"
+        "| `DEMO-A-R003` | row | ok |\n",
+        encoding="utf-8",
+    )
+    (repo / "connector_contracts.py").write_text(
+        'TOOLS = [\n    tools=("demo_one",),\n    tools=("demo_two", "demo_three"),\n]\n',
+        encoding="utf-8",
+    )
+    grounded = {
+        "beats": [
+            {
+                "text": "The tree holds three rows.",
+                "scene": {
+                    "kind": "stat",
+                    "data": {
+                        "stats": [
+                            {"label": "spec rows", "value": 3},
+                            {"label": "family-a", "value": 3},
+                            {"label": "read-only tools", "value": 3},
+                        ]
+                    },
+                },
+            },
+            {
+                "text": "Three read-only tools: one, two and three.",
+                "scene": {"kind": "quote", "data": {"text": "x"}},
+            },
+        ]
+    }
+    assert narrate.video_claim_findings(repo, grounded) == []
+    stale = {
+        "beats": [
+            {
+                "text": "The tree holds nine rows.",
+                "scene": {
+                    "kind": "stat",
+                    "data": {
+                        "stats": [
+                            {"label": "spec rows", "value": 9},
+                            {"label": "family-a", "value": 3},
+                        ]
+                    },
+                },
+            },
+            {
+                "text": "Twenty-two read-only tools: the demo surface.",
+                "scene": {"kind": "quote", "data": {"text": "x"}},
+            },
+        ]
+    }
+    findings = narrate.video_claim_findings(repo, stale)
+    joined = "\n".join(findings)
+    assert "scene 0 (stat)" in joined
+    assert "scene 1 (quote)" in joined
+    assert "connector contract declares 3" in joined
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R023")
+def test_repository_eval_grades_leak_and_caption() -> None:
+    """T-033: the graded eval covers the leak and caption gates."""
+    rows = [
+        json.loads(line)
+        for line in (SKILL_DIR / "evals" / "prompts.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if line.strip()
+    ]
+    repo_rows = [row for row in rows if "repository" in row["id"]]
+    assert len(repo_rows) == 1
+    checks = repo_rows[0]["grader"]["checks"]
+    for check in ("scene_variety", "leak_free", "caption_safe"):
+        assert check in checks
+    spec = yaml.safe_load(
+        (SKILL_DIR / "skill.spec.yml").read_text(encoding="utf-8")
+    )
+    evals = [row for row in spec["evals"] if "repository" in row["id"]]
+    assert evals[0]["grader"]["checks"] == checks
+    skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    section = skill_text.split("## Repository videos", 1)[1]
+    assert "Leak-free scene text" in section
+    assert "Caption safe area" in section

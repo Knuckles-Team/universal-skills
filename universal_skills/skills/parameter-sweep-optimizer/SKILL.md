@@ -4,7 +4,7 @@ description: >-
   Spawns 25 parallel parameter sweep configurations, extracts performance curves, plots response surfaces, and designates optimal param configs.
 metadata:
   spec_digest: '80d67246db4607916f4de4f877b5f105d1f9ac92c2fdc67b0cf4ea12c63327f9'
-  version: '1.7.5'
+  version: '1.8.0'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

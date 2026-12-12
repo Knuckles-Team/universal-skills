@@ -58,6 +58,9 @@ holding any key.
 - **FR-005**: Rendering and scene templates are deterministic, local and safe. Rows: `US-EXPLAINER-VIDEO-R007`, `US-EXPLAINER-VIDEO-R008`.
 - **FR-006**: The scripts keep a safe posture. Rows: `US-EXPLAINER-VIDEO-R009`.
 - **FR-007**: The production path runs offline end to end. Rows: `US-EXPLAINER-VIDEO-R010`.
+- **FR-008**: The audit gate refuses leaking scene text and caption overlap. Rows: `US-EXPLAINER-VIDEO-R016`, `US-EXPLAINER-VIDEO-R017`.
+- **FR-009**: Repository scenes read at 1080p and paint what the narration names. Rows: `US-EXPLAINER-VIDEO-R018`, `US-EXPLAINER-VIDEO-R019`, `US-EXPLAINER-VIDEO-R020`, `US-EXPLAINER-VIDEO-R021`.
+- **FR-010**: Every on-screen number is grounded in the repository at render time. Rows: `US-EXPLAINER-VIDEO-R022`.
 
 ## Success Criteria
 
@@ -66,6 +69,8 @@ holding any key.
 - **SC-003**: No fetched media reaches a render without a license record. Rows: `US-EXPLAINER-VIDEO-R005`, `US-EXPLAINER-VIDEO-R006`.
 - **SC-004**: A frame is a pure function of time; the render replays identically. Rows: `US-EXPLAINER-VIDEO-R007`, `US-EXPLAINER-VIDEO-R008`.
 - **SC-005**: The offline CLI run writes a beat table with no network and no voice engine. Rows: `US-EXPLAINER-VIDEO-R010`.
+- **SC-006**: An audit sheet that passes carries no host path, home directory or private name, and no content under its caption. Rows: `US-EXPLAINER-VIDEO-R016`, `US-EXPLAINER-VIDEO-R017`, `US-EXPLAINER-VIDEO-R023`.
+- **SC-007**: A repository video's code, counts and tool claims name real repository artifacts. Rows: `US-EXPLAINER-VIDEO-R020`, `US-EXPLAINER-VIDEO-R022`.
 
 ## Assumptions
 

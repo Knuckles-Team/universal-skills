@@ -577,6 +577,303 @@ def usecase_chain(catalogue: Path, want: str) -> dict:
     )
 
 
+LOCAL_PATH = re.compile(
+    r"(?<![\w.])(?:/(?:home|Users|var|tmp|usr|opt|etc|srv|root|private|proc"
+    r"|sys|run|dev|mnt|media)/|\.{1,2}/)[\w.-]+(?:/[\w.-]+)+/?"
+)
+
+
+def redact_local_paths(text: str) -> str:
+    """Mask host path runs in captured output so the frame stays public.
+
+    A terminal command prints where its packages live: a host root such as
+    ``/var`` or ``/tmp`` or a ``./`` traversal. The frame carries no host
+    path, so every such run is replaced by its last segment — the part that
+    says what the path holds — and the public remainder of the line stays.
+    """
+
+    def replace(match: re.Match) -> str:
+        run = match.group(0)
+        segments = [part for part in run.split("/") if part]
+        return segments[-1] if segments else "<path>"
+
+    return LOCAL_PATH.sub(replace, text)
+
+
+CONTRACT_TOOLS = re.compile(r'tools=\(([^)]*)\)')
+TOOL_NAME = re.compile(r'"([A-Za-z_][A-Za-z0-9_]*)"')
+
+
+def repo_tool_count(repo: Path) -> int | None:
+    """Distinct tools the connector contract declares, when one is committed."""
+    contract = repo / "connector_contracts.py"
+    if not contract.is_file():
+        for candidate in sorted(repo.rglob("connector_contracts.py")):
+            if ".git" not in candidate.parts:
+                contract = candidate
+                break
+    if not contract.is_file():
+        return None
+    names: set[str] = set()
+    text = contract.read_text(encoding="utf-8")
+    for group in CONTRACT_TOOLS.finditer(text):
+        names.update(TOOL_NAME.findall(group.group(1)))
+    return len(names) if names else None
+
+
+NUMBER_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+    "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
+    "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+    "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
+    "twenty": 20,
+}
+TOOL_CLAIM = re.compile(
+    r"\b(\d+|(?:twenty|thirty|forty|fifty)(?:-|\s)(?:one|two|three|four|five|"
+    r"six|seven|eight|nine)?)\b(?:-\w+)?\s+(?:read-only\s+)?tools\b",
+    re.IGNORECASE,
+)
+
+
+def claim_number(word: str) -> int | None:
+    """The number a spoken claim states: digits or the word it is written in."""
+    token = word.lower().replace(" ", "-")
+    if token.isdigit():
+        return int(token)
+    parts = token.split("-")
+    if parts[0] in NUMBER_WORDS:
+        return NUMBER_WORDS[parts[0]]
+    return None
+
+
+STOPWORDS = frozenset(
+    """a an the this that these those and or but if then else when where while
+    what which who whom whose why how all any both each few more most other
+    some such only own same than too very just also there here as at by in of
+    on to up out off over under again it its is am be do does did done so no
+    nor not may might can could will would shall should has have had was were
+    been being you your they them their i me my we our he she his her from
+    into onto with without within about above below for one two three""".split()
+)
+
+
+def tokens_of(text: str) -> set[str]:
+    """Lowercase word tokens, plural-stripped, for the grounding scores.
+
+    Stopwords never ground a match: a narration that shares only "the" with a
+    symbol names nothing, and the grounding rules refuse instead of painting
+    a coincidental match.
+    """
+    tokens = {
+        part.lower().rstrip("s")
+        for part in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", text)
+        if len(part) > 1
+    }
+    return {token for token in tokens if token and token not in STOPWORDS}
+
+
+PY_DEF = re.compile(r"^(?P<indent>[ ]*)(?:async )?def (?P<name>[A-Za-z_]\w*)\(")
+PY_CLASS = re.compile(r"^([ ]*)class (?P<name>[A-Za-z_]\w*)\b")
+RUST_PUB = re.compile(r"^\s*pub (?:async )?fn (?P<name>\w+)")
+RUST_PUB_TYPE = re.compile(r"^\s*pub (?:struct|enum) (?P<name>\w+)")
+
+
+def _docstring_after(lines: list[str], index: int) -> str:
+    """The docstring a definition opens with, or the empty string."""
+    for offset in range(index + 1, min(index + 4, len(lines))):
+        stripped = lines[offset].strip()
+        if stripped.startswith(('"""', "'''")):
+            body = [stripped]
+            quote = stripped[:3]
+            if stripped.count(quote) == 1:
+                offset_offset = offset + 1
+                while offset_offset < len(lines):
+                    body.append(lines[offset_offset].strip())
+                    if quote in lines[offset_offset]:
+                        break
+                    offset_offset += 1
+            return " ".join(body)
+        if stripped:
+            break
+    return ""
+
+
+def _rust_docstring_before(lines: list[str], index: int) -> str:
+    """The ``///`` lines a Rust item carries above it."""
+    body: list[str] = []
+    offset = index - 1
+    while offset >= 0 and lines[offset].strip().startswith("///"):
+        body.insert(0, lines[offset].strip()[3:].strip())
+        offset -= 1
+    return " ".join(body)
+
+
+def select_code_excerpt(repo: Path, ref: str, narration: str) -> dict:
+    """The code window a narration sentence names: a public symbol's body.
+
+    The excerpt rule: a public function or type with a docstring the
+    narration sentence names, at most eighteen lines, the definition line
+    highlighted. A markdown reference keeps its named span. A narration
+    that names no public symbol refuses instead of painting boilerplate.
+    """
+    path, _, span = ref.partition("#")
+    target = repo / path
+    if not target.is_file():
+        raise NarrateError(f"the code scene names a file that does not exist: {path}")
+    lines = target.read_text(encoding="utf-8").splitlines()
+    language = LANG_BY_EXT.get(target.suffix, "text")
+    if language == "markdown":
+        window = lines
+        if span:
+            low, _, high = span.removeprefix("L").partition("-L")
+            window = lines[int(low) - 1 : int(high)]
+        window = window[:18]
+        return {
+            "filename": path,
+            "language": language,
+            "lines": window,
+            "focus": 0,
+            "symbol": "",
+        }
+    wanted = tokens_of(narration)
+    best: tuple[int, int, str] | None = None
+    for index, line in enumerate(lines):
+        match = PY_DEF.match(line) or PY_CLASS.match(line)
+        if match is None and language == "rust":
+            match = RUST_PUB.match(line) or RUST_PUB_TYPE.match(line)
+        if match is None:
+            continue
+        name = match.group("name")
+        if name.startswith("_"):
+            continue
+        docstring = (
+            _docstring_after(lines, index)
+            if language == "python"
+            else _rust_docstring_before(lines, index)
+        )
+        if not docstring:
+            continue
+        score = len(wanted & tokens_of(name.replace("_", " "))) * 2
+        score += len(wanted & tokens_of(docstring))
+        if score > 0 and (best is None or score > best[0]):
+            best = (score, index, name)
+    if best is None:
+        raise NarrateError(
+            f"the narration names no public symbol with a docstring in {path}; "
+            "reword the sentence or point the scene at a documented symbol"
+        )
+    _score, index, name = best
+    start = index
+    if language == "rust":
+        # The doc comment a Rust item carries above it is part of the symbol:
+        # the window opens on the first doc line and the focus stays on the
+        # definition line inside the window.
+        while start > 0 and lines[start - 1].strip().startswith("///"):
+            start -= 1
+    return {
+        "filename": path,
+        "language": language,
+        "lines": lines[start : start + 18],
+        "focus": index - start,
+        "symbol": name,
+    }
+
+
+LANG_BY_EXT = {
+    ".md": "markdown",
+    ".py": "python",
+    ".rs": "rust",
+    ".ts": "typescript",
+    ".sql": "sql",
+    ".toml": "toml",
+    ".yml": "yaml",
+    ".yaml": "yaml",
+}
+
+
+SVG_TEXT = re.compile(r"<text[^>]*>([^<]*)</text>")
+
+
+def svg_focus_labels(svg_text: str, narration: str) -> list[str]:
+    """The diagram labels the narration sentence names, in document order.
+
+    The diagram scene pans and zooms to the part the narration names; these
+    are the text nodes whose words the sentence shares, so the zoom lands
+    on what is spoken instead of the whole sheet.
+    """
+    wanted = tokens_of(narration)
+    labels: list[str] = []
+    for match in SVG_TEXT.finditer(svg_text):
+        label = match.group(1).strip()
+        if not label:
+            continue
+        if wanted & tokens_of(label):
+            labels.append(label)
+    return labels[:6]
+
+
+def video_claim_findings(repo: Path, manifest: dict) -> list[str]:
+    """Every on-screen number checked against the repository at render time.
+
+    A repository video states counts: the spec rows of the committed spec
+    tree, the families behind them, the tools the connector contract
+    declares. This reads the repository again and compares each number the
+    manifest carries, so a claim the repository no longer supports refuses
+    the build instead of reaching the frame.
+    """
+    findings: list[str] = []
+    counts = repo_spec_counts(repo)
+    families = {item["family"]: item["rows"] for item in counts["families"]}
+    top = sorted(counts["families"], key=lambda item: item["rows"], reverse=True)
+    for index, beat in enumerate(manifest.get("beats") or []):
+        scene = beat.get("scene") if isinstance(beat.get("scene"), dict) else {}
+        kind = scene.get("kind")
+        data = scene.get("data") or {}
+        where = f"scene {index} ({kind})"
+        if kind == "stat":
+            for stat in data.get("stats") or []:
+                label = str(stat.get("label") or "")
+                value = stat.get("value")
+                if label == "spec rows" and value != counts["total_rows"]:
+                    findings.append(
+                        f"{where}: spec rows on screen {value!r} but the spec "
+                        f"tree holds {counts['total_rows']}"
+                    )
+                elif label == "read-only tools":
+                    declared = repo_tool_count(repo)
+                    if declared is not None and value != declared:
+                        findings.append(
+                            f"{where}: tools on screen {value!r} but the "
+                            f"connector contract declares {declared}"
+                        )
+                elif label in families and value != families[label]:
+                    findings.append(
+                        f"{where}: {label} on screen {value!r} but the spec "
+                        f"tree holds {families[label]}"
+                    )
+        elif kind == "canopy":
+            painted = {
+                item.get("family"): item.get("rows")
+                for item in (data.get("card") or {}).get("families") or []
+            }
+            for family, rows in list(painted.items())[:4]:
+                if family in families and rows != families[family]:
+                    findings.append(
+                        f"{where}: {family} on screen {rows!r} but the spec "
+                        f"tree holds {families[family]}"
+                    )
+        claim = TOOL_CLAIM.search(str(beat.get("text") or ""))
+        if claim:
+            stated = claim_number(claim.group(1))
+            declared = repo_tool_count(repo)
+            if stated is not None and declared is not None and stated != declared:
+                findings.append(
+                    f"{where}: narration states {stated} tools but the "
+                    f"connector contract declares {declared}"
+                )
+    return findings
+
+
 def repository_script(
     repo: Path, usecases: Path | None = None, want: str | None = None
 ) -> dict:
