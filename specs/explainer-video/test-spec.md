@@ -24,6 +24,7 @@ reaches the network, a browser or a voice engine.
 | T-017 | US-EXPLAINER-VIDEO-R014 | Unit | `capture_plan` over frame lists and job caps | `test_capture_plan_is_ordered_and_capped` finds the round-robin page plan, the ordered write sequence and the cap refusal. |
 | T-018 | US-EXPLAINER-VIDEO-R015 | Unit | the SKILL.md text and `evals/prompts.jsonl` | `test_skill_documents_the_repository_recipe` finds the Repository videos section with recipe, variety rule and worked example. |
 | T-019 | US-EXPLAINER-VIDEO-R015 | Unit | `evals/prompts.jsonl` of the skill | `test_repository_eval_grades_scene_variety` finds the repository-video eval row and its grader reading scene variety from the audit sheet. |
+| T-020 | US-EXPLAINER-VIDEO-R013 | Unit | `_capture_stills` under one event loop | `test_audit_capture_runs_inside_one_event_loop` finds the audit capture awaiting inside the caller's loop: it reaches the engine import refusal instead of nesting a second loop, which the audit sheet needs before every full render. |
 
 ## Negative and boundary cases
 

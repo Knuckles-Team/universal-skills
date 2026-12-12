@@ -19,3 +19,4 @@
 - [ ] T017 US-EXPLAINER-VIDEO-R014 Add parallel capture with `--jobs` and bind `test_capture_plan_is_ordered_and_capped`.
 - [ ] T018 US-EXPLAINER-VIDEO-R015 Document the repository recipe in SKILL.md and bind `test_skill_documents_the_repository_recipe`.
 - [ ] T019 US-EXPLAINER-VIDEO-R015 Add the repository eval row and bind `test_repository_eval_grades_scene_variety`.
+- [ ] T020 US-EXPLAINER-VIDEO-R013 Fix the nested event loop in the audit capture and bind `test_audit_capture_runs_inside_one_event_loop`.

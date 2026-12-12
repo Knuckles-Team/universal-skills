@@ -7,6 +7,7 @@ voice engine.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import importlib.util
 import io
@@ -697,6 +698,21 @@ def test_audit_record_gates_the_render(tmp_path: Path) -> None:
     manifest.write_text('{"beats": []}\n', encoding="utf-8")
     with pytest.raises(render.RenderError, match="different manifest"):
         render.load_audit_record(record_path, html, manifest)
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R013")
+def test_audit_capture_runs_inside_one_event_loop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """T-020: the audit capture awaits inside the caller's loop, never nests."""
+    render = _load_module("render_video")
+    assert asyncio.iscoroutinefunction(render._capture_stills)
+    monkeypatch.setitem(sys.modules, "playwright.async_api", None)
+    with pytest.raises(render.RenderError, match="playwright is missing"):
+        asyncio.run(
+            render._capture_stills("http://127.0.0.1:1", "scene.html", [1.0],
+                                   1920, 1080)
+        )
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R014")

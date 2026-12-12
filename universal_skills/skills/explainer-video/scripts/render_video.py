@@ -564,7 +564,7 @@ async def _capture_stills(
             finally:
                 await browser.close()
 
-    asyncio.run(drive())
+    await drive()
     return stills
 
 
