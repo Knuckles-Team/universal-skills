@@ -58,6 +58,7 @@ Governing spec: [spec.md](spec.md).
 | T-051 | `US-CONTENT-R011.2` | `tests/test_check_skill_budgets.py::test_new_keys_live_under_metadata_only` | Behavior: frontmatter keys (planned) |
 | T-052 | `US-CONTENT-R011.3` | `tests/test_check_skill_budgets.py::test_mcp_json_in_a_skill_fails` | Refusal: connector files (planned) |
 | T-053 | `US-CONTENT-R011.4` | `tests/test_check_skill_budgets.py::test_new_skills_are_within_budget` | Hot-path proof (planned) |
+| T-054 | `US-CONTENT-R009.7` | `tests/test_skill_spec_compile.py::test_evals_compile_into_graded_prompt_rows` | Behavior: eval rows compile into graded prompts; an eval keeps its grader (planned) |
 | T-054 | `US-CONTENT-R012` | `tests/test_knowledge_skills.py::test_always_on_skills_journey` | Two always-on skills let any agent flag knowledge and file friction (rollup) (planned) |
 | T-055 | `US-CONTENT-R012.1` | `tests/test_knowledge_skills.py::test_flag_skill_states_the_steps_and_the_curator_rule` | Content: knowledge-flag (planned) |
 | T-056 | `US-CONTENT-R012.2` | `tests/test_knowledge_skills.py::test_friction_skill_states_the_steps` | Content: skill-friction (planned) |
