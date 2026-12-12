@@ -7,7 +7,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '2bdbdb000f889fd1d9c6b743f815df90fbb5fca4d8d0422f20950485abe8f784'
-  version: '1.7.4'
+  version: '1.7.5'
   domain: business-roles
   skill_type: skill
   tags: [customer-care, triage, messaging, escalation]

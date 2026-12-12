@@ -4,7 +4,7 @@ description: >-
   Parallel execution workflow for comparative analysis and innovation extraction using the Unified Parallel Engine
 metadata:
   spec_digest: '8e9ac7815e0bf1e9be0df3e7bca8865ce763a63ba92feb5ebdd90354761687d5'
-  version: '1.7.4'
+  version: '1.7.5'
   skill_type: workflow
   domain: research-workflows
   agent: researcher

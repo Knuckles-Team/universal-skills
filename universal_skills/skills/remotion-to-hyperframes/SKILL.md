@@ -4,7 +4,7 @@ license: Apache-2.0
 description: Bring existing video code or footage into HyperFrames and verify it frame by frame against the original - Remotion first, also Motion Canvas, Lottie, Three.js, p5.js, canvas or plain HTML/CSS animation, or renders from Manim, After Effects or Blender. Use to port, convert, migrate or reuse work made with another tool.
 metadata:
   spec_digest: '4d3735e3323a23081bc81d611003fbb054707b00bc75b6eef87538afb408006f'
-  version: '1.7.4'
+  version: '1.7.5'
   domain: creative
   skill_type: skill
 ---

@@ -6,7 +6,7 @@ description: >-
   backtest it leak-free, and publish a GitHub repo.
 metadata:
   spec_digest: '96ae40a42b9e95f913de6ddccc082feb3a5ad9bc698245b917fcf029e0598c56'
-  version: '1.7.4'
+  version: '1.7.5'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
   skill_type: workflow

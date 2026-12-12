@@ -4,7 +4,7 @@ description: >-
   Installs and configures the self-hosted RustDesk client on Debian/Ubuntu hosts. Triggers on "install rustdesk client", "setup remote desktop", "configure rustdesk", "deploy rustdesk client", "install remote access". Do NOT use for Windows or non-Debian environments.
 metadata:
   spec_digest: '48ab8a07f3bddd1830ec7af81e1c432ca08f65be70b0faae82bcb930cc8a05eb'
-  version: '1.7.4'
+  version: '1.7.5'
   domain: infrastructure
   skill_type: skill
 ---

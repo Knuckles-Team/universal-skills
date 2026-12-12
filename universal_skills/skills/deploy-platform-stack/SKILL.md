@@ -4,7 +4,7 @@ description: >-
   End-to-end deployment of an infrastructure platform using docker-compose files and Portainer MCP.
 metadata:
   spec_digest: '4e929b3895efe2ce270c6c14e9a069a026a672090987d06ff9e02b78d821bcf7'
-  version: '1.7.4'
+  version: '1.7.5'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

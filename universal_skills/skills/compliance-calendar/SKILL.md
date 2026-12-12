@@ -7,7 +7,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '4088816aead1d95d5e62430273a3e563817f65e7d736fb31d2b1574586324469'
-  version: '1.7.4'
+  version: '1.7.5'
   domain: business-roles
   skill_type: skill
   tags: [compliance, calendar, obligations, tracking]

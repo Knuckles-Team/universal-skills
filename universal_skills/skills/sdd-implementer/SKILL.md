@@ -4,7 +4,7 @@ description: Implements verified Spec Kit tasks from tracked specs/<stable-id>/t
 license: MIT
 metadata:
   spec_digest: 'c49513d5002527e18da9e62774d3a001169ecab4dcdcfbc9281814aae52c101a'
-  version: '1.7.4'
+  version: '1.7.5'
   author: Knuckles-Team
   domain: development
   skill_type: skill

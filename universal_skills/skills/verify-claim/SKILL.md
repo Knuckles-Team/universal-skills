@@ -9,7 +9,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '951ef0ef4ec34ffafbb7fc841b28fa4dbb94b26ccfb3f7e099da92d842951f7f'
-  version: '1.7.4'
+  version: '1.7.5'
   domain: research
   skill_type: skill
   tags: [verification, lean, proof, claims, evidence, arbora]

@@ -5,7 +5,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '2c7fa3bbf0c020fbf385e0463f9ea68a60624b83d6f139a17d285941926f9be5'
-  version: '1.7.4'
+  version: '1.7.5'
   author: Knuckles-Team
   domain: finance
   skill_type: skill

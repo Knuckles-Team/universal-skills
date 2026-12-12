@@ -4,7 +4,7 @@ description: >-
   Full Docker infrastructure health assessment. Lists containers, images, volumes, and networks, then retrieves logs from a running container.
 metadata:
   spec_digest: '037cb2344f04e1bbd51ab96e9bc81fd066e3f7415899b6566c785087feb99df6'
-  version: '1.7.4'
+  version: '1.7.5'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

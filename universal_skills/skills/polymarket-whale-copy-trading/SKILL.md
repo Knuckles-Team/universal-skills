@@ -4,7 +4,7 @@ description: Mirror leaderboard whale wallet trades in real-time syncing activit
   to a local database ledger
 metadata:
   spec_digest: '45bff07e316ba4f769e8d572857be7fe9aff42b2a2389388e4d51161e26a8469'
-  version: '1.7.4'
+  version: '1.7.5'
   skill_type: workflow
   domain: finance-workflows
   tags:

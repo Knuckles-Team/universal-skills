@@ -3,7 +3,7 @@ name: trading-debate
 description: Run the TradingAgents swarm debate to vet financial hypotheses via Knowledge Graph orchestration.
 metadata:
   spec_digest: '3db37ac8b1fb5f9fbf0bec1bb176a78b8970680d8eb4100459227d7838a746d1'
-  version: '1.7.4'
+  version: '1.7.5'
   domain: finance
   skill_type: skill
 ---

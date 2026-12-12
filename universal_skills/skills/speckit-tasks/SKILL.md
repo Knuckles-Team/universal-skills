@@ -4,7 +4,7 @@ description: "Generate an actionable, dependency-ordered tasks.md for the featur
 license: MIT
 metadata:
   spec_digest: '9ecd8baca1dfe316a24144612bfa888415cae9bad703540091a33ba5420c0abb'
-  version: '1.7.4'
+  version: '1.7.5'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
   domain: development

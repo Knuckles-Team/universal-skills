@@ -7,7 +7,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '7c0a81885b9492ff849035b679bfb82b33ad33ddc81fa91dc3c0798929e44217'
-  version: '1.7.4'
+  version: '1.7.5'
   domain: business-roles
   skill_type: skill
   tags: [finance, tax, compliance, filing]

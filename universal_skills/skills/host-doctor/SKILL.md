@@ -4,7 +4,7 @@ description: >-
   Onboard-diagnose a host (or a whole fleet) and remediate under gate. Use when a machine is hot, sluggish, throwing a drive fault, or newly onboarded and you want a single "how is this host doing, and make it run cool" pass. Diagnosis is read-only; every change is gated on user approval.
 metadata:
   spec_digest: '5245e916ef9176055fe84c2053feaa5685e43a5ef2a9d693eecc36000788acee'
-  version: '1.7.4'
+  version: '1.7.5'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

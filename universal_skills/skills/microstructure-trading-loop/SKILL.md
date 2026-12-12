@@ -8,7 +8,7 @@ description: >-
   decision, and evaluate (human-gated) stage graduation.
 metadata:
   spec_digest: '11941a59fda6bd914efa2af19859c358b3793f72fd06be5c06c337f444231dc4'
-  version: '1.7.4'
+  version: '1.7.5'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

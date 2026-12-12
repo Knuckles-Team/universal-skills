@@ -7,7 +7,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '15e72fa650d6df2e8469b7735e2c6aeceb2864724aab80c443c04a006fdc973b'
-  version: '1.7.4'
+  version: '1.7.5'
   domain: business-roles
   skill_type: skill
   tags: [production, batch, traceability, lot]

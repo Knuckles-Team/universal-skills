@@ -4,7 +4,7 @@ description: >-
   Full workspace discovery — list available workspace actions, repositories, and validate project structure.
 metadata:
   spec_digest: 'e1bc6da8844b0656281aa0a74161294081b5168b268604303bcf09f1364f52be'
-  version: '1.7.4'
+  version: '1.7.5'
   skill_type: workflow
   domain: development-workflows
   agent: dev_ops_engineer

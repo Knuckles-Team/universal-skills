@@ -7,7 +7,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '4f055a9b085ad6a41ffa30a60b6f26ea15fbe468352543e7f635cdb3a5e47b68'
-  version: '1.7.4'
+  version: '1.7.5'
   domain: business-roles
   skill_type: skill
   tags: [finance, order-to-cash, erp, reconciliation]

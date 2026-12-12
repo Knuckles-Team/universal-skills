@@ -7,7 +7,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '504694bcb31d79af6383a3eeaa1fb443a0f848433e4118ac30977b8cf2249360'
-  version: '1.7.4'
+  version: '1.7.5'
   domain: business-roles
   skill_type: skill
   tags: [security, vulnerabilities, secrets, access]

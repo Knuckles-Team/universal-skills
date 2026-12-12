@@ -8,7 +8,7 @@ description: >-
   position sizing, and risk management at once.
 metadata:
   spec_digest: 'e5d4f3588b4f22dd1587be5ed8d1ce62cb590c242bc58abf3fcc51043edcd5dc'
-  version: '1.7.4'
+  version: '1.7.5'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
   skill_type: workflow

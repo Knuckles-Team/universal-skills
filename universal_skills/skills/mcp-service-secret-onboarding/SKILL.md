@@ -4,7 +4,7 @@ description: >-
   Onboard or rotate a fleet MCP service auth secret end to end: provision a Keycloak service-account client, store the secret in OpenBao, inject it into the Portainer stack and redeploy, then verify the served call. Use when an MCP service returns 401 on missing or stale admin credentials, when rotating a client secret, or when wiring a new service account. Do NOT use for human logins.
 metadata:
   spec_digest: 'e85974711ce34eec17e2646f35e824740a7504b8f5426959498aeda8a5cd4e6a'
-  version: '1.7.4'
+  version: '1.7.5'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

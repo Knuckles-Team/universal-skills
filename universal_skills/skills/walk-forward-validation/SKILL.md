@@ -4,7 +4,7 @@ description: >-
   Divides historical feeds into overlapping walk-forward segments, runs parallel window fits, tests out-of-sample stability, and aggregates validation statistics.
 metadata:
   spec_digest: 'c52cedc68fdef85c1ef08caacc860d8506a7a4040eb98b3229449996b283b0ed'
-  version: '1.7.4'
+  version: '1.7.5'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst
