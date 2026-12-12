@@ -1015,7 +1015,14 @@ def test_layout_check_refuses_caption_overlap() -> None:
     assert render.layout_findings([{"caption": caption, "content": [clear]}]) == []
     text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
     assert "reserveCaptionSpace" in text
-    assert text.index("reserveCaptionSpace();") < text.index("setKind(beat);")
+    # The scene rebuild comes first: the reservation must paint the box the
+    # frame actually carries, or a rebuilt box falls back to the CSS default.
+    assert text.index("setKind(beat);") < text.index("reserveCaptionSpace();")
+    # The probe measures the rect a viewer sees: an overflow-hidden ancestor
+    # clips its descendants, so the diagram viewport never reads as content
+    # growing under the caption.
+    assert "overflow" in render.AUDIT_PROBE_JS
+    assert "getBoundingClientRect" in render.AUDIT_PROBE_JS
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R018")

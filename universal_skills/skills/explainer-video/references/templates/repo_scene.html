@@ -682,8 +682,11 @@ window.renderAtTime = function renderAtTime(t) {
   const beat = activeBeat(t);
   if (!beat) return;
   renderCaption(beat, t);
-  reserveCaptionSpace();
+  // The scene rebuild comes first: the reservation must paint the box the
+  // frame actually carries, or a rebuilt box falls back to the CSS default
+  // bottom and grows into the caption pill.
   setKind(beat);
+  reserveCaptionSpace();
   state.update(beatProgress(beat, t), t);
 };
 

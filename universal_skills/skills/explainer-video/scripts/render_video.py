@@ -629,17 +629,42 @@ async def _open_pages(
 AUDIT_PROBE_JS = """(t) => {
   window.renderAtTime(t);
   const caption = document.getElementById("caption").getBoundingClientRect();
+  const clips = (node) => {
+    // The rect a viewer sees: an overflow-hidden ancestor (the diagram
+    // viewport, the stage) clips everything outside it, so a zoomed svg
+    // whose geometry runs past its holder is measured as clipped, not as
+    // content growing under the caption.
+    let rect = node.getBoundingClientRect();
+    let parent = node.parentElement;
+    while (parent && parent !== document.documentElement) {
+      const style = getComputedStyle(parent);
+      if (style.overflow !== "visible" || style.overflowX !== "visible"
+          || style.overflowY !== "visible") {
+        const clip = parent.getBoundingClientRect();
+        rect = {
+          top: Math.max(rect.top, clip.top),
+          bottom: Math.min(rect.bottom, clip.bottom),
+          left: Math.max(rect.left, clip.left),
+          right: Math.min(rect.right, clip.right),
+        };
+      }
+      parent = parent.parentElement;
+    }
+    return rect;
+  };
   const content = [];
   document.querySelectorAll("#scene *").forEach((node) => {
-    const rect = node.getBoundingClientRect();
-    const text = String(node.innerText ?? node.textContent ?? "").trim();
-    if (rect.width > 0 && rect.height > 0 && text) {
-      content.push({
-        desc: node.tagName.toLowerCase() +
-          (node.className && String(node.className).split(" ")[0]
-            ? "." + String(node.className).split(" ")[0] : ""),
-        top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right,
-      });
+    const rect = clips(node);
+    if (rect.width > 0 && rect.height > 0) {
+      const text = String(node.innerText ?? node.textContent ?? "").trim();
+      if (text) {
+        const className = node.getAttribute("class") || "";
+        content.push({
+          desc: node.tagName.toLowerCase() +
+            (className ? "." + className.split(" ")[0] : ""),
+          top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right,
+        });
+      }
     }
   });
   return {
