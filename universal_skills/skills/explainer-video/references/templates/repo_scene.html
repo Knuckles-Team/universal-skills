@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Repository scene</title>
+<!--
+  Repository scene for the explainer-video skill: one scene per narration
+  beat, painted from the repository itself.
+
+  Contract:
+  - window.__ASSETS_READY resolves once manifest.json is loaded.
+  - window.renderAtTime(t) paints the frame for time t (seconds), as a pure
+    function of t: no clock reads, no unseeded randomness, no timers.
+  - Full-bleed layers never tile or shift their background-position, so no
+    seam band can cross the frame.
+  - Colors and type come from the installed design-token package: the build
+    copies the token variables it resolves into manifest.tokens, and this
+    page sets them on the root element. The skill vendors no token copy.
+
+  manifest.json (fill from script.json + beats.json + the repo readers; see
+  references/production.md):
+  {
+    "title": "Repository name",
+    "tagline": "one line from the README lead",
+    "tokens": {"--background": "#e9ede5", "--foreground": "#111111", ...},
+    "beats": [
+      {"start": 0.0, "end": 4.2, "text": "...",
+       "words": [{"word": "...", "start": 0.0, "end": 0.3}, ...],
+       "scene": {"kind": "title", "data": {}}}
+    ]
+  }
+
+  Scene kinds and their data:
+  - title:    {} (uses manifest.title and manifest.tagline)
+  - diagram:  {"svg": "<inline svg text>", "labels": ["..."]}
+  - code:     {"filename": "...", "language": "...", "lines": ["..."], "focus": 3}
+  - stat:     {"stats": [{"label": "...", "value": 12}]}
+  - chain:    {"question": "...", "hops": [{"node": "...", "class": "...", "join": "..."}]}
+  - terminal: {"command": "...", "output": ["..."]}
+  - quote:    {"text": "one sentence"}
+  - canopy:   {"card": {"repo": "...", "description": "...", "families": [{"family": "...", "rows": 3}]}}
+  - endcard:  {"links": [{"label": "...", "href": "..."}]}
+-->
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px;
+    overflow: hidden; background: var(--background, #e9ede5); }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden;
+    font-family: "DejaVu Sans", "Verdana", sans-serif;
+    color: var(--foreground, #111111); }
+  .layer { position: absolute; inset: 0; }
+  /* Static full-bleed paint: no tiling, no shifted background-position. */
+  #bg { background: linear-gradient(180deg, var(--background, #e9ede5) 0%,
+    var(--secondary, #e6ebe1) 100%); background-repeat: no-repeat;
+    background-size: 100% 100%; }
+  #scene { position: absolute; inset: 0; }
+  .scene-box { position: absolute; left: 120px; right: 120px; top: 90px;
+    bottom: 210px; }
+  #caption { position: absolute; left: 50%; bottom: 64px;
+    transform: translateX(-50%); max-width: 1560px; text-align: center;
+    padding: 16px 32px; border-radius: var(--radius-chrome, 16px);
+    background: var(--card, #f7f8f2); border: 1px solid var(--border, #c5cfc1);
+    color: var(--foreground, #111111); font-size: 40px; line-height: 1.35;
+    box-shadow: var(--elevation-1, 0 2px 8px rgba(17, 17, 17, 0.12)); }
+  .word { border-radius: 8px; padding: 0 4px; }
+  .word.active { background: var(--primary, #04bd88);
+    color: var(--primary-foreground, #16251a); }
+  .kicker { font-size: 30px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted-foreground, #738170); font-weight: 700; }
+  .big-title { font-size: 108px; font-weight: 800; line-height: 1.05;
+    color: var(--foreground, #111111); }
+  .tagline { font-size: 44px; color: var(--muted-foreground, #738170);
+    margin-top: 28px; }
+  .rule { height: 8px; width: 0; border-radius: 4px; margin-top: 40px;
+    background: var(--primary, #04bd88); }
+  #diagram-svg svg { max-width: 100%; max-height: 640px; display: block;
+    margin: 0 auto; }
+  .chip { display: inline-block; margin: 10px 12px 0 0; padding: 10px 18px;
+    border-radius: var(--radius-control, 8px); font-size: 28px;
+    background: var(--accent, #dde9d8); color: var(--accent-foreground, #111111);
+    border: 1px solid var(--border, #c5cfc1); }
+  .code-head { font-size: 28px; color: var(--muted-foreground, #738170);
+    margin-bottom: 18px; font-family: "DejaVu Sans Mono", monospace; }
+  .code-line { font-family: "DejaVu Sans Mono", monospace; font-size: 30px;
+    line-height: 1.5; white-space: pre; color: var(--foreground, #111111); }
+  .code-line.focus { background: var(--accent, #dde9d8); border-radius: 6px; }
+  .tok-str { color: var(--chart-2, #2a5c75); }
+  .tok-com { color: var(--muted-foreground, #738170); }
+  .tok-key { color: var(--chart-1, #3e634f); font-weight: 700; }
+  .tok-num { color: var(--chart-3, #78520a); }
+  .stat-grid { display: flex; gap: 48px; align-items: flex-end; height: 100%; }
+  .stat-cell { flex: 1; }
+  .stat-value { font-size: 150px; font-weight: 800; line-height: 1;
+    color: var(--primary, #04bd88); }
+  .stat-label { font-size: 32px; color: var(--muted-foreground, #738170);
+    margin-top: 14px; }
+  .stat-bar { height: 14px; border-radius: 7px; margin-top: 18px;
+    background: var(--primary, #04bd88); width: 0; }
+  .chain-row { display: flex; align-items: center; gap: 0; }
+  .chain-node { padding: 18px 22px; border-radius: var(--radius-surface, 12px);
+    background: var(--card, #f7f8f2); border: 2px solid var(--ring, #245f70);
+    font-size: 30px; font-weight: 700; }
+  .chain-class { display: block; font-size: 22px; font-weight: 400;
+    color: var(--muted-foreground, #738170); }
+  .chain-join { width: 0; height: 6px; background: var(--border, #c5cfc1);
+    position: relative; }
+  .chain-join span { position: absolute; top: -34px; left: 50%;
+    transform: translateX(-50%); font-size: 20px;
+    color: var(--muted-foreground, #738170); white-space: nowrap; }
+  .term-window { background: var(--popover, #ffffff); border-radius:
+    var(--radius-surface, 12px); border: 1px solid var(--border, #c5cfc1);
+    padding: 34px 40px; font-family: "DejaVu Sans Mono", monospace; }
+  .term-dots span { display: inline-block; width: 22px; height: 22px;
+    border-radius: 50%; margin-right: 12px; background: var(--border, #c5cfc1); }
+  .term-cmd { font-size: 34px; margin-top: 26px; color:
+    var(--foreground, #111111); white-space: pre-wrap; }
+  .term-cmd::before { content: "$ "; color: var(--primary, #04bd88);
+    font-weight: 700; }
+  .term-out { font-size: 26px; margin-top: 20px; color:
+    var(--muted-foreground, #738170); white-space: pre-wrap; }
+  .quote-text { font-size: 76px; font-weight: 700; line-height: 1.25;
+    text-align: center; color: var(--foreground, #111111); }
+  .card { background: var(--card, #f7f8f2); border: 1px solid
+    var(--border, #c5cfc1); border-radius: var(--radius-chrome, 16px);
+    padding: 44px 52px; box-shadow: var(--elevation-1, 0 2px 8px rgba(17,17,17,0.12)); }
+  .card-repo { font-size: 56px; font-weight: 800; }
+  .card-desc { font-size: 32px; color: var(--muted-foreground, #738170);
+    margin-top: 12px; }
+  .card-row { display: flex; align-items: center; gap: 20px; margin-top: 18px; }
+  .card-name { font-size: 26px; width: 340px; color:
+    var(--foreground, #111111); }
+  .card-bar { height: 18px; border-radius: 9px; width: 0;
+    background: var(--chart-2, #2a5c75); }
+  .card-count { font-size: 26px; color: var(--muted-foreground, #738170); }
+  .end-grid { display: flex; gap: 36px; justify-content: center;
+    align-items: stretch; height: 100%; }
+  .end-card { flex: 1; text-align: center; padding: 40px 30px; }
+  .end-label { font-size: 44px; font-weight: 800; color:
+    var(--primary, #04bd88); }
+  .end-href { font-size: 24px; margin-top: 18px; color:
+    var(--muted-foreground, #738170); word-break: break-all; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="layer" id="bg"></div>
+  <div id="scene"></div>
+  <div id="caption"></div>
+</div>
+<script>
+"use strict";
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function lerp(a, b, k) { return a + (b - a) * k; }
+function ease(k) { const c = clamp01(k); return c * c * (3 - 2 * c); }
+
+const SCENE_KINDS = [
+  "title", "diagram", "code", "stat", "chain", "terminal", "quote",
+  "endcard", "canopy",
+];
+
+const state = { manifest: null, kind: null, box: null };
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// A tiny deterministic highlighter: strings, comments, keywords, numbers.
+const KEYWORDS = /^(def|class|import|from|return|pub|fn|struct|enum|impl|let|const|async|await|for|if|else|elif|while|with|lambda|None|True|False|null|true|false|self|yield|raise|try|except|catch|match|case|when|val|fun|object|package|module|export|interface|type|use|mod|crate)$/;
+
+function highlightLine(line) {
+  let out = "";
+  let i = 0;
+  while (i < line.length) {
+    const rest = line.slice(i);
+    const str = rest.match(/^("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/);
+    const com = rest.match(/^(#[^\n]*|\/\/[^\n]*)/);
+    const num = rest.match(/^(\d+(?:\.\d+)?)/);
+    const key = rest.match(new RegExp("^([A-Za-z_][A-Za-z0-9_]*)"));
+    if (com && (!str || com.index !== undefined && com[0].length >= str[0].length)) {
+      out += '<span class="tok-com">' + escapeHtml(com[0]) + "</span>";
+      i += com[0].length;
+    } else if (str) {
+      out += '<span class="tok-str">' + escapeHtml(str[0]) + "</span>";
+      i += str[0].length;
+    } else if (key && KEYWORDS.test(key[1])) {
+      out += '<span class="tok-key">' + escapeHtml(key[0]) + "</span>";
+      i += key[0].length;
+    } else if (num) {
+      out += '<span class="tok-num">' + escapeHtml(num[0]) + "</span>";
+      i += num[0].length;
+    } else {
+      out += escapeHtml(line[i]);
+      i += 1;
+    }
+  }
+  return out;
+}
+
+function activeBeat(t) {
+  const beats = state.manifest.beats || [];
+  for (let i = 0; i < beats.length; i++) {
+    if (t >= beats[i].start && t < beats[i].end) return beats[i];
+  }
+  if (beats.length && t >= beats[beats.length - 1].end) {
+    return beats[beats.length - 1];
+  }
+  return beats.length ? beats[0] : null;
+}
+
+function activeWord(beat, t) {
+  const words = beat && beat.words ? beat.words : [];
+  for (let i = 0; i < words.length; i++) {
+    if (t >= words[i].start && t < words[i].end) return i;
+  }
+  return -1;
+}
+
+function renderCaption(beat, t) {
+  const caption = document.getElementById("caption");
+  if (!beat) { caption.textContent = ""; return; }
+  const words = beat.words && beat.words.length
+    ? beat.words.map((w) => w.word)
+    : (beat.text || "").split(/\s+/);
+  const hit = activeWord(beat, t);
+  caption.textContent = "";
+  words.forEach((word, i) => {
+    const span = el("span", "word" + (i === hit ? " active" : ""), word + " ");
+    caption.appendChild(span);
+  });
+  const fadeIn = clamp01((t - beat.start) / 0.3);
+  const fadeOut = clamp01((beat.end - t) / 0.3);
+  caption.style.opacity = String(Math.min(fadeIn, fadeOut));
+}
+
+function beatProgress(beat, t) {
+  const span = beat.end - beat.start;
+  return span > 0 ? clamp01((t - beat.start) / span) : 1;
+}
+
+/* Per-kind scene builders. Each returns { box, update(p, t) }. */
+
+function buildTitle(data) {
+  const box = el("div", "scene-box");
+  const kicker = el("div", "kicker", "repository video");
+  const title = el("div", "big-title", state.manifest.title || "");
+  const tagline = el("div", "tagline", state.manifest.tagline || "");
+  const rule = el("div", "rule");
+  box.append(kicker, title, tagline, rule);
+  return {
+    box: box,
+    update: function (p) {
+      const appear = ease(p * 3);
+      title.style.opacity = String(appear);
+      title.style.transform = "translateY(" + lerp(40, 0, appear) + "px)";
+      tagline.style.opacity = String(ease((p - 0.25) * 3));
+      rule.style.width = lerp(0, 620, ease((p - 0.35) * 2.5)) + "px";
+    },
+  };
+}
+
+function buildDiagram(data) {
+  const box = el("div", "scene-box");
+  const holder = el("div");
+  holder.id = "diagram-svg";
+  holder.innerHTML = String(data.svg || "");
+  const chips = el("div");
+  (data.labels || []).forEach((label) => chips.appendChild(el("span", "chip", label)));
+  box.append(holder, chips);
+  const chipNodes = Array.from(chips.children);
+  return {
+    box: box,
+    update: function (p) {
+      holder.style.opacity = String(ease(p * 4));
+      holder.style.transform = "scale(" + lerp(0.96, 1, ease(p)) + ")";
+      chipNodes.forEach((chip, i) => {
+        chip.style.opacity = String(ease((p - 0.2 - i * 0.15) * 4));
+      });
+    },
+  };
+}
+
+function buildCode(data) {
+  const box = el("div", "scene-box");
+  const head = el("div", "code-head", String(data.filename || ""));
+  const lines = el("div");
+  const focus = Number(data.focus || 0);
+  (data.lines || []).forEach((line, i) => {
+    const row = el("div", "code-line" + (i === focus ? " focus" : ""));
+    row.innerHTML = highlightLine(line);
+    lines.appendChild(row);
+  });
+  box.append(head, lines);
+  const rows = Array.from(lines.children);
+  return {
+    box: box,
+    update: function (p) {
+      head.style.opacity = String(ease(p * 5));
+      rows.forEach((row, i) => {
+        row.style.opacity = String(ease((p - i * 0.04) * 4));
+      });
+    },
+  };
+}
+
+function buildStat(data) {
+  const box = el("div", "scene-box");
+  const grid = el("div", "stat-grid");
+  const cells = [];
+  (data.stats || []).forEach((stat) => {
+    const cell = el("div", "stat-cell");
+    const value = el("div", "stat-value", "0");
+    const label = el("div", "stat-label", String(stat.label || ""));
+    const bar = el("div", "stat-bar");
+    cell.append(value, label, bar);
+    grid.appendChild(cell);
+    cells.push({ value: value, bar: bar, target: Number(stat.value || 0) });
+  });
+  box.append(grid);
+  const max = Math.max(1, ...cells.map((c) => c.target));
+  return {
+    box: box,
+    update: function (p) {
+      const grow = ease(p * 1.8);
+      cells.forEach((cell) => {
+        cell.value.textContent = String(Math.round(cell.target * grow));
+        cell.bar.style.width = lerp(0, 420, (cell.target / max) * grow) + "px";
+      });
+    },
+  };
+}
+
+function buildChain(data) {
+  const box = el("div", "scene-box");
+  const kicker = el("div", "kicker", "one catalogue question, hop by hop");
+  const row = el("div", "chain-row");
+  const hops = data.hops || [];
+  const parts = [];
+  hops.forEach((hop, i) => {
+    const node = el("div", "chain-node");
+    node.append(el("span", undefined, String(hop.node || "")));
+    node.appendChild(el("span", "chain-class", String(hop.class || "")));
+    row.appendChild(node);
+    parts.push({ node: node, delay: i * 0.16 });
+    if (i < hops.length - 1) {
+      const join = el("div", "chain-join");
+      join.appendChild(el("span", undefined, String(hops[i].join || "")));
+      row.appendChild(join);
+      parts.push({ node: join, delay: i * 0.16 + 0.08, join: true });
+    }
+  });
+  box.append(kicker, row);
+  return {
+    box: box,
+    update: function (p) {
+      parts.forEach((part) => {
+        const k = ease((p - part.delay) * 4);
+        part.node.style.opacity = String(k);
+        if (part.join) {
+          part.node.style.width = lerp(0, 90, k) + "px";
+        } else {
+          part.node.style.transform = "scale(" + lerp(0.9, 1, k) + ")";
+        }
+      });
+    },
+  };
+}
+
+function buildTerminal(data) {
+  const box = el("div", "scene-box");
+  const win = el("div", "term-window");
+  const dots = el("div", "term-dots");
+  for (let i = 0; i < 3; i++) dots.appendChild(el("span"));
+  const cmd = el("div", "term-cmd", "");
+  const out = el("div", "term-out");
+  win.append(dots, cmd, out);
+  box.append(win);
+  const full = String(data.command || "");
+  const outLines = data.output || [];
+  return {
+    box: box,
+    update: function (p) {
+      const typed = Math.floor(ease(p * 1.6) * full.length);
+      cmd.textContent = full.slice(0, typed);
+      outLines.forEach((line, i) => {
+        const shown = i < Math.floor(ease((p - 0.35) * 3) * (outLines.length + 1));
+        const row = outLines.slice(0, i + 1).join("\n");
+        out.textContent = shown ? row : "";
+      });
+    },
+  };
+}
+
+function buildQuote(data) {
+  const box = el("div", "scene-box");
+  box.style.display = "flex";
+  box.style.alignItems = "center";
+  const text = el("div", "quote-text", String(data.text || ""));
+  box.appendChild(text);
+  return {
+    box: box,
+    update: function (p) {
+      const k = ease(p * 2.5);
+      text.style.opacity = String(k);
+      text.style.transform = "scale(" + lerp(0.92, 1, k) + ")";
+    },
+  };
+}
+
+function buildCanopy(data) {
+  const card = data.card || {};
+  const box = el("div", "scene-box");
+  box.style.display = "flex";
+  box.style.alignItems = "center";
+  const panel = el("div", "card");
+  panel.style.width = "1400px";
+  panel.append(
+    el("div", "card-repo", String(card.repo || "")),
+    el("div", "card-desc", String(card.description || ""))
+  );
+  const bars = [];
+  (card.families || []).forEach((family) => {
+    const row = el("div", "card-row");
+    const name = el("div", "card-name", String(family.family || ""));
+    const bar = el("div", "card-bar");
+    const count = el("div", "card-count", String(family.rows || 0));
+    row.append(name, bar, count);
+    panel.appendChild(row);
+    bars.push({ bar: bar, rows: Number(family.rows || 0) });
+  });
+  box.appendChild(panel);
+  const max = Math.max(1, ...bars.map((b) => b.rows));
+  return {
+    box: box,
+    update: function (p) {
+      const k = ease(p * 2);
+      panel.style.opacity = String(k);
+      bars.forEach((b) => {
+        b.bar.style.width = lerp(0, 700, (b.rows / max) * ease(p * 2.4)) + "px";
+      });
+    },
+  };
+}
+
+function buildEndcard(data) {
+  const box = el("div", "scene-box");
+  box.style.display = "flex";
+  box.style.alignItems = "center";
+  const grid = el("div", "end-grid");
+  grid.style.width = "100%";
+  const cards = [];
+  (data.links || []).forEach((link) => {
+    const card = el("div", "card end-card");
+    card.append(
+      el("div", "end-label", String(link.label || "")),
+      el("div", "end-href", String(link.href || ""))
+    );
+    grid.appendChild(card);
+    cards.push(card);
+  });
+  box.appendChild(grid);
+  return {
+    box: box,
+    update: function (p) {
+      cards.forEach((card, i) => {
+        const k = ease((p - i * 0.15) * 3);
+        card.style.opacity = String(k);
+        card.style.transform = "translateY(" + lerp(30, 0, k) + "px)";
+      });
+    },
+  };
+}
+
+const BUILDERS = {
+  title: buildTitle,
+  diagram: buildDiagram,
+  code: buildCode,
+  stat: buildStat,
+  chain: buildChain,
+  terminal: buildTerminal,
+  quote: buildQuote,
+  canopy: buildCanopy,
+  endcard: buildEndcard,
+};
+
+function setKind(beat) {
+  const scene = beat.scene || {};
+  const kind = String(scene.kind || "");
+  if (SCENE_KINDS.indexOf(kind) < 0) {
+    throw new Error("scene kind " + kind + " is not a repository scene kind");
+  }
+  if (kind === state.kind && state.box) return;
+  const sceneRoot = document.getElementById("scene");
+  sceneRoot.textContent = "";
+  const built = BUILDERS[kind](scene.data || {});
+  sceneRoot.appendChild(built.box);
+  state.kind = kind;
+  state.box = built.box;
+  state.update = built.update;
+}
+
+window.renderAtTime = function renderAtTime(t) {
+  if (!state.manifest) {
+    throw new Error("renderAtTime called before __ASSETS_READY resolved");
+  }
+  const beat = activeBeat(t);
+  if (!beat) return;
+  setKind(beat);
+  state.update(beatProgress(beat, t), t);
+  renderCaption(beat, t);
+};
+
+window.__ASSETS_READY = (async function () {
+  const response = await fetch("manifest.json", { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error("manifest.json is missing: " + response.status);
+  }
+  state.manifest = await response.json();
+  const tokens = state.manifest.tokens || {};
+  Object.keys(tokens).forEach((name) => {
+    document.documentElement.style.setProperty(name, String(tokens[name]));
+  });
+  window.renderAtTime(0);
+})();
+</script>
+</body>
+</html>

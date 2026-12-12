@@ -2,14 +2,15 @@
 name: explainer-video
 description: >-
   Produces short narrated animated explainer videos end to end: narration
-  script, local voice, beat-synced flat-vector or animated-map scenes, mixed
-  audio and a rendered MP4. Use when the agent must turn a topic into a
-  finished animated video with timed captions and a music bed. The default
-  path is free and local; paid voices enter only as user-supplied audio files.
+  script, local voice, beat-synced flat-vector, animated-map or repository
+  scenes, mixed audio and a rendered MP4. Use when the agent must turn a
+  topic or a repository into a finished animated video with timed captions
+  and a music bed. The default path is free and local; paid voices enter
+  only as user-supplied audio files.
 license: MIT
 metadata:
   version: '1.7.5'
-  spec_digest: 'e0284e92f971a3987ec8a07b25f148c339e5dc13fee4b0e894e9c352738eb64b'
+  spec_digest: '44c95ad48352314e7f6d85622ef67ca2b8076b508d6e15fa32552addfa466bdc'
   author: Knuckles-Team
   domain: creative
   skill_type: skill
@@ -52,7 +53,8 @@ For cutting, converting or re-encoding media that already exists, use the
 Five focused CLIs, each runnable with `--help` and each exiting non-zero
 with a recovery hint on failure:
 
-- `scripts/narrate.py` — scaffolds the narration script from the topic,
+- `scripts/narrate.py` — scaffolds the narration script from the topic (or
+  from a repository with `--init --style repository --repo <path>`),
   synthesizes every sentence with a free local voice (or reads a supplied
   narration file), measures sentence times from the audio and writes the
   beat table with word-level timing.
@@ -72,20 +74,62 @@ with a recovery hint on failure:
 
 ## Scene templates
 
-`references/templates/` carries two brand-free scene pages, one per style:
+`references/templates/` carries three brand-free scene pages, one per style:
 
 - `explainer_scene.html` — flat vector style: gradient sky, parallax star
   field, a glowing subject disc and karaoke caption pills.
 - `map_scene.html` — animated map style: slow camera moves over stitched
   maps, archival photo cuts with captions, and a persistent attribution
   chip.
+- `repo_scene.html` — repository style: one scene per narration beat from
+  nine kinds (title, diagram, code, stat, chain, terminal, quote, canopy,
+  endcard), painted from the repository's own data.
 
-Both pages expose the same contract: `window.__ASSETS_READY` resolves once
+All pages expose the same contract: `window.__ASSETS_READY` resolves once
 `manifest.json` and the named assets are loaded, and
 `window.renderAtTime(t)` paints the frame for time `t` as a pure function
 of time — no clock reads, no unseeded randomness, no timers, no remote
-fetches. Fill `manifest.json` from the beat table and the asset meta files;
-the full shapes are in the production notes.
+fetches. Full-bleed layers never tile or shift their background-position,
+so no seam band can cross the frame. Fill `manifest.json` from the beat
+table and the asset meta files; the full shapes are in the production notes.
+
+## Repository videos
+
+A repository video paints the repository itself: its README lead, its
+architecture diagram, its spec family counts, one use-case hop chain, its
+install command, a Canopy-style card and an end card with the org links.
+Every sentence of the script declares the scene that paints it, so the
+scene variety is a property of the script, not of the renderer.
+
+The recipe runs the shared machinery with a repository scaffold:
+
+```bash
+python scripts/narrate.py --init --style repository \
+  --repo <repo> --usecases <catalogue>/questions.md --want <node> \
+  --out project/script.json
+cp references/templates/repo_scene.html project/scene.html
+```
+
+Fill `project/manifest.json` from the script, the beat table and the repo
+readers in `narrate.py` (`repo_readme_lead`, `repo_architecture_svg`,
+`repo_spec_counts`, `repo_install_command`, `usecase_chain`); each scene
+kind documents its data shape in the template header. Colors and type come
+from the installed design-token package at the path you name —
+`narrate.design_tokens(<tokens package>)` returns the CSS variables for
+`manifest.tokens`; the skill vendors no copy of the tokens.
+
+A good repository video shows the repository's real artifacts and nothing
+generic: its own diagram, code, counts and hop chains. The variety rule is
+enforced by the audit gate: no scene kind may hold the frame longer than
+`--max-kind-seconds` (default 12), consecutive audit stills must differ by
+at least `--min-hash-distance` bits, and the full render refuses without a
+passing `project/audit.json` record. A refusal names the offending time
+span, so the fix is always a beat-to-scene remap, never a guess.
+
+Worked example: a scaffolded repository script holds a title, diagram,
+stat, chain, terminal and endcard sentence; the build fills the manifest
+from the readers above; the audit sheet passes at `--jobs 4`; only then
+does the master render.
 
 ## Voice: free and local by default
 

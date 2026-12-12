@@ -28,6 +28,9 @@
   #stage { position: relative; width: 1920px; height: 1080px;
     font-family: "DejaVu Sans", "Verdana", sans-serif; }
   .layer { position: absolute; inset: 0; }
+  /* Full-bleed layers never tile: a shifted gradient repeats and shows a
+     seam band across the frame (the pilot-1 top-band glitch). */
+  #sky { background-repeat: no-repeat; background-size: 100% 100%; }
   #stars-far, #stars-near { will-change: transform; }
   .star { position: absolute; border-radius: 50%; background: #fff; }
   #subject { position: absolute; left: 50%; top: 46%; border-radius: 50%;
@@ -158,11 +161,11 @@ function renderSubject(t) {
 function renderSky(t) {
   const sky = document.getElementById("sky");
   const palette = state.manifest.palette || {};
-  const drift = (t * 6) % 200;
+  // The sky is a static full-bleed gradient: motion lives in the star
+  // layers, so no background-position write can open a seam band.
   sky.style.background =
     "linear-gradient(160deg, " + (palette.bg1 || "#0b1026") + " 0%, " +
     (palette.bg2 || "#1b2a6b") + " 70%, #05070f 100%)";
-  sky.style.backgroundPosition = "0 " + drift + "px";
 }
 
 function renderStars(t) {

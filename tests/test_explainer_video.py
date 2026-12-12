@@ -163,9 +163,7 @@ def test_mixer_is_deterministic_and_numeric(tmp_path: Path) -> None:
     assert len(base) == 8000
     assert base[0] == 0.0
     assert base[-1] == 0.0
-    with_event = mix.synth_bed(
-        1.0, 7, 102.0, [{"kind": "whoosh", "t": 0.2}], 8000
-    )
+    with_event = mix.synth_bed(1.0, 7, 102.0, [{"kind": "whoosh", "t": 0.2}], 8000)
     assert with_event != base
     with pytest.raises(mix.MixError, match="unknown"):
         mix.validate_event([{"kind": "boom", "t": 0.0}])
@@ -215,7 +213,11 @@ def test_tile_grid_wraps_clamps_and_caps() -> None:
     assert configs[0]["service"] == "osm"
     with pytest.raises(stitch.StitchError):
         stitch.normalize_configs(
-            {"maps": [{"name": "m", "service": "nope", "bounds": [0, 0, 1, 1], "zoom": 2}]}
+            {
+                "maps": [
+                    {"name": "m", "service": "nope", "bounds": [0, 0, 1, 1], "zoom": 2}
+                ]
+            }
         )
     from PIL import Image
 
@@ -275,7 +277,13 @@ def test_render_guard_and_frame_times(tmp_path: Path) -> None:
     root.mkdir()
     inside = render.resolve_within(root, "scene.html")
     assert inside == (root / "scene.html").resolve()
-    for bad in ("../escape.html", "/etc/passwd", "sub/../../escape", "a\x00b", "C:\\windows\\x"):
+    for bad in (
+        "../escape.html",
+        "/etc/passwd",
+        "sub/../../escape",
+        "a\x00b",
+        "C:\\windows\\x",
+    ):
         with pytest.raises(render.RenderError):
             render.resolve_within(root, bad)
     encoded = urllib.parse.unquote("%2e%2e%2fescape.html")
@@ -307,7 +315,9 @@ def test_render_guard_and_frame_times(tmp_path: Path) -> None:
     assert "aac" not in without_audio
     with pytest.raises(render.RenderError):
         render.build_ffmpeg_args("ffmpeg", tmp_path / "o.mp4", 30, 1921, 1080, 18, None)
-    audit = render.build_audit_args("ffmpeg", "stills/%04d.png", tmp_path / "a.jpg", 4, 2)
+    audit = render.build_audit_args(
+        "ffmpeg", "stills/%04d.png", tmp_path / "a.jpg", 4, 2
+    )
     assert any("tile=4x2" in part for part in audit)
 
 
@@ -315,7 +325,11 @@ def test_render_guard_and_frame_times(tmp_path: Path) -> None:
 def test_templates_are_pure_and_brand_free() -> None:
     """R008: render contract present, no clock/randomness/timers/network/brands."""
     templates = sorted(TEMPLATES.glob("*.html"))
-    assert [t.name for t in templates] == ["explainer_scene.html", "map_scene.html"]
+    assert [t.name for t in templates] == [
+        "explainer_scene.html",
+        "map_scene.html",
+        "repo_scene.html",
+    ]
     forbidden = [
         r"Date\.now",
         r"new\s+Date",
@@ -330,6 +344,10 @@ def test_templates_are_pure_and_brand_free() -> None:
         lowered = text.lower()
         assert "window.renderattime" in lowered
         assert "__assets_ready" in lowered
+        # A full-bleed layer that shifts its background-position tiles the
+        # gradient and opens a seam band across the frame (the pilot-1
+        # top-band glitch); full-bleed paint must stay static.
+        assert "style.backgroundposition" not in lowered
         for pattern in forbidden:
             assert not re.search(pattern, lowered, re.IGNORECASE), (
                 template.name,
@@ -421,9 +439,12 @@ def test_cli_pipeline_writes_beats_offline(tmp_path: Path) -> None:
     out_dir = tmp_path / "assets"
     rc = narrate.main(
         [
-            "--script", str(minimal),
-            "--out-dir", str(out_dir),
-            "--narration", str(voice),
+            "--script",
+            str(minimal),
+            "--out-dir",
+            str(out_dir),
+            "--narration",
+            str(voice),
         ]
     )
     assert rc == 0
@@ -440,3 +461,344 @@ def test_cli_pipeline_writes_beats_offline(tmp_path: Path) -> None:
     with wave.open(str(out_dir / "narration.wav"), "rb") as handle:
         assert handle.getframerate() == 22050
         assert handle.getnframes() == 22050
+
+
+def _fixture_repo(tmp_path: Path) -> Path:
+    """A tiny repository tree: README lead, install line, SVG, specs."""
+    repo = tmp_path / "demo-engine"
+    (repo / "docs" / "assets").mkdir(parents=True)
+    (repo / "specs" / "family-a").mkdir(parents=True)
+    (repo / "README.md").write_text(
+        "# Demo Engine\n\n"
+        "Demo engine is a small example engine for testing the readers.\n\n"
+        "Install it with pip install demo-engine and read the docs.\n",
+        encoding="utf-8",
+    )
+    (repo / "docs" / "assets" / "demo-architecture.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg"><rect width="4" height="4"/></svg>\n',
+        encoding="utf-8",
+    )
+    (repo / "specs" / "family-a" / "requirements.md").write_text(
+        "# rows\n\n"
+        "| ID | Requirement | Acceptance |\n|---|---|---|\n"
+        "| `DEMO-R001` | one | two |\n"
+        "| `DEMO-R002` | three | four |\n"
+        "| `DEMO-R003` | five | six |\n",
+        encoding="utf-8",
+    )
+    return repo
+
+
+def _fixture_catalogue(tmp_path: Path) -> Path:
+    path = tmp_path / "questions.md"
+    path.write_text(
+        "# Questions\n\n"
+        "## UC-Q1 — Demo walk\n\n"
+        "### Hop chain\n\n"
+        "| # | Node | Class | What | Join |\n|---|---|---|---|---|\n"
+        "| 1 | `demo-engine` | Widget | a | EXISTS · J01 |\n"
+        "| 2 | `demo-store` | Shelf | b | EXISTS · J02 |\n"
+        "| 3 | `demo-api` | Gate | c | INFERRABLE |\n"
+        "| 4 | `demo-ui` | Pane | d | MISSING · gap:x |\n"
+        "| 5 | `demo-cli` | Run | e | EXISTS · J05 |\n"
+        "| 6 | `demo-end` | End | f | EXISTS · J06 |\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R011")
+def test_repo_readers_ground_in_the_repository(tmp_path: Path) -> None:
+    """T-012: the readers ground in README, docs SVG, specs and catalogue."""
+    narrate = _load_module("narrate")
+    repo = _fixture_repo(tmp_path)
+    assert narrate.repo_readme_lead(repo).startswith("Demo engine is a small")
+    assert narrate.repo_architecture_svg(repo) == "docs/assets/demo-architecture.svg"
+    counts = narrate.repo_spec_counts(repo)
+    assert counts == {"families": [{"family": "family-a", "rows": 3}], "total_rows": 3}
+    assert narrate.repo_install_command(repo) == "pip install demo-engine"
+    chain = narrate.usecase_chain(_fixture_catalogue(tmp_path), "demo-engine")
+    assert chain["question"] == "UC-Q1"
+    assert [hop["node"] for hop in chain["hops"]] == [
+        "demo-engine",
+        "demo-store",
+        "demo-api",
+        "demo-ui",
+        "demo-cli",
+    ]
+    assert chain["hops"][0]["join"] == "EXISTS"
+    with pytest.raises(narrate.NarrateError):
+        narrate.usecase_chain(_fixture_catalogue(tmp_path), "nowhere")
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R012")
+def test_repository_scaffold_is_varied_and_scene_bound(tmp_path: Path) -> None:
+    """T-013: the scaffold declares a scene per sentence and stays varied."""
+    narrate = _load_module("narrate")
+    repo = _fixture_repo(tmp_path)
+    out = tmp_path / "script.json"
+    rc = narrate.main(
+        [
+            "--init",
+            "--style",
+            "repository",
+            "--repo",
+            str(repo),
+            "--usecases",
+            str(_fixture_catalogue(tmp_path)),
+            "--want",
+            "demo-engine",
+            "--out",
+            str(out),
+        ]
+    )
+    assert rc == 0
+    script = json.loads(out.read_text(encoding="utf-8"))
+    assert script["style"] == "repository"
+    sentences = script["sentences"]
+    assert len(sentences) >= 5
+    kinds = [sentence["scene"]["kind"] for sentence in sentences]
+    assert len(set(kinds)) >= 4
+    assert set(kinds) >= {"title", "diagram", "stat", "chain", "terminal", "endcard"}
+    for sentence in sentences:
+        assert sentence["scene"]["ref"]
+        assert sentence["source"]
+    chain = next(s for s in sentences if s["scene"]["kind"] == "chain")
+    assert chain["scene"]["ref"] == "catalogue:UC-Q1"
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R012")
+def test_scene_schema_is_validated(tmp_path: Path) -> None:
+    """T-014: every scene is validated; repository style needs one per sentence."""
+    narrate = _load_module("narrate")
+    plain = [{"text": "one", "beat": "hook"}, {"text": "two"}]
+    assert narrate.normalize_sentences(plain) == [
+        {"beat": "hook", "text": "one"},
+        {"beat": None, "text": "two"},
+    ]
+    scene = {"kind": "quote", "ref": "sentence-1"}
+    kept = narrate.normalize_sentences([{"text": "one", "scene": scene}])
+    assert kept == [{"beat": None, "text": "one", "scene": scene}]
+    with pytest.raises(narrate.NarrateError, match="kind"):
+        narrate.normalize_sentences(
+            [{"text": "x", "scene": {"kind": "nope", "ref": "r"}}]
+        )
+    with pytest.raises(narrate.NarrateError, match="ref"):
+        narrate.normalize_sentences([{"text": "x", "scene": {"kind": "quote"}}])
+    with pytest.raises(narrate.NarrateError, match="no scene"):
+        narrate.normalize_sentences([{"text": "x"}], require_scene=True)
+    with pytest.raises(narrate.NarrateError, match="bare string"):
+        narrate.normalize_sentences(["x"], require_scene=True)
+    beats = narrate.build_beats(kept, [(0.0, 1.0)])
+    assert beats["sentences"][0]["scene"] == scene
+
+
+def _png_bytes(image) -> bytes:
+    import io
+
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def _gradient_png() -> bytes:
+    from PIL import Image
+
+    image = Image.new("RGB", (64, 64))
+    for x in range(64):
+        for y in range(64):
+            image.putpixel((x, y), (x * 4 % 256, y * 4 % 256, 128))
+    return _png_bytes(image)
+
+
+def _checker_png() -> bytes:
+    from PIL import Image
+
+    image = Image.new("RGB", (64, 64), (0, 0, 0))
+    for x in range(0, 64, 8):
+        for y in range(0, 64, 8):
+            if (x // 8 + y // 8) % 2 == 0:
+                for dx in range(8):
+                    for dy in range(8):
+                        image.putpixel((x + dx, y + dy), (255, 255, 255))
+    return _png_bytes(image)
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R013")
+def test_variety_gate_names_the_span() -> None:
+    """T-015: the cap and the stalled-frame refusals name their time span."""
+    render = _load_module("render_video")
+    manifest = {
+        "beats": [
+            {"start": 0.0, "end": 8.0, "scene": {"kind": "title", "ref": "repo"}},
+            {"start": 8.0, "end": 22.0, "scene": {"kind": "code", "ref": "a.py#1"}},
+            {"start": 22.0, "end": 26.0, "scene": {"kind": "quote", "ref": "r"}},
+        ]
+    }
+    spans = render.scene_spans(manifest)
+    assert spans == [
+        {"kind": "title", "start": 0.0, "end": 8.0},
+        {"kind": "code", "start": 8.0, "end": 22.0},
+        {"kind": "quote", "start": 22.0, "end": 26.0},
+    ]
+    findings = render.variety_findings(
+        spans, [1.0, 9.0], [_gradient_png(), _checker_png()], 12.0, 6
+    )
+    assert len(findings) == 1
+    assert "code" in findings[0] and "from 8.00s to 22.00s" in findings[0]
+    stalled = render.variety_findings(
+        [], [1.0, 2.0], [_gradient_png(), _gradient_png()], 12.0, 6
+    )
+    assert len(stalled) == 1
+    assert "1.00s" in stalled[0] and "2.00s" in stalled[0]
+    assert (
+        render.variety_findings(
+            spans,
+            [1.0, 9.0, 23.0],
+            [_gradient_png(), _checker_png(), _gradient_png()],
+            20.0,
+            6,
+        )
+        == []
+    )
+    assert (
+        render.hamming(render.dhash(_gradient_png()), render.dhash(_gradient_png()))
+        == 0
+    )
+    assert (
+        render.hamming(render.dhash(_gradient_png()), render.dhash(_checker_png())) >= 6
+    )
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R013")
+def test_audit_record_gates_the_render(tmp_path: Path) -> None:
+    """T-016: the full render refuses a missing or stale audit record."""
+    render = _load_module("render_video")
+    html = tmp_path / "scene.html"
+    manifest = tmp_path / "manifest.json"
+    html.write_text("<html></html>\n", encoding="utf-8")
+    manifest.write_text("{}\n", encoding="utf-8")
+    record_path = tmp_path / "audit.json"
+    with pytest.raises(render.RenderError, match="no audit record"):
+        render.load_audit_record(record_path, html, manifest)
+    import hashlib
+
+    record = {
+        "gate": "passed",
+        "html_sha256": hashlib.sha256(html.read_bytes()).hexdigest(),
+        "manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
+    }
+    render.write_audit_record(record_path, record)
+    assert render.load_audit_record(record_path, html, manifest) == record
+    html.write_text("<html>edited</html>\n", encoding="utf-8")
+    with pytest.raises(render.RenderError, match="different scene page"):
+        render.load_audit_record(record_path, html, manifest)
+    html.write_text("<html></html>\n", encoding="utf-8")
+    manifest.write_text('{"beats": []}\n', encoding="utf-8")
+    with pytest.raises(render.RenderError, match="different manifest"):
+        render.load_audit_record(record_path, html, manifest)
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R014")
+def test_capture_plan_is_ordered_and_capped() -> None:
+    """T-017: frames round-robin over the pages and the job cap refuses."""
+    render = _load_module("render_video")
+    times = [0.0, 0.1, 0.2, 0.3, 0.4]
+    plan = render.capture_plan(times, 2)
+    assert [index for index, _ in plan[0]] == [0, 2, 4]
+    assert [index for index, _ in plan[1]] == [1, 3]
+    flat = [item for page in plan for item in page]
+    assert sorted(flat, key=lambda item: item[0]) == list(enumerate(times))
+    single = render.capture_plan(times, 1)
+    assert len(single) == 1 and single[0] == [(i, t) for i, t in enumerate(times)]
+    with pytest.raises(render.RenderError):
+        render.capture_plan(times, 0)
+    with pytest.raises(render.RenderError):
+        render.capture_plan(times, 17)
+
+
+def _fixture_tokens_package(tmp_path: Path) -> Path:
+    """A fixture design-token package: one tokens.css with :root variables."""
+    package = tmp_path / "arbora-design-tokens"
+    package.mkdir()
+    (package / "tokens.css").write_text(
+        ":root {\n  --background: #e9ede5;\n  --foreground: #111111;\n"
+        "  --primary: #04bd88;\n}\n",
+        encoding="utf-8",
+    )
+    return package
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R011")
+def test_repository_template_is_pure_and_token_driven(tmp_path: Path) -> None:
+    """T-011: nine kinds, tokens from the manifest, no vendored token copy."""
+    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
+    assert "window.renderAtTime" in text
+    assert "window.__ASSETS_READY" in text
+    kinds_block = text.split("const SCENE_KINDS = [", 1)[1].split("]", 1)[0]
+    for kind in (
+        "title",
+        "diagram",
+        "code",
+        "stat",
+        "chain",
+        "terminal",
+        "quote",
+        "endcard",
+        "canopy",
+    ):
+        assert f'"{kind}"' in kinds_block
+    # Colors and type arrive through manifest.tokens set on the root element.
+    assert "manifest.tokens" in text
+    assert "setProperty" in text
+    # The skill vendors no copy of the design tokens.
+    assert not list(SKILL_DIR.rglob("tokens.css"))
+    assert not list(SKILL_DIR.rglob("tokens.json"))
+    narrate = _load_module("narrate")
+    tokens = narrate.design_tokens(_fixture_tokens_package(tmp_path))
+    assert tokens == {
+        "--background": "#e9ede5",
+        "--foreground": "#111111",
+        "--primary": "#04bd88",
+    }
+    empty = tmp_path / "empty-package"
+    empty.mkdir()
+    with pytest.raises(narrate.NarrateError, match="MISSING_TOKENS"):
+        narrate.design_tokens(empty)
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R015")
+def test_skill_documents_the_repository_recipe() -> None:
+    """T-018: the skill teaches the repository video end to end."""
+    text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    assert "## Repository videos" in text
+    section = text.split("## Repository videos", 1)[1].split("\n## ", 1)[0]
+    assert "--init --style repository" in section
+    assert "--repo" in section
+    assert "--usecases" in section
+    assert "repo_scene.html" in section
+    # The variety rule: kind cap, hash distance, mandatory audit record.
+    assert "--max-kind-seconds" in section
+    assert "--min-hash-distance" in section
+    assert "audit.json" in section
+    # A worked example anchors the recipe.
+    assert "Worked example" in section
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R015")
+def test_repository_eval_grades_scene_variety() -> None:
+    """T-019: the repository-video eval grades scene variety from the sheet."""
+    rows = [
+        json.loads(line)
+        for line in (SKILL_DIR / "evals" / "prompts.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if line.strip()
+    ]
+    repo_rows = [row for row in rows if "repository" in row["id"]]
+    assert len(repo_rows) == 1
+    grader = repo_rows[0]["grader"]
+    assert grader["kind"] == "audit_sheet"
+    assert "scene_variety" in grader["checks"]
+    assert grader["reads"] == "project/audit.json"
+    assert "audit sheet" in repo_rows[0]["prompt"].lower()

@@ -60,3 +60,12 @@ steps:
     H.264 with AAC audio.'
   on_failure: Install the Chromium binary the renderer hint names, or lower
     `--fps`, and rerun; never overwrite the master in place.
+evals:
+- id: explainer-video-repository-variety
+  prompt: Render a repository video for a repository with the explainer-video
+    skill, then grade its audit sheet for scene variety before the master.
+  grader:
+    kind: audit_sheet
+    checks:
+    - scene_variety
+    reads: project/audit.json
