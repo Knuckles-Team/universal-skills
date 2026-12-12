@@ -510,7 +510,9 @@ def design_tokens(package_dir: Path) -> dict:
 
     The caller names the package path of the installed design-token package;
     this reads its ``tokens.css`` and returns the ``:root`` variables the
-    repository scene page sets on the document root. The skill vendors no
+    repository scene page sets on the document root. Theme overrides such as
+    a ``.dark`` block are the caller's choice to apply, never part of the
+    default the page paints. The skill vendors no
     copy of the tokens, so the package stays the single source of truth.
     """
     css_path = package_dir / "tokens.css"
@@ -520,7 +522,15 @@ def design_tokens(package_dir: Path) -> dict:
             f"{package_dir}"
         )
     tokens: dict = {}
+    in_root = False
     for line in css_path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if not in_root:
+            if stripped.startswith(":root"):
+                in_root = True
+            continue
+        if stripped == "}":
+            break
         match = TOKEN_VAR.match(line)
         if match:
             tokens[match.group(1)] = match.group(2).strip()

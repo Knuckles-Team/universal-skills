@@ -25,6 +25,7 @@ reaches the network, a browser or a voice engine.
 | T-018 | US-EXPLAINER-VIDEO-R015 | Unit | the SKILL.md text and `evals/prompts.jsonl` | `test_skill_documents_the_repository_recipe` finds the Repository videos section with recipe, variety rule and worked example. |
 | T-019 | US-EXPLAINER-VIDEO-R015 | Unit | `evals/prompts.jsonl` of the skill | `test_repository_eval_grades_scene_variety` finds the repository-video eval row and its grader reading scene variety from the audit sheet. |
 | T-020 | US-EXPLAINER-VIDEO-R013 | Unit | `_capture_stills` under one event loop | `test_audit_capture_runs_inside_one_event_loop` finds the audit capture awaiting inside the caller's loop: it reaches the engine import refusal instead of nesting a second loop, which the audit sheet needs before every full render. |
+| T-021 | US-EXPLAINER-VIDEO-R011 | Unit | the repository template source | `test_repository_template_repaints_on_every_beat` finds the scene rebuild keyed on the beat: two beats of one kind in a row repaint from their own data instead of keeping the first beat's scene. |
 
 ## Negative and boundary cases
 
@@ -60,3 +61,5 @@ reaches the network, a browser or a voice engine.
 `uv run --frozen --no-sync pytest tests/test_explainer_video.py -q` and the
 repository gates: `uvx pre-commit run --all-files`, which include the atomicity,
 frontmatter, budget, catalog, compile and full-suite hooks.
+| T-022 | US-EXPLAINER-VIDEO-R011 | Unit | `design_tokens` over a package with a theme override | `test_design_tokens_read_the_root_theme_only` finds the reader returning the `:root` set: a `.dark` override never leaks into the tokens the scene page paints. |
+| T-023 | US-EXPLAINER-VIDEO-R013 | Unit | `variety_findings` at the default distance | `test_variety_gate_default_separates_distinct_stills` finds the calibrated default passing two distinct stills and refusing two frozen ones: a 9x8 grid read every text-centric scene as near-identical, so the hash is 256 bits over a 17x16 grid. |

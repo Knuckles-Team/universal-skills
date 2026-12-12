@@ -672,6 +672,29 @@ def test_variety_gate_names_the_span() -> None:
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R013")
+def test_variety_gate_default_separates_distinct_stills() -> None:
+    """T-023: the default distance passes distinct scenes, stalls on frozen ones."""
+    render = _load_module("render_video")
+    distinct = render.variety_findings(
+        [],
+        [1.0, 2.0],
+        [_gradient_png(), _checker_png()],
+        12.0,
+        render.DEFAULT_MIN_HASH_DISTANCE,
+    )
+    assert distinct == []
+    stalled = render.variety_findings(
+        [],
+        [1.0, 2.0],
+        [_gradient_png(), _gradient_png()],
+        12.0,
+        render.DEFAULT_MIN_HASH_DISTANCE,
+    )
+    assert len(stalled) == 1
+    assert "near-identical" in stalled[0]
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R013")
 def test_audit_record_gates_the_render(tmp_path: Path) -> None:
     """T-016: the full render refuses a missing or stale audit record."""
     render = _load_module("render_video")
@@ -781,6 +804,34 @@ def test_repository_template_is_pure_and_token_driven(tmp_path: Path) -> None:
     empty.mkdir()
     with pytest.raises(narrate.NarrateError, match="MISSING_TOKENS"):
         narrate.design_tokens(empty)
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R011")
+def test_design_tokens_read_the_root_theme_only(tmp_path: Path) -> None:
+    """T-022: a dark theme override never leaks into the manifest tokens."""
+    package = tmp_path / "pkg"
+    package.mkdir()
+    (package / "tokens.css").write_text(
+        ":root {\n  --background: #e9ede5;\n  --card: #f7f8f2;\n}\n"
+        ".dark {\n  --background: #121c17;\n  --card: #1c2a22;\n}\n",
+        encoding="utf-8",
+    )
+    narrate = _load_module("narrate")
+    assert narrate.design_tokens(package) == {
+        "--background": "#e9ede5",
+        "--card": "#f7f8f2",
+    }
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R011")
+def test_repository_template_repaints_on_every_beat() -> None:
+    """T-021: consecutive beats of one kind repaint from their own data."""
+    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
+    # The scene rebuild keys on the beat, not the kind: two terminal beats in
+    # a row must not keep the first beat's window and output.
+    assert "if (state.beat === beat && state.box) return;" in text
+    assert "state.beat = beat;" in text
+    assert "const state = { manifest: null, beat: null," in text
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R015")

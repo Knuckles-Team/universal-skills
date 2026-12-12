@@ -96,9 +96,9 @@
   .stat-bar { height: 14px; border-radius: 7px; margin-top: 18px;
     background: var(--primary, #04bd88); width: 0; }
   .chain-row { display: flex; align-items: center; gap: 0; }
-  .chain-node { padding: 18px 22px; border-radius: var(--radius-surface, 12px);
-    background: var(--card, #f7f8f2); border: 2px solid var(--ring, #245f70);
-    font-size: 30px; font-weight: 700; }
+  .chain-node { padding: 26px 30px; border-radius: var(--radius-surface, 12px);
+    background: var(--popover, #ffffff); border: 3px solid var(--ring, #245f70);
+    font-size: 34px; font-weight: 700; }
   .chain-class { display: block; font-size: 22px; font-weight: 400;
     color: var(--muted-foreground, #738170); }
   .chain-join { width: 0; height: 6px; background: var(--border, #c5cfc1);
@@ -119,8 +119,8 @@
     var(--muted-foreground, #738170); white-space: pre-wrap; }
   .quote-text { font-size: 76px; font-weight: 700; line-height: 1.25;
     text-align: center; color: var(--foreground, #111111); }
-  .card { background: var(--card, #f7f8f2); border: 1px solid
-    var(--border, #c5cfc1); border-radius: var(--radius-chrome, 16px);
+  .card { background: var(--popover, #ffffff); border: 2px solid
+    var(--ring, #245f70); border-radius: var(--radius-chrome, 16px);
     padding: 44px 52px; box-shadow: var(--elevation-1, 0 2px 8px rgba(17,17,17,0.12)); }
   .card-repo { font-size: 56px; font-weight: 800; }
   .card-desc { font-size: 32px; color: var(--muted-foreground, #738170);
@@ -158,7 +158,7 @@ const SCENE_KINDS = [
   "endcard", "canopy",
 ];
 
-const state = { manifest: null, kind: null, box: null };
+const state = { manifest: null, beat: null, kind: null, box: null };
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -496,11 +496,12 @@ function setKind(beat) {
   if (SCENE_KINDS.indexOf(kind) < 0) {
     throw new Error("scene kind " + kind + " is not a repository scene kind");
   }
-  if (kind === state.kind && state.box) return;
+  if (state.beat === beat && state.box) return;
   const sceneRoot = document.getElementById("scene");
   sceneRoot.textContent = "";
   const built = BUILDERS[kind](scene.data || {});
   sceneRoot.appendChild(built.box);
+  state.beat = beat;
   state.kind = kind;
   state.box = built.box;
   state.update = built.update;

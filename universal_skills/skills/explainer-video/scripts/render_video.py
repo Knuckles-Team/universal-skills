@@ -40,7 +40,7 @@ FPS_RANGE = (1, 120)
 SIZE_RANGE = (16, 8192)
 CRF_RANGE = (0, 51)
 DEFAULT_KIND_CAP = 12.0
-DEFAULT_MIN_HASH_DISTANCE = 6
+DEFAULT_MIN_HASH_DISTANCE = 10
 MAX_JOBS = 16
 
 
@@ -352,11 +352,16 @@ def _png_gray_grid(png: bytes, cols: int = 9, rows: int = 8) -> list[list[int]]:
 
 
 def dhash(png: bytes) -> int:
-    """A 64-bit difference hash of one still: gradient direction per cell."""
-    grid = _png_gray_grid(png)
+    """A 256-bit difference hash of one still: gradient direction per cell.
+
+    The grid is 17x16 so a text band on a flat background still flips enough
+    cells for two different scenes to separate; a 9x8 grid read every
+    text-centric scene as near-identical.
+    """
+    grid = _png_gray_grid(png, 17, 16)
     bits = 0
-    for y in range(8):
-        for x in range(8):
+    for y in range(16):
+        for x in range(16):
             bits = (bits << 1) | (1 if grid[y][x] < grid[y][x + 1] else 0)
     return bits
 

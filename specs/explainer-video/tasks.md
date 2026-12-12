@@ -20,3 +20,6 @@
 - [ ] T018 US-EXPLAINER-VIDEO-R015 Document the repository recipe in SKILL.md and bind `test_skill_documents_the_repository_recipe`.
 - [ ] T019 US-EXPLAINER-VIDEO-R015 Add the repository eval row and bind `test_repository_eval_grades_scene_variety`.
 - [ ] T020 US-EXPLAINER-VIDEO-R013 Fix the nested event loop in the audit capture and bind `test_audit_capture_runs_inside_one_event_loop`.
+- [ ] T021 US-EXPLAINER-VIDEO-R011 Repaint the repository scene on every beat and bind `test_repository_template_repaints_on_every_beat`.
+- [ ] T022 US-EXPLAINER-VIDEO-R011 Read only the `:root` theme in `design_tokens` and bind `test_design_tokens_read_the_root_theme_only`.
+- [ ] T023 US-EXPLAINER-VIDEO-R013 Recalibrate the difference hash to 256 bits over a 17x16 grid and bind `test_variety_gate_default_separates_distinct_stills`.
