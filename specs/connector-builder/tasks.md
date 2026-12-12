@@ -56,3 +56,13 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T052 US-CONNECTOR-BUILDER-R017.7 Every variant starts at the standard.
 - [ ] T053 US-CONNECTOR-BUILDER-R018 Pages publication configures Pages for the connector pipeline.
 - [x] T054 US-CONNECTOR-BUILDER-R019 The generated documentation layout matches the connector workflow defaults.
+- [ ] T055 US-CONNECTOR-BUILDER-R020 One-shot generation from a connector brief (rollup).
+- [ ] T056 US-CONNECTOR-BUILDER-R020.1 The brief is one schema-validated document.
+- [ ] T057 US-CONNECTOR-BUILDER-R020.2 The fleet name follows the creative-name rule and the lookup refuses when it cannot complete.
+- [ ] T058 US-CONNECTOR-BUILDER-R020.3 The REST recipe generates one SDK client per upstream.
+- [ ] T059 US-CONNECTOR-BUILDER-R020.4 The CLI recipe generates bounded, sandboxed vectors with artifacts.
+- [ ] T060 US-CONNECTOR-BUILDER-R020.5 The brief names its record classes and their catalog parents.
+- [ ] T061 US-CONNECTOR-BUILDER-R020.6 The generated spec states the fleet joins.
+- [ ] T062 US-CONNECTOR-BUILDER-R020.7 The contracts module is the aggregator, from the start, inside the KISS cap.
+- [ ] T063 US-CONNECTOR-BUILDER-R020.8 The generated repository is hook-clean and needs no hand edit.
+- [ ] T064 US-CONNECTOR-BUILDER-R021 The skill document is short and the rationale lives in the reference.

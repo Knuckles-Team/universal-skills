@@ -141,4 +141,5 @@ API-based tools are the default. `--upstream-proxy` adds `upstreams.py`, which d
 
 ## Amendments
 
+- 2026-12-11: One-shot brief mode (`--brief`), the `<creative-name>-connector` naming rule with its two-lookup name check, catalog-selected ontology parents with the engine-equivalent orphan check, the aggregated contracts module inside the KISS cap, the cross-connector use cases section and the hard cutover to the typed `RefusalError` guard (rows R020, R021, and the amendments to R011.8, R017.1, R017.5, R017.6). The skill document shortens to the brief format and the five commands; the rationale moves to `reference/`.
 - 2026-12-10: Renamed the skill from `mcp-builder` to `connector-builder`. The directory, frontmatter name, pyproject extra, CI job, test files and docs carry the new name. Spec IDs migrate from `US-MCP-BUILDER-*` to `US-CONNECTOR-BUILDER-*`. The keys of `.config/spec-legacy-landings.json` keep their landing commits under the migrated keys. The old name joins the retirement set in `tests/test_connector_builder_retirement.py`. No scaffold behavior changes.
