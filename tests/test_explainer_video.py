@@ -672,6 +672,26 @@ def test_variety_gate_names_the_span() -> None:
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R013")
+def test_variety_gate_sees_thin_strokes() -> None:
+    """T-024: block means keep thin glyph strokes out of the hash's blind spot."""
+    render = _load_module("render_video")
+
+    def stroke_png(x0: int) -> bytes:
+        from PIL import Image
+
+        image = Image.new("RGB", (512, 512), (255, 255, 255))
+        for y in range(512):
+            image.putpixel((x0, y), (0, 0, 0))
+            image.putpixel((x0 + 1, y), (0, 0, 0))
+        return _png_bytes(image)
+
+    assert (
+        render.hamming(render.dhash(stroke_png(24)), render.dhash(stroke_png(240)))
+        >= render.DEFAULT_MIN_HASH_DISTANCE
+    )
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R013")
 def test_variety_gate_default_separates_distinct_stills() -> None:
     """T-023: the default distance passes distinct scenes, stalls on frozen ones."""
     render = _load_module("render_video")

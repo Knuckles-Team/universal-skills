@@ -23,3 +23,4 @@
 - [ ] T021 US-EXPLAINER-VIDEO-R011 Repaint the repository scene on every beat and bind `test_repository_template_repaints_on_every_beat`.
 - [ ] T022 US-EXPLAINER-VIDEO-R011 Read only the `:root` theme in `design_tokens` and bind `test_design_tokens_read_the_root_theme_only`.
 - [ ] T023 US-EXPLAINER-VIDEO-R013 Recalibrate the difference hash to 256 bits over a 17x16 grid and bind `test_variety_gate_default_separates_distinct_stills`.
+- [ ] T024 US-EXPLAINER-VIDEO-R013 Sample the dHash grid as block means and bind `test_variety_gate_sees_thin_strokes`.

@@ -269,7 +269,9 @@ def scene_spans(manifest: dict) -> list[dict]:
 def _png_gray_grid(png: bytes, cols: int = 9, rows: int = 8) -> list[list[int]]:
     """Decode a PNG to a small grayscale grid, stdlib only, for the dHash.
 
-    Screenshots are 8-bit RGB or RGBA; the grid samples one pixel per cell.
+    Screenshots are 8-bit RGB or RGBA; each grid cell is the block mean of
+    its pixel box, so thin glyph strokes carry their mass into the hash
+    instead of falling between single-pixel sample points and vanishing.
     """
     if png[:8] != b"\x89PNG\r\n\x1a\n":
         raise RenderError("the audit still is not a PNG")
@@ -334,20 +336,28 @@ def _png_gray_grid(png: bytes, cols: int = 9, rows: int = 8) -> list[list[int]]:
         rows_out.append(list(line))
         previous = line
     grid: list[list[int]] = []
+    col_edges = [gx * width // cols for gx in range(cols)] + [width]
+    row_edges = [gy * height // rows for gy in range(rows)] + [height]
+    gray_rows: list[list[int]] = []
+    for row in rows_out:
+        if channels >= 3:
+            gray_rows.append(
+                [
+                    (row[i] * 299 + row[i + 1] * 587 + row[i + 2] * 114) // 1000
+                    for i in range(0, width * channels, channels)
+                ]
+            )
+        else:
+            gray_rows.append(list(row))
     for gy in range(rows):
-        y = min(height - 1, gy * height // rows)
-        row = rows_out[y]
-        grid.append([])
-        for gx in range(cols):
-            x = min(width - 1, gx * width // cols)
-            base = x * channels
-            if channels >= 3:
-                gray = (
-                    row[base] * 299 + row[base + 1] * 587 + row[base + 2] * 114
-                ) // 1000
-            else:
-                gray = row[base]
-            grid[-1].append(gray)
+        y0, y1 = row_edges[gy], row_edges[gy + 1]
+        band = gray_rows[y0:y1]
+        grid.append(
+            [
+                sum(sum(b[c0:c1]) for b in band) // ((y1 - y0) * (c1 - c0))
+                for c0, c1 in zip(col_edges, col_edges[1:])
+            ]
+        )
     return grid
 
 
