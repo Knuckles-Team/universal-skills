@@ -4,7 +4,7 @@ description: >-
   Prepares a live stream broadcast title, updates style details, announces the live stream, and engages the audience using owncast-agent tools.
 metadata:
   spec_digest: '962e9be825f3b81df5e48240042f16ef2ffdf98ffa14e4068a5330a5bf9241f9'
-  version: '1.7.4'
+  version: '1.8.0'
   skill_type: workflow
   domain: social-workflows
   agent: content_strategist

@@ -5,7 +5,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '9ed784fb2a2b3e5c8287c350678c07f94f375697953a79faf007171dcc248d55'
-  version: '1.7.4'
+  version: '1.8.0'
   domain: development
   skill_type: skill
   tags: [refactor, architecture, simplification, coupling, gates, spec-kit]

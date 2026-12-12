@@ -4,7 +4,7 @@ description: "Generate a custom checklist for the current feature based on user 
 license: MIT
 metadata:
   spec_digest: '51b19285cd0c8870eccd93246d13bdd2f1f7ab2c9d7ab52dde1e44942c6cc6d4'
-  version: '1.7.4'
+  version: '1.8.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
   domain: development

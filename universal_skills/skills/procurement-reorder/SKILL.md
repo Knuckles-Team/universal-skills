@@ -7,7 +7,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '73936ce79582fa7e65c77402dbeccfa9d46c28eb1ca096fd2b6bc8a2725f2967'
-  version: '1.7.4'
+  version: '1.8.0'
   domain: business-roles
   skill_type: skill
   tags: [procurement, inventory, purchase-order, reorder]

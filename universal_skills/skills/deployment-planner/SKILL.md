@@ -4,7 +4,7 @@ description: >-
   Plan service placement and deployment for Docker Swarm, Kubernetes, or standalone clusters: hardware discovery, tier classification, placement scoring, deployment blueprints, data-aware migration plans. Use when deploying to a new cluster, rebalancing, capacity planning, or asking where a service should run. Do NOT use for single-container debugging (container-health-check).
 metadata:
   spec_digest: '7ed8c20acbbe6d6de1c92f8448171cc4afe11813175b8ed61ee31adae038b888'
-  version: '1.7.4'
+  version: '1.8.0'
   skill_type: skill
   domain: infrastructure
   tags:

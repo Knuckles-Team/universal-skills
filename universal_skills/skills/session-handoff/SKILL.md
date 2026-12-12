@@ -5,7 +5,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: '9c49c04dc79a440a1cec3995fdc65e6783932ec05a95a0bab217523f4530e785'
-  version: '1.7.4'
+  version: '1.8.0'
   domain: core
   skill_type: skill
   tags: [handoff, context, session, resumption, continuity, memory]

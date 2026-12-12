@@ -4,7 +4,7 @@ description: >-
   Extracts anomalous execution traces and success rates from Langfuse, then ingests them into the Knowledge Graph as ExecutionSummary and PerformanceAnomaly nodes.
 metadata:
   spec_digest: '62dc044f752743bb81ae2e6324242adbb002c1cd610fa8a722b6d4abe7bcd29a'
-  version: '1.7.4'
+  version: '1.8.0'
   skill_type: workflow
   domain: ops-workflows
   agent: operations_coordinator

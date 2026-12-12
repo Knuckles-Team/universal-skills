@@ -4,7 +4,7 @@ license: Apache-2.0
 description: Make a new episode in a proven video style - Collage Explainer, Finance Explainer, Animated Science Explainer, 3D Brand Explainer, 3D True Crime - on the person's topic. Use for "an episode of", "in the style of", "sample this style", 「用这个风格做一集」. One video to copy is reverse-any-video.
 metadata:
   spec_digest: '0ec8bd6904027493c672964c304a6f8338673a654387090056d263c2c4cf51e2'
-  version: '1.7.4'
+  version: '1.8.0'
   domain: creative
   skill_type: skill
 ---

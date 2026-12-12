@@ -4,7 +4,7 @@ license: Apache-2.0
 description: Read first to make, edit, animate or render any video with HyperFrames (HTML rendered to video), including launch films, explainers, music videos, charts, maps, vertical clips, title cards, captions and overlays. Holds the render contract, the work loop and what each kind of video needs.
 metadata:
   spec_digest: 'f429635ea771c6ceb497be6690bde7f2c973885802730d81620a3cc6c02bd59c'
-  version: '1.7.4'
+  version: '1.8.0'
   domain: creative
   skill_type: skill
 ---

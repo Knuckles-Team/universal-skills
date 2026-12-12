@@ -8,7 +8,7 @@ description: >-
   path is free and local; paid voices enter only as user-supplied audio files.
 license: MIT
 metadata:
-  version: '1.7.4'
+  version: '1.8.0'
   spec_digest: 'e0284e92f971a3987ec8a07b25f148c339e5dc13fee4b0e894e9c352738eb64b'
   author: Knuckles-Team
   domain: creative

@@ -6,7 +6,7 @@ description: >-
   Delegates to the native engine (research_artifact action=inquire) so the prompts never drift.
 metadata:
   spec_digest: '914a43f36b436c78ff58400f85ce6eaafe1ba29affa20210a64bf40d4ba0b982'
-  version: '1.7.4'
+  version: '1.8.0'
   skill_type: workflow
   domain: research-workflows
   agent: research_coordinator

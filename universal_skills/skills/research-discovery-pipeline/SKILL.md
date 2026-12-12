@@ -4,7 +4,7 @@ description: >-
   Search for papers, explore categories, and download relevant publications for offline analysis.
 metadata:
   spec_digest: '3838911f3255dacf37b4cae15a2b8e927bef0639ba0f589a069f035e36ba7a11'
-  version: '1.7.4'
+  version: '1.8.0'
   skill_type: workflow
   domain: research-workflows
   agent: research_coordinator

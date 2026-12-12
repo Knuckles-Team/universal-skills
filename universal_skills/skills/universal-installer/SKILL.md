@@ -5,7 +5,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: 'ff3de436936c34da48af2004fdf7f757d392698117db97ca88f84e9ad1e3ca16'
-  version: '1.7.4'
+  version: '1.8.0'
   author: Knuckles-Team
   supersedes: skill-installer
   domain: core

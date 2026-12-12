@@ -5,7 +5,7 @@ description: >-
   Supports MVO, Risk Parity, and Black-Litterman optimization.
 metadata:
   spec_digest: '47824c0da0871db9a943085a9067dd517444ed6c46ffdcde9488a330f5c7040b'
-  version: '1.7.4'
+  version: '1.8.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
   domain: finance-workflows
