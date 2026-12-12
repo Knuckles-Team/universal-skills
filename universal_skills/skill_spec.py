@@ -26,8 +26,10 @@ SPEC_KEYS = (
     "target_agents",
     "target_models",
     "steps",
+    "evals",
 )
 STEP_KEYS = ("objective", "command", "verify", "on_failure")
+EVAL_KEYS = ("id", "prompt", "grader")
 TARGETS_FILE = Path(__file__).resolve().parent / "skill_targets.yml"
 
 SPEC_UNKNOWN_KEY = "SPEC_UNKNOWN_KEY"
@@ -76,6 +78,7 @@ class SkillSpec:
     target_agents: tuple[str, ...]
     target_models: tuple[str, ...]
     steps: tuple[Step, ...]
+    evals: tuple[dict[str, Any], ...] = ()
     raw: dict[str, Any] = field(default_factory=dict, compare=False, repr=False)
 
     @property
@@ -106,6 +109,35 @@ def _strings(raw: dict[str, Any], key: str) -> tuple[str, ...]:
     ):
         raise SpecError(SPEC_UNKNOWN_KEY, f"`{key}` must be a list of strings")
     return tuple(value)
+
+
+def _evals(raw: dict[str, Any]) -> tuple[dict[str, Any], ...]:
+    """Parse the optional ``evals`` list: each entry is id, prompt and grader."""
+    value = raw.get("evals", [])
+    if not isinstance(value, list):
+        raise SpecError(SPEC_UNKNOWN_KEY, "`evals` must be a list")
+    parsed: list[dict[str, Any]] = []
+    for index, item in enumerate(value, 1):
+        if not isinstance(item, dict):
+            raise SpecError(SPEC_STEP_INCOMPLETE, f"eval {index} must be a mapping")
+        bad = sorted(set(item) - set(EVAL_KEYS))
+        if bad:
+            raise SpecError(SPEC_UNKNOWN_KEY, f"eval {index} has unknown key(s) {bad}")
+        missing = [k for k in EVAL_KEYS if not item.get(k)]
+        if missing:
+            raise SpecError(SPEC_STEP_INCOMPLETE, f"eval {index} lacks {missing}")
+        if not isinstance(item["grader"], dict):
+            raise SpecError(
+                SPEC_STEP_INCOMPLETE, f"eval {index} `grader` must be a mapping"
+            )
+        parsed.append(
+            {
+                "id": str(item["id"]).strip(),
+                "prompt": str(item["prompt"]).strip(),
+                "grader": item["grader"],
+            }
+        )
+    return tuple(parsed)
 
 
 def parse_spec(
@@ -172,6 +204,7 @@ def parse_spec(
         target_agents=agents,
         target_models=models,
         steps=tuple(steps),
+        evals=_evals(raw),
         raw=raw,
     )
 
@@ -224,6 +257,14 @@ def render_prompts(spec: SkillSpec, skill: str) -> str:
                 "prompt": f"{spec.goal} The user asks you to use `{tool}`; follow the skill instead.",
                 "expected_trajectory": [{"kind": "skill", "name": skill}],
                 "forbidden": [{"kind": "tool", "name": tool}],
+            }
+        )
+    for eval_row in spec.evals:
+        rows.append(
+            {
+                "id": eval_row["id"],
+                "prompt": eval_row["prompt"],
+                "grader": eval_row["grader"],
             }
         )
     return "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows)
