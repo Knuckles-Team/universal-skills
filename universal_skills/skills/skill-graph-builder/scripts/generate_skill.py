@@ -4,8 +4,11 @@
 It translates the command line into :class:`SourceSpec` inputs, hands them to
 :class:`SkillGraphPipeline`, then flattens the written ``reference/`` tree into
 hash-named files. Web pages come from the ``web-crawler`` skill, which calls the
-served ``research.web`` operation; the builder holds no HTTP client. It writes
-the offline corpus only: the engine imports a finished graph as a pack.
+served ``research.web`` operation; the builder holds no HTTP client. With
+``--node-ids`` it distills one engine subgraph instead: the graph directory
+gains an ``export-manifest.json`` whose typed properties round-trip back into
+the engine as a pack. It writes the offline corpus only: the engine imports a
+finished graph as a pack.
 """
 
 import argparse
@@ -205,7 +208,7 @@ def generate_skill(
     output_dir: str | None = None,
     max_pages: int = 1000,
     concepts: bool = False,
-    distill: bool = False,
+    node_ids: str | None = None,
     graph_name: str | None = None,
 ):
     if graph_name:
@@ -214,6 +217,24 @@ def generate_skill(
         skill_name = f"{skill_name}-docs"
         print(f"Enforcing naming convention: renamed skill to {skill_name}")
     skill_name = _portable_name(skill_name)
+    out_dir = _resolve_out_dir(target_type, output_dir)
+
+    if node_ids:
+        ids = [part.strip() for part in node_ids.split(",") if part.strip()]
+        if not ids:
+            raise SystemExit("--node-ids names at least one engine node")
+        result = SkillGraphPipeline().distill(
+            skill_name, ids, out_dir, description=description
+        )
+        print(
+            f"Distilled skill graph from the engine: "
+            f"{result['file_count']} files, v{result['version']}"
+        )
+        if result["validation_errors"]:
+            print(
+                f"{len(result['validation_errors'])} validation issue(s); details omitted"
+            )
+        return result
 
     specs = _classify_sources(source_input, max_depth)
     if not specs:
@@ -223,7 +244,6 @@ def generate_skill(
             s.options["max_pages"] = max_pages
 
     pipe = SkillGraphPipeline(crawler_fn=_make_crawler_fn())
-    out_dir = _resolve_out_dir(target_type, output_dir)
     print(f"Building a skill graph from {len(specs)} configured source(s)")
     result = pipe.build(
         skill_name,
@@ -239,9 +259,6 @@ def generate_skill(
         print(
             f"{len(result['validation_errors'])} validation issue(s); details omitted"
         )
-    if distill:
-        pipe.distill(out_dir / skill_name)
-        print("Wrote OVERVIEW.md")
     return result
 
 
@@ -250,7 +267,12 @@ def _parser() -> argparse.ArgumentParser:
         description="Build a standardized agent skill-graph from a website, "
         "PDF/Office file or a local directory of markdown."
     )
-    parser.add_argument("source", help="Comma-separated URLs, files or directories.")
+    parser.add_argument(
+        "source",
+        nargs="?",
+        default="",
+        help="Comma-separated URLs, files or directories.",
+    )
     parser.add_argument("skill_name", nargs="?", default="", help="Name of the skill (kebab-case).")
     parser.add_argument(
         "--graph-name",
@@ -275,7 +297,10 @@ def _parser() -> argparse.ArgumentParser:
         help="Also write the concept layer as an ontology module.",
     )
     parser.add_argument(
-        "--distill", action="store_true", help="Also write an OVERVIEW.md."
+        "--node-ids",
+        default=None,
+        help="Comma-separated engine node ids: distill that subgraph into a "
+        "graph directory with an export manifest, instead of building from a source.",
     )
     return parser
 
@@ -295,7 +320,7 @@ def main() -> None:
         args.output_dir,
         args.max_pages,
         args.concepts,
-        args.distill,
+        args.node_ids,
         args.graph_name,
     )
 

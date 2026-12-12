@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .export import MANIFEST_NAME
 from .models import AcquiredDoc, SourceSpec
 
 SCHEMA = "skill-graph-sources/v1"
@@ -27,7 +28,12 @@ def content_hash(docs: list[AcquiredDoc]) -> str:
 def source_entry(
     spec: SourceSpec, docs: list[AcquiredDoc], fetched_at: str
 ) -> dict[str, Any]:
-    extractor = "crawler" if spec.kind == "web" else "local-reader"
+    if spec.kind == "web":
+        extractor = "crawler"
+    elif spec.kind == "kg_query":
+        extractor = "engine-export"
+    else:
+        extractor = "local-reader"
     return {
         "kind": spec.kind,
         "uri": spec.uri,
@@ -47,6 +53,12 @@ def file_entries(
         data = (skill_dir / section["path"]).read_bytes()
         entries.append(
             {"path": section["path"], "sha256": digest(data), "bytes": len(data)}
+        )
+    export = skill_dir / MANIFEST_NAME
+    if export.is_file():
+        data = export.read_bytes()
+        entries.append(
+            {"path": MANIFEST_NAME, "sha256": digest(data), "bytes": len(data)}
         )
     return entries
 

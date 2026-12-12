@@ -18,8 +18,10 @@ import asyncio
 import hashlib
 import importlib.metadata
 import os
+import shutil
 import signal
 import subprocess
+import tempfile
 import time
 from collections import Counter
 from pathlib import Path
@@ -77,7 +79,11 @@ async def engine(tmp_path: Path) -> Any:
             "the medulla server binary is not installed; the served "
             "ConnectorPack.Import path needs a loopback engine"
         )
-    socket_path = tmp_path / "medulla.sock"
+    # The engine refuses a socket path over the platform sun_path limit, which
+    # a deep TMPDIR can push a pytest tmp_path past; the socket lives in a
+    # short-lived short directory, the persistence under the pytest tmp_path.
+    socket_dir = Path(tempfile.mkdtemp(prefix="egr"))
+    socket_path = socket_dir / "s.sock"
     persist_dir = tmp_path / "persist"
     persist_dir.mkdir()
     process = subprocess.Popen(
@@ -109,6 +115,7 @@ async def engine(tmp_path: Path) -> Any:
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
+        shutil.rmtree(socket_dir, ignore_errors=True)
 
 
 async def _pack() -> Any:

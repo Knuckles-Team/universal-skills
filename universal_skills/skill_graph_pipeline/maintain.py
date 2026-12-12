@@ -1,4 +1,4 @@
-"""Maintenance of a built graph: verify, restyle, distill and read back its sources."""
+"""Maintenance of a built graph: verify, restyle and read back its sources."""
 
 from __future__ import annotations
 
@@ -75,17 +75,3 @@ def restyle(skill_dir: Path) -> None:
     )
     write_index(skill_dir, meta, sections)
     write_sources_manifest(skill_dir, meta, sections)
-
-
-def distill(skill_dir: Path) -> Path:
-    """Write ``OVERVIEW.md``: each section's title and headings, built offline."""
-    meta = _meta_from_disk(skill_dir)
-    lines = [f"# {meta['name']} overview", "", meta["description"], ""]
-    for section in meta["sections"]:
-        lines.append(f"## {section['title']}")
-        lines += [f"- {h}" for h in section.get("headings", [])[:6]]
-        lines.append(f"Source: `{section['path']}`")
-        lines.append("")
-    target = skill_dir / "OVERVIEW.md"
-    target.write_text("\n".join(lines), encoding="utf-8")
-    return target

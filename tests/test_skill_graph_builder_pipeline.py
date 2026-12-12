@@ -1,19 +1,27 @@
-"""US-SKILL-GRAPH-BUILDER-R003 and R004: provenance, ontology layer, current owners only."""
+"""US-SKILL-GRAPH-BUILDER-R003 to R005: provenance, ontology layer, current owners, engine export."""
 
 from __future__ import annotations
 
 import ast
+import asyncio
 import hashlib
 import importlib.util
 import json
+import os
 import re
+import shutil
+import signal
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 from rdflib import OWL, RDF, RDFS, Graph, URIRef
 
+from arbora_fixture import CLIENT_DOUBLE, TOKEN, FixtureArbora
 from universal_skills.skill_graph_pipeline import SkillGraphPipeline, SourceSpec
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +31,11 @@ PIPELINE_DIR = ROOT / "universal_skills" / "skill_graph_pipeline"
 CORE = "https://knuckles-team.github.io/ontology/core"
 SOURCE_KINDS = {"web", "pdf", "office", "dir", "url_reader", "rest", "database",
                 "mcp_tool", "generated", "kg_query", "llms"}  # fmt: skip
+#: The loopback engine's no-auth identity, and the connector the round trip
+#: imports its distilled graph under.
+TENANT = "local"
+PRINCIPAL = "principal:sha256:" + hashlib.sha256(b"anonymous").hexdigest()
+ENGINE_CONNECTOR = "skill-graph-roundtrip"
 
 
 def _load_builder():
@@ -131,7 +144,11 @@ def test_builder_imports_no_retired_package(tmp_path: Path) -> None:
     pipe = SkillGraphPipeline()
     graph = Path(pipe.build("verbs-docs", [SourceSpec("dir", str(source))], tmp_path)["skill_dir"])
     assert pipe.status(graph)["state"] == "current"
-    assert pipe.distill(graph).read_text().startswith("# verbs-docs overview")
+    exported = SkillGraphPipeline(
+        subgraph_fn=lambda ids: {"nodes": [{"id": "n1", "properties": {}}], "edges": []}
+    ).distill("export-docs", ["n1"], tmp_path / "exports")
+    assert _gate(Path(exported["skill_dir"])) == []
+    assert (Path(exported["skill_dir"]) / "export-manifest.json").is_file()
     pipe.restyle(graph)
     assert _gate(graph) == []
     (source / "overview.md").write_text("# Overview\n\nChanged.\n")
@@ -176,3 +193,291 @@ def test_pages_of_one_crawl_never_overwrite_each_other(tmp_path: Path) -> None:
     assert result["file_count"] == 6
     assert len(list((Path(result["skill_dir"]) / "reference").iterdir())) == 6
     assert result["validation_errors"] == []
+
+
+#: A research subgraph in the engine's own vocabulary: the statuses and
+#: layers ride as the typed properties of the claim nodes, so the export
+#: carries them without the builder inferring anything.
+EXPORT_SUBGRAPH = {
+    "nodes": [
+        {
+            "id": "claim-1",
+            "properties": {
+                "type": "ResearchClaim",
+                "name": "Conservation holds at every scale",
+                "source_url": "https://docs.example.org/claims/conservation",
+                "status": "Established",
+                "layer": "LayerEmpirical",
+                "text": "# Conservation\n\nIt holds at every scale.\n",
+            },
+        },
+        {
+            "id": "claim-2",
+            "properties": {
+                "type": "ResearchClaim",
+                "name": "The frontier question",
+                "source_url": "https://docs.example.org/claims/frontier",
+                "status": "ActiveFrontier",
+                "layer": "LayerPattern",
+                "text": "# Frontier\n\nStill open.\n",
+            },
+        },
+        {"id": "note-1", "properties": {}},
+    ],
+    "edges": [
+        {
+            "source": "claim-1",
+            "target": "claim-2",
+            "properties": {"relationship": "overlapsTheme", "weight": 1},
+        },
+        {"source": "claim-2", "target": "note-1", "properties": {}},
+    ],
+}
+EXPORT_NODE_IDS = ["claim-1", "claim-2", "note-1"]
+
+
+@pytest.mark.spec("US-SKILL-GRAPH-BUILDER-R005.1")
+def test_export_manifest_carries_typed_properties_verbatim(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Every typed property survives the export byte-for-byte; an
+    empty-properties entry keeps the R001.3 shape."""
+    monkeypatch.syspath_prepend(str(CLIENT_DOUBLE))
+    with FixtureArbora(
+        {"eg.graph.GetSubgraph": lambda params: EXPORT_SUBGRAPH}
+    ) as arbora:
+        monkeypatch.setenv("ARBORA_URL", arbora.url)
+        monkeypatch.setenv("ARBORA_TOKEN", TOKEN)
+        result = SkillGraphPipeline().distill("research-docs", EXPORT_NODE_IDS, tmp_path)
+    graph = Path(result["skill_dir"])
+    assert result["validation_errors"] == []
+    assert _gate(graph) == []
+    assert arbora.ops == ["eg.graph.GetSubgraph"]
+    assert arbora.calls[0][1] == {"node_ids": EXPORT_NODE_IDS}
+    manifest = json.loads((graph / "export-manifest.json").read_text(encoding="utf-8"))
+    assert manifest["schema"] == "skill-graph-export/v1"
+    claim = next(node for node in manifest["nodes"] if node["id"] == "claim-1")
+    assert set(claim) == {"id", "type", "name", "source_url", "properties"}
+    assert claim["type"] == "ResearchClaim"
+    assert claim["name"] == "Conservation holds at every scale"
+    assert claim["source_url"] == "https://docs.example.org/claims/conservation"
+    assert claim["properties"] == EXPORT_SUBGRAPH["nodes"][0]["properties"]
+    note = next(node for node in manifest["nodes"] if node["id"] == "note-1")
+    assert note["properties"] == {}
+    assert note["type"] == "" and note["name"] == "" and note["source_url"] == ""
+    themed, bare = manifest["edges"]
+    assert themed == {
+        "source": "claim-1",
+        "target": "claim-2",
+        "rel_type": "overlapsTheme",
+        "properties": {"relationship": "overlapsTheme", "weight": 1},
+    }
+    assert bare == {
+        "source": "claim-2",
+        "target": "note-1",
+        "rel_type": "",
+        "properties": {},
+    }
+    sources = json.loads((graph / "sources.json").read_text(encoding="utf-8"))
+    (source,) = sources["sources"]
+    assert source["kind"] == "kg_query"
+    assert source["uri"] == "eg.graph.GetSubgraph"
+    assert source["options"] == {"node_ids": EXPORT_NODE_IDS}
+    bodies = "".join(
+        p.read_text(encoding="utf-8") for p in sorted((graph / "reference").glob("*.md"))
+    )
+    assert "Conservation holds at every scale" in bodies
+    bad = {"nodes": [{"id": "bad-1", "properties": {"payload": object()}}], "edges": []}
+    with pytest.raises(ValueError, match="bad-1"):
+        SkillGraphPipeline(subgraph_fn=lambda ids: bad).distill(
+            "refused-docs", ["bad-1"], tmp_path / "refused"
+        )
+    assert not (tmp_path / "refused" / "refused-docs").exists()
+
+
+def _engine_binary() -> str | None:
+    try:
+        from medulla.server_binary import resolve_server_binary
+
+        return resolve_server_binary()
+    except Exception:  # ImportError or ServerBinaryNotFoundError
+        return None
+
+
+async def _connect(process: subprocess.Popen[bytes], socket_path: Path) -> Any:
+    from medulla.client import MedullaClient
+
+    deadline = time.monotonic() + 30.0
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise AssertionError("the loopback engine exited while starting")
+        if socket_path.exists():
+            try:
+                return await asyncio.wait_for(
+                    MedullaClient.connect(socket_path=str(socket_path), auth_mode="none"),
+                    timeout=5.0,
+                )
+            except (OSError, ConnectionError):
+                pass
+        await asyncio.sleep(0.2)
+    raise AssertionError("the loopback engine did not serve its socket in time")
+
+
+@pytest.fixture
+async def engine(tmp_path: Path) -> Any:
+    binary = _engine_binary()
+    if binary is None:
+        pytest.skip(
+            "the medulla server binary is not installed; the served "
+            "ConnectorPack.Import path needs a loopback engine"
+        )
+    # The engine refuses a socket path over the platform sun_path limit, which
+    # a deep TMPDIR can push a pytest tmp_path past; the socket lives in a
+    # short-lived short directory, the persistence under the pytest tmp_path.
+    socket_dir = Path(tempfile.mkdtemp(prefix="egr"))
+    socket_path = socket_dir / "s.sock"
+    persist_dir = tmp_path / "persist"
+    persist_dir.mkdir()
+    process = subprocess.Popen(
+        [
+            binary,
+            "--auth-mode",
+            "none",
+            "--socket-path",
+            str(socket_path),
+            "--persist-dir",
+            str(persist_dir),
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+        # The import binds the connector to the principal allowed to import it.
+        env={**os.environ, "MEDULLA_CONNECTOR_PACK_IMPORTERS": f"{ENGINE_CONNECTOR}={PRINCIPAL}"},
+    )
+    client = None
+    try:
+        client = await _connect(process, socket_path)
+        yield client
+    finally:
+        if client is not None:
+            await client.close()
+        process.send_signal(signal.SIGTERM)
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+        shutil.rmtree(socket_dir, ignore_errors=True)
+
+
+@pytest.mark.spec("US-SKILL-GRAPH-BUILDER-R005.2")
+@pytest.mark.timeout(120)
+async def test_distill_then_pack_import_round_trips_properties(
+    engine: Any, tmp_path: Path
+) -> None:
+    """A distilled graph re-ingested through the pack route carries every
+    property; research statuses and layers survive as properties."""
+    from medulla.connector_pack import (
+        ConnectorPackArchiveBuilder,
+        ConnectorPackClient,
+        ConnectorPackEntryContent,
+        PackProducer,
+    )
+    from medulla.generated.connector_pack import (
+        AgentLibraryMutationContext,
+        McpCatalogSnapshotBinding,
+        PackAnnotations,
+        PackEntryKind,
+        PackImportResultImported,
+        PackRef,
+    )
+
+    result = SkillGraphPipeline(subgraph_fn=lambda ids: EXPORT_SUBGRAPH).distill(
+        "roundtrip-docs", EXPORT_NODE_IDS, tmp_path / "out"
+    )
+    graph = Path(result["skill_dir"])
+    written = (graph / "export-manifest.json").read_bytes()
+    manifest = json.loads(written)
+
+    skill_uri = "skill://roundtrip-docs/SKILL.md"
+    server = ConnectorPackEntryContent(
+        kind=PackEntryKind.MCP_SERVER,
+        uri=f"mcp-server://{ENGINE_CONNECTOR}",
+        name=ENGINE_CONNECTOR,
+        media_type="application/json",
+        body=json.dumps({"name": ENGINE_CONNECTOR, "version": "0.0.1"}, sort_keys=True).encode(),
+    )
+    entries = [
+        ConnectorPackEntryContent(
+            kind=PackEntryKind.SKILL,
+            uri=skill_uri,
+            name="roundtrip-docs",
+            media_type="text/markdown",
+            body=(graph / "SKILL.md").read_bytes(),
+            annotations=PackAnnotations(),
+        )
+    ]
+    for path in sorted(p for p in graph.rglob("*") if p.is_file()):
+        rel = path.relative_to(graph).as_posix()
+        entries.append(
+            ConnectorPackEntryContent(
+                kind=PackEntryKind.SKILL_FILE,
+                uri=f"skill-file://roundtrip-docs/{rel}",
+                name=f"roundtrip-docs/{rel}",
+                media_type="application/json" if rel.endswith(".json") else "text/markdown",
+                body=path.read_bytes(),
+                annotations=PackAnnotations(),
+                references=(PackRef(kind=PackEntryKind.SKILL, uri=skill_uri),),
+            )
+        )
+    archive = ConnectorPackArchiveBuilder.build(server, entries)
+
+    zero = "0" * 64
+    imported = await ConnectorPackClient(engine).import_pack(
+        archive,
+        connector=ENGINE_CONNECTOR,
+        server_package_version="0.0.1",
+        producer=PackProducer(name="skill-graph-builder", version="1.0.0"),
+        catalog=McpCatalogSnapshotBinding(
+            authorization_scope_digest=zero,
+            catalog_generation=1,
+            child_connection_generation=1,
+            configuration_revision=1,
+            snapshot_digest=zero,
+        ),
+        context=AgentLibraryMutationContext(
+            actor_scope=f"{ENGINE_CONNECTOR}:content-import",
+            attempt_nonce=zero,
+            caller_principal=PRINCIPAL,
+            created_at_ms=0,
+            idempotency_key=f"{ENGINE_CONNECTOR}:content-import",
+            policy_decision_id=f"{ENGINE_CONNECTOR}:policy-decision",
+            policy_digest=zero,
+            policy_revision=f"{ENGINE_CONNECTOR}:v1",
+            principal=PRINCIPAL,
+            purpose_id=f"{ENGINE_CONNECTOR}:content-import",
+            request_id=1,
+            tenant_id=TENANT,
+        ),
+    )
+    assert isinstance(imported, PackImportResultImported), imported
+    assert imported.receipt.connector == ENGINE_CONNECTOR
+
+    back = await ConnectorPackClient(engine).content(
+        tenant_id=TENANT,
+        component_id=(
+            f"mcp:{ENGINE_CONNECTOR}/skill_file/roundtrip-docs%2Fexport-manifest.json"
+        ),
+    )
+    assert back.body == written
+    served = json.loads(back.body)
+    served_nodes = {node["id"]: node for node in served["nodes"]}
+    served_edges = {(e["source"], e["target"]): e for e in served["edges"]}
+    for node in manifest["nodes"]:
+        assert served_nodes[node["id"]]["properties"] == node["properties"]
+    for edge in manifest["edges"]:
+        assert served_edges[(edge["source"], edge["target"])]["properties"] == edge["properties"]
+    claim = served_nodes["claim-1"]
+    assert claim["properties"]["status"] == "Established"
+    assert claim["properties"]["layer"] == "LayerEmpirical"
+    assert served_nodes["note-1"]["properties"] == {}

@@ -6,7 +6,7 @@ steps:
 - objective: Pick the source and the output name, and confirm the CLI exists with `python scripts/generate_skill.py
     --help`.
   command: python scripts/generate_skill.py --help
-  verify: The help text lists `--max-pages`, `--distill` and `--concepts`.
+  verify: The help text lists `--max-pages`, `--node-ids` and `--concepts`.
   on_failure: Use the suffixed name in later calls, or pass `--graph-name <name>` to keep an exact name.
 - objective: Build the graph with `python scripts/generate_skill.py ./docs my-skill --output-dir out`,
     substituting the real source.
