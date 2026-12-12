@@ -34,18 +34,16 @@ def license_text() -> str:
     return (_TEMPLATES / "LICENSE").read_text(encoding="utf-8")
 
 
-def refusal_fields(typed: bool) -> dict[str, str]:
-    """The text the generated id guard and its tests are formatted with (US-CONNECTOR-BUILDER-R017.5, R017.6)."""
-    if typed:
-        return {
-            "refusal_import": "\n\nfrom scion_sdk.exceptions import RefusalError",
-            "refusal_raise": 'raise RefusalError("NOT_FOUND", f"the {name} is empty, so no record has it")',
-            "refusal_exception": "RefusalError",
-            "refusal_assert": 'assert error.value.reason == "NOT_FOUND"',
-        }
+def refusal_fields() -> dict[str, str]:
+    """The text the generated id guard and its tests are formatted with (US-CONNECTOR-BUILDER-R017.5, R017.6).
+
+    The typed refusal is the one refusal path of a generated tree: the guard
+    imports `RefusalError` from `scion_sdk.exceptions` and raises it with the
+    code the contract declares. No untyped fallback exists (hard cutover).
+    """
     return {
-        "refusal_import": "",
-        "refusal_raise": 'raise ValueError(f"NOT_FOUND: the {name} is empty, so no record has it")',
-        "refusal_exception": "ValueError",
-        "refusal_assert": 'assert str(error.value).startswith("NOT_FOUND")',
+        "refusal_import": "\n\nfrom scion_sdk.exceptions import RefusalError",
+        "refusal_raise": 'raise RefusalError("NOT_FOUND", f"the {name} is empty, so no record has it")',
+        "refusal_exception": "RefusalError",
+        "refusal_assert": 'assert error.value.reason == "NOT_FOUND"',
     }

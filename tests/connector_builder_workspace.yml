@@ -1,0 +1,13 @@
+name: Test workspace
+description: The fleet the overlap tests search; a fixture, not the live manifest.
+subdirectories:
+  testbed:
+    description: A test subdirectory.
+    subdirectories:
+      connectors:
+        description: Test connectors.
+        repositories:
+        - url: https://github.com/Knuckles-Team/quaketrack-mcp.git
+          description: 'Quake track connector: seismic event feeds mapped onto the medulla geospatial-v1 EarthquakeEvent class, served as MCP tools.'
+        - url: https://github.com/Knuckles-Team/skyaudit-mcp.git
+          description: 'Sky audit connector: atmospheric observations served as MCP tools.'

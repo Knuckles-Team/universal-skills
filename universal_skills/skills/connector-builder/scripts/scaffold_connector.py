@@ -13,8 +13,13 @@ only the connector-owned references to them.
 Output is deterministic: the same arguments yield byte-identical files, and
 no date, user or host name is written.
 
-The generated package requires scion-sdk>=0.15.1 (`Connector`, `run`,
-`load_declaration`, `client_factory` and the pytest conformance plugin).
+The generated package requires scion-sdk>=0.16.0 (`Connector`, `run`,
+`load_declaration`, `client_factory`, the typed `RefusalError` refusal path and
+the pytest conformance plugin).
+
+The ontology parents come only from the declared catalog of the pinned medulla
+release the SDK ships (`scaffold_catalog.py`); `--brief <brief.yml>` generates
+the whole repository from one connector brief (`scaffold_brief.py`).
 """
 
 from __future__ import annotations
@@ -28,15 +33,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the scaffold_* helper modules
 
 from api_surface import SurfaceError  # noqa: E402
+from scaffold_catalog import CatalogError  # noqa: E402
+from scaffold_overlap import OverlapError  # noqa: E402
 
-SDK_FLOOR = "0.15.1"
-SDK_CAP = "0.16"
-#: The first scion-sdk release that carries `scion_sdk.exceptions.RefusalError`
-#: (SCION-CONNECTOR-CONTROL-R025.9). `None` while no release has it: the generated
-#: guard then raises `ValueError` whose message starts with the contract code.
-#: Set it to that version and the guard raises `RefusalError` and the SDK floor
-#: is at least that version (US-CONNECTOR-BUILDER-R017.7); nothing else changes.
-TYPED_REFUSAL_SDK: str | None = None
+SDK_FLOOR = "0.16.0"
+SDK_CAP = "0.17"
 CORE_CLASS = "Concept"  # a class of the parent ontology (core-foundation)
 
 #: The twenty classes geospatial-v1.ttl declares (MEDULLA-GEOSPATIAL-R001);
@@ -471,18 +472,16 @@ observed.
 
 ONTOLOGY = """@prefix : <https://knuckles-team.github.io/ontology/connector/{short}#> .
 @prefix core: <https://knuckles-team.github.io/ontology/core#> .
-@prefix kg: <http://knuckles.team/kg#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-# {Display} classes. Every class extends a core class of the parent ontology
-# through rdfs:subClassOf. The pack never imports the parent ontology. Each root
-# class names the parent catalog of an engine that serves the organization base
-# (core:) and of one that still serves the shared kg: namespace, so onboarding
-# does not refuse the pack as ONTOLOGY_ORPHAN on either engine.
+# {Display} classes. Every class extends the parents the declared catalog of the
+# pinned medulla release holds, through rdfs:subClassOf. The pack never imports
+# the parent ontology. A class with no rdfs:subClassOf path to a declared class
+# refuses the tree at generation time (the engine ONTOLOGY_ORPHAN rule).
 
 :{Class}Item a owl:Class ;
-    rdfs:subClassOf core:{core}, kg:{core} ;
+    rdfs:subClassOf {parents} ;
     rdfs:label "{Display} Item" ;
     rdfs:comment "An item served by the {Display} API." .
 
@@ -512,7 +511,7 @@ GEOSPATIAL_ONTOLOGY = """@prefix : <https://knuckles-team.github.io/ontology/con
 # and scion-sdk specs/scion-source-ingest/contracts/geospatial-live-feed.md.
 
 :{Class}SyncRun a owl:Class ;
-    rdfs:subClassOf core:Event ;
+    rdfs:subClassOf {geo_parents} ;
     rdfs:label "{Display} Sync Run" ;
     rdfs:comment "One bounded sweep of the {Display} feed: a durable record of the ask and its checkpoint, not the ingested data itself." .
 
@@ -624,6 +623,7 @@ TEST = """\"\"\"Tests of the {Display} client logic. SDK behavior is tested by t
 from unittest.mock import MagicMock
 
 import pytest
+from scion_sdk.exceptions import RefusalError
 
 from {pkg}.api_client import Api
 from {pkg}.connector_contracts import CONTRACTS{geo_imports}
@@ -797,13 +797,6 @@ def _proxy_files(n: dict[str, str], out: dict[str, str]) -> None:
     out[f"{pkg}/__init__.py"] = scaffold_proxy.connector_init(out[f"{pkg}/__init__.py"])
 
 
-def _sdk_floor() -> str:
-    """The lowest scion-sdk the generated code needs: the newest release, or the one with `RefusalError`."""
-    if TYPED_REFUSAL_SDK is None:
-        return SDK_FLOOR
-    return max(SDK_FLOOR, TYPED_REFUSAL_SDK, key=lambda v: tuple(int(part) for part in v.split(".")))
-
-
 def tree(
     fleet: str,
     wrap_mcp: str | None = None,
@@ -811,6 +804,7 @@ def tree(
     scope_args: tuple[str, ...] = (),
     upstream_proxy: bool = False,
     geospatial: str | None = None,
+    catalog: Path | None = None,
 ) -> dict[str, str]:
     """Return every generated file as relative path -> text."""
     if geospatial is not None and geospatial not in GEOSPATIAL_CLASSES:
@@ -818,18 +812,21 @@ def tree(
             f"--geospatial must name one of the geospatial-v1 classes; {geospatial!r} is not declared "
             "(the family rolls up onto medulla's geospatial-v1 module and nothing else)"
         )
+    import scaffold_catalog
     import scaffold_standard
 
+    declared = scaffold_catalog.load(catalog)
     n = _names(fleet)
-    typed = TYPED_REFUSAL_SDK is not None
     n.update(
-        sdk=_sdk_floor(),
+        sdk=SDK_FLOOR,
         sdk_cap=SDK_CAP,
         test_extra=scaffold_standard.TEST_EXTRA,
         core=CORE_CLASS,
+        parents=", ".join(scaffold_catalog.parents_for(declared, None)),
+        geo_parents=", ".join(scaffold_catalog.parents_for(declared, "Event")),
         short_snake=n["short"].replace("-", "_"),
         short_camel=n["Class"][0].lower() + n["Class"][1:],
-        **scaffold_standard.refusal_fields(typed),
+        **scaffold_standard.refusal_fields(),
     )
     # The mapped class every stream declaration names: the geospatial-v1 class
     # under the recipe, the sample item class in the default mode (R016.4).
@@ -932,10 +929,11 @@ def tree(
     import scaffold_readme
     import scaffold_rows
 
-    rows = scaffold_rows.wrap_rows(n) if wrap_mcp else scaffold_rows.plain_rows(n, guard, typed, geospatial)
-    for name, text in scaffold_rows.spec_files(n, out, "wrap" if wrap_mcp else "api", rows, notes, upstream_proxy, typed, geospatial).items():
+    rows = scaffold_rows.wrap_rows(n) if wrap_mcp else scaffold_rows.plain_rows(n, guard, geospatial)
+    for name, text in scaffold_rows.spec_files(n, out, "wrap" if wrap_mcp else "api", rows, notes, upstream_proxy, geospatial).items():
         out[f"{spec}/{name}"] = text
     out["README.md"] = scaffold_readme.render(n, out, wrap=bool(wrap_mcp), proxy=upstream_proxy)
+    scaffold_catalog.check_ontologies(out, declared)
     return dict(sorted(out.items()))
 
 
@@ -947,11 +945,12 @@ def project(
     profile: Path | None = None,
     upstream_proxy: bool = False,
     geospatial: str | None = None,
+    catalog: Path | None = None,
 ) -> dict[str, str]:
     """The whole project: the repository under `<fleet>/` and the deployment bundle (R013)."""
     import scaffold_deploy
 
-    out = {f"{fleet}/{rel}": text for rel, text in tree(fleet, wrap_mcp, surface, scope_args, upstream_proxy, geospatial).items()}
+    out = {f"{fleet}/{rel}": text for rel, text in tree(fleet, wrap_mcp, surface, scope_args, upstream_proxy, geospatial, catalog).items()}
     upstream_url = wrap_mcp if wrap_mcp and wrap_mcp.startswith(("http://", "https://")) else None
     out.update(scaffold_deploy.bundle(_names(fleet), scaffold_deploy.load_profile(profile), upstream_url))
     return dict(sorted(out.items()))
@@ -966,10 +965,11 @@ def scaffold(
     profile: Path | None = None,
     upstream_proxy: bool = False,
     geospatial: str | None = None,
+    catalog: Path | None = None,
 ) -> list[Path]:
     """Write the project under `output_dir`; never overwrite an existing file."""
     written: list[Path] = []
-    for rel, text in project(fleet, wrap_mcp, surface, scope_args, profile, upstream_proxy, geospatial).items():
+    for rel, text in project(fleet, wrap_mcp, surface, scope_args, profile, upstream_proxy, geospatial, catalog).items():
         path = output_dir / rel
         if path.exists():
             continue
@@ -979,11 +979,14 @@ def scaffold(
     return written
 
 
-def complete(repo: Path, *, use_sdk: bool = True) -> list[str]:
+def complete(repo: Path, *, use_sdk: bool = True, catalog: Path | None = None) -> list[str]:
     """Add every missing surface file to the existing connector at `repo` (US-CONNECTOR-BUILDER-R011.17)."""
+    import scaffold_catalog
     import scaffold_complete
 
-    return scaffold_complete.complete(repo, {"core": CORE_CLASS, "ontology": ONTOLOGY}, use_sdk=use_sdk)
+    declared = scaffold_catalog.load(catalog)
+    parents = ", ".join(scaffold_catalog.parents_for(declared, None))
+    return scaffold_complete.complete(repo, {"core": CORE_CLASS, "parents": parents, "ontology": ONTOLOGY}, use_sdk=use_sdk)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -992,13 +995,22 @@ def main(argv: list[str] | None = None) -> int:
         mode = argparse.ArgumentParser(prog="scaffold_connector.py complete", description="Complete an existing connector.")
         mode.add_argument("repo", type=Path, help="path of the existing connector repository")
         mode.add_argument("--static", action="store_true", help="derive contracts from the Api methods only")
+        mode.add_argument("--catalog", metavar="PATH", type=Path, help="a core catalog document instead of the installed SDK's")
         args = mode.parse_args(argv[1:])
-        report = complete(args.repo, use_sdk=not args.static)
+        try:
+            report = complete(args.repo, use_sdk=not args.static, catalog=args.catalog)
+        except CatalogError as error:
+            print(f"refused: {error}", file=sys.stderr)
+            return 2
         print("\n".join(report) if report else "complete: nothing to add")
         return 0
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("fleet_name", help="fleet name, for example example-mcp")
+    parser.add_argument("fleet_name", nargs="?", help="fleet name, for example example-mcp")
     parser.add_argument("--output-dir", type=Path, default=Path.cwd())
+    parser.add_argument("--brief", metavar="BRIEF", type=Path, help="connector brief (YAML) the whole repository is generated from (US-CONNECTOR-BUILDER-R020)")
+    parser.add_argument("--check-name", metavar="FLEET", help="check a fleet name against the package index and the organization repositories, then exit (US-CONNECTOR-BUILDER-R020.2)")
+    parser.add_argument("--catalog", metavar="PATH", type=Path, help="a core catalog document instead of the installed SDK's (US-CONNECTOR-BUILDER-R011.8)")
+    parser.add_argument("--workspace", metavar="PATH", type=Path, help="the workspace manifest the overlap search reads (US-CONNECTOR-BUILDER-R020.9)")
     parser.add_argument("--wrap-mcp", metavar="URL_OR_COMMAND", help="wrap an existing MCP server (http URL or stdio command)")
     parser.add_argument("--openapi", metavar="SPEC", type=Path, help="OpenAPI 3 document (JSON or YAML) the operations are extracted from")
     parser.add_argument("--spec-surface", metavar="LIST", type=Path, help="recorded operation list (JSON) the operations come from")
@@ -1011,6 +1023,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scope-arg", action="append", default=[], help="argument name checked against the scope allow list")
     parser.add_argument("--deploy-profile", type=Path, help="YAML site values for the deployment bundle")
     args = parser.parse_args(argv)
+    if args.check_name:
+        import scaffold_brief
+
+        if args.fleet_name or args.brief:
+            parser.error("--check-name takes a fleet name and nothing else")
+        return scaffold_brief.check_name(args.check_name)
+    if not args.fleet_name and not args.brief:
+        parser.error("a fleet name or --brief is required")
+    if args.brief and (args.fleet_name or args.wrap_mcp or args.openapi or args.spec_surface or args.geospatial or args.upstream_proxy):
+        parser.error("--brief generates from the brief alone; the recipe flags are exclusive with it")
+    if args.workspace and not args.brief:
+        parser.error("--workspace names the manifest the brief step searches; it belongs to --brief")
     if args.wrap_mcp and (args.openapi or args.spec_surface):
         parser.error("--wrap-mcp and --openapi/--spec-surface are exclusive")
     if args.openapi and args.spec_surface:
@@ -1018,15 +1042,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.geospatial and (args.wrap_mcp or args.openapi or args.spec_surface):
         parser.error("--geospatial is exclusive with --wrap-mcp, --openapi and --spec-surface")
     try:
-        written = scaffold(
-            args.fleet_name, args.output_dir, args.wrap_mcp, args.openapi or args.spec_surface,
-            tuple(args.scope_arg), args.deploy_profile, args.upstream_proxy, args.geospatial,
-        )
-    except SurfaceError as error:
+        if args.brief:
+            import scaffold_brief
+
+            fleet, written = scaffold_brief.scaffold(args.brief, args.output_dir, catalog=args.catalog, workspace=args.workspace)
+        else:
+            fleet = args.fleet_name or ""
+            written = scaffold(
+                fleet, args.output_dir, args.wrap_mcp, args.openapi or args.spec_surface,
+                tuple(args.scope_arg), args.deploy_profile, args.upstream_proxy, args.geospatial, args.catalog,
+            )
+    except (SurfaceError, CatalogError, OverlapError) as error:
         print(f"refused: {error}", file=sys.stderr)
         return 2
-    print(f"{args.fleet_name}: wrote {len(written)} files under {args.output_dir}")
-    print(f"  repository: {args.fleet_name}/  images/{args.fleet_name}/  services/{args.fleet_name}/k8s/  onboarding/{args.fleet_name}/")
+    print(f"{fleet}: wrote {len(written)} files under {args.output_dir}")
     print("Before the first push run: pipelines-hook connector-name --strict")
     print("  and: pipelines-hook connector-ontology-map graph-check (see SKILL.md)")
     return 0

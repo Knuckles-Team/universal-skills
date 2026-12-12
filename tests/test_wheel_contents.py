@@ -222,6 +222,8 @@ def test_wheel_contains_catalog_resources_without_build_junk(tmp_path: Path) -> 
             "installed-wheel",
             "--output-dir",
             str(generated),
+            "--catalog",
+            str(Path(__file__).resolve().parent / "connector_builder_catalog.json"),
         ],
         cwd=tmp_path,
         check=False,

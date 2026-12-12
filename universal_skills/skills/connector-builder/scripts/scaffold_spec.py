@@ -113,8 +113,22 @@ def test_spec(sid: str, rows: list[Row]) -> str:
     return "\n".join(out) + "\n"
 
 
-def spec(n: dict[str, str], rows: list[Row], outcome: str, scope_in: str, stories: list[tuple[str, str, str, str]]) -> str:
-    """The narrative spec. `stories` are (title, who-does-what, given, then) per row-backed story."""
+def spec(
+    n: dict[str, str],
+    rows: list[Row],
+    outcome: str,
+    scope_in: str,
+    stories: list[tuple[str, str, str, str]],
+    *,
+    assumptions: list[str] | None = None,
+    guard: bool = True,
+) -> str:
+    """The narrative spec. `stories` are (title, who-does-what, given, then) per row-backed story.
+
+    `assumptions` replaces the default assumption bullets (the brief branch
+    states its own); `guard` keeps the empty-id edge case only when the tree
+    guards one.
+    """
     sid = n["spec_id"]
     parts = [
         f"# {sid} — {n['Display']} connector\n",
@@ -130,13 +144,18 @@ def spec(n: dict[str, str], rows: list[Row], outcome: str, scope_in: str, storie
             f"### User Story {k} - {title} (Priority: P1)\n\n{story}\n\n"
             f"**Acceptance Scenarios**:\n\n1. **Given** {given}, **When** the tool runs, **Then** {then}.\n"
         )
-    parts += [
-        "### Edge Cases\n\n- An empty id refuses before any request is sent.\n- A provider error reaches the caller as the SDK error, never as a swallowed result.\n",
-        "## Assumptions\n\n"
-        f"- The {n['Display']} provider API stays reachable at the configured base URL.\n"
-        "- The SDK keeps owning transport, authentication, TLS and retries.\n"
-        "- The sample operations are replaced by the provider's real operations before the first release.\n",
+    edge = (
+        "### Edge Cases\n\n"
+        + ("- An empty id refuses before any request is sent.\n" if guard else "")
+        + "- A provider error reaches the caller as the SDK error, never as a swallowed result.\n"
+    )
+    defaults = [
+        f"The {n['Display']} provider API stays reachable at the configured base URL.",
+        "The SDK keeps owning transport, authentication, TLS and retries.",
+        "The sample operations are replaced by the provider's real operations before the first release.",
     ]
+    bullets = defaults if assumptions is None else list(assumptions)
+    parts += [edge, "## Assumptions\n\n" + "".join(f"- {bullet}\n" for bullet in bullets)]
     return "\n".join(parts)
 
 
