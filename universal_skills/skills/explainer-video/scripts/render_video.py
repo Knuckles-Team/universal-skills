@@ -489,7 +489,14 @@ async def _capture_chunked(
         async def worker(page, items: list) -> None:
             for _index, t in items:
                 await page.evaluate("(t) => window.renderAtTime(t)", t)
-                buffer[_index] = await page.screenshot(type="png")
+                try:
+                    buffer[_index] = await page.screenshot(type="png")
+                except Exception as exc:
+                    if type(exc).__name__ != "TimeoutError":
+                        raise
+                    # One stalled renderer must not kill the render: the same
+                    # screenshot gets one more try before the run fails.
+                    buffer[_index] = await page.screenshot(type="png")
 
         tasks = []
         for position, page in enumerate(pages):

@@ -854,6 +854,45 @@ def test_repository_template_repaints_on_every_beat() -> None:
     assert "const state = { manifest: null, beat: null," in text
 
 
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R014")
+def test_stalled_screenshot_is_retried_once() -> None:
+    """T-025: a timed-out screenshot is retried once; other errors fail at once."""
+    import asyncio
+
+    render = _load_module("render_video")
+
+    class Stalled:
+        def __init__(self, stalls: int, error: type = TimeoutError) -> None:
+            self.calls = 0
+            self.stalls = stalls
+            self.error = error
+
+        async def evaluate(self, script: str, t: float) -> None:
+            return None
+
+        async def screenshot(self, type: str = "png") -> bytes:
+            self.calls += 1
+            if self.calls <= self.stalls:
+                raise self.error("the renderer stalled")
+            return b"png"
+
+    page = Stalled(1)
+    seen: list = []
+    asyncio.run(
+        render._capture_chunked(
+            [page], [0.0, 1.0], 4, {}, lambda index, png: seen.append(index)
+        )
+    )
+    assert page.calls == 3
+    assert seen == [0, 1]
+    broken = Stalled(1, ValueError)
+    with pytest.raises(ValueError):
+        asyncio.run(
+            render._capture_chunked([broken], [0.0], 4, {}, lambda i, png: None)
+        )
+    assert broken.calls == 1
+
+
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R015")
 def test_skill_documents_the_repository_recipe() -> None:
     """T-018: the skill teaches the repository video end to end."""
