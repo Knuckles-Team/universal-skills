@@ -525,6 +525,7 @@ def test_every_generated_file_is_hook_clean(tmp_path):
             assert run.returncode == 0, f"{kind}: ruff {arguments[0]}: {run.stdout + run.stderr}"
 
 
+# spec: US-CONNECTOR-BUILDER-R020
 # spec: US-CONNECTOR-BUILDER-R020.8
 def test_a_brief_generated_repository_passes_its_own_gates_with_zero_hand_edits(tmp_path):
     pytest.importorskip("pipelines_hooks")
