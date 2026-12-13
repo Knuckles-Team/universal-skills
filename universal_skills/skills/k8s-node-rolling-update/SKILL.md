@@ -4,7 +4,7 @@ description: >-
   Roll operating-system updates across a Kubernetes cluster one node at a time: discover healthy targets, process workers before control-plane nodes, cordon, drain, patch through an AgentConfig-resolved remote connection, reboot only when required, verify readiness, and uncordon. Use for governed node OS or kernel maintenance where workload availability must be preserved.
 metadata:
   spec_digest: '88b155feca6d7bce8266157c5cbe807499bb8623e87d4bf6f6c52b90611bef5b'
-  version: '1.7.4'
+  version: '1.8.0'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

@@ -77,10 +77,17 @@ def test_check_sdk_rules_reports_both_defects(tmp_path):
 
 @pytest.mark.spec("US-CONNECTOR-BUILDER-R011.19")
 def test_the_scaffold_ontology_template_has_no_orphans():
+    import scaffold_catalog
     import scaffold_connector as scaffold
 
+    catalog = scaffold_catalog.load(Path(__file__).resolve().parent / "connector_builder_catalog.json")
     rendered = scaffold.ONTOLOGY.format(
-        short="x", Display="X", Class="X", core=scaffold.CORE_CLASS, short_camel="x"
+        short="x",
+        Display="X",
+        Class="X",
+        core=scaffold.CORE_CLASS,
+        short_camel="x",
+        parents=", ".join(scaffold_catalog.parents_for(catalog, None)),
     )
     assert contract.ontology_orphans([rendered]) == set()
     assert contract.skill_front_matter_problem(
@@ -90,12 +97,15 @@ def test_the_scaffold_ontology_template_has_no_orphans():
 
 @pytest.mark.spec("US-CONNECTOR-BUILDER-R011.19")
 @pytest.mark.parametrize("module", ["scaffold_connector", "scaffold_wrap"])
-def test_both_scaffold_ontologies_name_the_parent_of_either_engine(module):
+def test_both_scaffold_ontologies_name_the_parents_of_the_declared_catalog(module):
     import importlib
 
     template = importlib.import_module(module).ONTOLOGY
-    assert "rdfs:subClassOf core:{core}, kg:{core} ;" in template
-    assert "@prefix kg: <http://knuckles.team/kg#> ." in template
+    # The kg: namespace is retired: every parent is a declared core class the
+    # catalog of the pinned medulla release holds (US-CONNECTOR-BUILDER-R011.8),
+    # never a hand-written list.
+    assert "rdfs:subClassOf {parents} ;" in template
+    assert "kg:" not in template
 
 
 @pytest.mark.spec("US-CONNECTOR-BUILDER-R011.19")

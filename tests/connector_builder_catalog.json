@@ -1,0 +1,16 @@
+{
+  "medulla_version": "3.3.5",
+  "source": "fixture: the core classes the connector-builder tests generate against",
+  "classes": [
+    "https://knuckles-team.github.io/ontology/core#Concept",
+    "https://knuckles-team.github.io/ontology/core#Event",
+    "https://knuckles-team.github.io/ontology/core#Observation",
+    "https://knuckles-team.github.io/ontology/core#Artifact",
+    "https://knuckles-team.github.io/ontology/core#Place",
+    "https://knuckles-team.github.io/ontology/core#Region",
+    "https://knuckles-team.github.io/ontology/core#Document",
+    "https://knuckles-team.github.io/ontology/core#Metric",
+    "https://knuckles-team.github.io/ontology/core#Dataset",
+    "https://example.org/decoy#Dataset"
+  ]
+}

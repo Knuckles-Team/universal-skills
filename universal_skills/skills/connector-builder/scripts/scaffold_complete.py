@@ -233,6 +233,7 @@ def complete(repo: Path, templates: dict[str, str], *, use_sdk: bool = True) -> 
     fields = {
         "short": short, "short_snake": prefix, "Class": klass, "Display": display,
         "short_camel": klass[0].lower() + klass[1:], "core": templates["core"],
+        "parents": templates["parents"],
     }
     added: list[str] = []
     human: list[str] = []

@@ -21,6 +21,7 @@ import yaml
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "universal_skills/skills/connector-builder/scripts"
 SCRIPT = SCRIPTS / "scaffold_connector.py"
+CATALOG = Path(__file__).resolve().parent / "connector_builder_catalog.json"
 sys.path.insert(0, str(SCRIPTS))
 
 import api_surface  # noqa: E402
@@ -86,7 +87,7 @@ def _document(tmp_path: Path, document: dict | list | None = None, name: str = "
 
 def _generate(out: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, str(SCRIPT), FLEET, "--output-dir", str(out), *args],
+        [sys.executable, str(SCRIPT), FLEET, "--output-dir", str(out), "--catalog", str(CATALOG), *args],
         check=check,
         capture_output=True,
         text=True,

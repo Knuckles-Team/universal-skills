@@ -4,7 +4,7 @@ description: "Perform a non-destructive cross-artifact consistency and quality a
 license: MIT
 metadata:
   spec_digest: 'c86d54d4b47a45720b4afa3633aa146bdb5efd01737c7275e5e63c2426bed6e7'
-  version: '1.7.4'
+  version: '1.8.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
   domain: development

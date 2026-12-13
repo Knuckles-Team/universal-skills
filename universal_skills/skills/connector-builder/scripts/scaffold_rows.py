@@ -45,7 +45,7 @@ re-check them when you replace the sample operations.
 """
 
 
-def plain_rows(n: dict[str, str], guard: bool, typed: bool, geo: str | None = None) -> list[Row]:
+def plain_rows(n: dict[str, str], guard: bool, geo: str | None = None) -> list[Row]:
     """The rows of an API connector: one tool per operation, the typed refusal of an empty id, and the geospatial mapping."""
     pkg = n["pkg"]
     rows = [
@@ -73,16 +73,11 @@ def plain_rows(n: dict[str, str], guard: bool, typed: bool, geo: str | None = No
         )
     ]
     if guard:
-        how = (
-            "the guard raises the SDK `RefusalError` with the reason `NOT_FOUND`, which the SDK serves as an MCP error that carries the code"
-            if typed
-            else "the guard raises `ValueError` whose message starts with the code, which the SDK serves as -32602 Invalid params"
-        )
         rows.append(
             Row(
                 "R002",
                 "An empty id refuses with a typed code",
-                f"A tool that takes an id must refuse an empty id with the code `NOT_FOUND` that `{pkg}/connector_contracts.py` declares, before any request: {how}.",
+                f"A tool that takes an id must refuse an empty id with the code `NOT_FOUND` that `{pkg}/connector_contracts.py` declares, before any request: the guard raises the SDK `RefusalError` with the reason `NOT_FOUND`, which the SDK serves as an MCP error that carries the code.",
                 f"a served tool that takes an id calls `{pkg}/api_client.py` through the `_require_id` guard.",
                 f"the one `_require_id` helper in `{pkg}/api_client.py` and the `Refusal` of the contract in `{pkg}/connector_contracts.py`; no second check.",
                 "When a caller invokes a tool with an empty id.",
@@ -156,6 +151,109 @@ def _geo_rows(n: dict[str, str], geo: str) -> list[Row]:
             ),
         ),
     ]
+
+
+def brief_rows(n: dict[str, str], guard: bool, joins: int, upstreams: int, cli: bool = False) -> list[Row]:
+    """The rows of a brief-generated connector (US-CONNECTOR-BUILDER-R020): the operations, the guard and the fleet joins."""
+    pkg = n["pkg"]
+    if cli:
+        rows_intro = Row(
+            "R001",
+            "One tool per vector",
+            f"The connector must register each brief vector as its own tool: one public method of the one client class in `{pkg}/api_client.py`, one served tool named `{n['short_snake']}_<vector>`.",
+            f"the SDK `Connector` in `{pkg}/__init__.py` serves each public method of `{pkg}/api_client.py` as a tool under the `{n['short_snake']}` prefix.",
+            f"one bounded, sandboxed method per vector in `{pkg}/api_client.py`; the run bound is the `{n['_timeout_env']}` setting.",
+            f"When a caller invokes a served {n['Display']} tool.",
+            "The run is bounded by the timeout setting, sandboxed, and returns its exit code, stdout and artifacts.",
+            (),
+            (),
+            ("tests/test_api_client.py::test_each_operation_calls_its_endpoint",),
+            (
+                "n/a: the vectors validate nothing beyond their typed signature",
+                "n/a: the run executes the brief's command as a local subprocess",
+                NA_STATE,
+                "n/a: one run returns one result",
+                "n/a: each run is independent and the sandbox is cleaned",
+                f"n/a: the `{n['_timeout_env']}` setting bounds every run and an expired run is killed",
+                "n/a: the run holds no credential and the sandbox owns the files",
+                "n/a: the sandbox holds the run artifacts and the run cleans it",
+            ),
+        )
+    else:
+        scope = "one client class per upstream" if upstreams > 1 else "the one client class"
+        rows_intro = Row(
+            "R001",
+            "One tool per operation",
+            f"The connector must register each brief operation as its own tool: one public method of {scope} in `{pkg}/api_client.py`, one served tool named `<prefix>_<method>`.",
+            f"the SDK `Connector` in `{pkg}/__init__.py` serves each public method of `{pkg}/api_client.py` as a tool, one prefix per upstream.",
+            f"one method per operation in `{pkg}/api_client.py`; the SDK `client_factory` in `{pkg}/auth.py` owns transport, authentication and TLS per upstream.",
+            f"When a caller invokes a served {n['Display']} tool.",
+            "The tool sends its one request through the SDK client and returns the decoded body.",
+            (),
+            (),
+            ("tests/test_api_client.py::test_each_operation_calls_its_endpoint",),
+            (
+                "@R002 (an empty id refuses before any request)" if guard else "n/a: the operations validate nothing beyond their typed signature",
+                NA_SDK_HTTP,
+                NA_STATE,
+                "n/a: one request returns one reply",
+                "n/a: the SDK client owns retries and each tool call is independent",
+                NA_SDK_TIMEOUT,
+                NA_AUTHZ,
+                NA_STORE,
+            ),
+        )
+    rows = [rows_intro]
+    if guard:
+        rows.append(
+            Row(
+                "R002",
+                "An empty id refuses with a typed code",
+                f"A tool that takes an id must refuse an empty id with the code `NOT_FOUND` that `{pkg}/connector_contracts.py` declares, before any request: the guard raises the SDK `RefusalError` with the reason `NOT_FOUND`, which the SDK serves as an MCP error that carries the code.",
+                f"a served tool that takes an id calls `{pkg}/api_client.py` through the `_require_id` guard.",
+                f"the one `_require_id` helper in `{pkg}/api_client.py` and the `Refusal` of the contract in `{pkg}/connector_contracts.py`; no second check.",
+                "When a caller invokes a tool with an empty id.",
+                "The call refuses with `NOT_FOUND` before any request is sent.",
+                ("NOT_FOUND",),
+                ("R001",),
+                ("tests/test_api_client.py::test_an_empty_id_refuses_with_not_found",),
+                (
+                    "@self (an empty id refuses)",
+                    "@R001 (the guard sits in front of the tool request)",
+                    NA_STATE,
+                    "n/a: the guard runs before any request, so nothing is half done",
+                    "n/a: the guard is a pure check and every call repeats it",
+                    "n/a: the guard does no I/O",
+                    "n/a: the guard reads no credential",
+                    "n/a: the guard holds no stored data",
+                ),
+            )
+        )
+    rows.append(
+        Row(
+            "R003",
+            "The fleet joins",
+            f"The connector must state how its {joins} fleet joins work: `specs/{n['fleet']}/spec.md` carries the cross-connector use cases section with at least three competency questions, each naming the join keys, the OWL axioms and object properties, the SHACL shapes and the UQL sketch; `{pkg}/ontology/{n['short']}.ttl` declares the join properties with their ranges in declared core classes.",
+            f"the generated `tests/test_ontology.py` reads `{pkg}/ontology/{n['short']}.ttl` and asserts every declared join property exists with a core-class range.",
+            f"the join properties of the ontology and the cross-connector use cases section of the spec; the join keys are the shared identities the fleet queries on.",
+            "When a fleet agent asks a question that joins this connector's classes with the classes of other connectors.",
+            "The join is reachable: every declared join property exists in the ontology with its range in a declared core class.",
+            (),
+            ("R001",),
+            ("tests/test_ontology.py::test_the_join_properties_exist_with_core_ranges",),
+            (
+                "n/a: the ontology file takes no input",
+                "@R001 (the join properties name this connector's record classes)",
+                "n/a: the ontology file is static data",
+                "n/a: the ontology file loads whole",
+                "n/a: no I/O beyond a file read",
+                "n/a: the test reads one file",
+                "n/a: the ontology holds no credential or data",
+                "@self (a missing join property or a non-core range fails the test)",
+            ),
+        )
+    )
+    return rows
 
 
 def contract_files(n: dict[str, str], geo: str) -> dict[str, str]:
@@ -363,8 +461,8 @@ def spec_files(
     rows: list[Row],
     notes: list[tuple[str, str]],
     proxy: bool = False,
-    typed: bool = False,
     geo: str | None = None,
+    cli: bool = False,
 ) -> dict[str, str]:
     """Every file of `specs/<fleet>/`, keyed by file name."""
     sid, pkg, short, fleet = n["spec_id"], n["pkg"], n["short"], n["fleet"]
@@ -443,6 +541,144 @@ def spec_files(
         code = [f"../../{pkg}/upstreams.py", f"../../{pkg}/governance.py", "../../tests/"]
         scope_in = f"the upstream declaration, the governance, the prompts, skills and ontology of {n['Display']}."
         outcome = f"The {n['Display']} connector serves the provider's MCP tools under governance: typed refusals, write approval, a scope allow list and an audit record."
+    elif kind == "brief":
+        guard = any(r.rid == "R002" for r in rows)
+        first = n["clients"].split(",")[0].strip()
+        client_line = (
+            f"Client: {cite(f'{pkg}/auth.py', 'def get_client')} returns the client; the command and the run bound are settings read per call."
+            if cli
+            else f"Client: {cite(f'{pkg}/auth.py', 'client_factory(')} builds the SDK-governed HTTP client of each upstream."
+        )
+        grounding = [
+            f"Entry point: {cite(f'{pkg}/__init__.py', 'connector = Connector(')} declares the SDK `Connector` over the brief's clients, one prefix per upstream.",
+            f"Caller: each served tool calls {cite(f'{pkg}/api_client.py', f'class {first}')} (the brief's {('vectors' if cli else 'operations')}).",
+            client_line,
+            f"Contract: {cite(f'{pkg}/connector_contracts.py', 'CONTRACTS = (')} declares the tool-use contracts of every {('vector' if cli else 'operation')}.",
+            f"Source declaration: {cite(f'{pkg}/connector_sources.py', 'SOURCES')} "
+            + ("holds no ingest source; the vectors declare none." if cli else "holds the declared sources."),
+            f"Ontology: {cite(ontology, ' a owl:Class')} declares the record classes with their catalog parents and the join properties.",
+            f"Tests: {cite(test_file, 'def test_each_operation_calls_its_endpoint')} binds row `{sid}-R001`.",
+            f"Existing rows: {', '.join(f'`{sid}-{r.rid}`' for r in rows)} in [requirements.md](requirements.md).",
+        ]
+        if guard:
+            grounding.insert(2, f"Guard: {cite(f'{pkg}/api_client.py', 'def _require_id')} refuses an empty id before any request.")
+            grounding.append(f"Test of the guard: {cite(test_file, 'def test_an_empty_id_refuses_with_not_found')} binds row `{sid}-R002`.")
+        grounding.append(f"Join test: {cite('tests/test_ontology.py', 'def test_the_join_properties_exist_with_core_ranges')} binds row `{sid}-R003`.")
+        grounding.append("Cross-repo row: `SCION-CONNECTOR-CONTROL-R019.1` (the SDK components the connector builds on).")
+        if cli:
+            assumptions = [
+                f"A-1: The command, its vectors and their argument templates come from the connector brief. Status: decided D-1. Decision: every run is a bounded subprocess the brief's arguments build.",
+                "A-2: The vectors are the brief's real ones. Status: decided D-2. Decision: extend the vectors and the rows in the same change.",
+            ]
+        else:
+            assumptions = [
+                "A-1: The upstreams, their auth and their operations come from the connector brief. Status: decided D-1. Decision: the SDK client factory owns transport, authentication and TLS of each upstream.",
+                "A-2: The operations are the brief's real ones. Status: decided D-2. Decision: extend the operations and the rows in the same change.",
+            ]
+        if guard:
+            assumptions.append(
+                f"A-3: An empty id is the one input the connector guards. Status: resolved-by-fact {cite(f'{pkg}/api_client.py', 'def _require_id')}. Decision: guard that one input and let the provider refuse the rest."
+            )
+        gap = {
+            "crud": f"`{sid}-R001`",
+            "consumers": f"`{sid}-R001`",
+            "config": "n/a: the command and the run bound are settings read per call"
+            if cli
+            else "n/a: each upstream owns its base-URL and credential variables through the SDK client factory",
+            "docs": "n/a: README and packaged skills describe the tools; no row owns prose",
+            "observability": "n/a: the SDK serve path owns trace events and metrics for every tool",
+            "security-privacy": f"`{sid}-R002`" if guard else f"`{sid}-R001`",
+            "performance": "n/a: one bounded subprocess per call" if cli else "n/a: one provider request per call, bounded by the SDK client",
+            "deploy": "n/a: the SDK and pipelines own images and rendering",
+            "non-goals": f"`{sid}-R001`",
+        }
+        decisions = [
+            "D-1: The brief names the recipe; the generated methods build each request or run from the brief's templates."
+            if cli
+            else "D-1: The brief names the upstreams and their auth; the SDK client factory owns the wire.",
+            "D-2: The generated operations are the brief's; the connector author extends the rows in the same change.",
+            "D-3: The fleet joins are stated in the spec and the join properties are declared in the ontology.",
+        ]
+        contradictions = []
+        alternatives = (
+            [
+                "One generic tool with a command argument. Rejected: each vector is its own tool so the argument schema is typed and the run bounded per vector.",
+                "A hand-written subprocess runner in the connector body. Rejected: the vector templates stay data the brief declares; the bound and the sandbox are the one `_run` helper.",
+                "Declare the join classes in another connector's pack. Rejected: the fleet joins classes through the catalog parents and the join properties this pack declares.",
+            ]
+            if cli
+            else [
+                "One generic tool with an action argument. Rejected: each operation is its own tool so risk classes and approvals attach to one operation.",
+                "A hand-written HTTP client. Rejected: the SDK client factory owns authentication, TLS, retries and rotation.",
+                "Declare the join classes in another connector's pack. Rejected: the fleet joins classes through the catalog parents and the join properties this pack declares.",
+            ]
+        )
+        summary = (
+            f"The connector serves one tool per brief vector, every run bounded and sandboxed, and declares its contracts, prompts, skills and ontology as data. "
+            f"The spec states the {n['joins']} fleet joins its classes make. A fleet agent reaches it through arbora. "
+            "The runtime owner is `scion-sdk`, whose `Connector` this package reuses."
+            if cli
+            else f"The connector serves one tool per brief operation across its upstreams and declares its sources, contracts, prompts, skills and ontology as data. "
+            f"The spec states the {n['joins']} fleet joins its classes make. A fleet agent reaches it through arbora. "
+            "The runtime owner is `scion-sdk`, whose `Connector` and `client_factory` this package reuses."
+        )
+        structure = [
+            (f"{pkg}/__init__.py", "new", "Connector declaration"),
+            (f"{pkg}/api_client.py", "new", ("one bounded method per brief vector" if cli else "one method per brief operation") + (" and the id guard" if guard else "")),
+            (f"{pkg}/auth.py", "new", "the one client of the vectors" if cli else "one client from SDK components per upstream"),
+            (f"{pkg}/connector_contracts.py", "new", "tool use, links, locations, roles"),
+            (f"{pkg}/connector_sources.py", "new", "declared sources"),
+            (f"{pkg}/ontology/", "new", "record classes and join properties"),
+            ("tests/test_api_client.py", "new", "bound tests"),
+            ("tests/test_ontology.py", "new", "the join-property test"),
+        ]
+        design = [
+            f"**Owner:** {fleet} owns every row; `scion-sdk` owns the runtime.",
+            "**Cohesion:** one method per " + ("vector" if cli else "operation") + "; contracts are data.",
+            "**Dependency direction:** the package depends on `scion-sdk` only.",
+            "**Interface depth:** None. The tools reuse the SDK `Connector` registration; no extra abstraction layer exists.",
+            "**Special cases:** " + ("an empty id refuses before any request." if guard else "none."),
+            "**State:** none.",
+            "**Environment:** Python 3.12–3.14; the tests mock the " + ("executable" if cli else "transport") + " and open no socket.",
+        ]
+        chain = [
+            "A fleet agent reaches the server through arbora over MCP.",
+            (
+                f"The `Connector` in `{pkg}/__init__.py` serves each brief vector as a bounded, sandboxed tool under the `{n['short_snake']}` prefix."
+                if cli
+                else f"The `Connector` in `{pkg}/__init__.py` serves each brief operation as a tool, one prefix per upstream."
+            ),
+            (
+                "The run executes the brief's command in the sandbox and returns its exit code, stdout and artifacts."
+                if cli
+                else "The SDK source lifecycle reads the declared sources and calls the read tool for each sweep."
+            ),
+        ]
+        seams = ["none: the SDK components own the wire shape and the connector shares no contract with another repository."]
+        code = [f"../../{pkg}/api_client.py", f"../../{pkg}/connector_sources.py", "../../tests/"]
+        scope_in = (
+            f"the vectors, prompts, skills, ontology and fleet joins of {n['Display']}."
+            if cli
+            else f"the operations, source mappings, prompts, skills, ontology and fleet joins of {n['Display']}."
+        )
+        outcome = (
+            f"The {n['Display']} connector serves one MCP tool per brief vector and states the fleet joins."
+            if cli
+            else f"The {n['Display']} connector serves one MCP tool per brief operation and states the fleet joins."
+        )
+        spec_assumptions = (
+            [
+                f"The {n['Display']} executable stays on PATH; every run stays bounded by the timeout setting.",
+                "The SDK keeps owning the run bound, the sandbox and the typed refusal path.",
+                "The vectors are the brief's real ones; extending them extends the rows in the same change.",
+            ]
+            if cli
+            else [
+                f"The {n['Display']} upstreams stay reachable at the configured base URLs.",
+                "The SDK keeps owning transport, authentication, TLS and retries.",
+                "The operations are the brief's real ones; extending them extends the rows in the same change.",
+            ]
+        )
     else:
         guard = any(r.rid == "R002" for r in rows)
         grounding = [
@@ -462,10 +698,6 @@ def spec_files(
         if proxy:
             grounding.append(f"Optional upstream: {cite(f'{pkg}/upstreams.py', 'def build_upstreams')} declares the provider MCP server while its switch is on.")
         grounding.append("Cross-repo row: `SCION-CONNECTOR-CONTROL-R019.1` (the SDK components the connector builds on).")
-        if guard and not typed:
-            grounding.append(
-                "Cross-repo row: `SCION-CONNECTOR-CONTROL-R025.9` (the typed `RefusalError`, not yet in a scion-sdk release; the guard raises `ValueError` until it is)."
-            )
         assumptions = [
             f"A-1: The provider API takes a bearer token over the base URL. Status: decided D-1. Decision: {cite(f'{pkg}/auth.py', 'auth=Bearer(')} uses `Bearer`; swap it for the provider's scheme.",
             f"A-2: The sample operations stand in for the provider's real ones. Status: decided D-2. Decision: replace `Api` and its rows with the real operations before the first release.",
@@ -490,13 +722,6 @@ def spec_files(
             "D-2: The generated operations are samples; the connector author replaces them and extends the rows in the same change.",
         ]
         contradictions = []
-        if guard and not typed:
-            contradictions.append(
-                "C-1: The contract names the refusal `NOT_FOUND` but the client raises `ValueError`, and the SDK serves it as -32602 Invalid params. Resolution: decided D-3."
-            )
-            decisions.append(
-                "D-3: The contract code documents the refusal and the message starts with it. The SDK `RefusalError` (`SCION-CONNECTOR-CONTROL-R025.9`) replaces the `ValueError` once a scion-sdk release carries it."
-            )
         alternatives = [
             "One generic tool with an action argument. Rejected: each operation is its own tool so risk classes and approvals attach to one operation.",
             "A hand-written HTTP client. Rejected: the SDK client factory owns authentication, TLS, retries and rotation.",
@@ -555,7 +780,11 @@ def spec_files(
     if geo:
         files.update(contract_files(n, geo))
     files.update({
-        "spec.md": spec(n, rows, outcome, scope_in, stories),
+        "spec.md": (
+            spec(n, rows, outcome, scope_in, stories, assumptions=spec_assumptions, guard=guard) + "\n" + n["cross_section"]
+            if kind == "brief"
+            else spec(n, rows, outcome, scope_in, stories)
+        ),
         "plan.md": plan(n, summary, structure, design, seams, code, chain, notes),
         "requirements.md": requirements(sid, rows),
         "tasks.md": tasks(sid, rows),

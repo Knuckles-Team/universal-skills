@@ -80,7 +80,7 @@ def _method(operation: Operation) -> str:
 
 def api_client(n: dict[str, str], operations: list[Operation], source: str) -> str:
     """The `Api` class: one public method per operation."""
-    n = {**refusal_fields(False), **n}
+    n = {**refusal_fields(), **n}
     destructive = any(o.risk == "destructive" for o in operations)
     guarded = any(p.place == "path" for o in operations for p in o.params)
     imports = "from typing import Any" + (n["refusal_import"] if guarded else "") + "\n"
@@ -130,7 +130,7 @@ def _sample_call(operation: Operation, empty_path: bool = False) -> tuple[str, d
 
 def client_tests(n: dict[str, str], operations: list[Operation]) -> str:
     """One data row per operation, and a test that the class holds exactly those methods."""
-    n = {**refusal_fields(False), **n}
+    n = {**refusal_fields(), **n}
     rows, guarded = [], []
     for operation in operations:
         path, arguments = _sample_call(operation)
@@ -143,7 +143,9 @@ def client_tests(n: dict[str, str], operations: list[Operation]) -> str:
     text = (
         f'"""Tests of the {n["Display"]} client logic. SDK behavior is tested by the SDK plugin."""\n\n'
         "from unittest.mock import MagicMock\n\n"
-        "import pytest\n\n"
+        "import pytest\n"
+        + ("from scion_sdk.exceptions import RefusalError\n" if guarded else "")
+        + "\n"
         f"from {n['pkg']}.api_client import Api\n"
         + (f"from {n['pkg']}.connector_contracts import CONTRACTS\n" if guarded else "")
         + "\n"

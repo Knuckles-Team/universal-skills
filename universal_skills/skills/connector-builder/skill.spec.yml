@@ -3,32 +3,35 @@ goal: 'Build or update an SDK-only MCP connector package: it depends on scion-sd
 outputs:
 - Every hook passes before the first push, and report any unavailable check accurately.
 steps:
-- objective: Scaffold the project with `python3 scripts/scaffold_connector.py example-mcp --output-dir
-    /path/to/output`.
-  command: python3 scripts/scaffold_connector.py example-mcp --output-dir /path/to/output
-  verify: '`ls /path/to/output/example-mcp` lists `pyproject.toml`, `example_mcp/` and `specs/`.'
-  on_failure: Remove the import and dependency and use the `scion_sdk` equivalent, leaving `scion-sdk[mcp]`
-    as the one SDK dependency
-- objective: Write one public `Api` method per API operation in `example_mcp/api_client.py` and declare
-    data sources in `example_mcp/connector_sources.py`.
-  command: Api
-  verify: '`python3 scripts/check_tool_parity.py /path/to/output/example-mcp --package example_mcp` reports
-    the served tool count equal to the API operation count.'
-  on_failure: Add one public `Api` method per missing endpoint and remove any `action` or `params_json`
-    dispatch tool, then re-run the parity script
-- objective: Add the ontology, contracts, prompts and skills (parts 3 to 5 below).
+- objective: Check that the creative fleet name `<creative-name>-connector` is free against the package
+    index and the organization repositories.
+  command: python3 scripts/scaffold_connector.py --check-name geo-alerts-connector
+  verify: It exits 0 (free); exit 1 names the taken registry or repository and exit 2 reports a lookup
+    that cannot complete.
+  on_failure: Choose a creative name that no package index entry or organization repository holds; never
+    generate on a lookup that cannot complete (`NAME_LOOKUP_OFFLINE`)
+- objective: Write the brief (`name`, `summary`, `kind`, the recipe block and the `joins`) and generate
+    the whole repository from it.
+  command: python3 scripts/scaffold_connector.py --brief brief.yml --workspace workspace.yml --output-dir
+    /path/to/output
+  verify: '`ls /path/to/output` lists the generated `<fleet>` repository with `pyproject.toml`, the package
+    and `specs/`.'
+  on_failure: Fix the refusal the generator names (`BRIEF_*`, `PARENT_UNDECLARED`, `OVERLAP_*`) at the
+    path it cites; a refused brief writes nothing, and `OVERLAP_COVERED` names the connector to extend
+    instead
+- objective: Check the generated repository name with the fleet naming rule.
+  command: python3 -m pipelines_hooks.cli connector-name --root /path/to/output/<fleet> --strict
+  verify: It exits 0 for the `<creative-name>-connector` fleet name.
+  on_failure: Rename the brief `name` to the creative name the rule requires and regenerate; never hand-edit
+    the generated names
+- objective: Check the generated ontology graph.
   command: pipelines-hook connector-ontology-map graph-check
-  verify: '`pipelines-hook connector-ontology-map graph-check` passes for the new `ontology/<domain>.ttl`.'
-  on_failure: Add `rdfs:subClassOf :Concept` (or a narrower core class) to each class and remove the `owl:imports`
-    line
-- objective: Run the contract check with `python3 scripts/check_connector_contract.py /path/to/output/example-mcp
-    --package example_mcp`.
-  command: python3 scripts/check_connector_contract.py /path/to/output/example-mcp --package example_mcp
-  verify: It exits 0 with no import of, or dependency on, the retired control-plane package.
-  on_failure: Remove the import and dependency and use the `scion_sdk` equivalent, leaving `scion-sdk[mcp]`
-    as the one SDK dependency
-- objective: Run the repository gates with `pre-commit run --all-files` and `connector-name --strict`.
+  verify: Every record class carries a declared catalog parent and the pack does not `owl:imports` the
+    core ontology.
+  on_failure: Name a parent the declared catalog holds in the brief record block and regenerate; never
+    add a hand-written class list
+- objective: Run the repository gates.
   command: pre-commit run --all-files
   verify: Every hook passes before the first push, and report any unavailable check accurately.
-  on_failure: Remove the import and dependency and use the `scion_sdk` equivalent, leaving `scion-sdk[mcp]`
-    as the one SDK dependency
+  on_failure: Fix the file and line the failing hook names and re-run the hooks; never bypass a hook with
+    `SKIP=` or `--no-verify`

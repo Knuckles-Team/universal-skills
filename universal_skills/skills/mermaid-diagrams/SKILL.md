@@ -5,7 +5,7 @@ description: >-
 license: MIT
 metadata:
   spec_digest: 'cf7b999912d260bb46fd848bffd33bb6b2aed4ecef131e3892c30250c3cbadc8'
-  version: '1.7.4'
+  version: '1.8.0'
   author: Knuckles-Team
   domain: docs
   skill_type: skill

@@ -2,8 +2,9 @@
 
 The generated package is installed (editable, no dependencies) into a throwaway
 virtual environment that shares this interpreter's packages, so the SDK builds,
-serves and tests it exactly as it would a released connector. Requires
-scion-sdk>=0.15.1, `uv` and the pipelines hooks.
+serves and tests it exactly as it would a released connector. Requires `uv`;
+the generated pin (scion-sdk>=0.16.0,<0.17) installs from PyPI and the ontology
+catalog comes from `tests/connector_builder_catalog.json`.
 """
 
 from __future__ import annotations
@@ -29,6 +30,9 @@ SCRIPT = (
     Path(__file__).resolve().parents[1]
     / "universal_skills/skills/connector-builder/scripts/scaffold_connector.py"
 )
+#: The ontology catalog the tests generate against: the scaffold reads the installed
+#: SDK's shipped catalog by default; the lane interpreter predates it (US-CONNECTOR-BUILDER-R011.8).
+CATALOG = Path(__file__).resolve().parent / "connector_builder_catalog.json"
 sys.path.insert(0, str(SCRIPT.parent))
 import api_surface  # noqa: E402
 import connector_builder_support  # noqa: E402
@@ -89,7 +93,7 @@ FORBIDDEN = (
 
 def _generate(out: Path) -> Path:
     subprocess.run(
-        [sys.executable, str(SCRIPT), FLEET, "--output-dir", str(out)],
+        [sys.executable, str(SCRIPT), FLEET, "--output-dir", str(out), "--catalog", str(CATALOG)],
         check=True,
         capture_output=True,
     )
@@ -154,7 +158,7 @@ def test_identity_and_version_live_in_pyproject_only(connector):
         FLEET: "demo_mcp:connector"
     }
     assert project["scripts"] == {FLEET: "scion_sdk.cli:serve"}
-    assert project["dependencies"] == ["scion-sdk[mcp]>=0.15.1,<0.16"]
+    assert project["dependencies"] == ["scion-sdk[mcp]>=0.16.0,<0.17"]
     for path, text in _files(connector).items():
         if path != "pyproject.toml" and path.endswith(".py"):
             assert "__version__" not in text.decode(), path
@@ -379,12 +383,14 @@ def test_ontology_rolls_up_to_a_core_class_and_never_imports_the_parent(connecto
     assert not list(graph.triples((None, OWL.imports, None)))
     classes = set(graph.subjects(RDF.type, OWL.Class))
     assert classes
-    parent = rdflib.URIRef("https://knuckles-team.github.io/ontology/core#Concept")
+    core = "https://knuckles-team.github.io/ontology/core#"
+    concept = rdflib.URIRef(core + "Concept")
     for cls in classes:
-        assert (cls, RDFS.subClassOf, parent) in graph
-        # An engine that still serves the shared namespace needs its own parent,
-        # or onboarding refuses the pack as ONTOLOGY_ORPHAN.
-        assert (cls, RDFS.subClassOf, rdflib.URIRef("http://knuckles.team/kg#Concept")) in graph
+        parents = set(graph.objects(cls, RDFS.subClassOf))
+        # The dual-parent pattern: the specific parent the recipe names, plus core:Concept.
+        assert concept in parents
+        # Every parent is a class the declared catalog holds; the kg namespace is gone.
+        assert all(str(parent).startswith(core) for parent in parents)
 
 
 def _git_repo(connector: Path, base: Path) -> Path:
@@ -605,7 +611,8 @@ def test_generated_prompts_are_complete_agent_definitions(connector):
 
 def _complete(repo: Path) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [sys.executable, str(SCRIPT), "complete", str(repo), "--static"], capture_output=True, text=True, check=True
+        [sys.executable, str(SCRIPT), "complete", str(repo), "--static", "--catalog", str(CATALOG)],
+        capture_output=True, text=True, check=True
     )
 
 
@@ -686,7 +693,7 @@ def test_client_is_one_sdk_auth_declaration_with_no_own_transport(connector):
 # spec: US-CONNECTOR-BUILDER-R011.13
 def test_optional_dependencies_are_sdk_extras_only(connector):
     project = tomllib.loads((connector / "pyproject.toml").read_text())["project"]
-    assert project["dependencies"] == ["scion-sdk[mcp]>=0.15.1,<0.16"]
+    assert project["dependencies"] == ["scion-sdk[mcp]>=0.16.0,<0.17"]
     assert set(project["optional-dependencies"]) == {"test"}
     assert set(project["entry-points"]) == {"scion_sdk.connector"}
 
@@ -714,7 +721,7 @@ WRAP_URL = "https://upstream.invalid/mcp"
 
 def _project(out: Path, *extra: str) -> Path:
     subprocess.run(
-        [sys.executable, str(SCRIPT), FLEET, "--output-dir", str(out), *extra],
+        [sys.executable, str(SCRIPT), FLEET, "--output-dir", str(out), "--catalog", str(CATALOG), *extra],
         check=True,
         capture_output=True,
     )
@@ -842,7 +849,7 @@ def test_deploy_profile_supplies_site_values(tmp_path):
     assert hosts and all(h.split("/")[0].removeprefix("demo-mcp.").endswith(".invalid") for h in hosts), hosts
     bad = tmp_path / "bad.yml"
     bad.write_text("password: x\n")
-    run = subprocess.run([sys.executable, str(SCRIPT), FLEET, "--output-dir", str(tmp_path / "b"), "--deploy-profile", str(bad)],
+    run = subprocess.run([sys.executable, str(SCRIPT), FLEET, "--output-dir", str(tmp_path / "b"), "--deploy-profile", str(bad), "--catalog", str(CATALOG)],
                          capture_output=True, text=True)
     assert run.returncode != 0 and "unknown deploy profile keys" in run.stderr
 
@@ -871,7 +878,7 @@ def _proposal(fleet: str, base: Path) -> Path:
     listing.write_text(proposed_surfaces.surface_document(fleet), encoding="utf-8")
     out = base / "out"
     subprocess.run(
-        [sys.executable, str(SCRIPT), fleet, "--spec-surface", str(listing), "--output-dir", str(out)],
+        [sys.executable, str(SCRIPT), fleet, "--spec-surface", str(listing), "--output-dir", str(out), "--catalog", str(CATALOG)],
         check=True, capture_output=True,
     )
     return out / fleet
@@ -960,7 +967,17 @@ def test_every_proposed_operation_is_one_method_and_one_tool(tmp_path):
 # spec: US-CONNECTOR-BUILDER-R016.1
 def test_geospatial_recipe_refuses_a_class_the_vocabulary_does_not_declare(tmp_path):
     result = subprocess.run(
-        [sys.executable, str(SCRIPT), FLEET, "--geospatial", "Dragon", "--output-dir", str(tmp_path)],
+        [
+            sys.executable,
+            str(SCRIPT),
+            FLEET,
+            "--geospatial",
+            "Dragon",
+            "--output-dir",
+            str(tmp_path),
+            "--catalog",
+            str(CATALOG),
+        ],
         capture_output=True,
         text=True,
         check=False,
@@ -974,7 +991,7 @@ def test_geospatial_recipe_refuses_a_class_the_vocabulary_does_not_declare(tmp_p
 def test_geospatial_recipe_rolls_the_stream_onto_the_named_class():
     import scaffold_connector
 
-    files = scaffold_connector.tree(FLEET, geospatial="EarthquakeEvent")
+    files = scaffold_connector.tree(FLEET, geospatial="EarthquakeEvent", catalog=CATALOG)
     sources = files["demo_mcp/connector_sources.py"]
     assert 'ontology_class="EarthquakeEvent"' in sources
     assert 'record_type="EarthquakeEvent"' in sources
@@ -990,7 +1007,7 @@ def test_geospatial_recipe_rolls_the_stream_onto_the_named_class():
 def test_geospatial_recipe_names_the_class_across_the_surface():
     import scaffold_connector
 
-    files = scaffold_connector.tree(FLEET, geospatial="EarthquakeEvent")
+    files = scaffold_connector.tree(FLEET, geospatial="EarthquakeEvent", catalog=CATALOG)
     contracts = files["demo_mcp/connector_contracts.py"]
     assert '("EarthquakeEvent",)' in contracts
     for prompt in ("demo-operator.json", "demo-steward.json"):
@@ -1043,7 +1060,7 @@ def _variant(name: str, base: Path) -> Path:
     out.mkdir()
     arguments = [a.replace("{document}", str(document)) for a in extra]
     subprocess.run(
-        [sys.executable, str(SCRIPT), fleet, "--output-dir", str(out), *arguments],
+        [sys.executable, str(SCRIPT), fleet, "--output-dir", str(out), "--catalog", str(CATALOG), *arguments],
         check=True,
         capture_output=True,
     )
@@ -1059,8 +1076,8 @@ def variant(request, tmp_path_factory) -> tuple[str, Path]:
 def test_pyproject_carries_the_test_extra_and_the_newest_sdk_range(connector):
     project = tomllib.loads((connector / "pyproject.toml").read_text())["project"]
     assert project["optional-dependencies"] == {"test": TEST_EXTRA}
-    assert project["dependencies"] == ["scion-sdk[mcp]>=0.15.1,<0.16"]
-    assert (scaffold_connector.SDK_FLOOR, scaffold_connector.SDK_CAP) == ("0.15.1", "0.16")
+    assert project["dependencies"] == ["scion-sdk[mcp]>=0.16.0,<0.17"]
+    assert (scaffold_connector.SDK_FLOOR, scaffold_connector.SDK_CAP) == ("0.16.0", "0.17")
 
 
 # spec: US-CONNECTOR-BUILDER-R017.1
@@ -1243,36 +1260,31 @@ def test_generated_spec_passes_the_pipelines_spec_standard(variant):
 # spec: US-CONNECTOR-BUILDER-R017.5
 @pytest.mark.parametrize("name", ["plain", "surface"])
 def test_the_id_guard_raises_the_code_the_contract_declares(name, tmp_path):
+    """The guard raises the typed `RefusalError` the contract declares; the generated suite
+    under the pinned SDK proves the refusal at runtime (no socket, no request sent)."""
     root = _variant(name, tmp_path)
     pkg = root.name.replace("-", "_")
     source = (root / pkg / "api_client.py").read_text(encoding="utf-8")
     contracts = (root / pkg / "connector_contracts.py").read_text(encoding="utf-8")
+    tests = (root / "tests/test_api_client.py").read_text(encoding="utf-8")
     assert 'Refusal("NOT_FOUND"' in contracts
-    assert 'raise ValueError(f"NOT_FOUND: ' in source
-    assert "RefusalError" not in source
-    namespace: dict = {}
-    exec(compile(source, "api_client.py", "exec"), namespace)
-    with pytest.raises(ValueError, match="^NOT_FOUND: "):
-        namespace["_require_id"]("", "item_id")
-    namespace["_require_id"]("1", "item_id")
-    sent = []
-
-    class Http:
-        def __getattr__(self, verb):
-            return lambda *args, **kwargs: sent.append((verb, args))
-
-    api = namespace["Api"](Http())
-    guarded = "get_item" if name == "plain" else "get_order"
-    with pytest.raises(ValueError, match="^NOT_FOUND: "):
-        getattr(api, guarded)("")
-    assert sent == []
+    assert "from scion_sdk.exceptions import RefusalError" in source
+    assert 'raise RefusalError("NOT_FOUND", ' in source
+    # The typed refusal is the one refusal path: no ValueError fallback anywhere.
+    assert "ValueError" not in source
+    assert "error.value.reason" in tests
+    ast.parse(source)
+    ast.parse(tests)
 
 
 # spec: US-CONNECTOR-BUILDER-R017.6
-def test_the_typed_refusal_switch_generates_refusal_error(monkeypatch, tmp_path):
-    monkeypatch.setattr(scaffold_connector, "TYPED_REFUSAL_SDK", "0.16.0")
+def test_the_typed_refusal_switch_generates_refusal_error(tmp_path):
+    """Hard cutover: the version switch, the floor helper and the ValueError fallback
+    are deleted; every generated tree raises and asserts the typed refusal."""
+    assert not hasattr(scaffold_connector, "TYPED_REFUSAL_SDK")
+    assert not hasattr(scaffold_connector, "_sdk_floor")
     for fleet, arguments in (("demo-mcp", {}), ("shop-mcp", {"surface": _surface_file(tmp_path)})):
-        files = scaffold_connector.tree(fleet, **arguments)
+        files = scaffold_connector.tree(fleet, catalog=CATALOG, **arguments)
         pkg = fleet.replace("-", "_")
         client = files[f"{pkg}/api_client.py"]
         assert "from scion_sdk.exceptions import RefusalError" in client
@@ -1282,9 +1294,7 @@ def test_the_typed_refusal_switch_generates_refusal_error(monkeypatch, tmp_path)
         assert "error.value.reason" in files["tests/test_api_client.py"]
         ast.parse(client)
         ast.parse(files["tests/test_api_client.py"])
-        assert 'dependencies = ["scion-sdk[mcp]>=0.16.0,<0.16"]' in files["pyproject.toml"]
-    monkeypatch.setattr(scaffold_connector, "TYPED_REFUSAL_SDK", "0.15.1")
-    assert 'scion-sdk[mcp]>=0.15.1,<0.16"' in scaffold_connector.tree("demo-mcp")["pyproject.toml"]
+        assert 'dependencies = ["scion-sdk[mcp]>=0.16.0,<0.17"]' in files["pyproject.toml"]
 
 
 def _surface_file(base: Path) -> Path:
@@ -1304,7 +1314,7 @@ def test_every_variant_carries_the_standard_files(variant):
     assert f"specs/{root.name}/research.md" in files
     project = tomllib.loads(files["pyproject.toml"].decode())["project"]
     assert project["optional-dependencies"] == {"test": TEST_EXTRA}
-    assert project["dependencies"] == ["scion-sdk[mcp]>=0.15.1,<0.16"]
+    assert project["dependencies"] == ["scion-sdk[mcp]>=0.16.0,<0.17"]
     assert not any(path.startswith("pages/") for path in files)
     if name == "geospatial":
         assert f"specs/{root.name}/contracts/geospatial-event-mapping.md" in files

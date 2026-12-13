@@ -4,7 +4,7 @@ description: "Create or update the project constitution from interactive or prov
 license: MIT
 metadata:
   spec_digest: '95698d4a10a0cadf8975d7befc1c818280c46ec6573add5743a477498bfe7a83'
-  version: '1.7.4'
+  version: '1.8.0'
   author: GitHub Spec Kit contributors
   upstream: https://github.com/github/spec-kit
   domain: development

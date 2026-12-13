@@ -4,7 +4,7 @@ description: >-
   Scans feeds across spot and derivative exchanges concurrently, computes fee-adjusted spread funding margins, and executes both legs.
 metadata:
   spec_digest: '1e986c78ef5cbcaeb686011e9f05940040a69412a7fdba01c9d3d29df99bf330'
-  version: '1.7.4'
+  version: '1.8.0'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst
