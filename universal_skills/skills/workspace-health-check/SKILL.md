@@ -3,8 +3,9 @@ name: workspace-health-check
 description: >-
   Combined workspace + system health validation. Checks repository state alongside system resources.
 metadata:
+  version: '1.9.0'
   spec_digest: '764ee9a10265b601417b93b225778bb2ac503f36126730c474a6a34b2b199bc0'
-  version: '1.8.0'
+  version: '1.9.0'
   skill_type: workflow
   domain: development-workflows
   agent: dev_ops_engineer

@@ -4,8 +4,9 @@ description: >-
   Redesign a tangled repository so that a change lands in one place. Use when a repository resists change, when gates keep finding the same kind of problem, or when asked to refactor, untangle, simplify or restructure.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '9ed784fb2a2b3e5c8287c350678c07f94f375697953a79faf007171dcc248d55'
-  version: '1.8.0'
+  version: '1.9.0'
   domain: development
   skill_type: skill
   tags: [refactor, architecture, simplification, coupling, gates, spec-kit]

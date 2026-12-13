@@ -4,8 +4,9 @@ description: >-
   Run Claude Code unattended ("while you sleep") to drive the arbora Loop engine — feature extraction + innovation distillation — behind a governance-derived permission fence. Use when the user wants to "run the loop overnight", "let Claude work unattended", "run while I sleep", "set up an autonomous build session", or "drive the evolution loop without babysitting".
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '57d1974701b16ec65d2df5984c11ce5cc0e175a6404df39134066d5241c403fb'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   concepts: [OS-5.40, OS-5.41, ECO-4.47, SAFE-1.8]
   domain: agent-tools

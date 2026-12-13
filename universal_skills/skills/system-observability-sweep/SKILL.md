@@ -3,8 +3,9 @@ name: system-observability-sweep
 description: >-
   Cross-system health and resource check combining system metrics with Langfuse observability status.
 metadata:
+  version: '1.9.0'
   spec_digest: 'a734a2a6dc515ac86f2791a713272a9cac633ba6007f8db37cb4aaef91cf56cc'
-  version: '1.8.0'
+  version: '1.9.0'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

@@ -3,8 +3,9 @@ name: code-walkthrough
 description: Generates code walkthroughs
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'ef5d0d3311f2a25e1439a7f621845fc0616243b8f1612b1295dc7c3e7595bc23'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: development
   skill_type: skill

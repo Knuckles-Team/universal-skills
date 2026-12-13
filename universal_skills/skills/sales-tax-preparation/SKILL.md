@@ -6,8 +6,9 @@ description: >-
   return or calculating taxable sales.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '7c0a81885b9492ff849035b679bfb82b33ad33ddc81fa91dc3c0798929e44217'
-  version: '1.8.0'
+  version: '1.9.0'
   domain: business-roles
   skill_type: skill
   tags: [finance, tax, compliance, filing]

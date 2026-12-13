@@ -8,8 +8,9 @@ description: >-
   claim's standing depends on a machine-checked proof.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '951ef0ef4ec34ffafbb7fc841b28fa4dbb94b26ccfb3f7e099da92d842951f7f'
-  version: '1.8.0'
+  version: '1.9.0'
   domain: research
   skill_type: skill
   tags: [verification, lean, proof, claims, evidence, arbora]

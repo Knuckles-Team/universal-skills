@@ -165,7 +165,11 @@ repos:
     pass_filenames: false
     always_run: true
 - repo: https://github.com/Knuckles-Team/pipelines
-  rev: main # shared gate repository tracked at head
+  # Temporary pin: this commit carries the skill-compile port with the owner
+  # spec model's evals key (pipelines branch oc/skill-spec-evals, spec row
+  # PIPE-GATES-R016.121 amended); restore `rev: main` once that branch lands
+  # on pipelines main. The port is byte-parity with the owner compiler.
+  rev: b5697bb21763dcdac94a3c1de93f5f5915f54897
   hooks:
   - id: secrets
   - id: connector-standard

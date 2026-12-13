@@ -4,8 +4,9 @@ description: >-
   Install and operate the AgentPay SDK. Use when an agent must install agentpay, set up or reuse a wallet, check funding, route approvals to the admin CLI, or execute transfers and broadcasts with the current CLI behavior. Do NOT use for stale CLI examples or for payments outside the AgentPay SDK.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '2c7fa3bbf0c020fbf385e0463f9ea68a60624b83d6f139a17d285941926f9be5'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: finance
   skill_type: skill

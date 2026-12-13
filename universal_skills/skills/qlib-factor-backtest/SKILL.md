@@ -7,8 +7,9 @@ description: >-
   discover new factors or place trades.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '9c69ea639b43979421543adb8f6e4424299ee14f088ba964be81999c887ad09a'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: finance-workflows

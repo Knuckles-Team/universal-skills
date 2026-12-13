@@ -3,8 +3,9 @@ name: nextcloud-time-manager
 description: >-
   Connects to Nextcloud using nextcloud-agent, retrieves latest calendar events and task files, interacts with the user to discover scheduling modifications, and applies updates/adds/removes to synchronize their personal schedule.
 metadata:
+  version: '1.9.0'
   spec_digest: 'ef2638ec5c9144698014ed78daab80a9fa80017c9f1ea2710399b91475a10571'
-  version: '1.8.0'
+  version: '1.9.0'
   skill_type: workflow
   domain: ops-workflows
   agent: operations_coordinator

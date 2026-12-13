@@ -5,8 +5,9 @@ description: >
   average utilization metrics across multiple remote hosts via SSH.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'ef9c6cb03dd542a86f5cc577100f6a6f736c1bf4936c49535193ada22db90d09'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   skill_type: skill
   domain: system

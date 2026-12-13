@@ -6,8 +6,9 @@ description: >-
   the delivery procedure, or a report state is needed for the assignment record.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'c28e21ff59bdf11004b9abf5bfeb038bb5066f0185f106691fa89f9a3c973b31'
-  version: '1.8.0'
+  version: '1.9.0'
   domain: development
   skill_type: skill
   tags: [spec-driven-development, delivery, proposal, workflow]

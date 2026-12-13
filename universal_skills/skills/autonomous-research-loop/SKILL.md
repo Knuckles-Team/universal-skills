@@ -4,8 +4,9 @@ description: >-
   Runs one propose-only self-evolution "golden loop" cycle over the Knowledge Graph. Use when the user wants to "run the research loop", "evolve the knowledge graph", "find and address open topics", "propose specs/teams from the KG", or "self-improve the codebase". Never auto-merges or executes anything — every artifact is a draft/proposal a human reviews.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'c157336595a492f14b70325e8be54fb0740b7c09d54238eeb54da3b6e78bc7d6'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: agent-tools
   skill_type: skill

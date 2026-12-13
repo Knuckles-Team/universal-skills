@@ -8,8 +8,9 @@ description: >-
   handoffs between steps; this workflow never publishes.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '0171e309d1c767b1e7609acef516e7eec3b30281d1cf6cd89de55727a63d8637'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: social-workflows

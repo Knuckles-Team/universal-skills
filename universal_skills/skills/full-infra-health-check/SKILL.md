@@ -8,8 +8,9 @@ description: >-
   every owned infrastructure health signal; this workflow is read-only.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '68c4c4e75ed3f0960d263a1b4f32b436a9744e2722957d8a6198d45f8bb6e842'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: health-workflows

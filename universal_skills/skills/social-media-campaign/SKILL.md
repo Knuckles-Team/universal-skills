@@ -7,8 +7,9 @@ description: >-
   posts; this workflow never posts or schedules the campaign.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '24cfa597a5cd2bfc28c079fc7495a8922395a3805ea322020d4c074a2e838982'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: social-workflows

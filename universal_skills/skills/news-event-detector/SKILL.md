@@ -7,8 +7,9 @@ description: >-
   not classify sentiment or place trades.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '3a77bae068470b7c616bdbd2fdcd81c1a6051d2e52b72b5a749f6e78c5cdb67a'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: finance-workflows

@@ -3,8 +3,9 @@ name: sdd-implementer
 description: Implements verified Spec Kit tasks from tracked specs/<stable-id>/tasks.md and records test-backed completion.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'c49513d5002527e18da9e62774d3a001169ecab4dcdcfbc9281814aae52c101a'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: development
   skill_type: skill

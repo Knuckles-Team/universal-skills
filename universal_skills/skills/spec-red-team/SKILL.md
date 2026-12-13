@@ -8,8 +8,9 @@ description: >-
   as R-n in research.md Review.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'cf330059863c3c9d22f99cf9024d23039283ff1f12f9159c343b5fe1bf13cc3e'
-  version: '1.8.0'
+  version: '1.9.0'
   domain: development
   skill_type: skill
   tags: [spec-driven-development, review, readiness, red-team]

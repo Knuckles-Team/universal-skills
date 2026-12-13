@@ -3,8 +3,9 @@ name: options-volatility-surface
 description: >-
   Fetches multi-expiry options chain price metrics, fits implied volatility surface curves, and identifies skew arbitrage.
 metadata:
+  version: '1.9.0'
   spec_digest: '895acf36195c59d24a893174d55908c2235d4b7504fc067cd04dd2b668ec43eb'
-  version: '1.8.0'
+  version: '1.9.0'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

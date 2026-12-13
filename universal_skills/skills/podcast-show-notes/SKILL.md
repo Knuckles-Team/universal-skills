@@ -7,8 +7,9 @@ description: >-
   workflow never publishes or uploads them.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'f4fe9ba54c3a4d601a5c30c39c8ad1ca9fb972d2d452541b01981d1999381018'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: social-workflows

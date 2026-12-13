@@ -2,14 +2,15 @@
 name: explainer-video
 description: >-
   Produces short narrated animated explainer videos end to end: narration
-  script, local voice, beat-synced flat-vector or animated-map scenes, mixed
-  audio and a rendered MP4. Use when the agent must turn a topic into a
-  finished animated video with timed captions and a music bed. The default
-  path is free and local; paid voices enter only as user-supplied audio files.
+  script, local voice, beat-synced flat-vector, animated-map or repository
+  scenes, mixed audio and a rendered MP4. Use when the agent must turn a
+  topic or a repository into a finished animated video with timed captions
+  and a music bed. The default path is free and local; paid voices enter
+  only as user-supplied audio files.
 license: MIT
 metadata:
-  version: '1.8.0'
-  spec_digest: 'e0284e92f971a3987ec8a07b25f148c339e5dc13fee4b0e894e9c352738eb64b'
+  version: '1.9.0'
+  spec_digest: 'f6878d8523bdc1af718d1f538cf1d6a531fbafe624584332d4835f976d2379ad'
   author: Knuckles-Team
   domain: creative
   skill_type: skill
@@ -52,7 +53,8 @@ For cutting, converting or re-encoding media that already exists, use the
 Five focused CLIs, each runnable with `--help` and each exiting non-zero
 with a recovery hint on failure:
 
-- `scripts/narrate.py` — scaffolds the narration script from the topic,
+- `scripts/narrate.py` — scaffolds the narration script from the topic (or
+  from a repository with `--init --style repository --repo <path>`),
   synthesizes every sentence with a free local voice (or reads a supplied
   narration file), measures sentence times from the audio and writes the
   beat table with word-level timing.
@@ -72,20 +74,125 @@ with a recovery hint on failure:
 
 ## Scene templates
 
-`references/templates/` carries two brand-free scene pages, one per style:
+`references/templates/` carries three brand-free scene pages, one per style:
 
 - `explainer_scene.html` — flat vector style: gradient sky, parallax star
   field, a glowing subject disc and karaoke caption pills.
 - `map_scene.html` — animated map style: slow camera moves over stitched
   maps, archival photo cuts with captions, and a persistent attribution
   chip.
+- `repo_scene.html` — repository style: one scene per narration beat from
+  nine kinds (title, diagram, code, stat, chain, terminal, quote, canopy,
+  endcard), painted from the repository's own data.
 
-Both pages expose the same contract: `window.__ASSETS_READY` resolves once
+All pages expose the same contract: `window.__ASSETS_READY` resolves once
 `manifest.json` and the named assets are loaded, and
 `window.renderAtTime(t)` paints the frame for time `t` as a pure function
 of time — no clock reads, no unseeded randomness, no timers, no remote
-fetches. Fill `manifest.json` from the beat table and the asset meta files;
-the full shapes are in the production notes.
+fetches. Full-bleed layers never tile or shift their background-position,
+so no seam band can cross the frame. Fill `manifest.json` from the beat
+table and the asset meta files; the full shapes are in the production notes.
+
+## Repository videos
+
+A repository video paints the repository itself: its README lead, its
+architecture diagram, its spec family counts, one use-case hop chain, its
+install command, a Canopy-style card and an end card with the org links.
+Every sentence of the script declares the scene that paints it, so the
+scene variety is a property of the script, not of the renderer.
+
+The recipe runs the shared machinery with a repository scaffold:
+
+```bash
+python scripts/narrate.py --init --style repository \
+  --repo <repo> --usecases <catalogue>/questions.md --want <node> \
+  --out project/script.json
+cp references/templates/repo_scene.html project/scene.html
+```
+
+The driver assembles and gates the whole video in one command — narration
+through the skill CLI, the manifest from the repository readers, the mix,
+the mandatory audit, the parallel master and the report stills:
+
+```bash
+python scripts/build_repo_video.py --repo-name <repo> --repo-dir <repo> \
+  --out-dir project --skill-dir <skill folder> \
+  --tokens-dir <tokens package> --catalogue <catalogue>/questions.md \
+  --wheelhouse <wheel dir> --work-dir <transient work dir> \
+  --model <engine model> --voices <engine voices> --jobs 8
+```
+
+Fill `project/manifest.json` from the script, the beat table and the repo
+readers in `narrate.py` (`repo_readme_lead`, `repo_architecture_svg`,
+`repo_spec_counts`, `repo_install_command`, `usecase_chain`,
+`select_code_excerpt`, `svg_focus_labels`, `repo_tool_count`,
+`video_claim_findings`, `redact_local_paths`); each scene kind documents
+its data shape in the template header. Colors and type come
+from the installed design-token package at the path you name —
+`narrate.design_tokens(<tokens package>)` returns the CSS variables for
+`manifest.tokens`; the skill vendors no copy of the tokens.
+
+A good repository video shows the repository's real artifacts and nothing
+generic: its own diagram, code, counts and hop chains. The variety rule is
+enforced by the audit gate: no scene kind may hold the frame longer than
+`--max-kind-seconds` (default 12), consecutive audit stills must differ by
+at least `--min-hash-distance` bits, and the full render refuses without a
+passing `project/audit.json` record. A refusal names the offending time
+span, so the fix is always a beat-to-scene remap, never a guess.
+
+The audit gate carries three more rules, each refusing by name:
+
+- **Leak-free scene text.** Every scene's text is scanned twice — the
+  manifest the page paints from and the text each rendered frame carries —
+  for filesystem roots of the build host, home directories, private
+  addresses and domains, and tool names that only exist on the build host.
+  A hit refuses the sheet naming the scene and the string. Terminal scenes
+  run their command in a neutral working directory and `narrate
+  .redact_local_paths` masks any host path run the command prints, so a
+  capture never carries the build host into the frame.
+- **Caption safe area.** The caption pill is the reading surface: every
+  content scene lays out inside `.scene-box`, which stops below the caption
+  the frame actually paints, and the audit refuses any frame whose content
+  boxes intersect the caption rectangle.
+- **Grounded scenes.** A code scene paints the public function or type its
+  narration names (`narrate.select_code_excerpt`), at most eighteen lines
+  with the definition line highlighted; the diagram fills the safe area and
+  pans and zooms to the labels the narration names
+  (`narrate.svg_focus_labels`); a MISSING hop paints as a dashed gap and the
+  chain panel carries the question and what each hop contributes in the
+  lower frame; the end card paints the repository name, its one-line
+  purpose and the Pages, Canopy, repository and org links as large text
+  with icons, never empty panels. `narrate.video_claim_findings` checks
+  every on-screen count against the repository again at render time: the
+  spec rows of the committed spec tree and the tools the connector contract
+  declares, so a claim the repository no longer supports refuses the build.
+- **Diagram cut rule.** The diagram zoom window cuts only between elements:
+  the window is computed from the bounding boxes of the SVG's top-level
+  elements and widened, shifted or zoomed out until every element sits
+  fully inside or fully outside the viewport, so no card, column or chip is
+  ever sliced at the frame edge; a wide narrated part pans the window across
+  the diagram instead of being cropped through. The source path paints in a
+  reserved corner band above the scene box and intersects nothing. The
+  audit measures both on every frame and refuses a sheet that cuts through
+  an element or paints its label over content.
+- **Chain join rule.** A chain scene shows a chain the repository can
+  answer: the painted window of at most six hops involves the repository
+  itself as a hop and every painted hop is EXISTS with at most one
+  INFERRABLE. The build driver (`scripts/build_repo_video.py`) selects the
+  qualifying chains from the catalogue, longest first; a chain scene with no
+  unused qualifying chain is dropped rather than painted with gaps, and the
+  audit re-checks the manifest.
+- **Fresh install.** A terminal install scene runs in a fresh empty
+  environment under the work directory the build names, installs offline
+  from a pre-staged wheelhouse and keeps the first lines plus the final
+  "Successfully installed" line — the version actually published — with
+  every host path run masked, so the frame shows a real install instead of
+  an already-satisfied line from the build environment.
+
+Worked example: a scaffolded repository script holds a title, diagram,
+stat, chain, terminal and endcard sentence; the build fills the manifest
+from the readers above; the audit sheet passes at `--jobs 4`; only then
+does the master render.
 
 ## Voice: free and local by default
 

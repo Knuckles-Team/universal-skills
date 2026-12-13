@@ -4,8 +4,9 @@ description: >-
   Onboard, scope, and revoke clients of the MCP multiplexer: create a Keycloak client_credentials identity, generate an Eunomia policy from a profile, merge it into the zero-trust policy, support TTL clients with a reaper. Use to onboard an MCP client or scope or revoke access. Do NOT use for per-service Eunomia policies (eunomia-policy-manager) or general SSO.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '43ee23f2f7ec4600725030f2996397cbda7a41b84d88f8c61fe930a8294df4e3'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: infrastructure
   skill_type: skill

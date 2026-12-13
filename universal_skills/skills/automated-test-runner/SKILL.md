@@ -5,8 +5,9 @@ description: >
   test suite with timeouts, and compiles execution outcomes.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'ff0a506541fb121c441837219aeb9e68a6d1e691f7579b6801c36a6d3d85acb9'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   skill_type: skill
   domain: development

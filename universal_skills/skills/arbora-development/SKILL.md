@@ -7,8 +7,9 @@ description: >-
   infrastructure agents, and the organization hub.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '6a9658b43b5e1d1a9c285c9385671992d9e1687dd86e07c55f59d7681db26d18'
-  version: '1.8.0'
+  version: '1.9.0'
   domain: development
   skill_type: skill
   tags: [arbora, development, public-contribution]

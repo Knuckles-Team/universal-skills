@@ -20,13 +20,19 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import asyncio
+import hashlib
+import json
 import math
 import mimetypes
+import re
 import shutil
+import struct
 import subprocess
 import sys
 import threading
 import urllib.parse
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -34,6 +40,72 @@ MAX_DURATION = 3600.0
 FPS_RANGE = (1, 120)
 SIZE_RANGE = (16, 8192)
 CRF_RANGE = (0, 51)
+DEFAULT_KIND_CAP = 12.0
+DEFAULT_MIN_HASH_DISTANCE = 10
+MAX_JOBS = 16
+
+# The leak rules of the audit gate. Public media carries no internal host,
+# name or local path: a scene text hits one of these rules when it names a
+# filesystem root of the build host, a home directory, a private address or
+# private domain, or a tool name that only exists on the build host. The
+# neutral sandbox path a build runs terminal commands in is not a host root,
+# so a command run there stays public; the rules below name the roots that
+# never leave the host.
+LOCAL_ROOTS = (
+    "home",
+    "Users",
+    "var",
+    "tmp",
+    "usr",
+    "opt",
+    "etc",
+    "srv",
+    "root",
+    "private",
+    "proc",
+    "sys",
+    "run",
+    "dev",
+    "mnt",
+    "media",
+)
+INTERNAL_TOOL_NAMES = (
+    "oc-validate",
+    "render-venv",
+    "video-rerender",
+    "video-pilot",
+    "oc/lanes",
+    "lanes/",
+    "xdg-data",
+    "bwrap",
+)
+LEAK_RULES: list[tuple[str, "re.Pattern[str]"]] = [
+    (
+        "local-absolute-path",
+        re.compile(
+            r"(?<![\w.])(?:/" + "|/".join(LOCAL_ROOTS) + r")/[\w.-]+(?:/[\w.-]+)*/?"
+        ),
+    ),
+    (
+        "local-relative-path",
+        re.compile(r"(?<![\w.])\.{1,2}/[\w.-]+/[\w.-]+(?:/[\w.-]+)*/?"),
+    ),
+    ("home-dir", re.compile(r"(?<![\w.])~[\w.-]+/")),
+    (
+        "private-address",
+        re.compile(
+            r"(?<!\d)(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|"
+            r"172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})(?!\d)"
+        ),
+    ),
+    (
+        "private-domain",
+        re.compile(
+            r"(?<![\w.-])[\w-]+(?:\.[\w-]+)*\.(?:internal|local|lan|corp|home)(?![\w.-])"
+        ),
+    ),
+    ("localhost", re.compile(r"(?<![\w.-])localhost(?![\w.-])")),
+]
 
 
 class RenderError(RuntimeError):
@@ -62,15 +134,25 @@ def resolve_within(root: Path, request_path: str) -> Path:
 
 def frame_times(duration: float, fps: int) -> list[float]:
     """Exact frame timestamps for a render: ``i / fps`` in time order."""
-    if not isinstance(duration, (int, float)) or isinstance(duration, bool) or duration <= 0:
+    if (
+        not isinstance(duration, (int, float))
+        or isinstance(duration, bool)
+        or duration <= 0
+    ):
         raise RenderError(f"--duration must be a positive number, got {duration!r}")
     if duration > MAX_DURATION:
         raise RenderError(f"--duration {duration} exceeds {MAX_DURATION} seconds")
-    if not isinstance(fps, int) or isinstance(fps, bool) or not FPS_RANGE[0] <= fps <= FPS_RANGE[1]:
+    if (
+        not isinstance(fps, int)
+        or isinstance(fps, bool)
+        or not FPS_RANGE[0] <= fps <= FPS_RANGE[1]
+    ):
         raise RenderError(f"--fps {fps} is out of range {FPS_RANGE}")
     count = int(round(duration * fps))
     if count < 1:
-        raise RenderError("the render would produce no frames; raise --fps or --duration")
+        raise RenderError(
+            "the render would produce no frames; raise --fps or --duration"
+        )
     return [i / fps for i in range(count)]
 
 
@@ -84,23 +166,51 @@ def build_ffmpeg_args(
     audio: Path | None,
 ) -> list[str]:
     """The FFmpeg argument list for piping PNG frames into an MP4."""
-    if not isinstance(width, int) or not SIZE_RANGE[0] <= width <= SIZE_RANGE[1] or width % 2:
+    if (
+        not isinstance(width, int)
+        or not SIZE_RANGE[0] <= width <= SIZE_RANGE[1]
+        or width % 2
+    ):
         raise RenderError(f"--width {width} must be an even number in {SIZE_RANGE}")
-    if not isinstance(height, int) or not SIZE_RANGE[0] <= height <= SIZE_RANGE[1] or height % 2:
+    if (
+        not isinstance(height, int)
+        or not SIZE_RANGE[0] <= height <= SIZE_RANGE[1]
+        or height % 2
+    ):
         raise RenderError(f"--height {height} must be an even number in {SIZE_RANGE}")
-    if not isinstance(crf, int) or isinstance(crf, bool) or not CRF_RANGE[0] <= crf <= CRF_RANGE[1]:
+    if (
+        not isinstance(crf, int)
+        or isinstance(crf, bool)
+        or not CRF_RANGE[0] <= crf <= CRF_RANGE[1]
+    ):
         raise RenderError(f"--crf {crf} is out of range {CRF_RANGE}")
     args = [
-        ffmpeg, "-y", "-v", "error",
-        "-f", "image2pipe", "-vcodec", "png", "-framerate", str(fps),
-        "-i", "pipe:0",
+        ffmpeg,
+        "-y",
+        "-v",
+        "error",
+        "-f",
+        "image2pipe",
+        "-vcodec",
+        "png",
+        "-framerate",
+        str(fps),
+        "-i",
+        "pipe:0",
     ]
     if audio is not None:
         args += ["-i", str(audio)]
     args += [
-        "-vf", f"scale={width}:{height}",
-        "-c:v", "libx264", "-preset", "medium", "-crf", str(crf),
-        "-pix_fmt", "yuv420p",
+        "-vf",
+        f"scale={width}:{height}",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "medium",
+        "-crf",
+        str(crf),
+        "-pix_fmt",
+        "yuv420p",
     ]
     if audio is not None:
         args += ["-c:a", "aac", "-b:a", "192k", "-shortest"]
@@ -108,15 +218,26 @@ def build_ffmpeg_args(
     return args
 
 
-def build_audit_args(ffmpeg: str, pattern: str, out: Path, cols: int, rows: int) -> list[str]:
+def build_audit_args(
+    ffmpeg: str, pattern: str, out: Path, cols: int, rows: int
+) -> list[str]:
     """The FFmpeg argument list for tiling stills into one contact sheet."""
     if cols < 1 or rows < 1 or cols * rows < 1:
         raise RenderError(f"audit tile grid {cols}x{rows} is invalid")
     return [
-        ffmpeg, "-y", "-v", "error",
-        "-framerate", "1", "-i", pattern,
-        "-vf", f"scale=480:-2,tile={cols}x{rows}",
-        "-frames:v", "1", str(out),
+        ffmpeg,
+        "-y",
+        "-v",
+        "error",
+        "-framerate",
+        "1",
+        "-i",
+        pattern,
+        "-vf",
+        f"scale=480:-2,tile={cols}x{rows}",
+        "-frames:v",
+        "1",
+        str(out),
     ]
 
 
@@ -180,22 +301,681 @@ def check_scene_contract(page) -> None:
         page.evaluate("() => window.__ASSETS_READY")
 
 
-def render(args: argparse.Namespace) -> int:
-    html_path = Path(args.html)
-    if not html_path.is_file():
-        raise RenderError(f"the scene file does not exist: {html_path}")
-    root = html_path.resolve().parent
-    url_root = serve_project(root)
-    server, base_url = url_root
-    ffmpeg = require_ffmpeg()
-    try:
+async def check_scene_contract_async(page) -> None:
+    """The same contract check over an async page."""
+    kind = await page.evaluate("() => typeof window.renderAtTime")
+    if kind != "function":
+        raise RenderError(
+            "the scene page does not define window.renderAtTime(t); copy a "
+            "template from references/templates/ and wire the manifest"
+        )
+    ready = await page.evaluate("() => typeof window.__ASSETS_READY")
+    if ready != "undefined":
+        await page.evaluate("() => window.__ASSETS_READY")
+
+
+def scene_spans(manifest: dict) -> list[dict]:
+    """Contiguous runs of one scene kind across the beat table."""
+    beats = manifest.get("beats") or []
+    spans: list[dict] = []
+    for beat in beats:
+        scene = beat.get("scene")
+        kind = scene.get("kind") if isinstance(scene, dict) else None
+        start = float(beat["start"])
+        end = float(beat["end"])
+        if spans and spans[-1]["kind"] == kind:
+            spans[-1]["end"] = end
+        else:
+            spans.append({"kind": kind, "start": start, "end": end})
+    return spans
+
+
+def _png_gray_grid(png: bytes, cols: int = 9, rows: int = 8) -> list[list[int]]:
+    """Decode a PNG to a small grayscale grid, stdlib only, for the dHash.
+
+    Screenshots are 8-bit RGB or RGBA; each grid cell is the block mean of
+    its pixel box, so thin glyph strokes carry their mass into the hash
+    instead of falling between single-pixel sample points and vanishing.
+    """
+    if png[:8] != b"\x89PNG\r\n\x1a\n":
+        raise RenderError("the audit still is not a PNG")
+    position = 8
+    width = height = 0
+    color_type = 0
+    idat = bytearray()
+    while position + 8 <= len(png):
+        length = struct.unpack(">I", png[position : position + 4])[0]
+        chunk = png[position + 4 : position + 8]
+        data = png[position + 8 : position + 8 + length]
+        if chunk == b"IHDR":
+            width, height, _depth, color_type = struct.unpack(">IIBB", data[:10])
+        elif chunk == b"IDAT":
+            idat += data
+        elif chunk == b"IEND":
+            break
+        position += 12 + length
+    channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}.get(color_type)
+    if channels is None or width == 0 or height == 0:
+        raise RenderError("the audit still carries an unsupported PNG colour type")
+    raw = zlib.decompress(bytes(idat))
+    stride = width * channels
+    previous = bytearray(stride)
+    rows_out: list[list[int]] = []
+    cursor = 0
+    for _y in range(height):
+        filter_kind = raw[cursor]
+        cursor += 1
+        line = bytearray(raw[cursor : cursor + stride])
+        cursor += stride
+        if filter_kind == 1:
+            for i in range(channels, stride):
+                line[i] = (line[i] + line[i - channels]) & 255
+        elif filter_kind == 2:
+            for i in range(stride):
+                line[i] = (line[i] + previous[i]) & 255
+        elif filter_kind == 3:
+            for i in range(stride):
+                left = line[i - channels] if i >= channels else 0
+                line[i] = (line[i] + ((left + previous[i]) // 2)) & 255
+        elif filter_kind == 4:
+            for i in range(stride):
+                left = line[i - channels] if i >= channels else 0
+                up = previous[i]
+                corner = previous[i - channels] if i >= channels else 0
+                estimate = left + up - corner
+                pa, pb, pc = (
+                    abs(estimate - left),
+                    abs(estimate - up),
+                    abs(estimate - corner),
+                )
+                if pa <= pb and pa <= pc:
+                    predicted = left
+                elif pb <= pc:
+                    predicted = up
+                else:
+                    predicted = corner
+                line[i] = (line[i] + predicted) & 255
+        elif filter_kind != 0:
+            raise RenderError("the audit still carries an unknown PNG filter")
+        rows_out.append(list(line))
+        previous = line
+    grid: list[list[int]] = []
+    col_edges = [gx * width // cols for gx in range(cols)] + [width]
+    row_edges = [gy * height // rows for gy in range(rows)] + [height]
+    gray_rows: list[list[int]] = []
+    for row in rows_out:
+        if channels >= 3:
+            gray_rows.append(
+                [
+                    (row[i] * 299 + row[i + 1] * 587 + row[i + 2] * 114) // 1000
+                    for i in range(0, width * channels, channels)
+                ]
+            )
+        else:
+            gray_rows.append(list(row))
+    for gy in range(rows):
+        y0, y1 = row_edges[gy], row_edges[gy + 1]
+        band = gray_rows[y0:y1]
+        grid.append(
+            [
+                sum(sum(b[c0:c1]) for b in band) // ((y1 - y0) * (c1 - c0))
+                for c0, c1 in zip(col_edges, col_edges[1:])
+            ]
+        )
+    return grid
+
+
+def dhash(png: bytes) -> int:
+    """A 256-bit difference hash of one still: gradient direction per cell.
+
+    The grid is 17x16 so a text band on a flat background still flips enough
+    cells for two different scenes to separate; a 9x8 grid read every
+    text-centric scene as near-identical.
+    """
+    grid = _png_gray_grid(png, 17, 16)
+    bits = 0
+    for y in range(16):
+        for x in range(16):
+            bits = (bits << 1) | (1 if grid[y][x] < grid[y][x + 1] else 0)
+    return bits
+
+
+def hamming(left: int, right: int) -> int:
+    """The number of differing bits between two hashes."""
+    return bin(left ^ right).count("1")
+
+
+def variety_findings(
+    spans: list[dict],
+    times: list[float],
+    stills: list[bytes],
+    cap: float,
+    min_distance: int,
+) -> list[str]:
+    """The audit refusals: kind holds over the cap, near-identical stills.
+
+    Every finding names the offending time span so the person can fix the
+    beat-to-scene mapping instead of guessing.
+    """
+    findings: list[str] = []
+    for span in spans:
+        if span["kind"] is None:
+            continue
+        held = span["end"] - span["start"]
+        if held > cap:
+            findings.append(
+                f"scene kind {span['kind']!r} holds the frame for {held:.1f}s "
+                f"(from {span['start']:.2f}s to {span['end']:.2f}s), over the "
+                f"{cap:.1f}s cap; split the beat-to-scene mapping"
+            )
+    hashes = [dhash(still) for still in stills]
+    for index in range(len(hashes) - 1):
+        distance = hamming(hashes[index], hashes[index + 1])
+        if distance < min_distance:
+            findings.append(
+                f"the audit frames at {times[index]:.2f}s and "
+                f"{times[index + 1]:.2f}s are near-identical "
+                f"(hash distance {distance} below {min_distance})"
+            )
+    return findings
+
+
+def leak_findings(manifest: dict, dom_texts: list[str]) -> list[str]:
+    """The leak refusals: host roots, home dirs, private names in scene text.
+
+    Every scene's text is scanned twice: the manifest the page paints from,
+    and the text the rendered frame carries. A hit names the scene and the
+    offending string, so the build fixes the scene source instead of
+    guessing which of a hundred strings leaked.
+    """
+    findings: list[str] = []
+    seen: set[str] = set()
+
+    def scan(where: str, text: str) -> None:
+        for rule, pattern in LEAK_RULES:
+            for match in pattern.finditer(text):
+                finding = f"{where}: {rule} hit {match.group(0)!r}"
+                if finding not in seen:
+                    seen.add(finding)
+                    findings.append(finding)
+        for name in INTERNAL_TOOL_NAMES:
+            if name in text:
+                finding = f"{where}: internal-tool hit {name!r}"
+                if finding not in seen:
+                    seen.add(finding)
+                    findings.append(finding)
+
+    beats = manifest.get("beats") or []
+    for index, beat in enumerate(beats):
+        scene = beat.get("scene") if isinstance(beat.get("scene"), dict) else {}
+        scan(
+            f"scene {index} ({scene.get('kind')})",
+            json.dumps(scene.get("data") or {}),
+        )
+    scan("manifest title", str(manifest.get("title") or ""))
+    scan("manifest tagline", str(manifest.get("tagline") or ""))
+    for index, text in enumerate(dom_texts):
+        scan(f"rendered frame {index}", text)
+    return findings
+
+
+def _boxes_overlap(left: dict, right: dict) -> bool:
+    """True when two rectangles share more than a pixel on both axes."""
+    x = min(left["right"], right["right"]) - max(left["left"], right["left"])
+    y = min(left["bottom"], right["bottom"]) - max(left["top"], right["top"])
+    return x > 1 and y > 1
+
+
+def layout_findings(frames: list[dict]) -> list[str]:
+    """The caption-safe-area refusals: content must never sit under the pill.
+
+    The caption pill is the reading surface of the frame; a scene that
+    grows into it hides its own content. Every captured frame reports the
+    caption rectangle and the rectangles of its content boxes, and any
+    intersection refuses the sheet naming the frame and the box.
+    """
+    findings: list[str] = []
+    for index, frame in enumerate(frames):
+        caption = frame["caption"]
+        for content in frame["content"]:
+            if _boxes_overlap(content, caption):
+                findings.append(
+                    f"frame {index}: content box {content['desc']} spans "
+                    f"{content['top']:.0f}-{content['bottom']:.0f}px and "
+                    f"intersects the caption safe area (caption top "
+                    f"{caption['top']:.0f}px); lay the scene above the caption"
+                )
+    return findings
+
+
+def diagram_findings(frames: list[dict]) -> list[str]:
+    """The cut-between-elements and source-corner refusals.
+
+    A diagram zoom may cut only between elements: every top-level element
+    of the SVG sits fully inside or fully outside the viewport, never
+    straddling its edge, and the source label intersects no other content
+    box. A frame that cuts through an element or paints its label over
+    content refuses the sheet, naming the frame and the element.
+    """
+    findings: list[str] = []
+    for index, frame in enumerate(frames):
+        diagram = frame.get("diagram") or {}
+        holder = diagram.get("holder") or {}
+        if holder:
+            for element in diagram.get("elements") or []:
+                inside = (
+                    element["left"] >= holder["left"] - 1
+                    and element["right"] <= holder["right"] + 1
+                    and element["top"] >= holder["top"] - 1
+                    and element["bottom"] <= holder["bottom"] + 1
+                )
+                outside = (
+                    element["right"] <= holder["left"]
+                    or element["left"] >= holder["right"]
+                    or element["bottom"] <= holder["top"]
+                    or element["top"] >= holder["bottom"]
+                )
+                if not inside and not outside:
+                    findings.append(
+                        f"frame {index}: the diagram zoom cuts through "
+                        f"{element['desc']} ({element['left']:.0f}-"
+                        f"{element['right']:.0f}px against a viewport "
+                        f"{holder['left']:.0f}-{holder['right']:.0f}px); "
+                        "widen, shift or zoom out until the cut falls "
+                        "between elements"
+                    )
+        for content in frame.get("content") or []:
+            if not content.get("source"):
+                continue
+            for other in frame.get("content") or []:
+                if other is content or other.get("source"):
+                    continue
+                if _boxes_overlap(content, other):
+                    findings.append(
+                        f"frame {index}: the diagram source label intersects "
+                        f"{other['desc']}; keep the label in its reserved "
+                        "corner"
+                    )
+    return findings
+
+
+def chain_findings(manifest: dict) -> list[str]:
+    """The chain rule re-checked on the manifest the page paints from.
+
+    Every painted chain window holds at most six hops, every hop EXISTS
+    with at most one INFERRABLE, and the repository itself among the hops,
+    so a manifest that slipped a gap or a foreign chain past the build
+    driver refuses the sheet instead of reaching the frame.
+    """
+    findings: list[str] = []
+    repo = str(manifest.get("repo") or "")
+    for index, beat in enumerate(manifest.get("beats") or []):
+        scene = beat.get("scene") if isinstance(beat.get("scene"), dict) else {}
+        if scene.get("kind") != "chain":
+            continue
+        where = f"scene {index} (chain)"
+        hops = (scene.get("data") or {}).get("hops") or []
+        joins = [str(hop.get("join") or "").upper() for hop in hops]
+        if len(hops) > 6:
+            findings.append(
+                f"{where}: the chain paints {len(hops)} hops; the cap is 6"
+            )
+        gaps = [join for join in joins if join not in ("EXISTS", "INFERRABLE")]
+        if gaps:
+            findings.append(
+                f"{where}: the chain paints a {gaps[0]} join; a chain scene "
+                "shows only EXISTS hops with at most one INFERRABLE"
+            )
+        if joins.count("INFERRABLE") > 1:
+            findings.append(
+                f"{where}: the chain paints {joins.count('INFERRABLE')} "
+                "INFERRABLE hops; at most one is allowed"
+            )
+        if repo and not any(
+            str(hop.get("node") or "") == repo
+            or str(hop.get("node") or "").startswith(repo + "-")
+            for hop in hops
+        ):
+            findings.append(
+                f"{where}: the chain paints without {repo} as a hop"
+            )
+    return findings
+
+
+def audit_findings(
+    manifest: dict,
+    spans: list[dict],
+    times: list[float],
+    stills: list[bytes],
+    dom_texts: list[str],
+    frames: list[dict],
+    cap: float,
+    min_distance: int,
+) -> list[str]:
+    """Every audit refusal in one list: variety, leaks, layout, diagram and chain."""
+    return (
+        variety_findings(spans, times, stills, cap, min_distance)
+        + leak_findings(manifest, dom_texts)
+        + layout_findings(frames)
+        + diagram_findings(frames)
+        + chain_findings(manifest)
+    )
+
+
+def capture_plan(times: list[float], jobs: int) -> list[list[tuple[int, float]]]:
+    """Round-robin the frame indices over ``jobs`` pages of one browser."""
+    if not isinstance(jobs, int) or isinstance(jobs, bool) or not 1 <= jobs <= MAX_JOBS:
+        raise RenderError(f"--jobs {jobs} is out of range 1-{MAX_JOBS}")
+    if not times:
+        raise RenderError("the render would produce no frames")
+    return [
+        [(index, times[index]) for index in range(position, len(times), jobs)]
+        for position in range(jobs)
+    ]
+
+
+def write_audit_record(path: Path, record: dict) -> None:
+    """Write the audit record the full render checks before capturing."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+
+
+def load_audit_record(path: Path, html_path: Path, manifest_path: Path) -> dict:
+    """Refuse a missing or stale audit record by naming the mismatch."""
+    if not path.is_file():
+        raise RenderError(
+            f"no audit record at {path}; run --audit on this scene first "
+            "(the contact sheet is mandatory before the full render)"
+        )
+    record = json.loads(path.read_text(encoding="utf-8"))
+    html_sha = hashlib.sha256(html_path.read_bytes()).hexdigest()
+    manifest_sha = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    if record.get("html_sha256") != html_sha:
+        raise RenderError(
+            f"the audit record at {path} names a different scene page; rerun --audit"
+        )
+    if record.get("manifest_sha256") != manifest_sha:
+        raise RenderError(
+            f"the audit record at {path} names a different manifest; rerun --audit"
+        )
+    return record
+
+
+async def _open_pages(
+    playwright, base_url: str, html_name: str, jobs: int, width: int, height: int
+):
+    """One browser, ``jobs`` pages on one context, each loaded on the scene."""
+    browser = await playwright.chromium.launch(
+        headless=True,
+        args=["--hide-scrollbars", "--force-color-profile=srgb"],
+    )
+    context = await browser.new_context(
+        viewport={"width": width, "height": height},
+        device_scale_factor=1,
+    )
+    pages = []
+    for _ in range(jobs):
+        page = await context.new_page()
+        await page.goto(base_url + "/" + html_name, wait_until="load")
+        await check_scene_contract_async(page)
+        pages.append(page)
+    return browser, pages
+
+
+AUDIT_PROBE_JS = """(t) => {
+  window.renderAtTime(t);
+  const caption = document.getElementById("caption").getBoundingClientRect();
+  const clips = (node) => {
+    // The rect a viewer sees: an overflow-hidden ancestor (the diagram
+    // viewport, the stage) clips everything outside it, so a zoomed svg
+    // whose geometry runs past its holder is measured as clipped, not as
+    // content growing under the caption.
+    let rect = node.getBoundingClientRect();
+    let parent = node.parentElement;
+    while (parent && parent !== document.documentElement) {
+      const style = getComputedStyle(parent);
+      if (style.overflow !== "visible" || style.overflowX !== "visible"
+          || style.overflowY !== "visible") {
+        const clip = parent.getBoundingClientRect();
+        rect = {
+          top: Math.max(rect.top, clip.top),
+          bottom: Math.min(rect.bottom, clip.bottom),
+          left: Math.max(rect.left, clip.left),
+          right: Math.min(rect.right, clip.right),
+        };
+      }
+      parent = parent.parentElement;
+    }
+    return rect;
+  };
+  const content = [];
+  document.querySelectorAll("#scene *").forEach((node) => {
+    const rect = clips(node);
+    if (rect.width > 0 && rect.height > 0) {
+      const text = String(node.innerText ?? node.textContent ?? "").trim();
+      if (text) {
+        const className = node.getAttribute("class") || "";
+        content.push({
+          desc: node.tagName.toLowerCase() +
+            (className ? "." + className.split(" ")[0] : ""),
+          top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right,
+          source: Boolean(node.classList) &&
+            node.classList.contains("diagram-source"),
+        });
+      }
+    }
+  });
+  // The diagram viewport and its unclipped element boxes: the cut-between-
+  // elements rule measures every top-level element against the holder it
+  // is painted in, so a zoom that slices a card at the frame edge refuses.
+  let diagram = null;
+  const holderEl = document.getElementById("diagram-svg");
+  const svgEl = holderEl && holderEl.querySelector("svg");
+  if (svgEl) {
+    const hr = holderEl.getBoundingClientRect();
+    const elements = [];
+    Array.from(svgEl.children).forEach((node) => {
+      const r = node.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        const className = node.getAttribute("class") || "";
+        elements.push({
+          desc: node.tagName.toLowerCase() +
+            (className ? "." + className.split(" ")[0] : ""),
+          top: r.top, bottom: r.bottom, left: r.left, right: r.right,
+        });
+      }
+    });
+    diagram = {
+      holder: {
+        top: hr.top, bottom: hr.bottom, left: hr.left, right: hr.right,
+      },
+      elements: elements,
+    };
+  }
+  return {
+    text: document.body.innerText,
+    caption: {
+      top: caption.top, bottom: caption.bottom,
+      left: caption.left, right: caption.right,
+    },
+    content: content,
+    diagram: diagram,
+  };
+}"""
+
+
+async def _capture_chunked(
+    pages, times: list[float], chunk_frames: int, sink: dict, on_ready, probe: dict | None = None
+) -> None:
+    """Capture frames across the pages in bounded chunks, emit in order."""
+    size = chunk_frames
+    start = 0
+    while start < len(times):
+        chunk = times[start : start + size]
+        buffer: dict = {}
+
+        async def worker(page, items: list) -> None:
+            for _index, t in items:
+                if probe is not None:
+                    probe[_index] = await page.evaluate(AUDIT_PROBE_JS, t)
+                await page.evaluate("(t) => window.renderAtTime(t)", t)
+                try:
+                    buffer[_index] = await page.screenshot(type="png")
+                except Exception as exc:
+                    if type(exc).__name__ != "TimeoutError":
+                        raise
+                    # One stalled renderer must not kill the render: the same
+                    # screenshot gets one more try before the run fails.
+                    buffer[_index] = await page.screenshot(type="png")
+
+        tasks = []
+        for position, page in enumerate(pages):
+            items = [
+                (index, chunk[offset])
+                for offset, index in enumerate(range(start, start + len(chunk)))
+                if offset % len(pages) == position
+            ]
+            if items:
+                tasks.append(worker(page, items))
+        await asyncio.gather(*tasks)
+        for index in sorted(buffer):
+            sink[index] = buffer[index]
+            on_ready(index, sink.pop(index))
+        start += size
+
+
+def _capture_and_pipe(
+    base_url: str,
+    html_name: str,
+    jobs: int,
+    times: list[float],
+    width: int,
+    height: int,
+    stdin,
+) -> None:
+    """Parallel frame capture inside one browser, ordered pipe into FFmpeg."""
+    plans = capture_plan(times, jobs)
+    active = sum(1 for plan in plans if plan)
+    chunk_frames = active * 4
+
+    async def drive() -> None:
         try:
-            from playwright.sync_api import sync_playwright
+            from playwright.async_api import async_playwright
         except ImportError as exc:
             raise RenderError(
                 "playwright is missing; run uv sync --extra explainer-video "
                 "and python -m playwright install chromium"
             ) from exc
+
+        async with async_playwright() as playwright:
+            browser, pages = await _open_pages(
+                playwright, base_url, html_name, active, width, height
+            )
+            try:
+                sink: dict = {}
+
+                def on_ready(index: int, png: bytes) -> None:
+                    stdin.write(png)
+
+                await _capture_chunked(pages, times, chunk_frames, sink, on_ready)
+            finally:
+                await browser.close()
+
+    asyncio.run(drive())
+
+
+async def _capture_stills(
+    base_url: str,
+    html_name: str,
+    times: list[float],
+    width: int,
+    height: int,
+) -> list[bytes]:
+    """Capture the audit stills in time order with one page."""
+    stills: list[bytes] = []
+
+    async def drive() -> None:
+        try:
+            from playwright.async_api import async_playwright
+        except ImportError as exc:
+            raise RenderError(
+                "playwright is missing; run uv sync --extra explainer-video "
+                "and python -m playwright install chromium"
+            ) from exc
+
+        async with async_playwright() as playwright:
+            browser, pages = await _open_pages(
+                playwright, base_url, html_name, 1, width, height
+            )
+            try:
+
+                def on_ready(index: int, png: bytes) -> None:
+                    stills.append(png)
+
+                await _capture_chunked(pages, times, 1, {}, on_ready)
+            finally:
+                await browser.close()
+
+    await drive()
+    return stills
+
+
+async def _capture_audit(
+    base_url: str,
+    html_name: str,
+    times: list[float],
+    width: int,
+    height: int,
+) -> tuple[list[bytes], list[dict]]:
+    """The audit capture: stills in time order plus each frame's DOM probe.
+
+    The probe is the leak and layout scan: the text the frame carries and
+    the caption and content rectangles the audit gate checks.
+    """
+    stills: list[bytes] = []
+    probe: dict = {}
+
+    async def drive() -> None:
+        try:
+            from playwright.async_api import async_playwright
+        except ImportError as exc:
+            raise RenderError(
+                "playwright is missing; run uv sync --extra explainer-video "
+                "and python -m playwright install chromium"
+            ) from exc
+
+        async with async_playwright() as playwright:
+            browser, pages = await _open_pages(
+                playwright, base_url, html_name, 1, width, height
+            )
+            try:
+
+                def on_ready(index: int, png: bytes) -> None:
+                    stills.append(png)
+
+                await _capture_chunked(pages, times, 1, {}, on_ready, probe)
+            finally:
+                await browser.close()
+
+    await drive()
+    order = sorted(probe)
+    return stills, [probe[index] for index in order]
+
+
+def render(args: argparse.Namespace) -> int:
+    html_path = Path(args.html)
+    if not html_path.is_file():
+        raise RenderError(f"the scene file does not exist: {html_path}")
+    root = html_path.resolve().parent
+    manifest_path = root / "manifest.json"
+    if not manifest_path.is_file():
+        raise RenderError(
+            f"the scene needs manifest.json next to the page: {manifest_path}"
+        )
+    load_audit_record(root / "audit.json", html_path, manifest_path)
+    server, base_url = serve_project(root)
+    ffmpeg = require_ffmpeg()
+    try:
         times = frame_times(float(args.duration), int(args.fps))
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -203,33 +983,27 @@ def render(args: argparse.Namespace) -> int:
         if audio is not None and not audio.is_file():
             raise RenderError(f"the audio file does not exist: {audio}")
         command = build_ffmpeg_args(
-            ffmpeg, out, int(args.fps), int(args.width), int(args.height),
-            int(args.crf), audio,
+            ffmpeg,
+            out,
+            int(args.fps),
+            int(args.width),
+            int(args.height),
+            int(args.crf),
+            audio,
         )
         encoder = subprocess.Popen(command, stdin=subprocess.PIPE)
         code = 1
         try:
-            with sync_playwright() as playwright:
-                browser = playwright.chromium.launch(
-                    headless=True,
-                    args=["--hide-scrollbars", "--force-color-profile=srgb"],
-                )
-                try:
-                    context = browser.new_context(
-                        viewport={"width": int(args.width), "height": int(args.height)},
-                        device_scale_factor=1,
-                    )
-                    page = context.new_page()
-                    page.goto(base_url + "/" + html_path.name, wait_until="load")
-                    check_scene_contract(page)
-                    for t in times:
-                        page.evaluate("(t) => window.renderAtTime(t)", t)
-                        png = page.screenshot(type="png")
-                        assert encoder.stdin is not None
-                        encoder.stdin.write(png)
-                finally:
-                    browser.close()
             assert encoder.stdin is not None
+            _capture_and_pipe(
+                base_url,
+                html_path.name,
+                int(args.jobs),
+                times,
+                int(args.width),
+                int(args.height),
+                encoder.stdin,
+            )
             encoder.stdin.close()
             code = encoder.wait(timeout=600)
         finally:
@@ -240,7 +1014,7 @@ def render(args: argparse.Namespace) -> int:
     finally:
         server.shutdown()
         server.server_close()
-    print(f"master -> {out} ({len(times)} frames)", file=sys.stderr)
+    print(f"master -> {out} ({len(times)} frames, {args.jobs} pages)", file=sys.stderr)
     return 0
 
 
@@ -251,55 +1025,83 @@ def audit(args: argparse.Namespace) -> int:
     try:
         times = [float(part) for part in str(args.audit).split(",") if part.strip()]
     except ValueError:
-        raise RenderError("--audit takes comma-separated positive times, e.g. 4.2,10.3") from None
+        raise RenderError(
+            "--audit takes comma-separated positive times, e.g. 4.2,10.3"
+        ) from None
     if not times or any(t <= 0 for t in times):
         raise RenderError("--audit takes comma-separated positive times, e.g. 4.2,10.3")
     root = html_path.resolve().parent
+    manifest_path = root / "manifest.json"
+    if not manifest_path.is_file():
+        raise RenderError(
+            f"the scene needs manifest.json next to the page: {manifest_path}"
+        )
+    cap = float(args.max_kind_seconds)
+    if cap <= 0:
+        raise RenderError(f"--max-kind-seconds must be positive, got {cap}")
+    min_distance = int(args.min_hash_distance)
+    if not 0 <= min_distance <= 64:
+        raise RenderError(f"--min-hash-distance must be in 0-64, got {min_distance}")
     server, base_url = serve_project(root)
     ffmpeg = require_ffmpeg()
     try:
-        try:
-            from playwright.sync_api import sync_playwright
-        except ImportError as exc:
-            raise RenderError(
-                "playwright is missing; run uv sync --extra explainer-video "
-                "and python -m playwright install chromium"
-            ) from exc
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
         audit_dir = out.parent / "audit_stills"
         audit_dir.mkdir(parents=True, exist_ok=True)
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(
-                headless=True,
-                args=["--hide-scrollbars", "--force-color-profile=srgb"],
+        stills, frames = asyncio.run(
+            _capture_audit(
+                base_url, html_path.name, times, int(args.width), int(args.height)
             )
-            try:
-                context = browser.new_context(
-                    viewport={"width": int(args.width), "height": int(args.height)},
-                    device_scale_factor=1,
-                )
-                page = context.new_page()
-                page.goto(base_url + "/" + html_path.name, wait_until="load")
-                check_scene_contract(page)
-                for index, t in enumerate(times):
-                    page.evaluate("(t) => window.renderAtTime(t)", t)
-                    png = page.screenshot(type="png")
-                    (audit_dir / f"{index:04d}.png").write_bytes(png)
-            finally:
-                browser.close()
+        )
+        for index, png in enumerate(stills):
+            (audit_dir / f"{index:04d}.png").write_bytes(png)
         cols = min(4, len(times))
         rows = math.ceil(len(times) / cols)
-        command = build_audit_args(
-            ffmpeg, str(audit_dir / "%04d.png"), out, cols, rows
-        )
+        command = build_audit_args(ffmpeg, str(audit_dir / "%04d.png"), out, cols, rows)
         result = subprocess.run(command, capture_output=True, text=True)
         if result.returncode != 0:
             raise RenderError(f"the contact sheet failed: {result.stderr.strip()}")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        spans = scene_spans(manifest)
+        findings = audit_findings(
+            manifest,
+            spans,
+            times,
+            stills,
+            [frame["text"] for frame in frames],
+            frames,
+            cap,
+            min_distance,
+        )
+        if findings:
+            for finding in findings:
+                print(f"render_video: {finding}", file=sys.stderr)
+            print(
+                f"render_video: the audit sheet at {out} is refused; fix the "
+                "scenes the findings name before the full render",
+                file=sys.stderr,
+            )
+            return 1
+        record = {
+            "gate": "passed",
+            "html_sha256": hashlib.sha256(html_path.read_bytes()).hexdigest(),
+            "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+            "times": times,
+            "max_kind_seconds": cap,
+            "min_hash_distance": min_distance,
+            "leak_scan": "passed",
+            "layout_check": "passed",
+            "diagram_cut_check": "passed",
+            "chain_check": "passed",
+            "scanned_frames": len(times),
+            "spans": spans,
+        }
+        write_audit_record(root / "audit.json", record)
     finally:
         server.shutdown()
         server.server_close()
-    print(f"audit sheet -> {out}", file=sys.stderr)
+    print(f"audit sheet -> {out} (variety gate passed)", file=sys.stderr)
     return 0
 
 
@@ -313,7 +1115,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--height", type=int, default=1080, help="even, 16-8192")
     parser.add_argument("--crf", type=int, default=18, help="H.264 quality 0-51")
     parser.add_argument("--audio", help="mixed WAV to mux into the MP4")
-    parser.add_argument("--audit", help="comma-separated still times for a contact sheet")
+    parser.add_argument(
+        "--audit", help="comma-separated still times for a contact sheet"
+    )
+    parser.add_argument(
+        "--max-kind-seconds",
+        type=float,
+        default=DEFAULT_KIND_CAP,
+        help="a scene kind may hold the frame at most this long",
+    )
+    parser.add_argument(
+        "--min-hash-distance",
+        type=int,
+        default=DEFAULT_MIN_HASH_DISTANCE,
+        help="consecutive audit stills must differ by at least these bits",
+    )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=4,
+        help="pages capturing frames in parallel inside one browser 1-16",
+    )
     args = parser.parse_args(argv)
     try:
         if args.audit:

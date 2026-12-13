@@ -3,8 +3,9 @@ name: ecosystem-standardizer
 description: >-
   Unified ecosystem standardization workflow for the agent-packages repository. Produces a comprehensive drift report with per-project scorecards. Use when onboarding a new agent, auditing ecosystem compliance, running "standardize the ecosystem", "check for drift", "onboard new agent", or "ecosystem audit".
 metadata:
+  version: '1.9.0'
   spec_digest: '46bb9ed8a670b05d0a05e31f30d4f1d8b4728223f6e4d6a5914c64a62d1ee625'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: development-workflows

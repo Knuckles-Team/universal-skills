@@ -4,8 +4,9 @@ description: >-
   Model AND decide software architecture. (1) Generate C4 documentation with Mermaid (Context/Container/Component/Deployment) — triggers "architecture diagram", "C4 diagram", "system context", "container/component/deployment diagram", "document architecture". Do NOT use for general flowcharts or ERD (use mermaid-diagrams), code-level refactoring, or framework picks (React vs Vue).
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '8e3d3a73cbce715638b68ad45b0161ae6b0411e9e444be1a653b3e61d39e5104'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: development
   skill_type: skill

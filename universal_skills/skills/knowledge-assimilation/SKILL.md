@@ -4,8 +4,9 @@ description: >-
   Push-based knowledge assimilation: discover content from X, ScholarX and GitHub, classify it, ingest high-value items into the Knowledge Graph, and trigger comparative-analysis and SDD generation when evolution potential is found. Use when asked to assimilate knowledge, ingest and evolve, or run assimilation. Do NOT use for pull-based evolution alone (meristem-evolution).
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '8ebfe46ff0e762cb63d56cebae63e89bf5c98cdd38b92e8c8c1f61de280d864e'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   concepts:
     - CONCEPT:KG-2.7

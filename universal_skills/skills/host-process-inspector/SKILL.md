@@ -4,8 +4,9 @@ description: >-
   Read-only host process inspector for a hot, slow, or swap-thrashing machine. Produces a ranked hog report with kill/reap candidates and a load-vs-cores verdict. Use when a host's load is high, a box feels sluggish, or leaked/zombie processes are suspected. Not for disk cleanup (use host-disk-reclaimer) or plain resource sampling (use host-resource-sampler).
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'f7a6ebc9917c60445b4480f7effac0219e6e5c3348a1c920f3a0ebeb78576f0d'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: system
   skill_type: skill

@@ -4,8 +4,9 @@ description: >-
   Find what consumes disk on a host and safely reclaim space: read-only df/du discovery, then gated cleanup of caches, merged git worktrees, registry GC, docker prune, and duplicate venvs. Use when a filesystem is full or the user asks to free space. Do NOT use to delete application data, dump databases, or migrate live services.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'e8a5083187e5e46ee5a76009fdb0801ca0e4c01d07aec5484331be88a1dbf2ab'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: system
   skill_type: skill

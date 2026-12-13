@@ -5,8 +5,9 @@ description: >
   Compiles environment templates, triggers service deploys, and monitors operational health.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '128b6fa439e186ccef12af8eef126f43500817c909811d9f77deacc6c255691a'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   skill_type: skill
   domain: system

@@ -3,8 +3,9 @@ name: atlassian-assigned-issues-manager
 description: >-
   Automatically retrieves issues assigned to the current user, flags tickets older than 7 days, and maps current coding progress to suggest new ticket backlogs.
 metadata:
+  version: '1.9.0'
   spec_digest: '4b498b71007ab53ea12b0af484bd808d736a712db888fa822425db3332f5cdb1'
-  version: '1.8.0'
+  version: '1.9.0'
   skill_type: workflow
   domain: ops-workflows
   agent: operations_coordinator

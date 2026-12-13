@@ -4,8 +4,9 @@ description: >-
   Comprehensive code analysis and enhancement skill that performs 31-domain deep- dive reviews of any codebase. Language-agnostic: supports Python, Go, Node, Rust, Java. Use when tasked with "auditing", "optimizing", "updating", "improving", "reviewing", "grading", or "enhancing" an agent, repository, or codebase. Replaces self-improver.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '097c0b65cbe9ae799c43e91d401157063060cf30b38c5dca6847ffd8c588ca1d'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: core
   skill_type: skill

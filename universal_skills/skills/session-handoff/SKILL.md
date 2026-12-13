@@ -4,8 +4,9 @@ description: >-
   Create and restore comprehensive context handoff documents for agent session transfers. Use when context is getting full, a major task milestone is complete, work is pausing, or when resuming from a previous session. Do NOT use for project documentation — this is for agent-to-agent context preservation.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '9c49c04dc79a440a1cec3995fdc65e6783932ec05a95a0bab217523f4530e785'
-  version: '1.8.0'
+  version: '1.9.0'
   domain: core
   skill_type: skill
   tags: [handoff, context, session, resumption, continuity, memory]

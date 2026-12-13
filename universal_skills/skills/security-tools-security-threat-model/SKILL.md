@@ -4,8 +4,9 @@ description: >-
   Repository-grounded threat modeling that enumerates trust boundaries, assets, attacker capabilities, abuse paths, and mitigations, and writes a concise Markdown threat model. Trigger only when the user explicitly asks to threat model a codebase or path, enumerate threats/abuse paths, or perform AppSec threat modeling.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '63d4466811ebefe679de49d7379736ab8812da076cf5233505504638de77d3eb'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: infrastructure
   skill_type: skill

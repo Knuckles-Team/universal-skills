@@ -8,8 +8,9 @@ description: >-
   based interactive presentations — use web-artifacts instead.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '95161a46a33cdb3ee1481855f958fbbaa76b95050a654c2d9232129820fd042c'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: docs
   skill_type: skill

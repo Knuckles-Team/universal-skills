@@ -3,8 +3,9 @@ name: polymarket-liquidity-mm
 description: Dual-sided market making with automated inventory skew balancing and
   capital recycling via position merging
 metadata:
+  version: '1.9.0'
   spec_digest: '1e95cde80102698575613865c8a5391f2b095910e3df08c16d136756a644772d'
-  version: '1.8.0'
+  version: '1.9.0'
   skill_type: workflow
   domain: finance-workflows
   tags:

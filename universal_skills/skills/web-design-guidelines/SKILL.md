@@ -6,8 +6,9 @@ description: >-
   site against best practices".
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'f5489ca18fc08bb23559b9c3e98c2acbff4fae57418c64b15c8154a5b887d37d'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: web-development
   skill_type: skill

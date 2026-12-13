@@ -3,8 +3,9 @@ name: deploy-observability-stack
 description: >-
   Deploys Prometheus, Grafana, and Loki in parallel and synthesizes dashboard integrations.
 metadata:
+  version: '1.9.0'
   spec_digest: 'ba5ea554dc556ddfa1367fb4189ea9492cc181e4c00b7f862a1231450ac7ed28'
-  version: '1.8.0'
+  version: '1.9.0'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

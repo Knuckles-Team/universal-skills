@@ -7,8 +7,9 @@ description: >-
   strategy; this workflow only paper-trades and never places live orders.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: 'b4d56ae2e844c4b3070253a6a2d65c4264c992cb803df0bdbb854004cb1740d8'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: finance-workflows

@@ -3,8 +3,9 @@ name: research-scanner-workflow
 description: >-
   Discover research papers using ScholarX and bulk ingest them into the Arbora Knowledge Graph
 metadata:
+  version: '1.9.0'
   spec_digest: '9694ead1aa52241bf29c9094c6eb4c591380ff405ce0f2f52c2d43ede4f54703'
-  version: '1.8.0'
+  version: '1.9.0'
   skill_type: workflow
   domain: development-workflows
   agent: dev_ops_engineer

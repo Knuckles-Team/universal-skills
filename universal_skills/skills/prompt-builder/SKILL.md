@@ -4,8 +4,9 @@ description: >-
   Author and validate canonical system-prompt JSON blueprints for meristem agents and agent-packages. Use when creating or fixing a main_agent.json / a prompts directory JSON system prompt, when an agent-package needs its system prompt, or when a prompt must conform to the StructuredPrompt canonical schema. Do NOT use for content-generation templates or for authoring skills (use skill-builder).
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '8e36af375cc34e35c687e71603a6becf11ea5b4820a075a5967df53dd2f949ec'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: agent-tools
   skill_type: skill

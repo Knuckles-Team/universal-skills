@@ -7,8 +7,9 @@ description: >-
   only paper-trades and never places live orders.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '19df1795ca37742298605e01a1f8a9307d890b024e6c934eecfd13711a69643e'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: finance-workflows

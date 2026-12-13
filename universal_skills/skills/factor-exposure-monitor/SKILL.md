@@ -7,8 +7,9 @@ description: >-
   workflow does not discover new factors or place trades.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '9040f89b4ce00a445bc1374f5a7c07ffcd6c3c7630d49aae67aaa525d1868316'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: finance-workflows

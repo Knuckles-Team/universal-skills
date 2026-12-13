@@ -4,8 +4,9 @@ description: >-
   Rotate fleet secrets (PATs, Keycloak client secrets, database passwords, API keys, registry creds) with OpenBao as source of truth: rotate at the provider, write to OpenBao, propagate, verify, revoke the old. Use when rotating credentials, responding to a leak, or auditing secret age. Do NOT use for OS/SSH/BMC passwords (rotate-credentials) or one-off vault writes (secret-vault-manager).
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '61d23f3200c838f7f43183d1910b0396d16c3abb106fdc1cd6d6aafbc31cf158'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: infrastructure
   skill_type: skill

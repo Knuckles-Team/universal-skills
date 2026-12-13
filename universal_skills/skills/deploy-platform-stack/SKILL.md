@@ -3,8 +3,9 @@ name: deploy-platform-stack
 description: >-
   End-to-end deployment of an infrastructure platform using docker-compose files and Portainer MCP.
 metadata:
+  version: '1.9.0'
   spec_digest: '4e929b3895efe2ce270c6c14e9a069a026a672090987d06ff9e02b78d821bcf7'
-  version: '1.8.0'
+  version: '1.9.0'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

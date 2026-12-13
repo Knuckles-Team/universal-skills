@@ -3,8 +3,9 @@ name: employee-onboarding
 description: 'Onboard a new employee: generate onboarding documents, set up payroll and benefits,
   and provision systems access. Use when onboarding or provisioning a new hire.'
 metadata:
+  version: '1.9.0'
   spec_digest: '7b72a436eccfc0fc41002547eb7b9fbd9c7df5967957c3493290ae0dfe7c7e13'
-  version: '1.8.0'
+  version: '1.9.0'
   skill_type: workflow
   domain: ops-workflows
   agent: hr_operations_coordinator

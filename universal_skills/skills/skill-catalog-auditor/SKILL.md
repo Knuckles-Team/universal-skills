@@ -4,8 +4,9 @@ description: >-
   Audit a skill catalog for routing quality, atomicity, workflow DAG integrity, placeholder content, team-config drift, broken resource links, and taxonomy consistency. Use when reviewing all SKILL.md files in a repository, deciding which skills to refine or retire, checking a catalog migration, or producing a complete per-skill quality report for canonical catalog entries.
 license: MIT
 metadata:
+  version: '1.9.0'
   spec_digest: '668fef00f716eff637fb3039e29c250ca89e523230df39596fc532c1356b96f4'
-  version: '1.8.0'
+  version: '1.9.0'
   author: Knuckles-Team
   domain: agent-tools
   skill_type: skill
