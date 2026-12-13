@@ -51,11 +51,15 @@ The skill declares failure recovery cases.
 - **FR-002**: The skill enforces case ordering (golden → trace → author-judged). Rows: `US-SKILL-EVAL-AUTHOR-R002`.
 - **FR-003**: The skill enforces judge calibration above the minimum. Rows: `US-SKILL-EVAL-AUTHOR-R003`.
 - **FR-004**: The skill has failure recovery cases. Rows: `US-SKILL-EVAL-AUTHOR-R004`.
+- **FR-005**: The skill authors adversarial and fault cases into the suite. Rows: `US-SKILL-EVAL-AUTHOR-R005`.
+- **FR-006**: The skill's cases grade steps, not only the final answer. Rows: `US-SKILL-EVAL-AUTHOR-R006`.
+- **FR-007**: The authoring journey proves the hot path. Rows: `US-SKILL-EVAL-AUTHOR-R007`.
 
 ## Success Criteria
 
 - **SC-001**: The suite has all three case types in correct order. Rows: `US-SKILL-EVAL-AUTHOR-R001.1` through `.4`.
 - **SC-002**: The judge calibration agreement score is above the minimum. Rows: `US-SKILL-EVAL-AUTHOR-R003`.
+- **SC-003**: The suite holds adversarial and fault cases with their markers, and every trace case carries its trajectory and forbidden lists. Rows: `US-SKILL-EVAL-AUTHOR-R005`, `US-SKILL-EVAL-AUTHOR-R006`.
 
 ## Assumptions
 

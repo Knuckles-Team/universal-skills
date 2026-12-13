@@ -16,3 +16,4 @@ This repository owns the specs with the ID prefix `US`.
 - [`US-BUSINESS-ROLES`](business-roles/spec.md) — Business-agnostic workflow skills read the tenant profile and stop at human gates.
 - [`US-SPECREADY`](specready/spec.md) — Skills that write a spec by the readiness formula and review it independently.
 - [`US-EXPLAINER-VIDEO`](explainer-video/spec.md) — The explainer-video skill produces narrated animated explainer videos with free local defaults.
+- [`US-SKILL-EVAL-AUTHOR`](skill-eval-author/spec.md) — The eval-author skill composes a skill eval suite: case mix, ordering, calibration, adversarial and fault cases, step-level grading.
