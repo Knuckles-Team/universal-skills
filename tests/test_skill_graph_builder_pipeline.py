@@ -370,6 +370,7 @@ async def engine(tmp_path: Path) -> Any:
         shutil.rmtree(socket_dir, ignore_errors=True)
 
 
+@pytest.mark.spec("US-SKILL-GRAPH-BUILDER-R005")
 @pytest.mark.spec("US-SKILL-GRAPH-BUILDER-R005.2")
 @pytest.mark.timeout(120)
 async def test_distill_then_pack_import_round_trips_properties(
