@@ -2,14 +2,18 @@
 
 Sections, in order: title, badges, one-line quote, Overview, Tools, Data sources,
 Installation, Configuration, Specifications, Development, License. The Tools table
-is read from the generated `Api` methods and the Data sources table from the
-generated source declarations, so the README names exactly what the tree serves.
+reads the generated `Api` methods through the SDK's own condensed grouping, so the
+README names exactly the tools the SDK serves, and the Data sources table the
+generated source declarations.
 """
 
 from __future__ import annotations
 
 import ast
 import re
+
+from api_surface import Operation
+from condensed_tools import served_tools
 
 #: The setting rows every variant of an API connector carries: (suffix, kind, meaning).
 API_SETTINGS = (
@@ -44,17 +48,39 @@ def _cell(text: str) -> str:
     return " ".join(text.split()).replace("|", "\\|")
 
 
-def api_tools(api_source: str, prefix: str) -> list[tuple[str, str]]:
-    """(tool name, first docstring line) for each public method of `Api`."""
+_VERB_PATH = re.compile(r"^\s*(GET|HEAD|POST|PUT|PATCH|DELETE)\s+(/\S*)\s*$")
+
+
+def _operations(api_source: str) -> list[Operation]:
+    """The operations of the generated `Api` class, from each method's docstring."""
     tree = ast.parse(api_source)
-    found = []
+    operations = []
     for node in tree.body:
-        if isinstance(node, ast.ClassDef) and node.name == "Api":
-            for item in node.body:
-                if isinstance(item, ast.FunctionDef) and not item.name.startswith("_"):
-                    doc = (ast.get_docstring(item) or "").splitlines()
-                    found.append((f"{prefix}_{item.name}", doc[0] if doc else item.name.replace("_", " ")))
-    return found
+        if not isinstance(node, ast.ClassDef) or node.name != "Api":
+            continue
+        for item in node.body:
+            if not isinstance(item, ast.FunctionDef) or item.name.startswith("_"):
+                continue
+            doc = ast.get_docstring(item) or ""
+            lines = doc.splitlines()
+            summary = lines[0].strip().rstrip(".") if lines else item.name.replace("_", " ")
+            for line in lines:
+                match = _VERB_PATH.match(line)
+                if match:
+                    operations.append(Operation(item.name, match.group(1), match.group(2), summary, ()))
+                    break
+    return operations
+
+
+def api_tools(api_source: str, prefix: str) -> list[tuple[str, str]]:
+    """(tool name, what it does) for each condensed tool the SDK serves over `Api`."""
+    rows = []
+    for tool in served_tools(_operations(api_source), prefix=prefix):
+        serves = ", ".join(
+            f"`{served.operation.operation_id}` ({served.operation.method})" for served in tool.operations
+        )
+        rows.append((tool.name, f"Methods {', '.join(tool.methods)}; serves {serves}."))
+    return rows
 
 
 def sources(source_text: str) -> list[tuple[str, str, str]]:
@@ -85,9 +111,12 @@ def render(n: dict[str, str], out: dict[str, str], *, wrap: bool, proxy: bool) -
         settings = WRAP_SETTINGS
     else:
         tool_rows = [(f"`{name}`", _cell(text)) for name, text in api_tools(out[f"{pkg}/api_client.py"], prefix)]
-        tools_intro = f"The SDK serves one tool per `Api` method of `{pkg}/api_client.py`, named `<prefix>_<method>`. The HTTP verb sets the risk class: GET reads, PUT and POST write, DELETE asks for confirmation."
+        tools_intro = (
+            f"The SDK serves the condensed surface: one tool per resource of `{pkg}/api_client.py`, named `<prefix>_<resource>`, "
+            "with a `method` parameter. GET reads, writes go through the SDK's write mechanism, and DELETE asks for confirmation."
+        )
         overview = (
-            f"The connector serves the {n['Display']} API over MCP, one tool per operation. The SDK serves everything over MCP: "
+            f"The connector serves the {n['Display']} API over MCP as the SDK's condensed surface. The SDK serves everything over MCP: "
             "tools, prompts, skills, ontology resources and the data-source declaration (`connector://resources`)."
         )
         settings = API_SETTINGS + (PROXY_SETTINGS if proxy else ())

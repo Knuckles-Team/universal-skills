@@ -11,6 +11,7 @@ SDK (`test_a_brief_generated_repository_passes_its_own_gates_with_zero_hand_edit
 from __future__ import annotations
 
 import ast
+import importlib
 import json
 import os
 import re
@@ -272,12 +273,13 @@ def test_a_rest_brief_generates_one_sdk_client_per_upstream(tmp_path):
     assert 'Bearer(env="NOAA_HAZARDS_NCEI_TOKEN")' in auth
     assert 'url_env="NOAA_HAZARDS_NDBC_BASE_URL"' in auth
     init = files["noaa_hazards_connector/__init__.py"]
-    assert "verbose_targets" in init
+    assert "verbose_targets" not in init
     assert 'tool_prefix="ndbc"' in init
-    assert '"prefix": "ncei"' in init
+    assert 'prefix="ncei"' in init
+    assert "register_condensed_surface" in init
     operator = json.loads(files["noaa_hazards_connector/prompts/noaa-hazards-operator.json"])
-    assert "ncei_delete_event" in operator["agent"]["guardrails"]["approval_required"]
-    assert "ndbc_get_station" not in operator["agent"]["guardrails"]["approval_required"]
+    assert "ncei_events" in operator["agent"]["guardrails"]["approval_required"]
+    assert "ndbc_stations" not in operator["agent"]["guardrails"]["approval_required"]
     project = tomllib.loads(files["pyproject.toml"])["project"]
     assert project["dependencies"] == ["scion-sdk[mcp]>=0.16.0,<0.17", "httpx>=0.29.0", "rdflib>=7.6.0"]
     for rel, text in files.items():
@@ -329,7 +331,7 @@ def test_a_cli_brief_generates_bounded_sandboxed_vectors_with_artifacts(tmp_path
 def test_the_cli_tests_drive_a_fake_executable(tmp_path):
     files = _cli_tree(tmp_path)
     tests = files["tests/test_api_client.py"]
-    assert "def _fake(tmp_path: Path, body: str) -> str:" in tests
+    assert "def _fake(tmp_path: Path, body: str, name: str) -> str:" in tests
     assert "script.chmod(0o755)" in tests
     assert 'assert record.read_text().splitlines() == ["-c", "x", "-o", "x"]' in tests
     assert 'error.value.reason == "TIMEOUT"' in tests
@@ -337,6 +339,130 @@ def test_the_cli_tests_drive_a_fake_executable(tmp_path):
     assert "assert not sandbox.exists()" in tests
     assert 'result["artifacts"] == {"circuit.sp.raw": "raw"}' in tests
     ast.parse(tests)
+
+
+# spec: US-CONNECTOR-BUILDER-R020.10
+def test_an_api_key_upstream_declares_the_key_and_refuses_when_absent(tmp_path, monkeypatch):
+    monkeypatch.delenv("NOAA_HAZARDS_NCEI_API_KEY", raising=False)
+    # The api-key upstream: the key setting plus exactly one key slot.
+    keyed = {
+        "prefix": "ncei",
+        "auth": "api-key",
+        "token_env": "NOAA_HAZARDS_NCEI_API_KEY",
+        "key_header": "X-Api-Key",
+        "record": {"class": "HazardEvent", "parent": "Event"},
+        "operations": [
+            {"name": "get_event", "method": "GET", "path": "/events/{event_id}", "summary": "Read one hazard event"},
+            {"name": "delete_event", "method": "DELETE", "path": "/events/{event_id}", "summary": "Delete one hazard event"},
+        ],
+    }
+    brief = _rest_brief()
+    brief["upstreams"][1] = keyed
+    # The declaration refuses with neither key slot or with both.
+    for index, mutation in enumerate(({"drop": "key_header"}, {"key_query": "api_key"})):
+        broken = _rest_brief()
+        upstream = {**keyed}
+        if "drop" in mutation:
+            del upstream[mutation["drop"]]
+        else:
+            upstream.update(mutation)
+        broken["upstreams"][1] = upstream
+        with pytest.raises(scaffold_brief.BriefError) as error:
+            scaffold_brief.scaffold(_write(tmp_path, f"keyed-{index}.yml", broken), tmp_path / f"out{index}", catalog=CATALOG, workspace=WORKSPACE)
+        assert error.value.code == "BRIEF_INVALID", mutation
+    # The generated auth module declares the key and the getter refuses without it.
+    repo = tmp_path / "out"
+    fleet, _ = scaffold_brief.scaffold(_write(tmp_path, "keyed.yml", brief), repo, catalog=CATALOG, workspace=WORKSPACE)
+    auth = (repo / fleet / "noaa_hazards_connector" / "auth.py").read_text(encoding="utf-8")
+    assert 'ApiKey(env="NOAA_HAZARDS_NCEI_API_KEY", header="X-Api-Key")' in auth
+    from scion_sdk.exceptions import RefusalError
+
+    sys.path.insert(0, str(repo / fleet))
+    try:
+        module = importlib.import_module("noaa_hazards_connector.auth")
+        with pytest.raises(RefusalError) as error:
+            module.get_ncei_client()
+        assert error.value.reason == "API_KEY_MISSING"
+    finally:
+        sys.path.remove(str(repo / fleet))
+        for name in [n for n in list(sys.modules) if n.startswith("noaa_hazards_connector")]:
+            del sys.modules[name]
+
+
+# spec: US-CONNECTOR-BUILDER-R020.11
+def test_a_brief_with_several_clis_generates_one_method_per_vector_across_them(tmp_path):
+    brief = _cli_brief()
+    brief["cli"] = [
+        brief["cli"],
+        {
+            "command": "esptool",
+            "timeout": 20,
+            "vectors": [
+                {
+                    "name": "erase_region",
+                    "summary": "Erase one flash region",
+                    "arguments": ["region"],
+                    "args": ["erase_region", "{region}"],
+                    "destructive": True,
+                    "record": {"class": "SimulationRun", "parent": "Artifact"},
+                },
+            ],
+        },
+    ]
+    files = scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "several.yml", brief)), CATALOG, WORKSPACE)
+    client = files["ngspice_batch_connector/api_client.py"]
+    # One method per vector across every CLI, each running its own command and bound.
+    assert "def run_batch(self, circuit: str, output: str)" in client
+    assert "def list_models(self)" in client
+    assert "def erase_region(self, region: str)" in client
+    assert 'setting("NGSPICE_BATCH_NGSPICE_COMMAND", "ngspice")' in client
+    assert 'setting("NGSPICE_BATCH_ESPTOOL_COMMAND", "esptool")' in client
+    assert 'setting("NGSPICE_BATCH_NGSPICE_TIMEOUT", 30)' in client
+    assert 'setting("NGSPICE_BATCH_ESPTOOL_TIMEOUT", 20)' in client
+    # One served tool per vector in the tools registrar.
+    tools = files["ngspice_batch_connector/tools.py"]
+    assert "async def ngspice_batch_run_batch(" in tools
+    assert "async def ngspice_batch_list_models(" in tools
+    assert "async def ngspice_batch_erase_region(" in tools
+    assert '@destructive_actions("erase_region")' in tools
+    for rel, text in files.items():
+        if rel.endswith(".py"):
+            ast.parse(text)
+
+
+# spec: US-CONNECTOR-BUILDER-R020.12
+def test_a_destructive_vector_is_declared_through_the_sdk_mechanism(tmp_path):
+    brief = _cli_brief()
+    brief["cli"]["vectors"][0]["destructive"] = True
+    files = scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "destructive.yml", brief)), CATALOG, WORKSPACE)
+    tools = files["ngspice_batch_connector/tools.py"]
+    # The declaration is the SDK's mechanism: the stamp, the guard and the
+    # confirmation — the tool carries no action parameter.
+    assert "from scion_sdk.mcp.destructive import destructive_actions, guard_destructive" in tools
+    assert '@destructive_actions("run_batch")' in tools
+    assert "confirm: bool = False" in tools
+    assert "ctx: Context | None = None" in tools
+    assert 'refused = await guard_destructive(ctx, "run_batch"' in tools
+    # The tool carries the confirmation arguments and no action parameter.
+    assert "circuit: str, output: str, ctx: Context | None = None, confirm: bool = False" in tools
+    # The generated test drives the confirmation refusal through the served tool.
+    tests = files["tests/test_api_client.py"]
+    assert "async def test_a_destructive_vector_is_confirmed_before_the_run(" in tests
+    assert 'assert refused.data["cancelled"] is True' in tests
+    for rel, text in files.items():
+        if rel.endswith(".py"):
+            ast.parse(text)
+
+
+# spec: US-CONNECTOR-BUILDER-R020.12
+def test_a_destructive_named_vector_without_the_declaration_refuses(tmp_path):
+    brief = _cli_brief()
+    brief["cli"]["vectors"][0]["name"] = "delete_batch"
+    with pytest.raises(scaffold_brief.BriefError) as error:
+        scaffold_brief.scaffold(_write(tmp_path, "named.yml", brief), tmp_path / "out", catalog=CATALOG, workspace=WORKSPACE)
+    assert error.value.code == "BRIEF_INVALID"
+    assert "destructive: true" in str(error.value)
+    assert not (tmp_path / "out").exists()
 
 
 # spec: US-CONNECTOR-BUILDER-R020.5
@@ -475,7 +601,8 @@ def test_contracts_are_aggregated_from_the_start_and_within_the_kiss_cap(tmp_pat
     assert "SurfaceLink(" in contracts
     assert "DataLocation(" in contracts
     assert "BusinessRole(" in contracts
-    for tool in ("ndbc_get_station", "ndbc_list_stations", "ncei_get_event", "ncei_delete_event"):
+    # The contracts name the served condensed tools: one per resource.
+    for tool in ("ndbc_stations", "ncei_events"):
         assert f'"{tool}"' in contracts
     ast.parse(contracts)
     assert len(contracts.splitlines()) <= scaffold_brief.CONTRACTS_CAP

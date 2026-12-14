@@ -91,7 +91,7 @@ def test_the_scaffold_ontology_template_has_no_orphans():
     )
     assert contract.ontology_orphans([rendered]) == set()
     assert contract.skill_front_matter_problem(
-        scaffold.SKILL.format(short="x", Display="X", short_snake="x"), "x-operations"
+        scaffold.SKILL.format(short="x", Display="X", short_snake="x", tool="x_items"), "x-operations"
     ) is None
 
 

@@ -219,7 +219,11 @@ def test_generated_api_sends_each_operation_and_is_deterministic(tmp_path):
         assert not {"action", "params_json"} & names, method.name
         docstring = ast.get_docstring(method) or ""
         operation = next(o for o in api_surface.extract_openapi(DOCUMENT) if o.name == method.name)
-        assert docstring.startswith(f"{operation.method} {operation.path}: "), docstring
+        # The summary is the first line; `VERB /path` stands on a line of its
+        # own — the format the SDK reads the operation from.
+        assert any(
+            line.strip() == f"{operation.method} {operation.path}" for line in docstring.splitlines()
+        ), docstring
         assert '"' not in docstring and "{braces}" not in docstring
         decorated = [d.id for d in method.decorator_list if isinstance(d, ast.Name)]
         assert (decorated == ["destructive_operation"]) == (operation.risk == "destructive"), method.name
@@ -256,7 +260,8 @@ def test_generated_api_sends_each_operation_and_is_deterministic(tmp_path):
 
 
 # spec: US-CONNECTOR-BUILDER-R015.4
-def test_openapi_connector_serves_one_tool_per_operation_and_passes_the_gates(tmp_path):
+def test_openapi_connector_serves_the_condensed_surface_and_passes_the_gates(tmp_path):
+    pytest.importorskip("scion_sdk.mcp.condensed_surface")
     out = tmp_path / "gen"
     _generate(out, "--openapi", str(_document(tmp_path)))
     connector = out / FLEET
@@ -271,14 +276,30 @@ def test_openapi_connector_serves_one_tool_per_operation_and_passes_the_gates(tm
     plan = (connector / f"specs/{FLEET}/plan.md").read_text(encoding="utf-8")
     assert "shop.json" in plan and str(tmp_path) not in plan
     python = connector_builder_support.install_connector(connector, tmp_path)
-    tools = connector_builder_support.served_tools(python, PKG, connector)
+    connector_builder_support.require_condensed_sdk(python)
+    surface = connector_builder_support.served_surface(python, PKG, connector)
     operations = api_surface.extract_openapi(DOCUMENT)
-    assert set(tools) == {f"shop_{o.name}" for o in operations}
+    # The condensed surface covers every extracted operation exactly once:
+    # the census triples (method, path, operation_id) name the layer-1 methods.
+    covered = [
+        tuple(triple)
+        for entry in surface["census"].values()
+        for triple in entry.get("operations", [])
+    ]
     for operation in operations:
-        tool = tools[f"shop_{operation.name}"]
-        assert "action" not in tool["args"] and "params_json" not in tool["args"], operation.name
-        assert tool["read"] == (operation.risk == "read"), operation.name
-        assert tool["destructive"] == (operation.risk == "destructive"), operation.name
+        assert covered.count((operation.method, operation.path, operation.name)) == 1, operation.name
+    # Every served operation tool carries its method parameter and the
+    # annotations the SDK derives from the method set: read-only when every
+    # method is GET or HEAD, destructive when DELETE is present. A resource
+    # with sub-actions also carries its action enum — the standard's shape.
+    for name, tool in surface["tools"].items():
+        methods = tool["methods"]
+        if "method" not in tool["args"]:
+            continue
+        assert "params_json" not in tool["args"], name
+        read_only = all(method in ("GET", "HEAD") for method in methods)
+        assert tool["read"] == read_only, name
+        assert tool["destructive"] == (not read_only and "DELETE" in methods), name
     connector_builder_support.assert_passes_gates(python, connector, tmp_path)
 
 

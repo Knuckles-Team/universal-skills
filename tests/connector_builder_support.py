@@ -16,16 +16,51 @@ _PROBE = """
 import json
 from scion_sdk.connector import build_server
 from scion_sdk.mcp.tool_surface import registered_tools
+try:
+    from scion_sdk.mcp.condensed_surface import condensed_census
+except ImportError:
+    condensed_census = None
 _, mcp = build_server("{package}", command_args=["--transport", "stdio"])
-print(json.dumps({{name: {{"read": bool(tool.annotations.read_only_hint),
-    "destructive": bool(tool.annotations.destructive_hint),
-    "args": sorted(tool.parameters.get("properties", {{}}))}}
-    for name, tool in registered_tools(mcp).items()}}))
+print(json.dumps({{
+    "tools": {{name: {{"read": bool(tool.annotations.read_only_hint),
+        "destructive": bool(tool.annotations.destructive_hint),
+        "args": sorted(tool.parameters.get("properties", {{}})),
+        "methods": sorted(tool.parameters.get("properties", {{}}).get("method", {{}}).get("enum", []))}}
+        for name, tool in registered_tools(mcp).items()}},
+    "census": condensed_census(mcp) if condensed_census else {{}},
+}}))
 """
 
 
+def served_surface(python: Path, package: str, cwd: Path) -> dict:
+    """What the installed connector serves: its tools and its served surface census."""
+    run = subprocess.run([str(python), "-c", _PROBE.format(package=package)], cwd=cwd, capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr
+    return json.loads(run.stdout.splitlines()[-1])
+
+
+def sdk_has_condensed(python: Path) -> bool:
+    """Whether the SDK of one environment holds the condensed surface (US-CONNECTOR-BUILDER-R015)."""
+    return subprocess.run([str(python), "-c", "import scion_sdk.mcp.condensed_surface"], capture_output=True).returncode == 0
+
+
+def require_condensed_sdk(python: Path) -> None:
+    """Skip a check of the served surface when the installed SDK predates it.
+
+    The generated connector targets the lane SDK; a published-only SDK serves
+    the layer-1 shape and cannot answer for the condensed surface.
+    """
+    if not sdk_has_condensed(python):
+        pytest.skip("the installed SDK predates the condensed surface; set SCION_SDK_SRC to the SDK checkout")
+
+
 def install_connector(connector: Path, base: Path) -> Path:
-    """The interpreter of a throwaway environment holding the connector with its own dependencies."""
+    """The interpreter of a throwaway environment holding the connector with its own dependencies.
+
+    ``SCION_SDK_SRC`` pre-installs a source checkout of the SDK the connector pins:
+    its metadata satisfies the pin, so the environment takes it instead of the
+    published distribution.
+    """
     uv = shutil.which("uv")
     if uv is None:
         pytest.skip("uv is not installed")
@@ -34,15 +69,11 @@ def install_connector(connector: Path, base: Path) -> Path:
     python = env / "bin" / "python"
     purelib = subprocess.check_output([str(python), "-c", "import sysconfig;print(sysconfig.get_path('purelib'))"], text=True)
     (Path(purelib.strip()) / "shared.pth").write_text(sysconfig.get_path("purelib") + "\n", encoding="utf-8")
+    sdk_src = os.environ.get("SCION_SDK_SRC")
+    if sdk_src:
+        subprocess.run([uv, "pip", "install", "--python", str(python), "-q", "-e", sdk_src], check=True, capture_output=True)
     subprocess.run([uv, "pip", "install", "--python", str(python), "-q", "-e", str(connector)], check=True, capture_output=True)
     return python
-
-
-def served_tools(python: Path, package: str, cwd: Path) -> dict[str, dict]:
-    """The tools the installed connector serves: read and destructive hints and argument names."""
-    run = subprocess.run([str(python), "-c", _PROBE.format(package=package)], cwd=cwd, capture_output=True, text=True)
-    assert run.returncode == 0, run.stderr
-    return json.loads(run.stdout.splitlines()[-1])
 
 
 def committed_copy(connector: Path, base: Path, name: str = "repo") -> Path:

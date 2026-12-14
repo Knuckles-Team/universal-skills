@@ -37,6 +37,7 @@ sys.path.insert(0, str(SCRIPT.parent))
 import api_surface  # noqa: E402
 import connector_builder_support  # noqa: E402
 import proposed_surfaces  # noqa: E402
+from condensed_tools import served_tools  # noqa: E402
 
 scaffold_connector = importlib.import_module("scaffold_connector")
 
@@ -282,6 +283,7 @@ tools = {
         "read": bool(t.annotations.read_only_hint),
         "destructive": bool(t.annotations.destructive_hint),
         "args": sorted(t.parameters.get("properties", {})),
+        "methods": sorted(t.parameters.get("properties", {}).get("method", {}).get("enum", [])),
     }
     for name, t in registered_tools(mcp).items()
 }
@@ -314,6 +316,8 @@ def installed(connector, tmp_path_factory):
     The generated package pins the SDK it targets, so the SDK, its conformance plugin and its
     checks come from that pin and not from the SDK this repository itself is locked to. This
     interpreter's packages stay on the path behind the environment's own for the test tools.
+    ``SCION_SDK_SRC`` pre-installs a source checkout of that SDK: its metadata satisfies the
+    pin, so the environment takes it instead of the published distribution.
     """
     pytest.importorskip("scion_sdk.testing.plugin")  # 0.5.0
     pytest.importorskip("scion_sdk.auth.declare")  # 0.5.1
@@ -325,6 +329,13 @@ def installed(connector, tmp_path_factory):
     python = env / "bin" / "python"
     site = Path(subprocess.check_output([str(python), "-c", "import sysconfig;print(sysconfig.get_path('purelib'))"], text=True).strip())
     (site / "shared.pth").write_text(sysconfig.get_path("purelib") + "\n", encoding="utf-8")
+    sdk_src = os.environ.get("SCION_SDK_SRC")
+    if sdk_src:
+        subprocess.run(
+            [uv, "pip", "install", "--python", str(python), "-q", "-e", sdk_src],
+            check=True,
+            capture_output=True,
+        )
     subprocess.run(
         [uv, "pip", "install", "--python", str(python), "-q", "-e", str(connector)],
         check=True,
@@ -335,6 +346,7 @@ def installed(connector, tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def probe(installed, connector):
+    connector_builder_support.require_condensed_sdk(installed)
     run = subprocess.run(
         [str(installed), "-c", PROBE], cwd=connector, capture_output=True, text=True
     )
@@ -343,14 +355,15 @@ def probe(installed, connector):
 
 
 # spec: US-CONNECTOR-BUILDER-R011.5
-def test_one_tool_per_operation_with_risk_annotations(probe):
+def test_the_condensed_surface_groups_the_operations(probe):
     tools = probe["tools"]
-    assert set(tools) == {f"demo_{op}_item" for op in ("get", "create", "update", "delete")}
-    for name, tool in tools.items():
-        assert "action" not in tool["args"] and "params_json" not in tool["args"], name
-    assert tools["demo_get_item"]["read"] and not tools["demo_get_item"]["destructive"]
-    assert not tools["demo_create_item"]["read"]
-    assert tools["demo_delete_item"]["destructive"]
+    assert set(tools) == {"demo_items"}
+    tool = tools["demo_items"]
+    assert tool["methods"] == ["DELETE", "GET", "POST", "PUT"]
+    assert tool["args"] == ["method"]
+    assert "action" not in tool["args"] and "params_json" not in tool["args"]
+    assert not tool["read"]
+    assert tool["destructive"]
 
 
 # spec: US-CONNECTOR-BUILDER-R011.6
@@ -495,6 +508,7 @@ def test_ontology_graph_check_passes_against_the_core_ontology(connector, tmp_pa
 
 # spec: US-CONNECTOR-BUILDER-R011.11
 def test_generated_package_passes_the_sdk_conformance_plugin(installed, connector):
+    connector_builder_support.require_condensed_sdk(installed)
     run = subprocess.run(
         [str(installed), "-m", "pytest", "-q", "-p", "no:cacheprovider", "-rA"],
         cwd=connector,
@@ -545,7 +559,11 @@ def test_contracts_links_and_locations_name_generated_surface(connector):
         f.name for c in api.body if isinstance(c, ast.ClassDef) and c.name == "Api"
         for f in c.body if isinstance(f, ast.FunctionDef) and not f.name.startswith("_")
     }
-    tools = {f"demo_{m}" for m in methods}
+    assert methods == {"get_item", "create_item", "update_item", "delete_item"}
+    # The contracts name the served condensed tools: the SDK's grouping of
+    # the sample surface — one resource tool for the four operations.
+    served = served_tools(list(scaffold_connector._SAMPLE_OPERATIONS), prefix="demo")
+    tools = {tool.name for tool in served}
     prompts = {p.stem for p in (connector / "demo_mcp/prompts").glob("*.json")}
     skills = {
         p.parent.name for p in (connector / "demo_mcp/skills").glob("*/SKILL.md")
@@ -555,8 +573,9 @@ def test_contracts_links_and_locations_name_generated_surface(connector):
     found = _declarations(connector)
     assert found["ToolUseContract"] and found["Refusal"]
     steps = [_strings(s["tool"])[0] for s in found["ToolStep"]]
-    assert list(dict.fromkeys(steps)) == ["demo_get_item", "demo_create_item", "demo_update_item", "demo_delete_item"]
+    assert list(dict.fromkeys(steps)) == [tool.name for tool in served]
     assert set(steps) == tools
+    assert all("method" in _strings(s["params"]) for s in found["ToolStep"])
     assert all(_strings(s.get("result")) for s in found["ToolStep"])
     assert all(_strings(r["code"]) for r in found["Refusal"])
     links = found["SurfaceLink"]
@@ -655,6 +674,7 @@ def test_complete_never_overwrites_and_suggests_import_removal(tmp_path):
 
 # spec: US-CONNECTOR-BUILDER-R011.16
 def test_generated_connector_passes_the_sdk_surface_self_check(installed, connector):
+    connector_builder_support.require_condensed_sdk(installed)
     run = subprocess.run(
         [str(installed), "-m", "pytest", "-q", "-p", "no:cacheprovider", "-rA", "-k", "surface_complete"],
         cwd=connector,
@@ -917,7 +937,12 @@ def _check_proposal(row_id: str, fleet: str, base: Path) -> None:
         marked = any(isinstance(d, ast.Name) and d.id == "destructive_operation" for d in method.decorator_list)
         docstring = ast.get_docstring(method) or ""
         assert marked == (method.name in destructive), method.name
-        assert docstring.split(" ", 1)[0] in {"GET", "POST", "PUT", "PATCH", "DELETE"}, method.name
+        # The docstring carries the summary on its first line and `VERB /path`
+        # on a line of its own — the format the SDK reads the operation from.
+        assert any(
+            re.match(r"^(GET|POST|PUT|PATCH|DELETE)\s+/\S*\s*$", line.strip())
+            for line in docstring.splitlines()
+        ), method.name
     # A credential is a reference, and the repository holds no host.
     for path, body in _files(connector).items():
         if path.endswith((".py", ".md", ".yml", ".json")):
@@ -930,22 +955,23 @@ def test_surface_diff_names_a_missing_and_an_extra_operation():
 
 
 # spec: US-CONNECTOR-BUILDER-R014.1
-def test_payments_proposal_generates_one_tool_per_listed_operation(tmp_path):
+def test_payments_proposal_generates_one_method_per_listed_operation(tmp_path):
     _check_proposal("US-CONNECTOR-BUILDER-R014.1", "payments-mcp", tmp_path)
 
 
 # spec: US-CONNECTOR-BUILDER-R014.2
-def test_cloud_hosting_proposal_generates_one_tool_per_listed_operation(tmp_path):
+def test_cloud_hosting_proposal_generates_one_method_per_listed_operation(tmp_path):
     _check_proposal("US-CONNECTOR-BUILDER-R014.2", "cloud-hosting-mcp", tmp_path)
 
 
 # spec: US-CONNECTOR-BUILDER-R014.3
-def test_shipping_labels_proposal_generates_one_tool_per_listed_operation(tmp_path):
+def test_shipping_labels_proposal_generates_one_method_per_listed_operation(tmp_path):
     _check_proposal("US-CONNECTOR-BUILDER-R014.3", "shipping-labels-mcp", tmp_path)
 
 
 # spec: US-CONNECTOR-BUILDER-R014.4
-def test_every_proposed_operation_is_one_method_and_one_tool(tmp_path):
+def test_every_proposed_operation_is_one_method_and_the_condensed_surface_covers_it(tmp_path):
+    pytest.importorskip("scion_sdk.mcp.condensed_surface")
     named = re.findall(r"Fleet name `([a-z-]+)`", "\n".join(_row_text(f"US-CONNECTOR-BUILDER-R014.{i}") for i in (1, 2, 3)))
     assert sorted(named) == sorted(proposed_surfaces.PROPOSED_SURFACES)
     for fleet, rows in proposed_surfaces.PROPOSED_SURFACES.items():
@@ -953,14 +979,20 @@ def test_every_proposed_operation_is_one_method_and_one_tool(tmp_path):
         base.mkdir()
         connector = _proposal(fleet, base)
         package = fleet.replace("-", "_")
-        prefix = fleet.removesuffix("-mcp").replace("-", "_")
+        methods = _methods(connector, package)
+        assert _surface_diff([row["name"] for row in rows], [m.name for m in methods]) == (set(), set()), fleet
         python = connector_builder_support.install_connector(connector, base)
-        tools = connector_builder_support.served_tools(python, package, connector)
-        assert _surface_diff([f"{prefix}_{row['name']}" for row in rows], list(tools)) == (set(), set()), fleet
+        connector_builder_support.require_condensed_sdk(python)
+        surface = connector_builder_support.served_surface(python, package, connector)
+        # The SDK's condensed surface covers every listed operation exactly once:
+        # the census triples (method, path, operation_id) name the layer-1 methods.
+        covered = [
+            tuple(triple)
+            for entry in surface["census"].values()
+            for triple in entry.get("operations", [])
+        ]
         for operation in api_surface.extract_recorded(rows):
-            tool = tools[f"{prefix}_{operation.name}"]
-            assert tool["destructive"] == (operation.risk == "destructive"), operation.name
-            assert tool["read"] == (operation.risk == "read"), operation.name
+            assert covered.count((operation.method, operation.path, operation.name)) == 1, (fleet, operation.name)
         connector_builder_support.assert_passes_gates(python, connector, base)
 
 
@@ -1143,8 +1175,17 @@ def test_readme_tables_follow_the_generated_tree(variant):
             for f in c.body
             if isinstance(f, ast.FunctionDef) and not f.name.startswith("_")
         }
+        assert methods, "the generated Api holds no operation"
         prefix = fleet.removesuffix("-mcp").replace("-", "_")
-        assert {f"{prefix}_{m}" for m in methods} <= tools
+        # The Tools table names the served condensed tools: the SDK's grouping
+        # over the operations the client's docstrings declare.
+        import scaffold_readme
+
+        served = served_tools(
+            scaffold_readme._operations((root / pkg / "api_client.py").read_text(encoding="utf-8")),
+            prefix=prefix,
+        )
+        assert {tool.name for tool in served} <= tools
     else:
         assert {"connector_refusal_codes", "registry_status"} <= tools
     upper = fleet.removesuffix("-mcp").upper()

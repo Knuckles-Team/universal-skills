@@ -13,6 +13,7 @@ import json
 from typing import Any
 
 from api_surface import Operation, Param, snake
+from condensed_tools import served_tools
 from scaffold_standard import refusal_fields
 
 _SAMPLES = {"str": '"x"', "int": "1", "float": "1.0", "bool": "True", "list[Any]": "[]", "dict[str, Any]": "{}", "Any": '"x"'}
@@ -58,7 +59,13 @@ def _method(operation: Operation) -> str:
     lines = []
     if operation.risk == "destructive":
         lines.append("    @destructive_operation")
-    lines += _def(operation) + [f'        """{operation.method} {operation.path}: {_clean(operation.summary)}."""']
+    lines += _def(operation)
+    lines += [
+        f'        """{_clean(operation.summary)}.',
+        "",
+        f"        {operation.method} {operation.path}",
+        '        """',
+    ]
     lines += [f'        _require_id({p.name}, "{p.name}")' for p in operation.params if p.place == "path"]
     lines += [
         "        return _result(",
@@ -96,9 +103,11 @@ def api_client(n: dict[str, str], operations: list[Operation], source: str) -> s
     )
     methods = "\n\n".join(_method(o) for o in operations)
     return (
-        f'"""The {n["Display"]} API operations, generated from {source}. The SDK serves one MCP tool per public method.\n\n'
-        "The HTTP verb in each docstring sets the tool's risk class: GET is read-only,\n"
-        "PUT and POST write, DELETE is destructive and asks the caller to confirm.\n"
+        f'"""The {n["Display"]} API operations, generated from {source}. Layer 1: one method per operation.\n\n'
+        "The SDK serves the condensed surface at layer 2: one tool per resource\n"
+        "with a `method` parameter. The HTTP verb in each docstring sets the\n"
+        "operation's risk class: GET is read-only, PUT and POST write, DELETE is\n"
+        "destructive and asks the caller to confirm.\n"
         '"""\n\n'
         f"{imports}\n\n"
         "def _compact(values: dict[str, Any]) -> dict[str, Any]:\n"
@@ -191,7 +200,12 @@ def client_tests(n: dict[str, str], operations: list[Operation]) -> str:
 
 
 def sources(n: dict[str, str], operations: list[Operation]) -> tuple[str, list[tuple[str, str]]]:
-    """The declared sources (one per single-record read) and (source id, tool) pairs for the locations."""
+    """The declared sources (one per single-record read) and (source id, served tool) pairs for the locations."""
+    by_operation = {
+        served.operation.operation_id: tool.name
+        for tool in served_tools(operations, prefix=n["short_snake"])
+        for served in tool.operations
+    }
     found: list[tuple[str, str]] = []
     entries = []
     used: set[str] = set()
@@ -204,7 +218,7 @@ def sources(n: dict[str, str], operations: list[Operation]) -> tuple[str, list[t
         while source_id in used:
             source_id = f"{source_id}_{operation.name}"
         used.add(source_id)
-        tool = f"{n['short_snake']}_{operation.name}"
+        tool = by_operation[operation.name]
         found.append((source_id, tool))
         entries.append(
             f'    source_meta(\n        tool="{tool}",\n        source_id="{source_id}",\n'
@@ -219,13 +233,6 @@ def sources(n: dict[str, str], operations: list[Operation]) -> tuple[str, list[t
         f"SOURCES = (\n{body}{chr(10) if body else ''})\n"
     )
     return text, found
-
-
-def _groups(operations: list[Operation]) -> dict[str, list[Operation]]:
-    groups: dict[str, list[Operation]] = {}
-    for operation in operations:
-        groups.setdefault(operation.resource, []).append(operation)
-    return groups
 
 
 LINE_LIMIT = 88
@@ -244,25 +251,32 @@ def _quoted(values: list[str]) -> list[str]:
 
 
 def contracts(n: dict[str, str], operations: list[Operation], located: list[tuple[str, str]]) -> str:
-    """The tool-use contracts, links, data locations and roles: one task per resource group."""
+    """The tool-use contracts, links, data locations and roles: one task per served condensed tool."""
     prefix, short = n["short_snake"], n["short"]
+    by_id = {operation.name: operation for operation in operations}
     tasks, body, links = [], [], []
     refusing = False
-    for resource, group in _groups(operations).items():
-        task = f"{short}-{resource.replace('_', '-')}"
+    for tool in served_tools(operations, prefix=prefix):
+        task = f"{short}-{tool.resource.replace('_', '-')}"
         tasks.append(task)
-        steps = []
-        for operation in group:
-            params = [p.name for p in operation.params if p.required]
-            step = ["            ToolStep(", f'                "{prefix}_{operation.name}",'] + _field("                ", "params", _quoted(params))
-            step.append('                result=("id",),')
-            if any(p.place == "path" for p in operation.params):
-                refusing = True
-                step.append('                refusals=(Refusal("NOT_FOUND", "no record has the id"),),')
-            steps += step + ["            ),"]
-        body.append(f'    ToolUseContract(\n        "{task}",\n        (\n' + "\n".join(steps) + "\n        ),\n    ),")
+        params = ["method"]
+        guarded = False
+        for served in tool.operations:
+            operation = by_id[served.operation.operation_id]
+            for param in operation.params:
+                if param.required and param.name not in params:
+                    params.append(param.name)
+            if any(param.place == "path" for param in operation.params):
+                guarded = True
+        step = ["            ToolStep(", f'                "{tool.name}",']
+        step += _field("                ", "params", _quoted(params))
+        step.append('                result=("id",),')
+        if guarded:
+            refusing = True
+            step.append('                refusals=(Refusal("NOT_FOUND", "no record has the id"),),')
+        body.append(f'    ToolUseContract(\n        "{task}",\n        (\n' + "\n".join(step) + "\n            ),\n        ),\n    ),")
         link = ["    SurfaceLink(", f'        "{task}",']
-        link += _field("        ", "tools", _quoted([f"{prefix}_{o.name}" for o in group]))
+        link += _field("        ", "tools", _quoted([tool.name]))
         link += [f'        prompts=("{short}-operator", "{short}-steward"),', f'        skills=("{short}-operations",),', "    ),"]
         links.append("\n".join(link))
     if located:
@@ -294,15 +308,22 @@ def contracts(n: dict[str, str], operations: list[Operation], located: list[tupl
 
 
 def skill(n: dict[str, str], operations: list[Operation]) -> str:
-    """The operations skill: the tools by group, with the approval rule."""
+    """The operations skill: the served tools with their methods, the operations they serve and the approval rule."""
+    by_id = {operation.name: operation for operation in operations}
     lines = []
-    for resource, group in _groups(operations).items():
-        lines.append(f"\n## {resource.replace('_', ' ').title()}\n")
-        lines += [f"- `{n['short_snake']}_{o.name}`: {o.risk}. {_clean(o.summary)}." for o in group]
+    for tool in served_tools(operations, prefix=n["short_snake"]):
+        lines.append(f"\n## {tool.resource.replace('_', ' ').title()}\n")
+        serves = "; ".join(
+            f"`{served.operation.operation_id}` ({served.operation.method}, {by_id[served.operation.operation_id].risk}): "
+            f"{_clean(by_id[served.operation.operation_id].summary)}"
+            for served in tool.operations
+        )
+        lines.append(f"- `{tool.name}`: methods {', '.join(tool.methods)}; serves {serves}.")
     return (
         f"---\nname: {n['short']}-operations\nskill_type: skill\ndomain: connector\n"
         f"description: Operate {n['Display']} through its MCP tools. Use when reading or changing {n['Display']} records.\n---\n\n"
-        f"# {n['Display']} operations\n\nRead before you change. Ask for approval before any write; delete only after the user confirms.\n"
+        f"# {n['Display']} operations\n\nThe SDK serves one tool per resource with a `method` parameter. "
+        "Read before you change. Ask for approval before any write; delete only after the user confirms.\n"
         + "\n".join(lines)
         + "\n"
     )
@@ -310,8 +331,14 @@ def skill(n: dict[str, str], operations: list[Operation]) -> str:
 
 def prompt_agents(n: dict[str, str], operations: list[Operation], located: list[tuple[str, str]]) -> dict[str, Any]:
     """The tools, data and guardrails the operator and steward prompts carry."""
-    tools = [f"{n['short_snake']}_{o.name}" for o in operations]
-    approval = [f"{n['short_snake']}_{o.name}" for o in operations if o.risk in _APPROVAL]
+    by_id = {operation.name: operation for operation in operations}
+    served = served_tools(operations, prefix=n["short_snake"])
+    tools = [tool.name for tool in served]
+    approval = [
+        tool.name
+        for tool in served
+        if any(by_id[served_op.operation.operation_id].risk in _APPROVAL for served_op in tool.operations)
+    ]
     data = [sid for sid, _ in located]
     return {
         "tools": tools,

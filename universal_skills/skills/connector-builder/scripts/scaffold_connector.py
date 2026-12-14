@@ -32,13 +32,36 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the scaffold_* helper modules
 
-from api_surface import SurfaceError  # noqa: E402
+from api_surface import Operation, Param, SurfaceError  # noqa: E402
+from condensed_tools import served_tools  # noqa: E402
 from scaffold_catalog import CatalogError  # noqa: E402
 from scaffold_overlap import OverlapError  # noqa: E402
 
 SDK_FLOOR = "0.16.0"
 SDK_CAP = "0.17"
 CORE_CLASS = "Concept"  # a class of the parent ontology (core-foundation)
+
+#: The sample surface the default mode ships: one resource, four operations.
+#: The SDK's condensed grouping names the served tool the generated content
+#: references — the scaffold never carries a second grouping (R011.5).
+_SAMPLE_OPERATIONS = (
+    Operation(
+        "get_item", "GET", "/items/{item_id}", "read one item by id",
+        (Param("item_id", "item_id", "str", True, "path"),),
+    ),
+    Operation(
+        "create_item", "POST", "/items", "create an item",
+        (Param("name", "name", "str", True, "body"),),
+    ),
+    Operation(
+        "update_item", "PUT", "/items/{item_id}", "replace an item by id",
+        (Param("item_id", "item_id", "str", True, "path"), Param("name", "name", "str", True, "body")),
+    ),
+    Operation(
+        "delete_item", "DELETE", "/items/{item_id}", "delete an item by id",
+        (Param("item_id", "item_id", "str", True, "path"),),
+    ),
+)
 
 #: The twenty classes geospatial-v1.ttl declares (MEDULLA-GEOSPATIAL-R001);
 #: the same twenty scion_sdk.geospatial.GEOSPATIAL_CLASS_IRIS resolves. The
@@ -168,10 +191,12 @@ def get_client() -> Api:
     return Api(_http())
 """
 
-API_CLIENT = """\"\"\"The {Display} API operations. The SDK serves one MCP tool per public method.
+API_CLIENT = """\"\"\"The {Display} API operations. Layer 1: one method per operation.
 
-The HTTP verb in each docstring sets the tool's risk class: GET is read-only,
-PUT and POST write, DELETE is destructive and asks the caller to confirm.
+The SDK serves the condensed surface at layer 2: one tool per resource with a
+`method` parameter. The HTTP verb in each docstring sets the operation's risk
+class: GET is read-only, PUT and POST write, DELETE is destructive and asks
+the caller to confirm.
 \"\"\"
 
 from typing import Any{refusal_import}
@@ -190,21 +215,33 @@ class Api:
         self._http = http
 
     def get_item(self, item_id: str) -> dict[str, Any]:
-        \"\"\"GET /items/{{item_id}}: read one item by id.\"\"\"
+        \"\"\"Read one item by id.
+
+        GET /items/{{item_id}}
+        \"\"\"
         _require_id(item_id, "item_id")
         return self._http.get(f"/items/{{item_id}}").json()
 
     def create_item(self, name: str) -> dict[str, Any]:
-        \"\"\"POST /items: create an item.\"\"\"
+        \"\"\"Create an item.
+
+        POST /items
+        \"\"\"
         return self._http.post("/items", json={{"name": name}}).json()
 
     def update_item(self, item_id: str, name: str) -> dict[str, Any]:
-        \"\"\"PUT /items/{{item_id}}: replace an item by id.\"\"\"
+        \"\"\"Replace an item by id.
+
+        PUT /items/{{item_id}}
+        \"\"\"
         _require_id(item_id, "item_id")
         return self._http.put(f"/items/{{item_id}}", json={{"name": name}}).json()
 
     def delete_item(self, item_id: str) -> dict[str, Any]:
-        \"\"\"DELETE /items/{{item_id}}: delete an item by id.\"\"\"
+        \"\"\"Delete an item by id.
+
+        DELETE /items/{{item_id}}
+        \"\"\"
         _require_id(item_id, "item_id")
         return self._http.delete(f"/items/{{item_id}}").json()
 """
@@ -217,7 +254,7 @@ SCHEMA_VERSION = 1
 
 SOURCES = (
     source_meta(
-        tool="{short_snake}_get_item",
+        tool="{tool}",
         source_id="{short_snake}_items",
         record_type="{domain_class}",
         id_field="id",
@@ -233,11 +270,11 @@ def _agent(kind: str, role: str | None) -> dict:
     if role:
         agent["business_role"] = role
     agent.update(
-        tools=["{short_snake}_get_item", "{short_snake}_create_item", "{short_snake}_update_item", "{short_snake}_delete_item"],
+        tools=["{tool}"],
         skills=["{short}-operations"],
         data={"reads": ["{short_snake}_items"], "writes": ["{short_snake}_items"]},
         guardrails={
-            "approval_required": ["{short_snake}_create_item", "{short_snake}_update_item", "{short_snake}_delete_item"],
+            "approval_required": ["{tool}"],
             "never": ["Change or delete an item the user has not confirmed."],
         },
         outputs=["The item as read or as changed, with its id."],
@@ -269,6 +306,8 @@ CONTRACTS = """\"\"\"What the {Display} surface declares: tool use, links, data 
 
 The SDK serves these as the `ontology://` contracts resource and answers "how
 do I do task X" from them. Every tool is called by a step and named by a link.
+The steps name the served condensed tool: one step per resource tool, its
+`method` parameter picking the operation.
 \"\"\"
 
 from scion_sdk.surface_contracts import (
@@ -282,69 +321,21 @@ from scion_sdk.surface_contracts import (
 
 CONTRACTS = (
     ToolUseContract(
-        "read-item",
+        "{task}",
         (
             ToolStep(
-                "{short_snake}_get_item",
-                params=("item_id",),
-                result=("id", "name"),
-                refusals=(Refusal("NOT_FOUND", "no item has the id"),),
-            ),
-        ),
-    ),
-    ToolUseContract(
-        "change-item",
-        (
-            ToolStep(
-                "{short_snake}_get_item",
-                params=("item_id",),
-                result=("id", "name"),
-            ),
-            ToolStep(
-                "{short_snake}_create_item",
-                params=("name",),
-                result=("id", "name"),
-            ),
-            ToolStep(
-                "{short_snake}_update_item",
-                params=("item_id", "name"),
-                result=("id", "name"),
-                refusals=(Refusal("NOT_FOUND", "no item has the id"),),
-            ),
-        ),
-    ),
-    ToolUseContract(
-        "delete-item",
-        (
-            ToolStep(
-                "{short_snake}_delete_item",
-                params=("item_id",),
+                "{tool}",
+                params={step_params},
                 result=("id",),
-                refusals=(Refusal("NOT_FOUND", "no item has the id"),),
+                refusals=(Refusal("NOT_FOUND", "no record has the id"),),
             ),
         ),
     ),
 )
 LINKS = (
     SurfaceLink(
-        "read-item",
-        tools=("{short_snake}_get_item",),
-        prompts=("{short}-operator", "{short}-steward"),
-        skills=("{short}-operations",),
-    ),
-    SurfaceLink(
-        "change-item",
-        tools=(
-            "{short_snake}_get_item",
-            "{short_snake}_create_item",
-            "{short_snake}_update_item",
-        ),
-        prompts=("{short}-operator", "{short}-steward"),
-        skills=("{short}-operations",),
-    ),
-    SurfaceLink(
-        "delete-item",
-        tools=("{short_snake}_delete_item",),
+        "{task}",
+        tools=("{tool}",),
         prompts=("{short}-operator", "{short}-steward"),
         skills=("{short}-operations",),
     ),
@@ -354,14 +345,14 @@ LOCATIONS = (
         "{short_snake}_items",
         ("{domain_class}",),
         "{upper}_BASE_URL",
-        "{short_snake}_get_item",
+        "{tool}",
         federation_key="id",
     ),
 )
 ROLES = (
     BusinessRole(
         "steward",
-        tasks=("read-item", "change-item", "delete-item"),
+        tasks=("{task}",),
     ),
 )
 """
@@ -375,9 +366,11 @@ description: Operate {Display} through its MCP tools. Use when reading or changi
 
 # {Display} operations
 
-1. Read the item with `{short_snake}_get_item`.
-2. Change it with `{short_snake}_create_item` or `{short_snake}_update_item`.
-3. Delete with `{short_snake}_delete_item` only after the user confirms.
+The SDK serves one tool per resource: `{tool}`, with a `method` parameter.
+
+1. Read an item with `{tool}` and method `GET`.
+2. Change it with `{tool}` and method `POST` or `PUT` — ask for approval first.
+3. Delete with `{tool}` and method `DELETE` only after the user confirms.
 """
 
 DEVELOPMENT_SKILL = """---
@@ -547,7 +540,8 @@ The generated spec is already thick (`research.md`, the Trigger, Outcome, Refuse
 ## Connector
 
 {Display} connector. The operations are the methods of `{pkg}/api_client.py`; the SDK
-serves one tool per method. `{pkg}/auth.py` builds the client, `{pkg}/connector_sources.py`
+serves them as its condensed surface: one tool per resource with a `method` parameter.
+`{pkg}/auth.py` builds the client, `{pkg}/connector_sources.py`
 declares the data sources. Everything else is an SDK component or a shared pipelines file.
 
 ## Release
@@ -827,6 +821,20 @@ def tree(
         short_snake=n["short"].replace("-", "_"),
         short_camel=n["Class"][0].lower() + n["Class"][1:],
         **scaffold_standard.refusal_fields(),
+    )
+    # The served tool the sample content names: the SDK's own grouping of the
+    # sample operations, never a second copy of the algorithm (R011.5).
+    served = served_tools(list(_SAMPLE_OPERATIONS), prefix=n["short_snake"])
+    if len(served) != 1:
+        raise SurfaceError(
+            f"the sample surface must group into one resource tool; it grouped into {len(served)}"
+        )
+    tool = served[0]
+    required = [param.name for operation in _SAMPLE_OPERATIONS for param in operation.params if param.required]
+    n.update(
+        tool=tool.name,
+        task=f"{n['short']}-{tool.resource.replace('_', '-')}",
+        step_params="(" + ", ".join(json.dumps(name) for name in ["method", *dict.fromkeys(required)]) + ")",
     )
     # The mapped class every stream declaration names: the geospatial-v1 class
     # under the recipe, the sample item class in the default mode (R016.4).
