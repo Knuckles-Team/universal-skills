@@ -56,27 +56,46 @@ def _path_literal(operation: Operation) -> str:
     return f'f"{path}"' if "{" in path else f'"{path}"'
 
 
-def _method(operation: Operation) -> str:
+def _request_args(operation: Operation, indent: str) -> list[str]:
+    """The query and body argument lines of one operation at `indent`."""
+    query = [p for p in operation.params if p.place == "query"]
+    body = [p for p in operation.params if p.place == "body"]
+    lines: list[str] = []
+    if query:
+        lines += _compact_call(indent, "params", [f'"{p.wire}": {p.name}' for p in query])
+    if body and operation.body_as_object:
+        lines.append(f"{indent}json={body[0].name},")
+    elif body or operation.fixed:
+        fields = [f"{json.dumps(k)}: {v!r}" for k, v in operation.fixed] + [f'"{p.wire}": {p.name}' for p in body]
+        lines += _compact_call(indent, "json", fields)
+    return lines
+
+
+def _method(operation: Operation, send: bool = False) -> str:
+    """One public method. `send` routes the request through the brief flow's `_send` helper, which maps
+    the transport failures and the error replies to the typed refusals (US-CONNECTOR-BUILDER-R020.11)."""
     lines = []
     if operation.risk == "destructive":
         lines.append("    @destructive_operation")
     lines += _def(operation) + [f'        """{operation.method} {operation.path}: {_clean(operation.summary)}."""']
     lines += [f'        _require_id({p.name}, "{p.name}")' for p in operation.params if p.place == "path"]
+    if send:
+        lines += [
+            "        return _send(",
+            f"            self._http.{_VERB_CALL[operation.method]},",
+            f"            {_path_literal(operation)},",
+            *_request_args(operation, "            "),
+            "        )",
+        ]
+        return "\n".join(lines)
     lines += [
         "        return _result(",
         f"            self._http.{_VERB_CALL[operation.method]}(",
         f"                {_path_literal(operation)},",
+        *_request_args(operation, "                "),
+        "            )",
+        "        )",
     ]
-    query = [p for p in operation.params if p.place == "query"]
-    body = [p for p in operation.params if p.place == "body"]
-    if query:
-        lines += _compact_call("                ", "params", [f'"{p.wire}": {p.name}' for p in query])
-    if body and operation.body_as_object:
-        lines.append(f"                json={body[0].name},")
-    elif body or operation.fixed:
-        fields = [f"{json.dumps(k)}: {v!r}" for k, v in operation.fixed] + [f'"{p.wire}": {p.name}' for p in body]
-        lines += _compact_call("                ", "json", fields)
-    lines += ["            )", "        )"]
     return "\n".join(lines)
 
 

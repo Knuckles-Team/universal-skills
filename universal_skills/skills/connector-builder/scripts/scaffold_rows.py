@@ -153,8 +153,13 @@ def _geo_rows(n: dict[str, str], geo: str) -> list[Row]:
     ]
 
 
-def brief_rows(n: dict[str, str], guard: bool, joins: int, upstreams: int, cli: bool = False) -> list[Row]:
-    """The rows of a brief-generated connector (US-CONNECTOR-BUILDER-R020): the operations, the guard and the fleet joins."""
+def brief_rows(n: dict[str, str], guard: bool, joins: int, upstreams: int, cli: bool = False, authed: bool = False) -> list[Row]:
+    """The rows of a brief-generated connector (US-CONNECTOR-BUILDER-R020): the operations, the refusals and the fleet joins.
+
+    `guard` is the parameter guard the tree renders: the empty-id guard of a REST operation
+    with a path parameter, the empty-argument guard of a CLI vector with arguments. `authed`
+    names whether any upstream declares auth (its steps then declare `AUTH_FAILED` too).
+    """
     pkg = n["pkg"]
     if cli:
         rows_intro = Row(
@@ -169,8 +174,8 @@ def brief_rows(n: dict[str, str], guard: bool, joins: int, upstreams: int, cli: 
             (),
             ("tests/test_api_client.py::test_each_operation_calls_its_endpoint",),
             (
-                "n/a: the vectors validate nothing beyond their typed signature",
-                "n/a: the run executes the brief's command as a local subprocess",
+                "@R002 (an empty argument refuses before any run)" if guard else "n/a: the vectors validate nothing beyond their typed signature",
+                "@R002 (a missing executable refuses with CLI_NOT_FOUND)",
                 NA_STATE,
                 "n/a: one run returns one result",
                 "n/a: each run is independent and the sandbox is cleaned",
@@ -204,28 +209,72 @@ def brief_rows(n: dict[str, str], guard: bool, joins: int, upstreams: int, cli: 
             ),
         )
     rows = [rows_intro]
-    if guard:
+    if cli:
         rows.append(
             Row(
                 "R002",
-                "An empty id refuses with a typed code",
-                f"A tool that takes an id must refuse an empty id with the code `NOT_FOUND` that `{pkg}/connector_contracts.py` declares, before any request: the guard raises the SDK `RefusalError` with the reason `NOT_FOUND`, which the SDK serves as an MCP error that carries the code.",
-                f"a served tool that takes an id calls `{pkg}/api_client.py` through the `_require_id` guard.",
-                f"the one `_require_id` helper in `{pkg}/api_client.py` and the `Refusal` of the contract in `{pkg}/connector_contracts.py`; no second check.",
-                "When a caller invokes a tool with an empty id.",
-                "The call refuses with `NOT_FOUND` before any request is sent.",
-                ("NOT_FOUND",),
-                ("R001",),
-                ("tests/test_api_client.py::test_an_empty_id_refuses_with_not_found",),
+                "Every refusal is declared and produced",
+                f"Every vector's contract step declares the refusals its run can produce in `{pkg}/connector_contracts.py`: `INVALID_ARGUMENT` when the vector takes arguments, `CLI_NOT_FOUND` when the executable is not on PATH and `TIMEOUT` when the run exceeds its bound. The client produces every declared code: the argument guard refuses an empty argument before any run, `_command` refuses a missing executable and `_run` bounds every run.",
                 (
-                    "@self (an empty id refuses)",
-                    "@R001 (the guard sits in front of the tool request)",
+                    f"a served tool calls `{pkg}/api_client.py`, whose `_require_argument` guard refuses an empty argument before the run."
+                    if guard
+                    else f"a served tool calls `{pkg}/api_client.py`, whose `_command` and `_run` helpers refuse the missing executable and the expired run."
+                ),
+                f"the `{pkg}/api_client.py` helpers and the `Refusal` declarations of every step; no second check.",
+                "When a caller invokes a vector tool with an empty argument, the executable is missing or the run exceeds its bound.",
+                "The call refuses with the typed code the contracts declare, before any run or as the run is killed.",
+                (("INVALID_ARGUMENT",) if guard else ()) + ("CLI_NOT_FOUND", "TIMEOUT"),
+                ("R001",),
+                (
+                    ("tests/test_api_client.py::test_an_empty_argument_refuses_before_the_run",) if guard else ()
+                )
+                + ("tests/test_api_client.py::test_every_contract_step_declares_its_refusals",),
+                (
+                    "@self (the argument guard refuses the empty argument)",
+                    "@self (CLI_NOT_FOUND refuses the missing executable)",
                     NA_STATE,
-                    "n/a: the guard runs before any request, so nothing is half done",
-                    "n/a: the guard is a pure check and every call repeats it",
-                    "n/a: the guard does no I/O",
-                    "n/a: the guard reads no credential",
-                    "n/a: the guard holds no stored data",
+                    "n/a: a refusal returns its code and the sandbox is cleaned",
+                    "n/a: each run is independent and the sandbox is cleaned",
+                    "@self (an expired run is killed with TIMEOUT)",
+                    "n/a: the run holds no credential",
+                    "n/a: the codes are the connector's own",
+                ),
+            )
+        )
+    else:
+        codes = (("AUTH_FAILED",) if authed else ()) + ("NOT_FOUND", "INVALID_ARGUMENT", "UPSTREAM_UNAVAILABLE", "RATE_LIMITED", "TIMEOUT")
+        rows.append(
+            Row(
+                "R002",
+                "Every refusal is declared and produced",
+                f"Every contract step declares the refusals its call can produce in `{pkg}/connector_contracts.py`: the auth failure of an upstream that declares auth, `NOT_FOUND` where an operation takes a path parameter, `INVALID_ARGUMENT` where it takes any parameter, and `UPSTREAM_UNAVAILABLE`, `RATE_LIMITED` and `TIMEOUT` on every step. The client produces every declared code: the guards raise the parameter codes before any request and the one `_send` helper in `{pkg}/api_client.py` maps the transport exceptions and the error replies to the typed codes.",
+                (
+                    f"a served tool calls `{pkg}/api_client.py` through the `_require_id` guard and the `_send` mapping."
+                    if guard
+                    else f"a served tool calls `{pkg}/api_client.py` through the `_send` mapping."
+                ),
+                f"the `{pkg}/api_client.py` helpers and the `Refusal` declarations of every step; no second check.",
+                "When a caller invokes a tool and the call fails: an empty id, a refused argument, a refused credential, a rate limit, a timeout or an unreachable upstream.",
+                "The call refuses with the typed code the contracts declare, never as a swallowed result or a raw exception.",
+                codes,
+                ("R001",),
+                (
+                    ("tests/test_api_client.py::test_an_empty_id_refuses_with_not_found",) if guard else ()
+                )
+                + (
+                    "tests/test_api_client.py::test_every_contract_step_declares_its_refusals",
+                    "tests/test_api_client.py::test_an_error_reply_refuses_with_its_typed_code",
+                    "tests/test_api_client.py::test_a_transport_failure_refuses_with_its_typed_code",
+                ),
+                (
+                    "@self (the guards and the `_send` mapping refuse the bad arguments)",
+                    NA_SDK_HTTP,
+                    NA_STATE,
+                    "n/a: a refusal returns its code and changes nothing here",
+                    "n/a: the SDK client owns retries; a refusal is returned, not retried",
+                    "@self (the `_send` helper maps the timeout to TIMEOUT)",
+                    NA_AUTHZ,
+                    "n/a: the codes are the connector's own",
                 ),
             )
         )
@@ -553,16 +602,22 @@ def spec_files(
             f"Entry point: {cite(f'{pkg}/__init__.py', 'connector = Connector(')} declares the SDK `Connector` over the brief's clients, one prefix per upstream.",
             f"Caller: each served tool calls {cite(f'{pkg}/api_client.py', f'class {first}')} (the brief's {('vectors' if cli else 'operations')}).",
             client_line,
-            f"Contract: {cite(f'{pkg}/connector_contracts.py', 'CONTRACTS = (')} declares the tool-use contracts of every {('vector' if cli else 'operation')}.",
+            f"Contract: {cite(f'{pkg}/connector_contracts.py', 'from .contracts import')} re-exports the served tuples; the declarations live one module per resource in `{pkg}/contracts/`, each step declaring the refusals its call can produce.",
             f"Source declaration: {cite(f'{pkg}/connector_sources.py', 'SOURCES')} "
-            + ("holds no ingest source; the vectors declare none." if cli else "holds the declared sources."),
+            + ("holds one declared source per vector." if cli else "holds the declared sources."),
             f"Ontology: {cite(ontology, ' a owl:Class')} declares the record classes with their catalog parents and the join properties.",
             f"Tests: {cite(test_file, 'def test_each_operation_calls_its_endpoint')} binds row `{sid}-R001`.",
             f"Existing rows: {', '.join(f'`{sid}-{r.rid}`' for r in rows)} in [requirements.md](requirements.md).",
         ]
         if guard:
-            grounding.insert(2, f"Guard: {cite(f'{pkg}/api_client.py', 'def _require_id')} refuses an empty id before any request.")
-            grounding.append(f"Test of the guard: {cite(test_file, 'def test_an_empty_id_refuses_with_not_found')} binds row `{sid}-R002`.")
+            guard_name = "_require_argument" if cli else "_require_id"
+            guard_what = "an empty argument before any run" if cli else "an empty id before any request"
+            guard_test = "test_an_empty_argument_refuses_before_the_run" if cli else "test_an_empty_id_refuses_with_not_found"
+            grounding.insert(2, f"Guard: {cite(f'{pkg}/api_client.py', f'def {guard_name}')} refuses {guard_what}.")
+            grounding.append(f"Test of the guard: {cite(test_file, f'def {guard_test}')} binds row `{sid}-R002`.")
+        grounding.append(
+            f"Refusals: {cite(test_file, 'def test_every_contract_step_declares_its_refusals')} binds row `{sid}-R002` over every contract step."
+        )
         grounding.append(f"Join test: {cite('tests/test_ontology.py', 'def test_the_join_properties_exist_with_core_ranges')} binds row `{sid}-R003`.")
         grounding.append("Cross-repo row: `SCION-CONNECTOR-CONTROL-R019.1` (the SDK components the connector builds on).")
         if cli:
@@ -576,8 +631,11 @@ def spec_files(
                 "A-2: The operations are the brief's real ones. Status: decided D-2. Decision: extend the operations and the rows in the same change.",
             ]
         if guard:
+            guard_name = "_require_argument" if cli else "_require_id"
+            guarded_input = "An empty argument is the one input the connector guards." if cli else "An empty id is the one input the connector guards."
+            let_rest = "let the executable refuse the rest." if cli else "let the provider refuse the rest."
             assumptions.append(
-                f"A-3: An empty id is the one input the connector guards. Status: resolved-by-fact {cite(f'{pkg}/api_client.py', 'def _require_id')}. Decision: guard that one input and let the provider refuse the rest."
+                f"A-3: {guarded_input} Status: resolved-by-fact {cite(f'{pkg}/api_client.py', f'def {guard_name}')}. Decision: guard that one input and {let_rest}"
             )
         gap = {
             "crud": f"`{sid}-R001`",
@@ -587,7 +645,7 @@ def spec_files(
             else "n/a: each upstream owns its base-URL and credential variables through the SDK client factory",
             "docs": "n/a: README and packaged skills describe the tools; no row owns prose",
             "observability": "n/a: the SDK serve path owns trace events and metrics for every tool",
-            "security-privacy": f"`{sid}-R002`" if guard else f"`{sid}-R001`",
+            "security-privacy": f"`{sid}-R002`",
             "performance": "n/a: one bounded subprocess per call" if cli else "n/a: one provider request per call, bounded by the SDK client",
             "deploy": "n/a: the SDK and pipelines own images and rendering",
             "non-goals": f"`{sid}-R001`",
@@ -624,9 +682,15 @@ def spec_files(
         )
         structure = [
             (f"{pkg}/__init__.py", "new", "Connector declaration"),
-            (f"{pkg}/api_client.py", "new", ("one bounded method per brief vector" if cli else "one method per brief operation") + (" and the id guard" if guard else "")),
+            (
+                f"{pkg}/api_client.py",
+                "new",
+                ("one bounded method per brief vector" if cli else "one method per brief operation")
+                + ("" if not guard else (" and the argument guard" if cli else " and the id guard")),
+            ),
             (f"{pkg}/auth.py", "new", "the one client of the vectors" if cli else "one client from SDK components per upstream"),
-            (f"{pkg}/connector_contracts.py", "new", "tool use, links, locations, roles"),
+            (f"{pkg}/connector_contracts.py", "new", "the declaration entry: re-exports the served tuples"),
+            (f"{pkg}/contracts/", "new", "one module per resource, the aggregator, the locations"),
             (f"{pkg}/connector_sources.py", "new", "declared sources"),
             (f"{pkg}/ontology/", "new", "record classes and join properties"),
             ("tests/test_api_client.py", "new", "bound tests"),
@@ -637,7 +701,7 @@ def spec_files(
             "**Cohesion:** one method per " + ("vector" if cli else "operation") + "; contracts are data.",
             "**Dependency direction:** the package depends on `scion-sdk` only.",
             "**Interface depth:** None. The tools reuse the SDK `Connector` registration; no extra abstraction layer exists.",
-            "**Special cases:** " + ("an empty id refuses before any request." if guard else "none."),
+            "**Special cases:** " + ("an empty argument refuses before any run." if cli and guard else "an empty id refuses before any request." if guard else "none."),
             "**State:** none.",
             "**Environment:** Python 3.12–3.14; the tests mock the " + ("executable" if cli else "transport") + " and open no socket.",
         ]
@@ -781,7 +845,7 @@ def spec_files(
         files.update(contract_files(n, geo))
     files.update({
         "spec.md": (
-            spec(n, rows, outcome, scope_in, stories, assumptions=spec_assumptions, guard=guard) + "\n" + n["cross_section"]
+            spec(n, rows, outcome, scope_in, stories, assumptions=spec_assumptions, guard=guard and not cli) + "\n" + n["cross_section"]
             if kind == "brief"
             else spec(n, rows, outcome, scope_in, stories)
         ),

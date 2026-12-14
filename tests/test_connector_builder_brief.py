@@ -526,26 +526,206 @@ def test_the_join_properties_exist_with_core_ranges(tmp_path):
     assert run.returncode == 0, run.stdout + run.stderr
 
 
+def _step_refusals(*sources: str) -> dict[str, list[str]]:
+    """The refusal codes each ToolStep of the given contracts modules declares, keyed by tool name."""
+    out: dict[str, list[str]] = {}
+    for source in sources:
+        for node in ast.walk(ast.parse(source)):
+            if not (isinstance(node, ast.Call) and getattr(node.func, "id", "") == "ToolStep"):
+                continue
+            codes: list[str] = []
+            for keyword in node.keywords:
+                if keyword.arg == "refusals":
+                    codes += [refusal.args[0].value for refusal in keyword.value.elts]
+            out[node.args[0].value] = codes
+    return out
+
+
+# spec: US-CONNECTOR-BUILDER-R020.11
+def test_every_contract_step_declares_the_refusals_its_call_can_produce(tmp_path):
+    files = _rest_tree(tmp_path)
+    rest = _step_refusals(
+        files["noaa_hazards_connector/contracts/ndbc_stations.py"],
+        files["noaa_hazards_connector/contracts/ncei_events.py"],
+    )
+    # ndbc declares no auth, so its steps carry no AUTH_FAILED; ncei declares bearer, so every
+    # ncei step carries it. NOT_FOUND rides the path parameter, INVALID_ARGUMENT any parameter.
+    assert rest["ndbc_get_station"] == ["NOT_FOUND", "INVALID_ARGUMENT", "UPSTREAM_UNAVAILABLE", "RATE_LIMITED", "TIMEOUT"]
+    assert rest["ndbc_list_stations"] == ["INVALID_ARGUMENT", "UPSTREAM_UNAVAILABLE", "RATE_LIMITED", "TIMEOUT"]
+    authed = ["AUTH_FAILED", "NOT_FOUND", "INVALID_ARGUMENT", "UPSTREAM_UNAVAILABLE", "RATE_LIMITED", "TIMEOUT"]
+    assert rest["ncei_get_event"] == authed
+    assert rest["ncei_delete_event"] == authed
+    cli_tree = _cli_tree(tmp_path)
+    cli = _step_refusals(
+        cli_tree["ngspice_batch_connector/contracts/run_batch.py"],
+        cli_tree["ngspice_batch_connector/contracts/list_models.py"],
+    )
+    assert cli["ngspice_batch_run_batch"] == ["INVALID_ARGUMENT", "CLI_NOT_FOUND", "TIMEOUT"]
+    assert cli["ngspice_batch_list_models"] == ["CLI_NOT_FOUND", "TIMEOUT"]
+    # The REST client produces every code the steps declare: the `_send` mapping and the id guard.
+    client = files["noaa_hazards_connector/api_client.py"]
+    assert "def _send(" in client
+    for code in ("AUTH_FAILED", "UPSTREAM_UNAVAILABLE", "RATE_LIMITED", "TIMEOUT", "NOT_FOUND", "INVALID_ARGUMENT"):
+        assert f'"{code}"' in client
+    # The CLI client produces its codes: the argument guard, the executable check and the bound.
+    cli_client = cli_tree["ngspice_batch_connector/api_client.py"]
+    assert "def _require_argument(" in cli_client
+    assert 'RefusalError("INVALID_ARGUMENT"' in cli_client
+    # The generated tests bind the mappings, the guards and the declaration of every step.
+    tests = files["tests/test_api_client.py"]
+    assert "def test_an_error_reply_refuses_with_its_typed_code" in tests
+    assert "def test_a_transport_failure_refuses_with_its_typed_code" in tests
+    assert "def test_every_contract_step_declares_its_refusals" in tests
+    cli_tests = cli_tree["tests/test_api_client.py"]
+    assert "def test_an_empty_argument_refuses_before_the_run" in cli_tests
+    assert "def test_every_contract_step_declares_its_refusals" in cli_tests
+
+
+def _source_meta(source: str) -> list[tuple[str, str, str]]:
+    """(tool, source_id, record_type) of each `source_meta` call, in declaration order."""
+    out: list[tuple[str, str, str]] = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "source_meta":
+            kw = {keyword.arg: keyword.value.value for keyword in node.keywords if isinstance(keyword.value, ast.Constant)}
+            out.append((kw["tool"], kw["source_id"], kw["record_type"]))
+    return out
+
+
+def _data_locations(contracts: str) -> dict[str, tuple[tuple[str, ...], str, str]]:
+    """Each `DataLocation` as name -> (holds, instance, read_tool)."""
+    out: dict[str, tuple[tuple[str, ...], str, str]] = {}
+    for node in ast.walk(ast.parse(contracts)):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "DataLocation":
+            out[node.args[0].value] = (
+                tuple(elt.value for elt in node.args[1].elts),
+                node.args[2].value,
+                node.args[3].value,
+            )
+    return out
+
+
+# spec: US-CONNECTOR-BUILDER-R020.12
+def test_every_kind_declares_sources_locations_and_prompt_data(tmp_path):
+    files = _rest_tree(tmp_path)
+    # Every REST upstream is located by its first GET; the source and the location
+    # carry the record class and the tool that serves it.
+    assert _source_meta(files["noaa_hazards_connector/connector_sources.py"]) == [
+        ("ndbc_get_station", "ndbc_buoy_station", "BuoyStation"),
+        ("ncei_get_event", "ncei_hazard_event", "HazardEvent"),
+    ]
+    assert _data_locations(files["noaa_hazards_connector/contracts/_locations.py"]) == {
+        "ndbc_buoy_station": (("BuoyStation",), "NOAA_HAZARDS_NDBC_BASE_URL", "ndbc_get_station"),
+        "ncei_hazard_event": (("HazardEvent",), "NOAA_HAZARDS_NCEI_BASE_URL", "ncei_get_event"),
+    }
+    # Both prompts name every declared location in their reads and writes.
+    for name in ("noaa-hazards-operator", "noaa-hazards-steward"):
+        doc = json.loads(files[f"noaa_hazards_connector/prompts/{name}.json"])
+        assert doc["agent"]["data"]["reads"] == ["ndbc_buoy_station", "ncei_hazard_event"]
+        assert doc["agent"]["data"]["writes"] == ["ndbc_buoy_station", "ncei_hazard_event"]
+    # The README's data table lists the declared sources.
+    assert "| `ndbc_buoy_station` | `ndbc_get_station` | `BuoyStation` |" in files["README.md"]
+    assert "| `ncei_hazard_event` | `ncei_get_event` | `HazardEvent` |" in files["README.md"]
+    # A POST-only upstream is located by its first operation: it has no GET to read with.
+    post_only = _rest_brief()
+    post_only["upstreams"][1]["operations"] = [
+        {"name": "submit_event", "method": "POST", "path": "/events", "summary": "Submit one hazard event", "body": ["kind:string"]},
+    ]
+    post = scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "post.yml", post_only)), CATALOG, WORKSPACE)
+    assert ("ncei_submit_event", "ncei_hazard_event", "HazardEvent") in _source_meta(post["noaa_hazards_connector/connector_sources.py"])
+    assert _data_locations(post["noaa_hazards_connector/contracts/_locations.py"])["ncei_hazard_event"][2] == "ncei_submit_event"
+    # The CLI kind declares one source and one location per vector, on the command environment.
+    cli_tree = _cli_tree(tmp_path)
+    assert _source_meta(cli_tree["ngspice_batch_connector/connector_sources.py"]) == [
+        ("ngspice_batch_run_batch", "ngspice_batch_run_batch", "SimulationRun"),
+        ("ngspice_batch_list_models", "ngspice_batch_list_models", "ModelCard"),
+    ]
+    assert _data_locations(cli_tree["ngspice_batch_connector/contracts/_locations.py"]) == {
+        "ngspice_batch_run_batch": (("SimulationRun",), "NGSPICE_BATCH_COMMAND", "ngspice_batch_run_batch"),
+        "ngspice_batch_list_models": (("ModelCard",), "NGSPICE_BATCH_COMMAND", "ngspice_batch_list_models"),
+    }
+    for name in ("ngspice-batch-operator", "ngspice-batch-steward"):
+        doc = json.loads(cli_tree[f"ngspice_batch_connector/prompts/{name}.json"])
+        assert doc["agent"]["data"]["reads"] == ["ngspice_batch_run_batch", "ngspice_batch_list_models"]
+        assert doc["agent"]["data"]["writes"] == ["ngspice_batch_run_batch", "ngspice_batch_list_models"]
+    assert "| `ngspice_batch_run_batch` | `ngspice_batch_run_batch` | `SimulationRun` |" in cli_tree["README.md"]
+    # No kind renders an empty source tuple or an empty location tuple.
+    for tree in (files, post, cli_tree):
+        for path, body in tree.items():
+            if path.endswith("connector_sources.py"):
+                assert "SOURCES = ()" not in body
+            if path.endswith("_locations.py"):
+                assert "LOCATIONS = ()" not in body
+
+
+# spec: US-CONNECTOR-BUILDER-R020.13
+def test_an_api_key_upstream_declares_the_key_in_query_form(tmp_path):
+    brief = _rest_brief()
+    brief["upstreams"][0]["auth"] = "api_key"
+    brief["upstreams"][0]["key_param"] = "api_key"
+    files = scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "key.yml", brief)), CATALOG, WORKSPACE)
+    auth = files["noaa_hazards_connector/auth.py"]
+    assert "from scion_sdk.auth.declare import ApiKey, Bearer, client_factory" in auth
+    assert 'ApiKey(env="NOAA_HAZARDS_NDBC_TOKEN", query="api_key")' in auth
+    assert 'Bearer(env="NOAA_HAZARDS_NCEI_TOKEN")' in auth
+    readme = files["README.md"]
+    assert "| `NOAA_HAZARDS_NDBC_TOKEN` | Credential (server-side only) | The API key the SDK sends in the `api_key` query parameter. |" in readme
+    # An api_key upstream without the parameter its key rides in refuses, naming the schema path.
+    broken = _rest_brief()
+    broken["upstreams"][0]["auth"] = "api_key"
+    with pytest.raises(scaffold_brief.BriefError) as error:
+        scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "broken.yml", broken)), CATALOG, WORKSPACE)
+    assert error.value.code == "BRIEF_INVALID"
+    assert "/upstreams/0/key_param" in str(error.value)
+
+
 # spec: US-CONNECTOR-BUILDER-R020.7
 def test_contracts_are_aggregated_from_the_start_and_within_the_kiss_cap(tmp_path, monkeypatch):
     files = _rest_tree(tmp_path)
-    contracts = files["noaa_hazards_connector/connector_contracts.py"]
-    assert "ToolUseContract(" in contracts
-    assert "SurfaceLink(" in contracts
-    assert "DataLocation(" in contracts
-    assert "BusinessRole(" in contracts
-    for tool in ("ndbc_get_station", "ndbc_list_stations", "ncei_get_event", "ncei_delete_event"):
-        assert f'"{tool}"' in contracts
-    ast.parse(contracts)
-    assert len(contracts.splitlines()) <= scaffold_brief.CONTRACTS_CAP
-    cli_contracts = _cli_tree(tmp_path)["ngspice_batch_connector/connector_contracts.py"]
-    assert '"ngspice_batch_run_batch"' in cli_contracts
-    assert len(cli_contracts.splitlines()) <= scaffold_brief.CONTRACTS_CAP
-    # The cap guard refuses before the tree is written.
+    pkg = "noaa_hazards_connector"
+    # The declaration entry re-exports the four served tuples from the package.
+    entry = files[f"{pkg}/connector_contracts.py"]
+    assert "from .contracts import CONTRACTS, LINKS, LOCATIONS, ROLES" in entry
+    assert '__all__ = ("CONTRACTS", "LINKS", "LOCATIONS", "ROLES")' in entry
+    # The aggregator assembles them from one module per resource and the locations module.
+    aggregator = files[f"{pkg}/contracts/__init__.py"]
+    assert "from .ndbc_stations import NDBC_STATIONS_CONTRACTS, NDBC_STATIONS_LINKS" in aggregator
+    assert "from .ncei_events import NCEI_EVENTS_CONTRACTS, NCEI_EVENTS_LINKS" in aggregator
+    assert "from ._locations import LOCATIONS as LOCATIONS" in aggregator
+    assert "CONTRACTS = (*NDBC_STATIONS_CONTRACTS, *NCEI_EVENTS_CONTRACTS)" in aggregator
+    assert "LINKS = (*NDBC_STATIONS_LINKS, *NCEI_EVENTS_LINKS)" in aggregator
+    assert "BusinessRole(" in aggregator
+    # One module per resource: the declarations live there, bound for the aggregator.
+    stations = files[f"{pkg}/contracts/ndbc_stations.py"]
+    assert "NDBC_STATIONS_CONTRACTS = (" in stations and "NDBC_STATIONS_LINKS = (" in stations
+    events = files[f"{pkg}/contracts/ncei_events.py"]
+    assert "NCEI_EVENTS_CONTRACTS = (" in events and "NCEI_EVENTS_LINKS = (" in events
+    for tool in ("ndbc_get_station", "ndbc_list_stations"):
+        assert f'"{tool}"' in stations
+    for tool in ("ncei_get_event", "ncei_delete_event"):
+        assert f'"{tool}"' in events
+    locations = files[f"{pkg}/contracts/_locations.py"]
+    assert "DataLocation(" in locations and "LOCATIONS = (" in locations
+    # Every contracts module parses and stays inside the KISS cap.
+    for path, text in files.items():
+        if path == f"{pkg}/connector_contracts.py" or path.startswith(f"{pkg}/contracts/"):
+            ast.parse(text)
+            assert len(text.splitlines()) <= scaffold_brief.CONTRACTS_CAP, path
+    cli_tree = _cli_tree(tmp_path)
+    cli_pkg = "ngspice_batch_connector"
+    assert "RUN_BATCH_CONTRACTS = (" in cli_tree[f"{cli_pkg}/contracts/run_batch.py"]
+    assert "LIST_MODELS_CONTRACTS = (" in cli_tree[f"{cli_pkg}/contracts/list_models.py"]
+    assert '"ngspice_batch_run_batch"' in cli_tree[f"{cli_pkg}/contracts/run_batch.py"]
+    for path, text in cli_tree.items():
+        if path == f"{cli_pkg}/connector_contracts.py" or path.startswith(f"{cli_pkg}/contracts/"):
+            ast.parse(text)
+            assert len(text.splitlines()) <= scaffold_brief.CONTRACTS_CAP, path
+    # The cap guard holds per module and refuses before the tree is written.
     monkeypatch.setattr(scaffold_brief, "CONTRACTS_CAP", 5)
     with pytest.raises(scaffold_brief.BriefError) as error:
         _rest_tree(tmp_path)
     assert error.value.code == "BRIEF_CONTRACTS_OVER_CAP"
+    assert "noaa_hazards_connector" in str(error.value)
+    assert "KISS cap is 5" in str(error.value)
 
 
 # spec: US-CONNECTOR-BUILDER-R020.8
@@ -647,14 +827,16 @@ def test_a_generated_tree_with_long_upstream_names_is_hook_clean_and_ignores_its
 # spec: US-CONNECTOR-BUILDER-R020.8
 def test_a_brief_generated_repository_passes_its_own_gates_with_zero_hand_edits(tmp_path):
     pytest.importorskip("pipelines_hooks")
-    fleet, written = scaffold_brief.scaffold(_write(tmp_path, "brief.yml", _rest_brief()), tmp_path / "out", catalog=CATALOG, workspace=WORKSPACE)
-    repo = tmp_path / "out" / fleet
-    # Zero hand edits: the written tree is exactly the generated tree.
-    assert len(written) > 0
-    for path in written:
-        assert path.is_file()
-    python = connector_builder_support.install_connector(repo, tmp_path)
-    connector_builder_support.assert_passes_gates(python, repo, tmp_path)
+    for label, brief in (("rest", _rest_brief()), ("cli", _cli_brief())):
+        out = tmp_path / f"out-{label}"
+        fleet, written = scaffold_brief.scaffold(_write(tmp_path, f"{label}.yml", brief), out, catalog=CATALOG, workspace=WORKSPACE)
+        repo = out / fleet
+        # Zero hand edits: the written tree is exactly the generated tree.
+        assert len(written) > 0
+        for path in written:
+            assert path.is_file()
+        python = connector_builder_support.install_connector(repo, out)
+        connector_builder_support.assert_passes_gates(python, repo, out)
 
 
 # spec: US-CONNECTOR-BUILDER-R021

@@ -105,6 +105,47 @@ _SAMPLES = {"str": "x", "int": 1, "float": 1.0, "bool": True, "list[Any]": [], "
 #: The reserved host the generated tests bind their mocked client to.
 _TEST_BASE = "https://provider.invalid"
 
+#: The refusal "when" texts the REST contracts and the generated client share
+#: (US-CONNECTOR-BUILDER-R020.11): every step declares them and every code the
+#: steps declare is one the client can produce.
+_REST_REFUSAL_WHEN = {
+    "AUTH_FAILED": "the upstream refused the credential",
+    "INVALID_ARGUMENT": "the upstream refused the arguments",
+    "NOT_FOUND": "no record has the id",
+    "RATE_LIMITED": "the upstream rate limited the call",
+    "TIMEOUT": "the call exceeded its bound",
+    "UPSTREAM_UNAVAILABLE": "the upstream is unreachable",
+}
+#: The refusal "when" texts the CLI vector contracts and the generated client share.
+_CLI_REFUSAL_WHEN = {
+    "CLI_NOT_FOUND": "the executable is not on PATH",
+    "INVALID_ARGUMENT": "an argument is empty",
+    "TIMEOUT": "the run exceeded its bound",
+}
+
+
+def _raise_refusal(indent: str, code: str, message: str, chained: bool = False) -> list[str]:
+    """A `raise RefusalError(code, message)` in the shapes ruff-format keeps at `indent`; `chained`
+    ends it with `from None` (the two shapes `_cli_api_client`'s timeout raise already use)."""
+    tail = " from None" if chained else ""
+    one = f'{indent}raise RefusalError("{code}", "{message}"){tail}'
+    if len(one) <= 88:
+        return [one]
+    return [f"{indent}raise RefusalError(", f'{indent}    "{code}", "{message}"', f"{indent}){tail}"]
+
+
+def _argument_call(indent: str, argument: str) -> list[str]:
+    """The `_require_argument` call at `indent`, in the three shapes ruff-format keeps."""
+    literal = json.dumps(argument)
+    inline = f"{indent}_require_argument({argument}, {literal})"
+    if len(inline) <= 88:
+        return [inline]
+    args = f"{indent}    {argument}, {literal}"
+    if len(args) <= 88:
+        return [f"{indent}_require_argument(", args, f"{indent})"]
+    return [f"{indent}_require_argument(", f"{indent}    {argument},", f"{indent}    {literal},", f"{indent})"]
+
+
 
 class BriefError(SurfaceError):
     """The brief refuses; `code` is a stable refusal code (BRIEF_*, NAME_*, PARENT_UNDECLARED)."""
@@ -144,9 +185,10 @@ _UPSTREAM = {
     "additionalProperties": False,
     "properties": {
         "prefix": {"type": "string", "pattern": "^" + _PREFIX_RE.pattern + "$"},
-        "auth": {"enum": ["none", "bearer"]},
+        "auth": {"enum": ["none", "bearer", "api_key"]},
         "base_url_env": {"type": "string"},
         "token_env": {"type": "string"},
+        "key_param": {"type": "string"},
         "record": _RECORD,
         "operations": {"type": "array", "minItems": 1, "items": _OPERATION},
     },
@@ -322,10 +364,9 @@ class _Upstream:
     url_env: str
     token_env: str
     auth: str
+    key_param: str | None
     record: _Record
     operations: list[Operation]
-    source_tool: str | None
-    source_id: str | None
 
 
 @dataclass(frozen=True)
@@ -390,6 +431,12 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
         token_env = str(raw.get("token_env") or f"{n['upper']}_{prefix.upper()}_TOKEN")
         if raw["auth"] == "bearer" and not token_env:
             raise BriefError("BRIEF_INVALID", f"{where}/auth: a bearer upstream needs a token_env")
+        key_param = str(raw.get("key_param") or "")
+        if raw["auth"] == "api_key" and not key_param:
+            raise BriefError(
+                "BRIEF_INVALID",
+                f"{where}/key_param: an api_key upstream needs the query parameter its key rides in",
+            )
         try:
             operations = extract_recorded(raw["operations"])
         except SurfaceError as error:
@@ -403,7 +450,6 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
                         "a query argument is a scalar",
                     )
         record = _record(raw["record"], f"{where}/record", declared)
-        reads = [operation for operation in operations if operation.method == "GET"]
         model["upstreams"].append(
             _Upstream(
                 prefix=prefix,
@@ -412,10 +458,9 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
                 url_env=url_env,
                 token_env=token_env,
                 auth=str(raw["auth"]),
+                key_param=key_param or None,
                 record=record,
                 operations=operations,
-                source_tool=f"{prefix}_{reads[0].name}" if reads else None,
-                source_id=f"{prefix}_{snake(record.cls)}" if reads else None,
             )
         )
         model["records"].append(record)
@@ -453,6 +498,26 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
         model["records"].append(record)
     if not model["records"]:
         raise BriefError("BRIEF_INVALID", "the brief declares no record class; every connector serves one")
+    # The located read of every upstream and vector (US-CONNECTOR-BUILDER-R020.12):
+    # (source id, serving tool, record class, instance environment). An upstream is
+    # located by its first GET operation, or its first operation when it has no GET;
+    # every CLI vector locates itself, on the command environment.
+    located: list[tuple[str, str, str, str]] = []
+    for upstream in model["upstreams"]:
+        reads = [operation for operation in upstream.operations if operation.method == "GET"]
+        serve = reads[0] if reads else upstream.operations[0]
+        located.append(
+            (
+                f"{upstream.prefix}_{snake(upstream.record.cls)}",
+                f"{upstream.prefix}_{serve.name}",
+                upstream.record.cls,
+                upstream.url_env,
+            )
+        )
+    for vector in model["vectors"]:
+        tool = f"{n['short_snake']}_{vector.name}"
+        located.append((tool, tool, vector.record.cls, n["_command_env"]))
+    model["located"] = located
     model["joins"] = _validate_joins(model, n, declared)
     return model
 
@@ -531,7 +596,9 @@ def _names(brief: dict[str, Any]) -> dict[str, str]:
 
 
 def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
-    """One client class per upstream: one method per operation, the docstring verb sets the risk class."""
+    """One client class per upstream: one method per operation, the docstring verb sets the risk
+    class. Every request goes through `_send`, which maps the transport failures and the error
+    replies to the typed refusals the contracts declare (US-CONNECTOR-BUILDER-R020.11)."""
     guarded = any(param.place == "path" for upstream in upstreams for operation in upstream.operations for param in operation.params)
     destructive = any(operation.risk == "destructive" for upstream in upstreams for operation in upstream.operations)
     parts = [
@@ -543,14 +610,12 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         '"""',
         "",
         "from typing import Any",
+        "",
+        "import httpx",
+        "from scion_sdk.exceptions import RefusalError",
     ]
-    sdk_imports: list[str] = []
-    if guarded:
-        sdk_imports.append("from scion_sdk.exceptions import RefusalError")
     if destructive:
-        sdk_imports.append("from scion_sdk.mcp.destructive import destructive_operation")
-    if sdk_imports:
-        parts += ["", *sdk_imports]
+        parts.append("from scion_sdk.mcp.destructive import destructive_operation")
     parts += [
         "",
         "",
@@ -562,7 +627,26 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         "def _result(response: Any) -> dict[str, Any]:",
         '    """The decoded body, or an empty object for a reply with no body."""',
         '    return response.json() if getattr(response, "content", b"") else {}',
+        "",
+        "",
+        "def _send(call: Any, *args: Any, **kwargs: Any) -> dict[str, Any]:",
+        '    """One request: transport failures and error replies become the typed refusals."""',
+        "    try:",
+        "        response = call(*args, **kwargs)",
+        "    except httpx.TimeoutException:",
     ]
+    parts += _raise_refusal("        ", "TIMEOUT", _REST_REFUSAL_WHEN["TIMEOUT"], chained=True)
+    parts += ["    except httpx.RequestError:"]
+    parts += _raise_refusal("        ", "UPSTREAM_UNAVAILABLE", _REST_REFUSAL_WHEN["UPSTREAM_UNAVAILABLE"], chained=True)
+    parts += ["    if response.status_code == 429:"]
+    parts += _raise_refusal("        ", "RATE_LIMITED", _REST_REFUSAL_WHEN["RATE_LIMITED"])
+    parts += ["    if response.status_code in (401, 403):"]
+    parts += _raise_refusal("        ", "AUTH_FAILED", _REST_REFUSAL_WHEN["AUTH_FAILED"])
+    parts += ["    if response.status_code == 404:"]
+    parts += _raise_refusal("        ", "NOT_FOUND", _REST_REFUSAL_WHEN["NOT_FOUND"])
+    parts += ["    if response.status_code in (400, 422):"]
+    parts += _raise_refusal("        ", "INVALID_ARGUMENT", _REST_REFUSAL_WHEN["INVALID_ARGUMENT"])
+    parts += ["    return _result(response)"]
     if guarded:
         parts += [
             "",
@@ -576,7 +660,7 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         parts += ["", "", f"class {upstream.client}:", f'    """One method per {n["Display"]} {upstream.prefix.replace("_", " ").title()} API operation."""', "", "    def __init__(self, http: Any) -> None:", "        self._http = http"]
         for operation in upstream.operations:
             parts.append("")
-            for line in _method(operation).splitlines():
+            for line in _method(operation, send=True).splitlines():
                 parts.append(line)
     return "\n".join(parts) + "\n"
 
@@ -601,6 +685,17 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector]) -> str:
         "from scion_sdk.exceptions import RefusalError",
         "",
         "",
+    ]
+    if any(vector.arguments for vector in vectors):
+        parts += [
+            "def _require_argument(value: str, name: str) -> None:",
+            '    """Refuse an empty argument with the code the contracts declare, before any run."""',
+            '    if value == "":',
+            '        raise RefusalError("INVALID_ARGUMENT", f"the argument {name!r} is empty")',
+            "",
+            "",
+        ]
+    parts += [
         "def _command() -> str:",
         '    """The executable name, from the setting with the brief\'s default."""',
         f'    name = setting("{n["_command_env"]}", {json.dumps(n["_cli"])})',
@@ -652,6 +747,8 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector]) -> str:
     for vector in vectors:
         parts += ["", _def_line(vector.name, ["self"] + [f"{argument}: str" for argument in vector.arguments], "-> dict[str, Any]:")]
         parts.append(f'        """{_clean(vector.summary)}."""')
+        for argument in vector.arguments:
+            parts += _argument_call("        ", argument)
         items = [_vector_item(token, vector.arguments) for token in vector.args]
         parts.append("        return _run(")
         parts += _collection("            ", "[", items, "],")
@@ -744,6 +841,7 @@ def _from_import(module: str, names: Iterable[str]) -> list[str]:
 def _rest_auth(n: dict[str, str], upstreams: list[_Upstream]) -> str:
     """One `client_factory` declaration per upstream and one getter per client class."""
     names = ["Bearer"] if any(upstream.auth == "bearer" for upstream in upstreams) else []
+    names += ["ApiKey"] if any(upstream.auth == "api_key" for upstream in upstreams) else []
     names += ["NoAuth"] if any(upstream.auth == "none" for upstream in upstreams) else []
     names += ["client_factory"]
     parts = [
@@ -754,11 +852,16 @@ def _rest_auth(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         *_from_import(".api_client", (upstream.client for upstream in upstreams)),
         "",
         "# Auth scheme, TLS profile, delegation, retries and credential rotation are SDK",
-        "# components. Swap `Bearer` or `NoAuth` for `ApiKey`, `Basic`, `ClientCredentials`,",
-        f"# `RefreshToken` or `SessionLogin` to match the {n['Display']} API.",
+        "# components. Swap a scheme — `Bearer`, `NoAuth`, `ApiKey`, `Basic`,",
+        "# `ClientCredentials`, `RefreshToken` or `SessionLogin` — to match the API.",
     ]
     for upstream in upstreams:
-        auth = f'Bearer(env="{upstream.token_env}")' if upstream.auth == "bearer" else "NoAuth()"
+        if upstream.auth == "bearer":
+            auth = f'Bearer(env="{upstream.token_env}")'
+        elif upstream.auth == "api_key":
+            auth = f'ApiKey(env="{upstream.token_env}", query="{upstream.key_param}")'
+        else:
+            auth = "NoAuth()"
         parts += [
             "",
             f"_{upstream.prefix}_http = client_factory(",
@@ -828,48 +931,114 @@ def _init(n: dict[str, str], clients: list[str], getters: list[str], prefixes: l
     return "\n".join(parts)
 
 
-def _sources(n: dict[str, str], upstreams: list[_Upstream]) -> str:
-    """One declared source per upstream that reads: the record class, `id_field=id`, the read tool."""
+def _sources(n: dict[str, str], model: dict[str, Any]) -> str:
+    """One declared source per located read (US-CONNECTOR-BUILDER-R020.12): the record class,
+    `id_field=id` and the tool that serves it — every upstream and every CLI vector."""
     entries = []
-    for upstream in upstreams:
-        if not upstream.source_tool:
-            continue
+    for source_id, tool, cls, _instance in model["located"]:
         entries.append(
             "    source_meta(\n"
-            f'        tool="{upstream.source_tool}",\n'
-            f'        source_id="{upstream.source_id}",\n'
-            f'        record_type="{upstream.record.cls}",\n'
+            f'        tool="{tool}",\n'
+            f'        source_id="{source_id}",\n'
+            f'        record_type="{cls}",\n'
             '        id_field="id",\n'
-            f'        ontology_class="{upstream.record.cls}",\n'
+            f'        ontology_class="{cls}",\n'
             '        fields={"id": "id"},\n'
             "    ),"
-        )
-    body = "\n".join(entries)
-    if not body:
-        return (
-            '"""Declared data sources: typed data the SDK reads with `load_declaration`."""\n\n'
-            "SCHEMA_VERSION = 1\n\n"
-            "SOURCES = ()\n"
         )
     return (
         '"""Declared data sources: typed data the SDK reads with `load_declaration`."""\n\n'
         "from scion_sdk.ingest.live_declaration import source_meta\n\n"
         "SCHEMA_VERSION = 1\n\n"
-        f"SOURCES = (\n{body}\n)\n"
+        "SOURCES = (\n" + "\n".join(entries) + "\n)\n"
     )
 
 
-def _contracts(n: dict[str, str], model: dict[str, Any]) -> str:
-    """The aggregator: every tool-use contract, link, data location and role of the brief, as literals."""
+def _rest_refusals(upstream: _Upstream, operation: Operation) -> list[tuple[str, str]]:
+    """The refusals one operation's contract step declares, derived from the brief: the auth
+    failure of an authenticated upstream, the parameter codes of the arguments the operation
+    takes, and the transport codes on every step (US-CONNECTOR-BUILDER-R020.11)."""
+    pairs: list[tuple[str, str]] = []
+    if upstream.auth != "none":
+        pairs.append(("AUTH_FAILED", _REST_REFUSAL_WHEN["AUTH_FAILED"]))
+    if any(param.place == "path" for param in operation.params):
+        pairs.append(("NOT_FOUND", _REST_REFUSAL_WHEN["NOT_FOUND"]))
+    if operation.params:
+        pairs.append(("INVALID_ARGUMENT", _REST_REFUSAL_WHEN["INVALID_ARGUMENT"]))
+    pairs += [
+        ("UPSTREAM_UNAVAILABLE", _REST_REFUSAL_WHEN["UPSTREAM_UNAVAILABLE"]),
+        ("RATE_LIMITED", _REST_REFUSAL_WHEN["RATE_LIMITED"]),
+        ("TIMEOUT", _REST_REFUSAL_WHEN["TIMEOUT"]),
+    ]
+    return pairs
+
+
+def _vector_refusals(vector: _Vector) -> list[tuple[str, str]]:
+    """The refusals one CLI vector's contract step declares: the argument guard when the vector
+    takes arguments, the executable and the run bound on every vector (US-CONNECTOR-BUILDER-R020.11)."""
+    pairs: list[tuple[str, str]] = []
+    if vector.arguments:
+        pairs.append(("INVALID_ARGUMENT", _CLI_REFUSAL_WHEN["INVALID_ARGUMENT"]))
+    pairs += [
+        ("CLI_NOT_FOUND", _CLI_REFUSAL_WHEN["CLI_NOT_FOUND"]),
+        ("TIMEOUT", _CLI_REFUSAL_WHEN["TIMEOUT"]),
+    ]
+    return pairs
+
+
+def _star_tuple(name: str, groups: list[str]) -> list[str]:
+    """`NAME = (*GROUP, *GROUP)` — the served tuple assembled from imported names,
+    inline while it fits and one group per line when ruff would wrap it."""
+    one = f"{name} = (" + ", ".join(f"*{group}" for group in groups) + ")"
+    if len(one) <= LINE_LIMIT:
+        return [one]
+    return [f"{name} = ("] + [f"    *{group}," for group in groups] + [")"]
+
+
+def _locations_text(model: dict[str, Any]) -> str:
+    """`contracts/_locations.py`: one `DataLocation` per located read, holding the
+    record class, naming the instance and the tool that reads it."""
+    lines = [
+        '"""The data locations of the surface: one per declared source."""',
+        "",
+        *_from_import("scion_sdk.surface_contracts", ["DataLocation"]),
+        "",
+        "LOCATIONS = (",
+    ]
+    for source_id, tool, cls, instance in model["located"]:
+        lines += [
+            "    DataLocation(",
+            f'        "{source_id}",',
+            f'        ("{cls}",),',
+            f'        "{instance}",',
+            f'        "{tool}",',
+            '        federation_key="id",',
+            "    ),",
+        ]
+    lines.append(")")
+    return "\n".join(lines) + "\n"
+
+
+def _contracts(n: dict[str, str], model: dict[str, Any]) -> dict[str, str]:
+    """The contracts package (US-CONNECTOR-BUILDER-R020.7): the declaration entry
+    `connector_contracts.py` re-exports the four served tuples; `contracts/__init__.py`
+    assembles them from one module per resource — a REST `{prefix}_{resource}` or a CLI
+    vector — and the locations module. Every declaration stays statically reachable from
+    the entry, built from builder calls, literals and imported names: the aggregator
+    pattern the fleet's single-file reader reads."""
+    pkg = n["pkg"]
+    cli = not model["upstreams"]
+    modules: list[str] = []
+    contracts_text: dict[str, str] = {}
+    links_text: dict[str, str] = {}
     tasks: list[str] = []
-    body: list[str] = []
-    links: list[str] = []
     for upstream in model["upstreams"]:
         groups: dict[str, list[Operation]] = {}
         for operation in upstream.operations:
             groups.setdefault(operation.resource, []).append(operation)
         for resource, group in groups.items():
             task = f"{upstream.prefix}-{resource.replace('_', '-')}"
+            module = f"{upstream.prefix}_{resource}"
             tasks.append(task)
             steps = []
             for operation in group:
@@ -877,10 +1046,13 @@ def _contracts(n: dict[str, str], model: dict[str, Any]) -> str:
                 step = ["            ToolStep(", f'                "{upstream.prefix}_{operation.name}",']
                 step += _field("                ", "params", [json.dumps(param) for param in params])
                 step.append('                result=("id",),')
-                if any(param.place == "path" for param in operation.params):
-                    step.append('                refusals=(Refusal("NOT_FOUND", "no record has the id"),),')
+                step += _field(
+                    "                ",
+                    "refusals",
+                    [f'Refusal("{code}", "{when}")' for code, when in _rest_refusals(upstream, operation)],
+                )
                 steps += step + ["            ),"]
-            body.append(f'    ToolUseContract(\n        "{task}",\n        (\n' + "\n".join(steps) + "\n        ),\n    ),")
+            contracts_text[module] = f'    ToolUseContract(\n        "{task}",\n        (\n' + "\n".join(steps) + "\n        ),\n    ),"
             link = ["    SurfaceLink(", f'        "{task}",']
             link += _field("        ", "tools", [json.dumps(f"{upstream.prefix}_{operation.name}") for operation in group])
             link += [
@@ -888,15 +1060,22 @@ def _contracts(n: dict[str, str], model: dict[str, Any]) -> str:
                 f'        skills=("{n["short"]}-operations",),',
                 "    ),",
             ]
-            links.append("\n".join(link))
+            links_text[module] = "\n".join(link)
+            modules.append(module)
     for vector in model["vectors"]:
         task = f"{n['short_snake']}-{vector.name.replace('_', '-')}"
+        module = vector.name
         tasks.append(task)
         step = ["            ToolStep(", f'                "{n["short_snake"]}_{vector.name}",']
         step += _field("                ", "params", [json.dumps(argument) for argument in vector.arguments])
         step.append('                result=("exit_code", "stdout", "artifacts"),')
+        step += _field(
+            "                ",
+            "refusals",
+            [f'Refusal("{code}", "{when}")' for code, when in _vector_refusals(vector)],
+        )
         step.append("            ),")
-        body.append(f'    ToolUseContract(\n        "{task}",\n        (\n' + "\n".join(step) + "\n        ),\n    ),")
+        contracts_text[module] = f'    ToolUseContract(\n        "{task}",\n        (\n' + "\n".join(step) + "\n        ),\n    ),"
         link = ["    SurfaceLink(", f'        "{task}",']
         link += _field("        ", "tools", [json.dumps(f"{n['short_snake']}_{vector.name}")])
         link += [
@@ -904,46 +1083,54 @@ def _contracts(n: dict[str, str], model: dict[str, Any]) -> str:
             f'        skills=("{n["short"]}-operations",),',
             "    ),",
         ]
-        links.append("\n".join(link))
-    located = [
-        (upstream.source_id, upstream.source_tool, upstream.record.cls, upstream.url_env)
-        for upstream in model["upstreams"]
-        if upstream.source_id
+        links_text[module] = "\n".join(link)
+        modules.append(module)
+    files: dict[str, str] = {}
+    for module in modules:
+        upper = module.upper()
+        files[f"{pkg}/contracts/{module}.py"] = (
+            '"""One resource of the brief: its contract and its link."""\n\n'
+            + "\n".join(_from_import("scion_sdk.surface_contracts", ["Refusal", "SurfaceLink", "ToolStep", "ToolUseContract"]))
+            + "\n\n"
+            + f"{upper}_CONTRACTS = (\n{contracts_text[module]}\n)\n"
+            + f"{upper}_LINKS = (\n{links_text[module]}\n)\n"
+        )
+    files[f"{pkg}/contracts/_locations.py"] = _locations_text(model)
+    # The aggregator: every import first (the generated repository's ruff reads E402
+    # and I001), sorted the way ruff's isort sorts them — `._locations` first, then
+    # the resource modules by name. The star tuples keep the brief's order: a starred
+    # imported name is statically traceable. LOCATIONS is only re-exported, so it
+    # takes the explicit re-export form ruff accepts.
+    aggregator = [
+        '"""The contracts package: the served tuples, assembled one resource at a time."""',
+        "",
+        "from scion_sdk.surface_contracts import BusinessRole",
+        "",
+        "from ._locations import LOCATIONS as LOCATIONS",
     ]
-    if located:
-        locations = ["LOCATIONS = ("]
-        for source_id, tool, cls, url_env in located:
-            locations += [
-                "    DataLocation(",
-                f'        "{source_id}",',
-                f'        ("{cls}",),',
-                f'        "{url_env}",',
-                f'        "{tool}",',
-                '        federation_key="id",',
-                "    ),",
-            ]
-        locations.append(")")
-    else:
-        locations = ["LOCATIONS = ()"]
+    for module in sorted(modules):
+        upper = module.upper()
+        aggregator += _from_import(f".{module}", [f"{upper}_CONTRACTS", f"{upper}_LINKS"])
+    aggregator.append("")
+    aggregator += _star_tuple("CONTRACTS", [f"{module.upper()}_CONTRACTS" for module in modules])
+    aggregator += _star_tuple("LINKS", [f"{module.upper()}_LINKS" for module in modules])
     roles = ["ROLES = (", "    BusinessRole(", '        "steward",']
     roles += _field("        ", "tasks", [json.dumps(task) for task in tasks])
     roles += ["    ),", ")"]
-    refusing = any(param.place == "path" for upstream in model["upstreams"] for operation in upstream.operations for param in operation.params)
-    names = (
-        ["BusinessRole"]
-        + (["DataLocation"] if located else [])
-        + (["Refusal"] if refusing else [])
-        + ["SurfaceLink", "ToolStep", "ToolUseContract"]
-    )
-    return (
+    aggregator += roles
+    files[f"{pkg}/contracts/__init__.py"] = "\n".join(aggregator) + "\n"
+    files[f"{pkg}/connector_contracts.py"] = (
         f'"""What the {n["Display"]} surface declares: tool use, links, data locations and roles.\n\n'
         'The SDK serves these as the `ontology://` contracts resource and answers "how\n'
         'do I do task X" from them. Every tool is called by a step and named by a link.\n'
+        "The declarations live one module per resource in the `contracts` package;\n"
+        "this module re-exports the four served tuples.\n"
         '"""\n\n'
-        "from scion_sdk.surface_contracts import (\n" + "".join(f"    {name},\n" for name in names) + ")\n\n"
-        "CONTRACTS = (\n" + "\n".join(body) + "\n)\n"
-        "LINKS = (\n" + "\n".join(links) + "\n)\n" + "\n".join(locations) + "\n" + "\n".join(roles) + "\n"
+        "from .contracts import CONTRACTS, LINKS, LOCATIONS, ROLES\n"
+        "\n"
+        '__all__ = ("CONTRACTS", "LINKS", "LOCATIONS", "ROLES")\n'
     )
+    return files
 
 
 def _ontology(n: dict[str, str], model: dict[str, Any]) -> str:
@@ -1131,21 +1318,33 @@ def _rest_tests(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         "import json\n\n"
         "import httpx\n"
         "import pytest\n"
+        "from scion_sdk.exceptions import RefusalError\n"
     )
-    if guarded:
-        text += "from scion_sdk.exceptions import RefusalError\n"
     # The generated package is first-party to the repository's own ruff, so it reads
     # in a block of its own after the third-party block: the blank line is required.
     text += "\n" + "\n".join(_from_import(f"{n['pkg']}.api_client", clients)) + "\n"
-    if guarded:
-        text += f"from {n['pkg']}.connector_contracts import CONTRACTS\n"
+    text += f"from {n['pkg']}.connector_contracts import CONTRACTS\n"
     text += (
         f'\nBASE = "{_TEST_BASE}"\n\n\n'
         "def _client(handler):\n"
         '    """A client over the mock transport: no test opens a socket."""\n'
         "    return httpx.Client(base_url=BASE, transport=httpx.MockTransport(handler))\n\n\n"
         "# (client class, method, HTTP verb, path as sent, arguments, query, body)\n"
-        "OPERATIONS = (\n" + "\n".join(rows) + "\n)\n\n\n"
+        "OPERATIONS = (\n" + "\n".join(rows) + "\n)\n\n"
+        "# (status, refusal code) an error reply maps to\n"
+        "MAPPED = (\n"
+        '    (429, "RATE_LIMITED"),\n'
+        '    (401, "AUTH_FAILED"),\n'
+        '    (403, "AUTH_FAILED"),\n'
+        '    (404, "NOT_FOUND"),\n'
+        '    (400, "INVALID_ARGUMENT"),\n'
+        '    (422, "INVALID_ARGUMENT"),\n'
+        ")\n\n"
+        "# (failure, refusal code) a transport failure maps to\n"
+        "TRANSPORT = (\n"
+        '    (httpx.TimeoutException, "TIMEOUT"),\n'
+        '    (httpx.ConnectError, "UPSTREAM_UNAVAILABLE"),\n'
+        ")\n\n\n"
         f"# spec: {sid}-R001\n"
         f'@pytest.mark.spec("{sid}-R001")\n'
         '@pytest.mark.parametrize("case", OPERATIONS)\n'
@@ -1164,6 +1363,37 @@ def _rest_tests(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         '        assert request.content == b""\n'
         "    else:\n"
         "        assert json.loads(request.content) == body\n"
+        "\n\n"
+        f"# spec: {sid}-R002\n"
+        f'@pytest.mark.spec("{sid}-R002")\n'
+        '@pytest.mark.parametrize("status,code", MAPPED)\n'
+        "def test_an_error_reply_refuses_with_its_typed_code(status, code):\n"
+        "    _, name, _, _, args, _, _ = OPERATIONS[0]\n\n"
+        "    def handler(request):\n"
+        '        return httpx.Response(status, json={"error": "the provider refused the call"})\n\n'
+        f"    client = {upstreams[0].client}(_client(handler))\n"
+        "    with pytest.raises(RefusalError) as error:\n"
+        "        getattr(client, name)(**args)\n"
+        "    assert error.value.reason == code\n"
+        "\n\n"
+        f"# spec: {sid}-R002\n"
+        f'@pytest.mark.spec("{sid}-R002")\n'
+        '@pytest.mark.parametrize("failure,code", TRANSPORT)\n'
+        "def test_a_transport_failure_refuses_with_its_typed_code(failure, code):\n"
+        "    _, name, _, _, args, _, _ = OPERATIONS[0]\n\n"
+        "    def handler(request):\n"
+        '        raise failure("the provider never answered")\n\n'
+        f"    client = {upstreams[0].client}(_client(handler))\n"
+        "    with pytest.raises(RefusalError) as error:\n"
+        "        getattr(client, name)(**args)\n"
+        "    assert error.value.reason == code\n"
+        "\n\n"
+        f"# spec: {sid}-R002\n"
+        f'@pytest.mark.spec("{sid}-R002")\n'
+        "def test_every_contract_step_declares_its_refusals():\n"
+        "    for contract in CONTRACTS:\n"
+        "        for step in contract.steps:\n"
+        '            assert step.refusals, f"{contract.task}: {step.tool} declares no refusal"\n'
     )
     if guarded:
         joined = "GUARDED = (" + ", ".join(guard_inline) + ",)"
@@ -1206,7 +1436,8 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector]) -> str:
         "from pathlib import Path\n\n"
         "import pytest\n"
         "from scion_sdk.exceptions import RefusalError\n\n"
-        f"from {n['pkg']}.api_client import Api\n\n\n"
+        f"from {n['pkg']}.api_client import Api\n"
+        f"from {n['pkg']}.connector_contracts import CONTRACTS\n\n\n"
         "def _fake(tmp_path: Path, body: str) -> str:\n"
         '    """A fake executable that runs `body` as a shell script."""\n'
         '    script = tmp_path / "fake-cli"\n'
@@ -1274,6 +1505,34 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector]) -> str:
     expected = {f"{file}.raw": "raw" for file in first.inputs} or {"result.raw": "raw"}
     pairs = [f"{json.dumps(key)}: {json.dumps(value)}" for key, value in expected.items()]
     parts += _collection("    ", 'assert result["artifacts"] == {', pairs, "}")
+    parts += [
+        "",
+        "",
+        f"# spec: {sid}-R002",
+        f'@pytest.mark.spec("{sid}-R002")',
+        "def test_every_contract_step_declares_its_refusals():",
+        "    for contract in CONTRACTS:",
+        "        for step in contract.steps:",
+        '            assert step.refusals, f"{contract.task}: {step.tool} declares no refusal"',
+    ]
+    guarded = next((vector for vector in vectors if vector.arguments), None)
+    if guarded:
+        parts += [
+            "",
+            "",
+            f"# spec: {sid}-R002",
+            f'@pytest.mark.spec("{sid}-R002")',
+            "def test_an_empty_argument_refuses_before_the_run(tmp_path, monkeypatch):",
+            '    record = tmp_path / "argv.txt"',
+            '    monkeypatch.setenv("RECORD_PATH", str(record))',
+            _setenv("    ", n["_command_env"], argv_fake),
+            "    with pytest.raises(RefusalError) as error:",
+        ]
+        parts += _collection("        ", f"Api().{guarded.name}(", ['""'] * len(guarded.arguments), ")")
+        parts += [
+            '    assert error.value.reason == "INVALID_ARGUMENT"',
+            "    assert not record.exists()",
+        ]
     parts += [""]
     return "\n".join(parts)
 
@@ -1357,7 +1616,7 @@ def _prompt_docs(n: dict[str, str], model: dict[str, Any]) -> dict[str, str]:
         for vector in model["vectors"]
         if vector.name.split("_", 1)[0] not in READ_TOKENS
     ]
-    reads = [upstream.source_id for upstream in model["upstreams"] if upstream.source_id]
+    reads = [source_id for source_id, _tool, _cls, _instance in model["located"]]
     serves = model["records"][0].cls
     outputs = ["The records as read, with their ids."] if model["upstreams"] else ["The run result and its artifacts."]
     docs: dict[str, str] = {}
@@ -1406,6 +1665,8 @@ def _readme(n: dict[str, str], model: dict[str, Any]) -> str:
         config.append((f"`{upstream.url_env}`", "Endpoint", f"The {upstream.prefix} API base URL."))
         if upstream.auth == "bearer":
             config.append((f"`{upstream.token_env}`", "Credential (server-side only)", "The bearer token the SDK sends; replace the scheme in `auth.py` to match the provider."))
+        elif upstream.auth == "api_key":
+            config.append((f"`{upstream.token_env}`", "Credential (server-side only)", f"The API key the SDK sends in the `{upstream.key_param}` query parameter."))
     if model["vectors"]:
         config.append((f"`{n['_command_env']}`", "Executable", "The CLI command the run executes; unset uses the brief's default."))
         config.append((f"`{n['_timeout_env']}`", "Seconds", "The bound of one run; expired runs are killed with a typed refusal."))
@@ -1479,19 +1740,21 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
     """
     declared = load_catalog(catalog)
     n = _names(brief)
-    model = _model(brief, n, declared)
-    require_free(workspace, str(brief["name"]), tuple(record.cls for record in model["records"]))
-    _check_fleet(n["fleet"])
-    cli = not model["upstreams"]
+    # The CLI recipe's environment names land in `n` before the model: the model
+    # locates every CLI vector on its command environment (US-CONNECTOR-BUILDER-R020.12).
     recipe = brief.get("cli") or {}
     n["_cli"] = str(recipe.get("command", ""))
     n["_command_env"] = str(recipe.get("command_env") or f"{n['upper']}_COMMAND")
     n["_timeout_env"] = str(recipe.get("timeout_env") or f"{n['upper']}_TIMEOUT")
     n["_timeout"] = int(recipe.get("timeout", 60))
+    model = _model(brief, n, declared)
+    require_free(workspace, str(brief["name"]), tuple(record.cls for record in model["records"]))
+    _check_fleet(n["fleet"])
+    cli = not model["upstreams"]
     n["clients"] = "Api" if cli else ", ".join(upstream.client for upstream in model["upstreams"])
     n["joins"] = str(len(model["joins"]))
     n["cross_section"] = _cross_section(n, model["joins"])
-    n["_sources"] = _sources(n, model["upstreams"])
+    n["_sources"] = _sources(n, model)
     pkg, fleet = n["pkg"], n["fleet"]
     deps = [f'"scion-sdk[mcp]>={SDK_FLOOR},<{SDK_CAP}"', f'"rdflib>={RDFLIB_FLOOR}"']
     if not cli:
@@ -1500,6 +1763,18 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
         f'dependencies = ["scion-sdk[mcp]>={SDK_FLOOR},<{SDK_CAP}"]',
         "dependencies = [" + ", ".join(deps) + "]",
     )
+    # The contracts package: one module per resource, the aggregator, the locations
+    # module and the declaration entry. The KISS cap holds per module (US-CONNECTOR-
+    # BUILDER-R020.7): no contracts module may exceed it, and the scaffold refuses
+    # to write a tree any module of which does.
+    contracts_files = _contracts(n, model)
+    for path, text in sorted(contracts_files.items()):
+        held = len(text.splitlines())
+        if held > CONTRACTS_CAP:
+            raise BriefError(
+                "BRIEF_CONTRACTS_OVER_CAP",
+                f"{path} holds {held} lines; the KISS cap is {CONTRACTS_CAP} per contracts module",
+            )
     files: dict[str, str] = {
         "pyproject.toml": pyproject,
         "AGENTS.md": AGENTS.format(**n),
@@ -1517,7 +1792,7 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
         f"{pkg}/api_client.py": _cli_api_client(n, model["vectors"]) if cli else _rest_api_client(n, model["upstreams"]),
         f"{pkg}/auth.py": _cli_auth(n) if cli else _rest_auth(n, model["upstreams"]),
         f"{pkg}/connector_sources.py": n["_sources"],
-        f"{pkg}/connector_contracts.py": _contracts(n, model),
+        **contracts_files,
         f"{pkg}/skills/{n['short']}-operations/SKILL.md": _skill(n, model),
         f"{pkg}/skills/{fleet}-development/SKILL.md": DEVELOPMENT_SKILL.format(**n),
         f"{pkg}/ontology/{n['short']}.ttl": _ontology(n, model),
@@ -1539,20 +1814,22 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
         agent = doc.pop("agent")
         directive = scaffold_complete.agent_directive(doc["identity"]["role"], doc["identity"]["goal"], agent)
         out[key] = json.dumps({**doc, "instructions": {"core_directive": directive}, "agent": agent}, indent=2) + "\n"
-    contracts = out[f"{pkg}/connector_contracts.py"]
-    if len(contracts.splitlines()) > CONTRACTS_CAP:
-        raise BriefError(
-            "BRIEF_CONTRACTS_OVER_CAP",
-            f"the contracts module holds {len(contracts.splitlines())} lines; the KISS cap is {CONTRACTS_CAP}",
-        )
     import scaffold_rows
 
+    guard = (
+        any(vector.arguments for vector in model["vectors"])
+        if cli
+        else any(
+            param.place == "path" for upstream in model["upstreams"] for operation in upstream.operations for param in operation.params
+        )
+    )
     rows = scaffold_rows.brief_rows(
         n,
-        any(param.place == "path" for upstream in model["upstreams"] for operation in upstream.operations for param in operation.params),
+        guard,
         len(model["joins"]),
         max(1, len(model["upstreams"])),
         cli,
+        authed=any(upstream.auth != "none" for upstream in model["upstreams"]),
     )
     notes = [
         (
