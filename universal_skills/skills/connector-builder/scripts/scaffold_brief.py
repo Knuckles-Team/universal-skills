@@ -75,7 +75,7 @@ from scaffold_connector import (
 )
 from scaffold_overlap import require_free
 from scaffold_standard import PYTEST_INI, TEST_EXTRA, connector_workflow, license_text, refusal_fields
-from scaffold_surface import _clean, _field, _manifest_entry, _method, _pystr
+from scaffold_surface import _clean, _endpoint_line, _field, _manifest_entry, _method, _pystr
 
 #: The two lookups the naming rule names: the public package index and the
 #: organization repositories (PIPE-CONNSPEC-R192).
@@ -998,7 +998,7 @@ def _init(
         ]
         for prefix, operations in manifests:
             for operation in operations:
-                parts.append(f"endpoint_{prefix}_{operation.name} = {_pystr(operation.path)}")
+                parts += _endpoint_line(f"endpoint_{prefix}_{operation.name}", _pystr(operation.path))
             parts += ["", f"MANIFEST_{prefix.upper()} = ("]
             for entry in manifest_entries(operations):
                 parts += _manifest_entry(entry, f"endpoint_{prefix}_{entry['method']}")

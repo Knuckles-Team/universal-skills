@@ -11,6 +11,7 @@ import ast
 import importlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -364,6 +365,18 @@ def test_openapi_connector_serves_the_condensed_surface_and_passes_the_gates(tmp
         assert tool["read"] == read_only, name
         assert tool["destructive"] == (not read_only and "DELETE" in methods), name
     connector_builder_support.assert_passes_gates(python, connector, tmp_path)
+    # The generated tree keeps the repository's ruff hooks clean (R015.4):
+    # the endpoint assignments, the defs and the path guards are emitted in
+    # the shapes ruff-format holds.
+    uvx = shutil.which("uvx")
+    if uvx is None:
+        pytest.skip("uvx is not installed")
+    for arguments in (("format", "--diff"), ("check",)):
+        run = subprocess.run(
+            [uvx, "ruff@0.16.0", *arguments, "."],
+            cwd=connector, capture_output=True, text=True, timeout=600,
+        )
+        assert run.returncode == 0, f"ruff {arguments[0]}: {run.stdout + run.stderr}"
 
 
 def _import_upstreams(root: Path, monkeypatch, **env: str):

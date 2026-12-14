@@ -38,6 +38,23 @@ def _pystr(value: str) -> str:
     return f'"{_escape(value)}"'
 
 
+def _endpoint_line(name: str, literal: str, indent: int = 0) -> list[str]:
+    """An endpoint assignment in the shape the formatter holds.
+
+    One line when the whole line fits; wrapped when the wrapped form's first
+    line (`name = (`) and the string's own line both fit; bare when the name
+    or the string is too long for either — the formatter leaves an
+    unbreakable line as it stands.
+    """
+    pad = " " * indent
+    one = f"{pad}{name} = {literal}"
+    head = f"{pad}{name} = ("
+    inner = f"{pad}    {literal}"
+    if len(one) <= 88 or len(head) > 88 or len(inner) > 88:
+        return [one]
+    return [head, inner, f"{pad})"]
+
+
 def _clean(text: str, limit: int = 160) -> str:
     """Docstring-safe summary text: one line, no quotes, backslashes or braces."""
     out = " ".join(text.split()).replace("\\", "/").replace('"', "'").replace("{", "(").replace("}", ")")
@@ -59,7 +76,11 @@ def _def(operation: Operation) -> list[str]:
         return [one]
     inner = f"        {_signature(operation.params)}"
     if len(inner) <= 88:
-        return [f"    def {operation.name}(", inner, "    ) -> dict[str, Any]:"]
+        # A lone argument keeps the formatter's trailing comma; several arguments
+        # stay on one line without it — a comma there makes the formatter explode them.
+        if operation.params:
+            return [f"    def {operation.name}(", inner, "    ) -> dict[str, Any]:"]
+        return [f"    def {operation.name}(", "        self,", "    ) -> dict[str, Any]:"]
     args = ["self"] + [f"{p.name}: {p.type}" if p.required else f"{p.name}: {p.type} | None = None" for p in operation.params]
     return [f"    def {operation.name}("] + [f"        {arg}," for arg in args] + ["    ) -> dict[str, Any]:"]
 
@@ -71,6 +92,19 @@ def _route_literal(operation: Operation) -> str:
         if param.place == "path":
             path = path.replace("{" + param.wire + "}", "{" + param.name + "}")
     return f'f"{_escape(path)}"' if "{" in path else _pystr(path)
+
+
+def _require_line(name: str) -> list[str]:
+    """A path-argument guard in the shape the formatter holds: one line, wrapped
+    with the arguments on one inner line, exploded one per line when even that
+    does not fit."""
+    one = f'        _require_id({name}, "{name}")'
+    if len(one) <= 88:
+        return [one]
+    inner = f'            {name}, "{name}"'
+    if len(inner) <= 88:
+        return ["        _require_id(", inner, "        )"]
+    return ["        _require_id(", f"            {name},", f'            "{name}",', "        )"]
 
 
 def _method(operation: Operation) -> str:
@@ -85,8 +119,10 @@ def _method(operation: Operation) -> str:
         summary = _clean(operation.summary)
         if summary:
             lines.append(f'        """{summary}."""')
-    lines += [f'        _require_id({p.name}, "{p.name}")' for p in operation.params if p.place == "path"]
-    lines.append(f"        endpoint = {_route_literal(operation)}")
+    for p in operation.params:
+        if p.place == "path":
+            lines += _require_line(p.name)
+    lines += _endpoint_line("endpoint", _route_literal(operation), 8)
     lines += [
         "        return _result(",
         f"            self._http.{_VERB_CALL[operation.method]}(",
@@ -182,7 +218,7 @@ def client_tests(n: dict[str, str], operations: list[Operation]) -> str:
     for operation in operations:
         path, arguments = _sample_call(operation)
         pairs = [f'"{k}": {v}' for k, v in arguments.items()]
-        routes.append(f"endpoint_{operation.name} = {_pystr(path)}")
+        routes += _endpoint_line(f"endpoint_{operation.name}", _pystr(path))
         rows += _row("    ", [f'"{operation.name}"', f'"{_VERB_CALL[operation.method]}"', f"endpoint_{operation.name}"], pairs)
         if any(p.place == "path" for p in operation.params):
             empty = _sample_call(operation, empty_path=True)[1]
@@ -451,7 +487,7 @@ def module_init(n: dict[str, str], operations: list[Operation]) -> str:
         "# The SDK reads the manifest below at serve time instead of the docstring.",
     ]
     for operation in operations:
-        lines.append(f"endpoint_{operation.name} = {_pystr(operation.path)}")
+        lines += _endpoint_line(f"endpoint_{operation.name}", _pystr(operation.path))
     lines += ["", "MANIFEST = ("]
     for entry in manifest_entries(operations):
         lines += _manifest_entry(entry)
