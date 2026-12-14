@@ -199,6 +199,31 @@ def client_tests(n: dict[str, str], operations: list[Operation]) -> str:
     return text
 
 
+SOURCE_ID_LIMIT = 64
+
+
+def _bounded_source_id(base: str, name: str, used: set[str]) -> str:
+    """A source_id the SDK accepts: inside its identifier bound, unique across SOURCES.
+
+    A colliding base disambiguates with the operation name, truncated against
+    the base and then a counter (US-CONNECTOR-BUILDER-R011.6): the value never
+    overruns the SDK's 64-char source_id pattern however long the name is, and
+    the result stays deterministic for the reproducibility gate.
+    """
+    if base not in used and len(base) <= SOURCE_ID_LIMIT:
+        return base
+    stem = base[: SOURCE_ID_LIMIT - 24]
+    hint = name[: SOURCE_ID_LIMIT - len(stem) - 1]
+    candidate = f"{stem}_{hint}"
+    counter = 1
+    while candidate in used:
+        counter += 1
+        tail = f"_{counter}"
+        room = max(0, SOURCE_ID_LIMIT - len(stem) - 1 - len(hint) - len(tail))
+        candidate = f"{stem}_{hint[:room]}{tail}"
+    return candidate
+
+
 def sources(n: dict[str, str], operations: list[Operation]) -> tuple[str, list[tuple[str, str]]]:
     """The declared sources (one per single-record read) and (source id, served tool) pairs for the locations."""
     by_operation = {
@@ -214,9 +239,8 @@ def sources(n: dict[str, str], operations: list[Operation]) -> tuple[str, list[t
         if operation.method != "GET" or not segments or not segments[-1].startswith("{"):
             continue
         static_parts = [s for s in segments if not s.startswith("{")]
-        source_id = f"{n['short_snake']}_{snake(static_parts[-1]) if static_parts else 'record'}"
-        while source_id in used:
-            source_id = f"{source_id}_{operation.name}"
+        base = f"{n['short_snake']}_{snake(static_parts[-1]) if static_parts else 'record'}"
+        source_id = _bounded_source_id(base, operation.name, used)
         used.add(source_id)
         tool = by_operation[operation.name]
         found.append((source_id, tool))

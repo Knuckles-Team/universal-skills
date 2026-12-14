@@ -376,6 +376,47 @@ def test_sources_load_as_typed_declaration_with_no_manifest_file(probe, connecto
     assert "def declaration" not in source
 
 
+# spec: US-CONNECTOR-BUILDER-R011.6
+def test_source_ids_stay_inside_the_sdk_identifier_bound(tmp_path):
+    """Routes sharing a trailing segment disambiguate within the SDK's 64-char bound.
+
+    The census surface proved the overrun: two Jellyfin-style single-record GET
+    reads name the same trailing segment under two parents, and appending the
+    whole operation name to the colliding base overran the SDK's
+    IngestSourceSpec source_id pattern (64 chars). The disambiguation stays
+    inside the bound, unique and deterministic.
+    """
+    rows = [
+        {
+            "name": "get_videos_hls1_playlist_segment",
+            "method": "GET",
+            "path": "/Videos/{item_id}/hls1/{playlist_id}/{segment_id}",
+        },
+        {
+            "name": "get_audio_item_id_hls1_playlist_id_segment_id_container_format",
+            "method": "GET",
+            "path": "/Audio/{item_id}/hls1/{playlist_id}/{segment_id}.{container}",
+        },
+    ]
+    surface = tmp_path / "rows.json"
+    surface.write_text(json.dumps(rows), encoding="utf-8")
+    out = tmp_path / "connector"
+    subprocess.run(
+        [
+            sys.executable, str(SCRIPT), FLEET,
+            "--output-dir", str(out), "--catalog", str(CATALOG),
+            "--spec-surface", str(surface),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    source = (out / FLEET / "demo_mcp" / "connector_sources.py").read_text()
+    ids = re.findall(r'source_id="([^"]+)"', source)
+    assert len(ids) == 2
+    assert len(ids) == len(set(ids))
+    assert all(re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", sid) for sid in ids)
+
+
 # spec: US-CONNECTOR-BUILDER-R011.7
 def test_prompt_skill_and_ontology_are_served_over_mcp(probe):
     served = {name: (title, meta_keys) for name, title, meta_keys in probe["prompts"]}
