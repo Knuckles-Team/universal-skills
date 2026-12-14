@@ -67,3 +67,4 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T063 US-CONNECTOR-BUILDER-R020.8 The generated repository is hook-clean and needs no hand edit.
 - [ ] T064 US-CONNECTOR-BUILDER-R021 The skill document is short and the rationale lives in the reference.
 - [ ] T065 US-CONNECTOR-BUILDER-R020.9 The brief step refuses a connector the fleet already covers.
+- [ ] T066 US-CONNECTOR-BUILDER-R022 The generated README opens with the front-door header: the three pointers as badges or links after the title, the fleet regeneration command, and the gate refusal when a generated README loses the header.
