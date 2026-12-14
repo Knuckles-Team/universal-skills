@@ -110,6 +110,15 @@ Governing spec: [spec.md](spec.md).
 | T-104 | `US-CONNECTOR-BUILDER-R029` | `tests/test_connector_builder_regenerate.py::test_binaries_and_reports_are_validated_and_the_tree_is_hook_clean` | A CLI brief runs several named binaries and reads structured reports. |
 | T-105 | `US-CONNECTOR-BUILDER-R030` | `tests/test_connector_builder_regenerate.py::test_a_mixed_brief_generates_a_rest_section_and_a_cli_section_that_pass_their_own_tests` | One connector may reach both an HTTP service and a local toolchain. |
 | T-106 | `US-CONNECTOR-BUILDER-R020.19` | `tests/test_connector_builder_regenerate.py::test_a_hand_filed_section_and_its_entries_survive_regeneration_once` | A hand-filed section and its list entries are kept whole after the generated text, once, and a repeat run is byte-identical. |
+| T-107 | `US-CONNECTOR-BUILDER-R031` | `tests/test_connector_builder_regenerate.py::test_the_generated_fake_writes_the_report_of_every_vector_that_declares_one` | The generated fake writes the report of every CLI vector that declares one. |
+| T-108 | `US-CONNECTOR-BUILDER-R032` | `tests/test_connector_builder_regenerate.py::test_every_generated_file_is_format_clean_for_vectors_with_long_literals` | Every generated file is ruff-format clean as emitted, including long literals. |
+| T-109 | `US-CONNECTOR-BUILDER-R033` | `tests/test_connector_builder_regenerate.py::test_a_csv_header_is_located_by_skip_or_pattern_and_trailing_prose_is_ignored` | A CSV reply locates its header by a skip count or a pattern. |
+| T-110 | `US-CONNECTOR-BUILDER-R033` | `tests/test_connector_builder_regenerate.py::test_a_body_without_the_header_refuses_and_a_malformed_header_declaration_refuses_the_brief` | A CSV reply locates its header by a skip count or a pattern. |
+| T-111 | `US-CONNECTOR-BUILDER-R034` | `tests/test_connector_builder_regenerate.py::test_the_generated_cli_row_promises_exactly_the_codes_the_contracts_declare` | A generated spec row promises exactly the refusal codes the code declares. |
+| T-112 | `US-CONNECTOR-BUILDER-R035` | `tests/test_connector_builder_regenerate.py::test_the_declared_source_reads_its_id_from_the_response_path_of_the_id_field` | A source emits its id field as the response path. |
+| T-113 | `US-CONNECTOR-BUILDER-R036` | `tests/test_connector_builder_regenerate.py::test_regeneration_removes_the_generated_files_it_no_longer_renders_and_never_a_hand_filed_one` | Regeneration removes the generated files it no longer renders. |
+| T-114 | `US-CONNECTOR-BUILDER-R036` | `tests/test_connector_builder_regenerate.py::test_a_repository_without_a_manifest_removes_nothing_and_gains_one` | Regeneration removes the generated files it no longer renders. |
+| T-115 | `US-CONNECTOR-BUILDER-R037` | `tests/test_connector_builder_regenerate.py::test_the_generator_emits_data_model_from_the_record_classes_and_keeps_hand_filed_sections` | The generator emits `data-model.md`. |
 
 ## Failure modes
 

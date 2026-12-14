@@ -130,7 +130,7 @@ def test_a_source_declares_its_record_class_listing_id_and_typed_field_map(tmp_p
     sources = (repo / "noaa_hazards_connector/connector_sources.py").read_text(encoding="utf-8")
     assert 'tool="ndbc_list_stations"' in sources
     assert 'record_type="ParcelRecord"' in sources
-    assert 'id_field="parcel_id"' in sources
+    assert 'id_field="pin"' in sources
     assert '"zoning": "attributes.zone"' in sources
     assert 'records_path="data"' in sources
     assert 'source_id="ndbc_parcel_record"' in sources
@@ -639,3 +639,198 @@ def test_a_hand_filed_section_and_its_entries_survive_regeneration_once(tmp_path
     merged = scaffold_regenerate.merge_rows(existing, generated)
     assert merged == generated + "\n## Row test entries\n\n- `X-R004`: `tests/t.py::test_x` (planned): hand text.\n- `X-R005`: second.\n\n## Notes\n\nfree text\n"
     assert scaffold_regenerate.merge_rows(merged, generated) == merged
+
+
+def _long_runner_brief() -> dict[str, object]:
+    """`_runner_brief` with a vector whose argv is long enough that every literal wraps."""
+    brief = _runner_brief()
+    brief["cli"]["vectors"].append(
+        {
+            "name": "export_everything",
+            "arguments": ["project"],
+            "args": ["export", "--format=gerber", "--layers=F.Cu,B.Cu,F.Mask,B.Mask,Edge.Cuts", "--output-directory=out/gerber", "--board", "{project}"],
+            "binary": "sim",
+            "artifacts": ["*.gbr", "*.drl"],
+            "record": {"class": "SimulationRun", "parent": "Artifact"},
+        }
+    )
+    return brief
+
+
+def _ruff_clean(repo: Path) -> None:
+    for arguments in (("format", "--check"), ("check",)):
+        run = subprocess.run(["uvx", "ruff@0.16.0", *arguments, "."], cwd=repo, capture_output=True, text=True, timeout=600, check=False)
+        assert run.returncode == 0, f"ruff {arguments[0]}: {run.stdout + run.stderr}"
+
+
+def _run_generated_tests(repo: Path) -> None:
+    run = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--deselect", "::connector_conformance::version_from_metadata", "tests"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        timeout=600,
+        check=False,
+    )
+    assert run.returncode == 0, run.stdout[-3000:] + run.stderr[-1500:]
+
+
+# spec: US-CONNECTOR-BUILDER-R031
+def test_the_generated_fake_writes_the_report_of_every_vector_that_declares_one(tmp_path):
+    repo = _generate(tmp_path, _long_runner_brief())
+    text = (repo / "tests/test_api_client.py").read_text(encoding="utf-8")
+    for vector in ("run_junit_suite", "run_json_suite"):
+        assert f"def test_{vector}_maps_each_report_case_to_its_verdict(" in text
+    assert "results.xml" in text and "results.json" in text
+    _run_generated_tests(repo)
+
+
+# spec: US-CONNECTOR-BUILDER-R032
+def test_every_generated_file_is_format_clean_for_vectors_with_long_literals(tmp_path):
+    repo = _generate(tmp_path, _long_runner_brief())
+    text = (repo / "tests/test_api_client.py").read_text(encoding="utf-8")
+    assert "assert record.read_text().splitlines() == [\n" in text
+    _ruff_clean(repo)
+
+
+def _csv_brief(header: dict[str, object]) -> dict[str, object]:
+    brief = _rest_brief()
+    brief["upstreams"][0]["prefix"] = "surge"
+    brief["upstreams"][0]["operations"] = [
+        {
+            "name": "frequency_table",
+            "method": "GET",
+            "path": "/atlas.csv",
+            "summary": "A frequency table with prose around it",
+            "content_type": "text/csv",
+            "columns": {"year": "int", "depth": "float"},
+            "header": header,
+        }
+    ]
+    return brief
+
+
+PROSE = "Point precipitation frequency estimates\nNOAA Atlas 14\n\nyear,depth,note\n2,1.5,a\n5,2.5,b\n\nDate/time: today\nfooter, with a comma\n"
+
+
+# spec: US-CONNECTOR-BUILDER-R033
+def test_a_csv_header_is_located_by_skip_or_pattern_and_trailing_prose_is_ignored(tmp_path):
+    import httpx
+
+    for index, header in enumerate(({"skip": 3, "stop": "^$"}, {"match": "^year,", "stop": "^$"})):
+        (tmp_path / str(index)).mkdir()
+        module = _load_client(_generate(tmp_path / str(index), _csv_brief(header)))
+        rows, _ = _recorded(module.SurgeApi, "frequency_table", httpx.Response(200, text=PROSE))
+        assert rows == {"rows": [{"year": 2, "depth": 1.5, "note": "a"}, {"year": 5, "depth": 2.5, "note": "b"}]}
+
+
+# spec: US-CONNECTOR-BUILDER-R033
+def test_a_body_without_the_header_refuses_and_a_malformed_header_declaration_refuses_the_brief(tmp_path):
+    import httpx
+    from scion_sdk.exceptions import RefusalError
+
+    module = _load_client(_generate(tmp_path, _csv_brief({"match": "^year,"})))
+    with pytest.raises(RefusalError) as refused:
+        _recorded(module.SurgeApi, "frequency_table", httpx.Response(200, text="only prose\nno table\n"))
+    assert refused.value.reason == "UPSTREAM_UNAVAILABLE"
+    (tmp_path / "skip").mkdir()
+    module = _load_client(_generate(tmp_path / "skip", _csv_brief({"skip": 9})))
+    with pytest.raises(RefusalError):
+        _recorded(module.SurgeApi, "frequency_table", httpx.Response(200, text="a\nb\n"))
+    for bad in ({"skip": 2, "match": "x"}, {"match": "("}, {}):
+        with pytest.raises(BriefError):
+            scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "h.yml", _csv_brief(bad))), CATALOG, WORKSPACE)
+    (tmp_path / "fmt").mkdir()
+    _ruff_clean(_generate(tmp_path / "fmt", _csv_brief({"match": "^year,", "stop": "^$"})))
+
+
+# spec: US-CONNECTOR-BUILDER-R034
+def test_the_generated_cli_row_promises_exactly_the_codes_the_contracts_declare(tmp_path):
+    import re
+
+    for label, brief, reported in (("a", _runner_brief(), True), ("b", _cli_brief(), False)):
+        (tmp_path / label).mkdir()
+        repo = _generate(tmp_path / label, brief)
+        contracts = "".join(p.read_text(encoding="utf-8") for p in (repo / next(repo.glob("*_connector")).name / "contracts").glob("*.py"))
+        declared = set(re.findall(r'Refusal\("([A-Z_]+)"', contracts))
+        rows = (repo / "specs" / repo.name / "requirements.md").read_text(encoding="utf-8").splitlines()
+        row = next(line for line in rows if line.startswith("|") and "-R002`" in line.split("|")[1])
+        promised = set(re.search(r"Refuses: ([A-Z_, ]+)\.", row).group(1).replace(" ", "").split(","))
+        assert promised == declared, (promised, declared)
+        assert ("REPORT_INVALID" in promised) is reported
+
+
+# spec: US-CONNECTOR-BUILDER-R035
+def test_the_declared_source_reads_its_id_from_the_response_path_of_the_id_field(tmp_path):
+    brief = _typed_brief()
+    brief["upstreams"][0]["sources"][0]["fields"] = {"parcel_number": "bbl", "zoning": "attributes.zone"}
+    brief["upstreams"][0]["sources"][0]["id_field"] = "parcel_number"
+    del brief["upstreams"][0]["operations"][1]["response"]
+    repo = _generate(tmp_path, brief)
+    sources = (repo / "noaa_hazards_connector/connector_sources.py").read_text(encoding="utf-8")
+    assert 'id_field="bbl"' in sources
+    assert '"parcel_number": "bbl"' in sources
+    dotted = _typed_brief()
+    dotted["upstreams"][0]["sources"][0]["fields"] = {"parcel_id": "attributes.pin", "zoning": "attributes.zone"}
+    del dotted["upstreams"][0]["operations"][1]["response"]
+    (tmp_path / "d").mkdir()
+    assert 'id_field="attributes.pin"' in (_generate(tmp_path / "d", dotted) / "noaa_hazards_connector/connector_sources.py").read_text(encoding="utf-8")
+    for mutate in (lambda source: source.update({"id_field": "missing"}),):
+        bad = _typed_brief()
+        mutate(bad["upstreams"][0]["sources"][0])
+        with pytest.raises(BriefError, match="id_field"):
+            scaffold_brief.load(_write(tmp_path, "bad.yml", bad))
+
+
+# spec: US-CONNECTOR-BUILDER-R036
+def test_regeneration_removes_the_generated_files_it_no_longer_renders_and_never_a_hand_filed_one(tmp_path, monkeypatch):
+    repo = _generate(tmp_path, _rest_brief())
+    _held(monkeypatch)
+    pkg = repo / "noaa_hazards_connector"
+    assert "contracts/ncei_events.py" in (repo / scaffold_brief.MANIFEST_PATH).read_text(encoding="utf-8")
+    assert (pkg / "contracts/ncei_events.py").is_file()
+    hand = [pkg / "contracts/hand_filed.py", repo / "docs/notes.md", repo / "specs/noaa-hazards-connector/hand-filed.md"]
+    for path in hand:
+        path.write_text("kept\n", encoding="utf-8")
+    brief = _rest_brief()
+    del brief["upstreams"][1]
+    brief["joins"] = [join for join in brief["joins"]]
+    for join in brief["joins"]:
+        join["properties"] = [prop for prop in join["properties"] if prop["domain"] != "HazardEvent"]
+    brief["joins"][1]["properties"] = [{"name": "eventObserved", "domain": "BuoyStation", "range": "Observation"}]
+    scaffold_regenerate.regenerate(_write(tmp_path, "brief.yml", brief), repo, CATALOG)
+    assert not (pkg / "contracts/ncei_events.py").exists()
+    assert all(path.read_text(encoding="utf-8") == "kept\n" for path in hand)
+    assert "ncei" not in (repo / scaffold_brief.MANIFEST_PATH).read_text(encoding="utf-8")
+    again = {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()}
+    scaffold_regenerate.regenerate(_write(tmp_path, "brief.yml", brief), repo, CATALOG)
+    assert again == {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()}
+
+
+# spec: US-CONNECTOR-BUILDER-R036
+def test_a_repository_without_a_manifest_removes_nothing_and_gains_one(tmp_path, monkeypatch):
+    repo = _generate(tmp_path, _rest_brief())
+    _held(monkeypatch)
+    (repo / scaffold_brief.MANIFEST_PATH).unlink()
+    extra = repo / "noaa_hazards_connector/contracts/old_group.py"
+    extra.write_text("old\n", encoding="utf-8")
+    scaffold_regenerate.regenerate(None, repo, CATALOG)
+    assert extra.is_file()
+    assert (repo / scaffold_brief.MANIFEST_PATH).is_file()
+
+
+# spec: US-CONNECTOR-BUILDER-R037
+def test_the_generator_emits_data_model_from_the_record_classes_and_keeps_hand_filed_sections(tmp_path, monkeypatch):
+    repo = _generate(tmp_path, _typed_brief())
+    model = repo / "specs/noaa-hazards-connector/data-model.md"
+    text = model.read_text(encoding="utf-8")
+    for needle in ("`ParcelRecord`", "`BuoyStation`", "`HazardEvent`", "`parcel_id` from `pin`", "`parcelNear`", "`stationNear`", "ndbc_parcel_record"):
+        assert needle in text, needle
+    _held(monkeypatch)
+    model.write_text(text + "\n## State machine: Review\n\n| From | Event | To |\n|---|---|---|\n| open | close | closed |\n", encoding="utf-8")
+    scaffold_regenerate.regenerate(None, repo, CATALOG)
+    kept = model.read_text(encoding="utf-8")
+    assert kept.count("## State machine: Review") == 1
+    assert kept.startswith(text.rstrip("\n"))
+    scaffold_regenerate.regenerate(None, repo, CATALOG)
+    assert model.read_text(encoding="utf-8") == kept

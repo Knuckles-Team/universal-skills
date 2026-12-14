@@ -57,7 +57,7 @@ overlap signal: every connector may roll up onto them.
 
 An upstream may declare typed record `sources:` (R020.16, R020.17). Each source
 names its `record` class, the `list_operation` that lists the records, the
-`id_field`, the `fields` map from record field to response path and the
+`id_field` (a key of `fields`; the source emits its response path, R035), the `fields` map from record field to response path and the
 `records_path` of the list; an operation's optional `response` schema checks
 every path, and a path the schema lacks refuses. A source with `instances:`
 (one per jurisdiction, each with a `name` and optionally its own
@@ -82,7 +82,9 @@ refuse with `INVALID_ARGUMENT` before any request (R024, R027, R028). Tool names
 follow the SDK: a prefix an operation name already starts with is not doubled
 (R026).
 
-A CLI recipe declares one `command`, or named `binaries:` (each a `command` and
+A CSV operation whose reply has prose around the table declares
+`header: {skip: N}` or `{match: "<regex>"}` plus an optional `stop: "<regex>"`; a body
+without the header refuses (R033). A CLI recipe declares one `command`, or named `binaries:` (each a `command` and
 an optional `command_env`) with each vector naming its `binary`; a vector's
 `report` (`junit`, or `json` with `cases`, `name` and `status`) makes a test runner
 return one `pass`/`fail`/`error`/`skipped` verdict per case, read from the
@@ -185,7 +187,9 @@ property exists with a core range.
    (`REGENERATE_DRIFT`; the pipeline gate). Regeneration renders the brief into the existing checkout
    of a repository the organization holds (it skips the name and overlap
    lookups and instead refuses a checkout that is not the fleet's, or a name the
-   organization does not hold). It is idempotent, and the generator owns only
+   organization does not hold). It removes the generated files the brief no longer
+   renders (the list is `connector/generated.json`; hand-filed files are never
+   removed, R036), writes `data-model.md` (R037) and is idempotent, and the generator owns only
    the spec rows it generates: in `specs/` it refreshes the rows the brief
    renders and keeps every row filed by hand after generation, never dropping
    one (R020.19).

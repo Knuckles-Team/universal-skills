@@ -319,7 +319,9 @@ def _decode_lines(operation: Operation, indent: str) -> list[str]:
         return [f"{indent}decode=_text,"]
     if operation.media == "csv":
         columns = [f"{json.dumps(name)}: {kind}" for name, kind in operation.columns]
-        return _dict_call(indent, "decode", "_csv_rows", columns)
+        header = dict(operation.header)
+        extra = [f"{key}={py_literal(header[key])}" for key in ("skip", "match", "stop") if key in header]
+        return _dict_call(indent, "decode", "_csv_rows", columns, extra)
     return []
 
 
@@ -328,7 +330,7 @@ def _compact_call(indent: str, label: str, fields: list[str]) -> list[str]:
     return _dict_call(indent, label, "_compact", fields)
 
 
-def _dict_call(indent: str, label: str, function: str, fields: list[str]) -> list[str]:
+def _dict_call(indent: str, label: str, function: str, fields: list[str], extra: list[str] | None = None) -> list[str]:
     """`<indent><label>=<function>({...}),` in the shapes ruff-format keeps.
 
     Inline while the whole call fits the column limit; else the dictionary on its
@@ -336,16 +338,19 @@ def _dict_call(indent: str, label: str, function: str, fields: list[str]) -> lis
     re-write is a file the scaffold did not finish rendering.
     """
     text = "{" + ", ".join(fields) + "}"
-    one = f"{indent}{label}={function}({text}),"
+    tail = "".join(f", {item}" for item in extra or [])
+    one = f"{indent}{label}={function}({text}{tail}),"
     if len(one) <= LINE_LIMIT:
         return [one]
-    own = f"{indent}    {text}"
+    own = f"{indent}    {text}{tail}"
     if len(own) <= LINE_LIMIT:
         return [f"{indent}{label}={function}(", own, f"{indent}),"]
     return (
         [f"{indent}{label}={function}(", f"{indent}    {{"]
         + [f"{indent}        {field}," for field in fields]
-        + [f"{indent}    }}", f"{indent}),"]
+        + [f"{indent}    }}" + ("," if extra else "")]
+        + [f"{indent}    {item}," for item in extra or []]
+        + [f"{indent}),"]
     )
 
 

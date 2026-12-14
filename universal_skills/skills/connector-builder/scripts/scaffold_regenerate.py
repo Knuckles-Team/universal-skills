@@ -11,12 +11,15 @@ whole tree again and writes it into the existing checkout.
   `specs/` file the rows the brief renders are refreshed in place and every other row —
   one filed by hand after generation — is kept, at its place after the row it followed.
   A regeneration never drops a row.
+* A file an earlier generation wrote and this one no longer renders is removed; the files it
+  wrote are listed in `connector/generated.json`, so a hand-filed file is never removed (R036).
 * A section the generator does not render (a hand-filed `## ` heading and its lines) is kept
   whole after the generated text.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -31,7 +34,7 @@ _ROW = (
     re.compile(r"^\| (`[^`]+`) \|"),
     re.compile(r"^\| (T-\d+ \| `[^`]+`) \|"),
     re.compile(r"^- \[.\] (T\d+ \S+) "),
-    re.compile(r"^- (`[^`]+`): "),
+    re.compile(r"^- (`[^`]+`)(?=[: (—])"),
 )
 
 
@@ -148,6 +151,22 @@ def check_regenerate(repo: Path, catalog: Path | None = None) -> None:
         raise BriefError("REGENERATE_DRIFT", f"{repo}: regenerating from {scaffold_brief.BRIEF_PATH} changes: " + ", ".join(drifted))
 
 
+def _stale(repo: Path, files: dict[str, str]) -> list[str]:
+    """The files an earlier generation wrote (its manifest) that this one no longer renders.
+
+    Only a path the manifest lists is ever removed, so a hand-filed file is safe; the spec files are
+    never removed, since they carry hand-filed rows (R020.19). A repository with no manifest yet
+    has nothing tracked: this run writes it."""
+    manifest = repo / scaffold_brief.MANIFEST_PATH
+    if not manifest.is_file():
+        return []
+    try:
+        listed = json.loads(manifest.read_text(encoding="utf-8"))
+    except ValueError:
+        raise BriefError("REGENERATE_MANIFEST", f"{manifest} is not a JSON list of paths") from None
+    return sorted(rel for rel in listed if rel not in files and not rel.startswith("specs/") and (repo / rel).is_file())
+
+
 def regenerate(brief_path: Path | None, repo: Path, catalog: Path | None = None) -> tuple[str, list[Path]]:
     """Render the brief's tree into the existing checkout; return the files that changed.
 
@@ -158,6 +177,13 @@ def regenerate(brief_path: Path | None, repo: Path, catalog: Path | None = None)
     _require_held(fleet, repo)
     files = scaffold_brief.tree(brief, catalog, None, regenerate=True)
     changed: list[Path] = []
+    for rel in _stale(repo, files):
+        (repo / rel).unlink()
+        changed.append(repo / rel)
+        parent = (repo / rel).parent
+        while parent != repo and parent.is_dir() and not any(parent.iterdir()):
+            parent.rmdir()
+            parent = parent.parent
     for rel, text in files.items():
         path = repo / rel
         if rel.startswith("specs/") and path.is_file():

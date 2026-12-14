@@ -87,6 +87,9 @@ ORG_URL = "https://api.github.com/repos/Knuckles-Team/{fleet}"
 
 #: Where a generated repository commits the brief it was generated from (US-CONNECTOR-BUILDER-R023).
 BRIEF_PATH = "connector/brief.yml"
+#: The files the generator renders, one path per line of a JSON list: regeneration removes the
+#: ones it no longer renders and never a file that is not listed (US-CONNECTOR-BUILDER-R036).
+MANIFEST_PATH = "connector/generated.json"
 
 #: The creative name is kebab-case and never carries the suffix itself.
 _NAME_RE = re.compile(r"[a-z][a-z0-9]*(-[a-z0-9]+)*")
@@ -206,6 +209,17 @@ _OPERATION = {
         "destructive": {"type": "boolean"},
         "response": {"type": "object"},
         "content_type": {"enum": ["application/json", "text/csv", "text/plain"]},
+        "header": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": False,
+            "properties": {
+                "skip": {"type": "integer", "minimum": 1},
+                "match": {"type": "string", "minLength": 1},
+                "stop": {"type": "string", "minLength": 1},
+            },
+            "not": {"required": ["skip", "match"]},
+        },
         "columns": {
             "type": "object",
             "propertyNames": {"pattern": "^[A-Za-z0-9_ ./-]+$"},
@@ -388,6 +402,19 @@ SCHEMA: dict[str, Any] = {
 }
 
 
+def _check_id_fields(raw: dict[str, Any], path: Path) -> None:
+    """A source's `id_field` names a key of its `fields` map (US-CONNECTOR-BUILDER-R035): the map
+    gives the response path the id is read from, so a name outside it points nowhere."""
+    for index, upstream in enumerate(raw.get("upstreams") or []):
+        for position, source in enumerate(upstream.get("sources") or []):
+            fields = source.get("fields")
+            if fields is not None and source.get("id_field", "id") not in fields:
+                raise BriefError(
+                    "BRIEF_INVALID",
+                    f"{path}/upstreams/{index}/sources/{position}/id_field: {source.get('id_field', 'id')!r} is not a key of the fields map",
+                )
+
+
 def load(path: Path) -> dict[str, Any]:
     """One brief document: read it, validate it against SCHEMA, refuse every violation."""
     try:
@@ -409,6 +436,7 @@ def load(path: Path) -> dict[str, Any]:
     except jsonschema.ValidationError as error:
         where = "/" + "/".join(str(part) for part in error.absolute_path) if error.absolute_path else "/"
         raise BriefError("BRIEF_INVALID", f"{path}{where}: {error.message}") from None
+    _check_id_fields(raw, path)
     return raw
 
 
@@ -623,6 +651,15 @@ def _check_media_and_guards(operation: Operation, where: str) -> None:
     """The documented reply type and the argument guards of one operation must be well formed."""
     if operation.columns and operation.media != "csv":
         raise BriefError("BRIEF_INVALID", f"{where}: {operation.name} declares columns but its content_type is not text/csv")
+    header = dict(operation.header)
+    if header and operation.media != "csv":
+        raise BriefError("BRIEF_INVALID", f"{where}: {operation.name} declares a header but its content_type is not text/csv")
+    for key in ("match", "stop"):
+        if key in header:
+            try:
+                re.compile(str(header[key]))
+            except re.error as error:
+                raise BriefError("BRIEF_INVALID", f"{where}: {operation.name} header {key} is not a regular expression: {error}") from None
     params = {param.name: param for param in operation.params}
     for guard in operation.guards:
         arg = str(guard["arg"])
@@ -839,7 +876,7 @@ def _names(brief: dict[str, Any]) -> dict[str, str]:
     }
 
 
-def _decoders(csv_used: bool, text_used: bool) -> list[str]:
+def _decoders(csv_used: bool, text_used: bool, header_used: bool = False) -> list[str]:
     """The reply decoders of the media types the brief documents (US-CONNECTOR-BUILDER-R026)."""
     out: list[str] = []
     if text_used:
@@ -863,24 +900,70 @@ def _decoders(csv_used: bool, text_used: bool) -> list[str]:
             "    return kind(value)",
             "",
             "",
-            "def _csv_rows(columns: dict[str, type]) -> Any:",
-            '    """A decoder for a CSV reply: one typed row per record, the header row names the columns."""',
-            "",
-            "    def decode(response: Any) -> dict[str, Any]:",
-            "        try:",
-            "            rows = [",
-            "                {key: _cell(value, columns.get(key, str)) for key, value in row.items()}",
-            "                for row in csv.DictReader(io.StringIO(response.text))",
-            "            ]",
-            "        except ValueError:",
-            *_raise_refusal("            ", "UPSTREAM_UNAVAILABLE", "the reply is not the declared CSV", chained=True),
-            '        return {"rows": rows}',
-            "",
+            *(
+                _csv_decoder_with_header()
+                if header_used
+                else [
+                    "def _csv_rows(columns: dict[str, type]) -> Any:",
+                    '    """A decoder for a CSV reply: one typed row per record, the header row names the columns."""',
+                    "",
+                    "    def decode(response: Any) -> dict[str, Any]:",
+                    "        try:",
+                    "            rows = [",
+                    "                {key: _cell(value, columns.get(key, str)) for key, value in row.items()}",
+                    "                for row in csv.DictReader(io.StringIO(response.text))",
+                    "            ]",
+                    "        except ValueError:",
+                    *_raise_refusal("            ", "UPSTREAM_UNAVAILABLE", "the reply is not the declared CSV", chained=True),
+                    '        return {"rows": rows}',
+                    "",
+                ]
+            ),
             "    return decode",
             "",
             "",
         ]
     return out
+
+
+def _csv_decoder_with_header() -> list[str]:
+    """`_csv_rows` for replies with prose before the header: the header row is located by a skip
+    count or a pattern, the rows end at the first line the `stop` pattern matches, and a body
+    without the header refuses (US-CONNECTOR-BUILDER-R033)."""
+    return [
+        "def _csv_rows(",
+        "    columns: dict[str, type],",
+        "    skip: int = 0,",
+        "    match: str | None = None,",
+        "    stop: str | None = None,",
+        ") -> Any:",
+        '    """A decoder for a CSV reply with prose around the table: `skip` or `match` finds the header, `stop` ends the rows."""',
+        "",
+        "    def decode(response: Any) -> dict[str, Any]:",
+        "        lines = response.text.splitlines()",
+        "        if match is not None:",
+        "            found = next(",
+        "                (i for i, line in enumerate(lines) if re.search(match, line)), None",
+        "            )",
+        "        else:",
+        "            found = skip if skip < len(lines) else None",
+        "        if found is None:",
+        *_raise_refusal("            ", "UPSTREAM_UNAVAILABLE", "the CSV header row was not found"),
+        "        kept = [lines[found]]",
+        "        for line in lines[found + 1 :]:",
+        "            if stop is not None and re.search(stop, line):",
+        "                break",
+        "            kept.append(line)",
+        "        try:",
+        "            rows = [",
+        "                {key: _cell(value, columns.get(key, str)) for key, value in row.items()}",
+        '                for row in csv.DictReader(io.StringIO("\\n".join(kept)))',
+        "            ]",
+        "        except ValueError:",
+        *_raise_refusal("            ", "UPSTREAM_UNAVAILABLE", "the reply is not the declared CSV", chained=True),
+        '        return {"rows": rows}',
+        "",
+    ]
 
 
 def _guard_helpers(ranged: bool, member: bool, bbox: bool) -> list[str]:
@@ -949,6 +1032,7 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
     csv_used = any(operation.media == "csv" for operation in operations)
     text_used = any(operation.media == "text" for operation in operations)
     decoded = csv_used or text_used
+    header_used = any(operation.header for operation in operations)
     guards = {key for operation in operations for guard in operation.guards for key in ("enum", "bbox_max_area") if key in guard}
     ranged = any("enum" not in guard and "bbox_max_area" not in guard for operation in operations for guard in operation.guards)
     parts = [
@@ -959,7 +1043,7 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         "write, DELETE is destructive and asks the caller to confirm.",
         '"""',
         "",
-        *[f"import {module}" for module in ("csv", "io") if csv_used],
+        *[f"import {module}" for module in ("csv", "io", "re") if csv_used and (module != "re" or header_used)],
         "from typing import Any",
         "",
         "import httpx",
@@ -980,7 +1064,7 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         '    return response.json() if getattr(response, "content", b"") else {}',
         "",
         "",
-        *_decoders(csv_used, text_used),
+        *_decoders(csv_used, text_used, header_used),
         "def _send(call: Any, *args: Any, decode: Any = None, **kwargs: Any) -> dict[str, Any]:"
         if decoded
         else "def _send(call: Any, *args: Any, **kwargs: Any) -> dict[str, Any]:",
@@ -1264,6 +1348,9 @@ def _script_literal(script: str) -> str:
     """The string literal the formatter keeps: single quotes when the script needs none, else JSON doubles."""
     if '"' in script and "'" not in script:
         return f"'{script}'"
+    # ruff-format keeps double quotes unless they would need more escapes than single ones.
+    if '"' in script and script.count("'") < script.count('"'):
+        return "'" + script.replace("'", "\\'") + "'"
     return json.dumps(script)
 
 
@@ -1447,7 +1534,7 @@ def _sources(n: dict[str, str], model: dict[str, Any]) -> str:
             f'        tool="{tool}",\n'
             f'        source_id="{source_id}",\n'
             f'        record_type="{cls}",\n'
-            f"        id_field={json.dumps(id_field)},\n"
+            f"        id_field={json.dumps(fields[id_field])},\n"
             f'        ontology_class="{cls}",\n'
             f"        fields={_fields_literal(fields)},\n" + options + "    ),"
         )
@@ -2023,8 +2110,9 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
     ]
     for vector in vectors:
         parts += [
+            *([_setenvs("    ", n, _with_report(argv_fake, vector))] if vector.report else []),
             f"    {calls[vector.name]}",
-            f"    assert record.read_text().splitlines() == {json.dumps(_vector_tokens(vector))}",
+            *_collection("    ", "assert record.read_text().splitlines() == [", [json.dumps(t) for t in _vector_tokens(vector)], "]"),
         ]
     parts += [
         "",
@@ -2044,7 +2132,7 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
         "def test_the_run_is_sandboxed_and_the_sandbox_is_cleaned(tmp_path, monkeypatch):",
         '    record = tmp_path / "sandbox.txt"',
         f'    monkeypatch.setenv("RECORD_PATH", str(record))',
-        _setenvs("    ", n, 'pwd > "$RECORD_PATH"'),
+        _setenvs("    ", n, _with_report('pwd > "$RECORD_PATH"', vectors[-1])),
         f"    {calls[vectors[-1].name]}",
         "    sandbox = Path(record.read_text().strip())",
         "    assert sandbox != Path.cwd()",
@@ -2065,7 +2153,7 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
         "def test_artifacts_are_collected_from_the_sandbox(tmp_path, monkeypatch):",
         '    record = tmp_path / "input.txt"',
         f'    monkeypatch.setenv("RECORD_PATH", str(record))',
-        _setenvs("    ", n, body),
+        _setenvs("    ", n, _with_report(body, first)),
         f"    result = {calls[first.name]}",
     ]
     if first.inputs:
@@ -2080,6 +2168,24 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
     }
     pairs = [f"{json.dumps(key)}: {json.dumps(value)}" for key, value in expected.items()]
     parts += _collection("    ", 'assert result["artifacts"] == {', pairs, "}")
+    for vector in vectors:
+        if not vector.report:
+            continue
+        passing = _report_document(vector, False)[1]
+        failing = _report_document(vector, True)[1]
+        parts += [
+            "",
+            "",
+            f"# spec: {sid}-R001",
+            f'@pytest.mark.spec("{sid}-R001")',
+            f"def test_{vector.name}_maps_each_report_case_to_its_verdict(tmp_path, monkeypatch):",
+            _setenvs("    ", n, _report_script(vector, False)),
+            f"    passing = {calls[vector.name]}",
+            *_collection("    ", 'assert passing["cases"] == [', [_py_literal(row) for row in passing], "]"),
+            _setenvs("    ", n, _report_script(vector, True)),
+            f"    failing = {calls[vector.name]}",
+            *_collection("    ", 'assert failing["cases"] == [', [_py_literal(row) for row in failing], "]"),
+        ]
     parts += [
         "",
         "",
@@ -2110,6 +2216,40 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
         ]
     parts += [""]
     return "\n".join(parts)
+
+
+def _report_document(vector: _Vector, failing: bool) -> tuple[str, list[dict[str, str]]]:
+    """A minimal valid report for a vector that declares one, and the verdicts it must map to:
+    one passing case, plus one failing case when `failing` (US-CONNECTOR-BUILDER-R031)."""
+    assert vector.report is not None
+    cases = [("a.B.ok", "pass")] + ([("a.B.bad", "fail")] if failing else [])
+    if vector.report[0] == "junit":
+        body = "".join(
+            f'<testcase classname="a.B" name="{name.rsplit(".", 1)[1]}">' + ('<failure message="x"/>' if verdict == "fail" else "") + "</testcase>"
+            for name, verdict in cases
+        )
+        return f"<testsuite>{body}</testsuite>", [{"name": name, "verdict": verdict} for name, verdict in cases]
+    _kind, _file, path, name_field, status_field = vector.report
+    items = [{name_field: f"case_{name.rsplit('.', 1)[1]}", status_field: "passed" if verdict == "pass" else "failed"} for name, verdict in cases]
+    document: Any = items
+    for step in reversed([part for part in path.split(".") if part]):
+        document = {step: document}
+    expected = [{"name": f"case_{name.rsplit('.', 1)[1]}", "verdict": verdict} for name, verdict in cases]
+    return json.dumps(document, separators=(",", ":")), expected
+
+
+def _report_script(vector: _Vector, failing: bool = False) -> str:
+    """The shell the fake executable runs to write the vector's report file; empty without a report."""
+    if not vector.report:
+        return ""
+    document, _expected = _report_document(vector, failing)
+    return f"printf '%s' '{document}' > {vector.report[1]}"
+
+
+def _with_report(body: str, vector: _Vector) -> str:
+    """`body` followed by the report the vector declares, so the run finds its report."""
+    script = _report_script(vector)
+    return f"{body}; {script}" if script else body
 
 
 def _vector_tokens(vector: _Vector) -> list[str]:
@@ -2312,6 +2452,48 @@ def _readme(n: dict[str, str], model: dict[str, Any]) -> str:
 # --- The tree and the write path -------------------------------------------------------
 
 
+def _data_model(n: dict[str, str], model: dict[str, Any]) -> str:
+    """`data-model.md`: the record classes with their catalog parents and sources, and the join
+    properties of the ontology block (US-CONNECTOR-BUILDER-R037)."""
+    sid, pkg = n["spec_id"], n["pkg"]
+    lines = [
+        f"# {sid} — Data model",
+        "",
+        f"The records below are the types this connector adds. The row that defines each type is `{sid}-R001`; "
+        "the classes and join properties are declared in the ontology block of "
+        f"`{pkg}/ontology/{n['short']}.ttl`.",
+        "",
+        "## Record classes",
+        "",
+    ]
+    by_class: dict[str, list[tuple[str, str]]] = {}
+    for source_id, tool, cls, _instance in model["located"]:
+        by_class.setdefault(cls, []).append((source_id, tool))
+    seen: set[str] = set()
+    for record in model["records"]:
+        if record.cls in seen:
+            continue
+        seen.add(record.cls)
+        parents = ", ".join(f"`{parent}`" for parent in record.parents)
+        lines.append(f"- `{record.cls}` ({record.label}) rolls up onto {parents}.")
+        for source_id, tool in by_class.get(record.cls, []):
+            spec = model["source_specs"].get(source_id)
+            if spec:
+                mapping = ", ".join(f"`{field}` from `{path}`" for field, path in spec["fields"].items())
+                lines.append(f"  - Source `{source_id}` read by `{tool}`; the id is `{spec['fields'][spec['id_field']]}`; fields: {mapping}.")
+            else:
+                lines.append(f"  - Source `{source_id}` read by `{tool}`.")
+    lines += ["", "## Ontology", ""]
+    if model["properties"]:
+        lines.append("Join properties the ontology declares:")
+        lines.append("")
+        for prop in model["properties"]:
+            lines.append(f"- `{prop.name}` joins `{prop.domain}` onto the core class `{prop.local}`.")
+    else:
+        lines.append("The ontology declares the record classes above and no join property.")
+    return "\n".join(lines) + "\n"
+
+
 def _brief_text(brief: dict[str, Any]) -> str:
     """The canonical text of the brief the tree commits: stable for one brief, so a regeneration is idempotent."""
     import yaml
@@ -2440,6 +2622,8 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
         max(1, len(model["upstreams"])),
         cli,
         authed=any(upstream.auth != "none" for upstream in model["upstreams"]),
+        reported=any(vector.report for vector in model["vectors"]),
+        cli_section=mixed,
     )
     notes = [
         (
@@ -2452,7 +2636,9 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
         out[f"specs/{fleet}/{name}"] = text
     out["README.md"] = _readme(n, model)
     out[BRIEF_PATH] = _brief_text(brief)
+    out[f"specs/{fleet}/data-model.md"] = _data_model(n, model)
     check_ontologies(out, declared)
+    out[MANIFEST_PATH] = json.dumps(sorted([*out, ]), indent=2) + "\n"
     return dict(sorted(out.items()))
 
 

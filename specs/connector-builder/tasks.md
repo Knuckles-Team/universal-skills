@@ -83,3 +83,10 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T079 US-CONNECTOR-BUILDER-R028 An operation decodes the response media type it documents.
 - [ ] T080 US-CONNECTOR-BUILDER-R029 A CLI brief runs several named binaries and reads structured reports.
 - [ ] T081 US-CONNECTOR-BUILDER-R030 One connector may reach both an HTTP service and a local toolchain.
+- [ ] T082 US-CONNECTOR-BUILDER-R031 The generated fake writes the report of every CLI vector that declares one.
+- [ ] T083 US-CONNECTOR-BUILDER-R032 Every generated file is ruff-format clean as emitted, including long literals.
+- [ ] T084 US-CONNECTOR-BUILDER-R033 A CSV reply locates its header by a skip count or a pattern.
+- [ ] T085 US-CONNECTOR-BUILDER-R034 A generated spec row promises exactly the refusal codes the code declares.
+- [ ] T086 US-CONNECTOR-BUILDER-R035 A source emits its id field as the response path.
+- [ ] T087 US-CONNECTOR-BUILDER-R036 Regeneration removes the generated files it no longer renders.
+- [ ] T088 US-CONNECTOR-BUILDER-R037 The generator emits `data-model.md`.

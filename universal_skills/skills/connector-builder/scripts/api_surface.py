@@ -76,6 +76,7 @@ class Operation:
     media: str = "json"  # the documented response media type: json, csv or text
     columns: tuple[tuple[str, str], ...] = ()  # the typed columns of a csv reply
     guards: tuple[dict[str, Any], ...] = ()  # declarative argument guards checked before any request
+    header: tuple[tuple[str, Any], ...] = ()  # where a csv reply's header row is: skip, match, stop
 
     @property
     def risk(self) -> str:
@@ -261,6 +262,7 @@ def extract_recorded(rows: list[Any]) -> list[Operation]:
                 _MEDIA.get(str(row.get("content_type") or "application/json"), "json"),
                 tuple((str(k), str(v)) for k, v in (row.get("columns") or {}).items()),
                 tuple(row.get("guards") or ()),
+                tuple(sorted((row.get("header") or {}).items())),
             )
         )
     return _validated(operations)

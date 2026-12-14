@@ -153,12 +153,23 @@ def _geo_rows(n: dict[str, str], geo: str) -> list[Row]:
     ]
 
 
-def brief_rows(n: dict[str, str], guard: bool, joins: int, upstreams: int, cli: bool = False, authed: bool = False) -> list[Row]:
+def brief_rows(
+    n: dict[str, str],
+    guard: bool,
+    joins: int,
+    upstreams: int,
+    cli: bool = False,
+    authed: bool = False,
+    reported: bool = False,
+    cli_section: bool = False,
+) -> list[Row]:
     """The rows of a brief-generated connector (US-CONNECTOR-BUILDER-R020): the operations, the refusals and the fleet joins.
 
     `guard` is the parameter guard the tree renders: the empty-id guard of a REST operation
     with a path parameter, the empty-argument guard of a CLI vector with arguments. `authed`
-    names whether any upstream declares auth (its steps then declare `AUTH_FAILED` too).
+    names whether any upstream declares auth (its steps then declare `AUTH_FAILED` too). `reported`
+    names whether any CLI vector declares a structured report (its step then declares `REPORT_INVALID`);
+    `cli_section` names a mixed connector, whose REST row also states the codes of its CLI section.
     """
     pkg = n["pkg"]
     if cli:
@@ -214,7 +225,12 @@ def brief_rows(n: dict[str, str], guard: bool, joins: int, upstreams: int, cli: 
             Row(
                 "R002",
                 "Every refusal is declared and produced",
-                f"Every vector's contract step declares the refusals its run can produce in `{pkg}/connector_contracts.py`: `INVALID_ARGUMENT` when the vector takes arguments, `CLI_NOT_FOUND` when the executable is not on PATH and `TIMEOUT` when the run exceeds its bound. The client produces every declared code: the argument guard refuses an empty argument before any run, `_command` refuses a missing executable and `_run` bounds every run.",
+                f"Every vector's contract step declares the refusals its run can produce in `{pkg}/connector_contracts.py`: `INVALID_ARGUMENT` when the vector takes arguments, `CLI_NOT_FOUND` when the executable is not on PATH"
+                + (
+                    ", `TIMEOUT` when the run exceeds its bound and `REPORT_INVALID` when a vector's structured report is missing or unreadable. The client produces every declared code: the argument guard refuses an empty argument before any run, `_command` refuses a missing executable, `_run` bounds every run and `_cases` refuses a report it cannot read."
+                    if reported
+                    else " and `TIMEOUT` when the run exceeds its bound. The client produces every declared code: the argument guard refuses an empty argument before any run, `_command` refuses a missing executable and `_run` bounds every run."
+                ),
                 (
                     f"a served tool calls `{pkg}/api_client.py`, whose `_require_argument` guard refuses an empty argument before the run."
                     if guard
@@ -223,7 +239,7 @@ def brief_rows(n: dict[str, str], guard: bool, joins: int, upstreams: int, cli: 
                 f"the `{pkg}/api_client.py` helpers and the `Refusal` declarations of every step; no second check.",
                 "When a caller invokes a vector tool with an empty argument, the executable is missing or the run exceeds its bound.",
                 "The call refuses with the typed code the contracts declare, before any run or as the run is killed.",
-                (("INVALID_ARGUMENT",) if guard else ()) + ("CLI_NOT_FOUND", "TIMEOUT"),
+                (("INVALID_ARGUMENT",) if guard else ()) + ("CLI_NOT_FOUND", "TIMEOUT") + (("REPORT_INVALID",) if reported else ()),
                 ("R001",),
                 (
                     ("tests/test_api_client.py::test_an_empty_argument_refuses_before_the_run",) if guard else ()
@@ -243,6 +259,8 @@ def brief_rows(n: dict[str, str], guard: bool, joins: int, upstreams: int, cli: 
         )
     else:
         codes = (("AUTH_FAILED",) if authed else ()) + ("NOT_FOUND", "INVALID_ARGUMENT", "UPSTREAM_UNAVAILABLE", "RATE_LIMITED", "TIMEOUT")
+        if cli_section:
+            codes += ("CLI_NOT_FOUND",) + (("REPORT_INVALID",) if reported else ())
         rows.append(
             Row(
                 "R002",
