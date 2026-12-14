@@ -131,14 +131,20 @@ def test_a_recorded_list_gives_the_same_operation_shape(tmp_path):
         {"name": "get_item", "method": "get", "path": "/items/{id}"},
         {"name": "add_item", "method": "POST", "path": "/items", "body": ["name", "count?:integer"], "query": ["dry_run:boolean"]},
         {"name": "stop_item", "method": "POST", "path": "/items/{id}/actions", "fixed": {"type": "stop"}, "destructive": True},
+        {"name": "unlink_group", "method": "DELETE", "path": "/groups/{id}/share/{group_id}"},
     ]
     operations = api_surface.load_surface(_document(tmp_path, rows, "rows.json"))
-    assert [o.name for o in operations] == ["get_item", "add_item", "stop_item"]
+    assert [o.name for o in operations] == ["get_item", "add_item", "stop_item", "unlink_group"]
     add = operations[1]
     assert [(p.name, p.type, p.required, p.place) for p in add.params] == [
         ("name", "str", True, "body"), ("dry_run", "bool", False, "query"), ("count", "int", False, "body"),
     ]
     assert operations[2].fixed == (("type", "stop"),) and operations[2].risk == "destructive"
+    # The bare `id` whose record name is another placeholder's argument keeps
+    # its own name: the two arguments never collide (US-CONNECTOR-BUILDER-R015.1).
+    assert [(p.name, p.wire, p.place) for p in operations[3].params] == [
+        ("id", "id", "path"), ("group_id", "group_id", "path"),
+    ]
     yaml_path = tmp_path / "shop.yaml"
     yaml_path.write_text(yaml.safe_dump(DOCUMENT, sort_keys=False), encoding="utf-8")
     assert [o.name for o in api_surface.load_surface(yaml_path)] == NAMES
