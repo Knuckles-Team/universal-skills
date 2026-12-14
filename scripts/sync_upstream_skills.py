@@ -469,10 +469,16 @@ def render_skill(
 
 
 def _read_dir(folder: Path) -> dict[str, bytes]:
+    """The vendored files of ``folder``; the interpreter's bytecode cache is not one.
+
+    Running a vendored script, or collecting its own tests, writes a
+    ``__pycache__`` folder beside it. That is a runtime artifact the repository
+    ignores, never a local change to the pinned source.
+    """
     return {
         str(p.relative_to(folder)): p.read_bytes()
         for p in sorted(folder.rglob("*"))
-        if p.is_file()
+        if p.is_file() and "__pycache__" not in p.relative_to(folder).parts
     }
 
 

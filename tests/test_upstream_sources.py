@@ -258,6 +258,21 @@ def test_sync_writes_provenance_without_running_code(world: dict) -> None:
 
 
 @pytest.mark.spec("US-CONTENT-R002.7")
+def test_check_ignores_the_bytecode_cache_but_not_a_stray_source(world: dict) -> None:
+    src = sus.load_manifest()[0]
+    sus.sync_source(src, "1.2.3", today="2026-01-02")
+    skill = sus.SKILLS_DIR / "demo-one"
+    cache = skill / "cmds" / "__pycache__"
+    cache.mkdir(parents=True)
+    (cache / "one.cpython-314.pyc").write_bytes(b"bytecode")
+    # running a vendored script writes its bytecode cache; that is not drift
+    assert sus.check_source(src, "1.2.3") == []
+    (skill / "cmds" / "stray.py").write_text("x = 1\n")
+    # a source file beside the cache still is
+    assert any("stray.py" in p for p in sus.check_source(src, "1.2.3"))
+
+
+@pytest.mark.spec("US-CONTENT-R002.7")
 def test_check_detects_hand_edits_and_overlay_drift(world: dict) -> None:
     src = sus.load_manifest()[0]
     sus.sync_source(src, "1.2.3", today="2026-01-02")
