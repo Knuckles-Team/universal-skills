@@ -340,7 +340,7 @@ def test_a_rest_brief_generates_one_sdk_client_per_upstream(tmp_path):
     assert "ncei_delete_event" in operator["agent"]["guardrails"]["approval_required"]
     assert "ndbc_get_station" not in operator["agent"]["guardrails"]["approval_required"]
     project = tomllib.loads(files["pyproject.toml"])["project"]
-    assert project["dependencies"] == ["scion-sdk[mcp]>=0.17.0,<0.18", "httpx>=0.29.0", "rdflib>=7.6.0"]
+    assert project["dependencies"] == ["scion-sdk[mcp]>=0.17.1,<0.18", "httpx>=0.29.0", "rdflib>=7.6.0"]
     for rel, text in files.items():
         if rel.endswith(".py"):
             ast.parse(text)
@@ -380,7 +380,7 @@ def test_a_cli_brief_generates_bounded_sandboxed_vectors_with_artifacts(tmp_path
     # The vector is built from the arguments; the command is never repeated.
     assert '["-c", circuit, "-o", output]' in client
     project = tomllib.loads(files["pyproject.toml"])["project"]
-    assert project["dependencies"] == ["scion-sdk[mcp]>=0.17.0,<0.18", "rdflib>=7.6.0"]
+    assert project["dependencies"] == ["scion-sdk[mcp]>=0.17.1,<0.18", "rdflib>=7.6.0"]
     for rel, text in files.items():
         if rel.endswith(".py"):
             ast.parse(text)

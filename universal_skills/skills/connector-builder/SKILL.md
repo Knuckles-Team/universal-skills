@@ -20,7 +20,7 @@ metadata:
 # Connector Builder
 
 Build one MCP-only connector package on the SDK's components. A connector
-depends on `scion-sdk[mcp]>=0.17.0,<0.18` and nothing else from the agent
+depends on `scion-sdk[mcp]>=0.17.1,<0.18` and nothing else from the agent
 ecosystem: no agent server, no LLM client, no provider entry points. The
 connector holds only what is specific to one external system; the SDK and the
 shared pipelines own the rest. The input is one brief; `scaffold_connector.py`
