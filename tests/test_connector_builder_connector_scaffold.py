@@ -3,7 +3,7 @@
 The generated package is installed (editable, no dependencies) into a throwaway
 virtual environment that shares this interpreter's packages, so the SDK builds,
 serves and tests it exactly as it would a released connector. Requires `uv`;
-the generated pin (scion-sdk>=0.16.0,<0.17) installs from PyPI and the ontology
+the generated pin (scion-sdk>=0.17.0,<0.18) installs from PyPI and the ontology
 catalog comes from `tests/connector_builder_catalog.json`.
 """
 
@@ -158,7 +158,7 @@ def test_identity_and_version_live_in_pyproject_only(connector):
         FLEET: "demo_mcp:connector"
     }
     assert project["scripts"] == {FLEET: "scion_sdk.cli:serve"}
-    assert project["dependencies"] == ["scion-sdk[mcp]>=0.16.0,<0.17"]
+    assert project["dependencies"] == ["scion-sdk[mcp]>=0.17.0,<0.18"]
     for path, text in _files(connector).items():
         if path != "pyproject.toml" and path.endswith(".py"):
             assert "__version__" not in text.decode(), path
@@ -693,7 +693,7 @@ def test_client_is_one_sdk_auth_declaration_with_no_own_transport(connector):
 # spec: US-CONNECTOR-BUILDER-R011.13
 def test_optional_dependencies_are_sdk_extras_only(connector):
     project = tomllib.loads((connector / "pyproject.toml").read_text())["project"]
-    assert project["dependencies"] == ["scion-sdk[mcp]>=0.16.0,<0.17"]
+    assert project["dependencies"] == ["scion-sdk[mcp]>=0.17.0,<0.18"]
     assert set(project["optional-dependencies"]) == {"test"}
     assert set(project["entry-points"]) == {"scion_sdk.connector"}
 
@@ -1076,8 +1076,8 @@ def variant(request, tmp_path_factory) -> tuple[str, Path]:
 def test_pyproject_carries_the_test_extra_and_the_newest_sdk_range(connector):
     project = tomllib.loads((connector / "pyproject.toml").read_text())["project"]
     assert project["optional-dependencies"] == {"test": TEST_EXTRA}
-    assert project["dependencies"] == ["scion-sdk[mcp]>=0.16.0,<0.17"]
-    assert (scaffold_connector.SDK_FLOOR, scaffold_connector.SDK_CAP) == ("0.16.0", "0.17")
+    assert project["dependencies"] == ["scion-sdk[mcp]>=0.17.0,<0.18"]
+    assert (scaffold_connector.SDK_FLOOR, scaffold_connector.SDK_CAP) == ("0.17.0", "0.18")
 
 
 # spec: US-CONNECTOR-BUILDER-R017.1
@@ -1294,7 +1294,7 @@ def test_the_typed_refusal_switch_generates_refusal_error(tmp_path):
         assert "error.value.reason" in files["tests/test_api_client.py"]
         ast.parse(client)
         ast.parse(files["tests/test_api_client.py"])
-        assert 'dependencies = ["scion-sdk[mcp]>=0.16.0,<0.17"]' in files["pyproject.toml"]
+        assert 'dependencies = ["scion-sdk[mcp]>=0.17.0,<0.18"]' in files["pyproject.toml"]
 
 
 def _surface_file(base: Path) -> Path:
@@ -1314,7 +1314,7 @@ def test_every_variant_carries_the_standard_files(variant):
     assert f"specs/{root.name}/research.md" in files
     project = tomllib.loads(files["pyproject.toml"].decode())["project"]
     assert project["optional-dependencies"] == {"test": TEST_EXTRA}
-    assert project["dependencies"] == ["scion-sdk[mcp]>=0.16.0,<0.17"]
+    assert project["dependencies"] == ["scion-sdk[mcp]>=0.17.0,<0.18"]
     assert not any(path.startswith("pages/") for path in files)
     if name == "geospatial":
         assert f"specs/{root.name}/contracts/geospatial-event-mapping.md" in files

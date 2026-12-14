@@ -112,7 +112,8 @@ them, and everything the connector offers is served over MCP.
    from `scion_sdk.exceptions` and raises `RefusalError("NOT_FOUND", message)`:
    the typed refusal is the one refusal path of the generated tree and no
    `ValueError` fallback exists anywhere in it. The dependency floor is
-   `0.16.0`, the first scion-sdk release with `RefusalError`. A CLI run killed
+   `0.17.0`: it carries `RefusalError`, the typed refusal on an HTTP error
+   status and the per-source field maps. A CLI run killed
    at its timeout refuses with `TIMEOUT`; a missing executable refuses with
    `CLI_NOT_FOUND`.
 8. **Server.** The `scion_sdk.connector` entry point

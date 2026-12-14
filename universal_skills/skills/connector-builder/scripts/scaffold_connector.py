@@ -13,7 +13,7 @@ only the connector-owned references to them.
 Output is deterministic: the same arguments yield byte-identical files, and
 no date, user or host name is written.
 
-The generated package requires scion-sdk>=0.16.0 (`Connector`, `run`,
+The generated package requires scion-sdk>=0.17.0 (`Connector`, `run`,
 `load_declaration`, `client_factory`, the typed `RefusalError` refusal path and
 the pytest conformance plugin).
 
@@ -36,8 +36,8 @@ from api_surface import SurfaceError  # noqa: E402
 from scaffold_catalog import CatalogError  # noqa: E402
 from scaffold_overlap import OverlapError  # noqa: E402
 
-SDK_FLOOR = "0.16.0"
-SDK_CAP = "0.17"
+SDK_FLOOR = "0.17.0"
+SDK_CAP = "0.18"
 CORE_CLASS = "Concept"  # a class of the parent ontology (core-foundation)
 
 #: The twenty classes geospatial-v1.ttl declares (MEDULLA-GEOSPATIAL-R001);
