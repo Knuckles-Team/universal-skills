@@ -834,3 +834,17 @@ def test_the_generator_emits_data_model_from_the_record_classes_and_keeps_hand_f
     assert kept.startswith(text.rstrip("\n"))
     scaffold_regenerate.regenerate(None, repo, CATALOG)
     assert model.read_text(encoding="utf-8") == kept
+
+
+# spec: US-CONNECTOR-BUILDER-R037
+def test_a_data_model_filed_by_hand_before_any_generation_stays_as_filed(tmp_path, monkeypatch):
+    repo = _generate(tmp_path, _typed_brief())
+    _held(monkeypatch)
+    (repo / scaffold_brief.MANIFEST_PATH).unlink()
+    model = repo / "specs/noaa-hazards-connector/data-model.md"
+    model.write_text("# Data model\n\n| Class | Parent |\n|---|---|\n| `X` | `core:Concept` |\n", encoding="utf-8")
+    scaffold_regenerate.regenerate(None, repo, CATALOG)
+    assert model.read_text(encoding="utf-8").startswith("# Data model\n\n| Class")
+    assert "## Record classes" not in model.read_text(encoding="utf-8")
+    scaffold_regenerate.regenerate(None, repo, CATALOG)
+    assert model.read_text(encoding="utf-8").startswith("# Data model\n\n| Class")

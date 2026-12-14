@@ -13,6 +13,7 @@ whole tree again and writes it into the existing checkout.
   A regeneration never drops a row.
 * A file an earlier generation wrote and this one no longer renders is removed; the files it
   wrote are listed in `connector/generated.json`, so a hand-filed file is never removed (R036).
+* A `data-model.md` filed by hand before any generation listed it is left as filed (R037).
 * A section the generator does not render (a hand-filed `## ` heading and its lines) is kept
   whole after the generated text.
 """
@@ -151,6 +152,15 @@ def check_regenerate(repo: Path, catalog: Path | None = None) -> None:
         raise BriefError("REGENERATE_DRIFT", f"{repo}: regenerating from {scaffold_brief.BRIEF_PATH} changes: " + ", ".join(drifted))
 
 
+def _tracked(repo: Path) -> set[str]:
+    """The paths an earlier generation listed in the manifest (empty without one)."""
+    manifest = repo / scaffold_brief.MANIFEST_PATH
+    try:
+        return set(json.loads(manifest.read_text(encoding="utf-8"))) if manifest.is_file() else set()
+    except ValueError:
+        return set()
+
+
 def _stale(repo: Path, files: dict[str, str]) -> list[str]:
     """The files an earlier generation wrote (its manifest) that this one no longer renders.
 
@@ -184,8 +194,13 @@ def regenerate(brief_path: Path | None, repo: Path, catalog: Path | None = None)
         while parent != repo and parent.is_dir() and not any(parent.iterdir()):
             parent.rmdir()
             parent = parent.parent
+    tracked = _tracked(repo)
+    held = {rel for rel in files if rel.endswith("/data-model.md") and (repo / rel).is_file() and rel not in tracked}
+    files[scaffold_brief.MANIFEST_PATH] = json.dumps(sorted(set(json.loads(files[scaffold_brief.MANIFEST_PATH])) - held), indent=2) + "\n"
     for rel, text in files.items():
         path = repo / rel
+        if rel in held:
+            continue  # a data model filed by hand before the generator wrote one stays as filed
         if rel.startswith("specs/") and path.is_file():
             text = merge_rows(path.read_text(encoding="utf-8"), text)
         if path.is_file() and path.read_text(encoding="utf-8") == text:
