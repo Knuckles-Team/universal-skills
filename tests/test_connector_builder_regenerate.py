@@ -848,3 +848,88 @@ def test_a_data_model_filed_by_hand_before_any_generation_stays_as_filed(tmp_pat
     assert "## Record classes" not in model.read_text(encoding="utf-8")
     scaffold_regenerate.regenerate(None, repo, CATALOG)
     assert model.read_text(encoding="utf-8").startswith("# Data model\n\n| Class")
+
+
+def _rename_class(brief: dict[str, object], old: str, new: str) -> None:
+    """Rename a record class in the brief's join properties so every class stays joined."""
+    for join in brief["joins"]:
+        for prop in join.get("properties", []):
+            for key in ("domain", "range"):
+                if prop[key] == old:
+                    prop[key] = new
+
+
+def _edge_brief() -> dict[str, object]:
+    """`_typed_brief` whose source record is a data anchor with one link edge."""
+    brief = _typed_brief()
+    _rename_class(brief, "ParcelRecord", "Dataset")
+    source = brief["upstreams"][0]["sources"][0]
+    source["record"] = {"class": "Dataset", "parent": "Observation"}
+    source["edges"] = [{"contract": "code-data-link", "role": "anchor", "target": "dataset_key"}]
+    return brief
+
+
+def _generated_sources(repo: Path) -> dict[str, object]:
+    namespace: dict[str, object] = {}
+    exec(compile((repo / "noaa_hazards_connector/connector_sources.py").read_text(encoding="utf-8"), "connector_sources.py", "exec"), namespace)
+    return namespace
+
+
+# spec: US-CONNECTOR-BUILDER-R046
+def test_a_source_edge_renders_as_the_edges_the_sdk_declaration_accepts(tmp_path):
+    from scion_sdk.manifest.sources import EdgeSpec
+
+    repo = _generate(tmp_path, _edge_brief())
+    sources = (repo / "noaa_hazards_connector/connector_sources.py").read_text(encoding="utf-8")
+    assert '"relationship": "hasLinkKey"' in sources
+    assert '"contract": "code-data-link"' in sources
+    entries = [entry for item in _generated_sources(repo)["SOURCES"] for entry in item["connector_sources"]]
+    (edge,) = [edge for entry in entries for edge in entry.get("edges", [])]
+    spec = EdgeSpec.model_validate(edge)
+    assert (spec.contract, spec.role, spec.relationship, spec.target_field) == ("code-data-link", "anchor", "hasLinkKey", "dataset_key")
+
+
+# spec: US-CONNECTOR-BUILDER-R046
+def test_a_reference_edge_takes_the_relationship_of_its_contract_and_a_selector_and_namespace_pass_through(tmp_path):
+    brief = _typed_brief()
+    _rename_class(brief, "ParcelRecord", "SearchResult")
+    source = brief["upstreams"][0]["sources"][0]
+    source["record"] = {"class": "SearchResult", "parent": "Observation"}
+    source["edges"] = [{"contract": "source-citation-link", "role": "reference", "target": "links[kind=page].url", "key_namespace": "noaa"}]
+    sources = (_generate(tmp_path, brief) / "noaa_hazards_connector/connector_sources.py").read_text(encoding="utf-8")
+    assert '"relationship": "citesCapture"' in sources
+    assert '"target_field": "links[kind=page].url"' in sources
+    assert '"key_namespace": "noaa"' in sources
+
+
+# spec: US-CONNECTOR-BUILDER-R046
+def test_a_cli_vector_declares_its_edges_on_the_source_it_serves(tmp_path):
+    brief = _cli_brief()
+    _rename_class(brief, "ModelCard", "Dataset")
+    vector = brief["cli"]["vectors"][1]
+    vector["record"] = {"class": "Dataset", "parent": "Document"}
+    vector["edges"] = [{"contract": "code-data-link", "role": "anchor", "target": "stdout"}]
+    sources = (_generate(tmp_path, brief) / "ngspice_batch_connector/connector_sources.py").read_text(encoding="utf-8")
+    assert '"contract": "code-data-link"' in sources
+    assert sources.count("edges=[") == 1
+
+
+# spec: US-CONNECTOR-BUILDER-R046
+@pytest.mark.parametrize(
+    ("edge", "code"),
+    (
+        ({"contract": "no-such-contract", "role": "anchor", "target": "dataset_key"}, "LINK_CONTRACT_UNKNOWN"),
+        ({"contract": "code-data-link", "role": "peer", "target": "dataset_key"}, "LINK_ROLE_CLASS_MISMATCH"),
+        ({"contract": "robot-device-link", "role": "peer", "target": "dataset_key"}, "LINK_ROLE_CLASS_MISMATCH"),
+        ({"contract": "code-data-link", "role": "anchor", "target": "a["}, "LINK_EDGE_TARGET_INVALID"),
+    ),
+)
+def test_an_edge_the_link_registry_refuses_refuses_the_brief_with_the_registrys_code(tmp_path, edge, code):
+    brief = _edge_brief()
+    brief["upstreams"][0]["sources"][0]["edges"] = [edge]
+    with pytest.raises(BriefError) as refused:
+        scaffold_brief.load(_write(tmp_path, "b.yml", brief))
+        scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "b.yml", brief)), CATALOG, WORKSPACE)
+    assert refused.value.code == code
+    assert "/edges/0" in str(refused.value)
+    assert not (tmp_path / "out").exists()

@@ -73,6 +73,14 @@ every path, and a path the schema lacks refuses. A source with `instances:`
         instances: [{name: county_a}, {name: county_b, base_url_env: COUNTY_B_URL}]
 ```
 
+A source, or a CLI vector, may declare `edges:` (R046): each names a link
+`contract`, the `role` the record takes (`anchor`, `peer` or `reference`), a
+`target` (a dotted field path, or a list-entry selector such as
+`env[name=ID].value`) and an optional `key_namespace`. The builder checks the
+contract, the role and the record class against scion-sdk's link registry and
+refuses with `LINK_CONTRACT_UNKNOWN`, `LINK_ROLE_CLASS_MISMATCH` or
+`LINK_EDGE_TARGET_INVALID`; the source renders `edges=[...]`.
+
 An operation may also declare `fixed` constants (query parameters on a GET or
 HEAD, body fields otherwise), a `content_type` of `text/csv` (decoded into typed
 rows by its `columns` map of `int`, `float`, `bool` or `str`) or `text/plain`

@@ -232,6 +232,21 @@ _OPERATION = {
 #: A field path into a response body: dotted keys, `[]` after a key that holds a list.
 _FIELD_PATH = r"^[A-Za-z0-9_$-]+(\[\])?(\.[A-Za-z0-9_$-]+(\[\])?)*$"
 
+#: One link edge of a source (US-CONNECTOR-BUILDER-R046): the shared key contract, the role the
+#: record takes in it, and where the key is read from (a dotted path, or a list-entry selector
+#: `field[key=value].leaf`); `key_namespace` names the emitting system for a namespaced key.
+_EDGE = {
+    "type": "object",
+    "required": ["contract", "role", "target"],
+    "additionalProperties": False,
+    "properties": {
+        "contract": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$"},
+        "role": {"enum": ["anchor", "peer", "reference"]},
+        "target": {"type": "string", "minLength": 1},
+        "key_namespace": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$"},
+    },
+}
+
 #: One record source of an upstream (US-CONNECTOR-BUILDER-R020.16 and R020.17).
 _SOURCE = {
     "type": "object",
@@ -247,6 +262,7 @@ _SOURCE = {
             "additionalProperties": {"type": "string", "pattern": _FIELD_PATH},
         },
         "records_path": {"type": "string", "pattern": _FIELD_PATH},
+        "edges": {"type": "array", "minItems": 1, "items": _EDGE},
         "instances": {
             "type": "array",
             "minItems": 1,
@@ -321,6 +337,7 @@ _VECTOR = {
         "args": {"type": "array", "minItems": 1, "items": {"type": "string"}},
         "artifacts": {"type": "array", "items": {"type": "string"}},
         "record": _RECORD,
+        "edges": {"type": "array", "minItems": 1, "items": _EDGE},
     },
 }
 
@@ -525,6 +542,7 @@ class _Vector:
     record: _Record
     binary: str | None = None
     report: tuple[str, ...] | None = None
+    edges: tuple[dict[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -567,6 +585,7 @@ class _Source:
     records_path: str | None
     ids: list[tuple[str, str]]  # (source id, instance environment), one per jurisdiction
     instanced: bool = False
+    edges: tuple[dict[str, str], ...] = ()
 
 
 def _walk(schema: dict[str, Any], path: str) -> dict[str, Any] | None:
@@ -588,6 +607,37 @@ def _walk(schema: dict[str, Any], path: str) -> dict[str, Any] | None:
                 return None
             node = node.get("items") or {}
     return node
+
+
+def _edges_of(raw: list[dict[str, Any]] | None, where: str, record_class: str) -> tuple[dict[str, str], ...]:
+    """The link edges one source declares (US-CONNECTOR-BUILDER-R046), checked against the SDK's
+    link registry: an unknown contract refuses `LINK_CONTRACT_UNKNOWN`, a role or record class the
+    contract does not take refuses `LINK_ROLE_CLASS_MISMATCH`, a target that is no field path
+    refuses `LINK_EDGE_TARGET_INVALID`, and a namespace the contract does not use is refused."""
+    from scion_sdk.links import HAS_LINK_KEY, declaration_problem, get_contract
+    from scion_sdk.manifest.edge_path import check_path
+
+    edges: list[dict[str, str]] = []
+    for position, entry in enumerate(raw or []):
+        at = f"{where}/edges/{position}"
+        contract, role = str(entry["contract"]), str(entry["role"])
+        try:
+            link = get_contract(contract)
+        except Exception as exc:  # LinkContractError carries the registry's own code
+            raise BriefError(getattr(exc, "code", "LINK_CONTRACT_UNKNOWN"), f"{at}/contract: {exc}") from None
+        relationship = HAS_LINK_KEY if role != "reference" else link.reference_relationship
+        problem = declaration_problem(contract, role, record_class, relationship)
+        if problem is not None:
+            raise BriefError(problem.code, f"{at}: {problem}")
+        try:
+            check_path(str(entry["target"]))
+        except ValueError as exc:
+            raise BriefError("LINK_EDGE_TARGET_INVALID", f"{at}/target: {exc}") from None
+        edge = {"relationship": str(relationship), "target_field": str(entry["target"]), "contract": contract, "role": role}
+        if entry.get("key_namespace"):
+            edge["key_namespace"] = str(entry["key_namespace"])
+        edges.append(edge)
+    return tuple(edges)
 
 
 def _sources_of(raw: dict[str, Any], upstream: _Upstream, where: str, declared: Catalog, n: dict[str, str]) -> list[_Source]:
@@ -634,7 +684,8 @@ def _sources_of(raw: dict[str, Any], upstream: _Upstream, where: str, declared: 
             if source_id in seen:
                 raise BriefError("BRIEF_INVALID", f"{at}: the source id {source_id!r} is declared twice")
             seen.add(source_id)
-        out.append(_Source(record, tool_name(upstream.prefix, list_name), id_field, fields, records_path, ids, bool(instances)))
+        edges = _edges_of(entry.get("edges"), at, record.cls)
+        out.append(_Source(record, tool_name(upstream.prefix, list_name), id_field, fields, records_path, ids, bool(instances), edges))
     return out
 
 
@@ -771,6 +822,7 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
                 record=record,
                 binary=binary,
                 report=report,
+                edges=_edges_of(raw.get("edges"), where, record.cls),
             )
         )
         model["records"].append(record)
@@ -782,6 +834,7 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
     # every CLI vector locates itself, on the command environment.
     located: list[tuple[str, str, str, str]] = []
     specs: dict[str, dict[str, Any]] = {}
+    edges_by_source: dict[str, tuple[dict[str, str], ...]] = {}
     instances: dict[str, list[tuple[str, str]]] = {}
     for index, upstream in enumerate(model["upstreams"]):
         for source in _sources_of(brief["upstreams"][index], upstream, f"/upstreams/{index}", declared, n):
@@ -792,11 +845,16 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
                     instances.setdefault(upstream.prefix, []).append((source_id, instance))
                 located.append((source_id, source.tool, source.record.cls, instance))
                 specs[source_id] = {"id_field": source.id_field, "fields": source.fields, "records_path": source.records_path}
+                if source.edges:
+                    edges_by_source[source_id] = source.edges
     for vector in model["vectors"]:
         tool = f"{tool_name(n['short_snake'], vector.name)}"
         env = n["_binaries"][vector.binary][0] if vector.binary else n["_command_env"]
         located.append((tool, tool, vector.record.cls, env))
+        if vector.edges:
+            edges_by_source[tool] = vector.edges
     model["located"] = located
+    model["source_edges"] = edges_by_source
     model["source_specs"] = specs
     model["instances"] = instances
     model["joins"] = _validate_joins(model, n, declared)
@@ -1520,6 +1578,17 @@ def _fields_literal(fields: dict[str, str]) -> str:
     return "{\n" + "".join(f"            {json.dumps(k)}: {json.dumps(v)},\n" for k, v in fields.items()) + "        }"
 
 
+def _edges_literal(edges: tuple[dict[str, str], ...]) -> str:
+    """The `edges=[...]` argument of one declared source, in the shape ruff-format keeps."""
+    if not edges:
+        return ""
+    body = "".join(
+        "            {\n" + "".join(f"                {json.dumps(k)}: {json.dumps(v)},\n" for k, v in edge.items()) + "            },\n"
+        for edge in edges
+    )
+    return "        edges=[\n" + body + "        ],\n"
+
+
 def _sources(n: dict[str, str], model: dict[str, Any]) -> str:
     """One declared source per located read (US-CONNECTOR-BUILDER-R020.12): the record class,
     `id_field=id` and the tool that serves it — every upstream and every CLI vector."""
@@ -1536,7 +1605,7 @@ def _sources(n: dict[str, str], model: dict[str, Any]) -> str:
             f'        record_type="{cls}",\n'
             f"        id_field={json.dumps(fields[id_field])},\n"
             f'        ontology_class="{cls}",\n'
-            f"        fields={_fields_literal(fields)},\n" + options + "    ),"
+            f"        fields={_fields_literal(fields)},\n" + options + _edges_literal(model["source_edges"].get(source_id, ())) + "    ),"
         )
     return (
         '"""Declared data sources: typed data the SDK reads with `load_declaration`."""\n\n'
