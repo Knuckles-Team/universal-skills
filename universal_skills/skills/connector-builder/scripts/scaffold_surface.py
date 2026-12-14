@@ -18,6 +18,8 @@ from scaffold_standard import refusal_fields
 _SAMPLES = {"str": '"x"', "int": "1", "float": "1.0", "bool": "True", "list[Any]": "[]", "dict[str, Any]": "{}", "Any": '"x"'}
 _VERB_CALL = {"GET": "get", "HEAD": "head", "POST": "post", "PUT": "put", "PATCH": "patch", "DELETE": "delete"}
 _APPROVAL = ("write", "destructive")
+#: The column limit ruff reads when the generated repository ships no `[tool.ruff]`.
+LINE_LIMIT = 88
 
 
 def _clean(text: str, limit: int = 160) -> str:
@@ -68,12 +70,12 @@ def _method(operation: Operation) -> str:
     query = [p for p in operation.params if p.place == "query"]
     body = [p for p in operation.params if p.place == "body"]
     if query:
-        lines.append("                params=_compact({" + ", ".join(f'"{p.wire}": {p.name}' for p in query) + "}),")
+        lines += _compact_call("                ", "params", [f'"{p.wire}": {p.name}' for p in query])
     if body and operation.body_as_object:
         lines.append(f"                json={body[0].name},")
     elif body or operation.fixed:
         fields = [f"{json.dumps(k)}: {v!r}" for k, v in operation.fixed] + [f'"{p.wire}": {p.name}' for p in body]
-        lines.append("                json=_compact({" + ", ".join(fields) + "}),")
+        lines += _compact_call("                ", "json", fields)
     lines += ["            )", "        )"]
     return "\n".join(lines)
 
@@ -228,7 +230,25 @@ def _groups(operations: list[Operation]) -> dict[str, list[Operation]]:
     return groups
 
 
-LINE_LIMIT = 88
+def _compact_call(indent: str, label: str, fields: list[str]) -> list[str]:
+    """`<indent><label>=_compact({...}),` in the shapes ruff-format keeps.
+
+    Inline while the whole call fits the column limit; else the dictionary on its
+    own line; else the dictionary exploded one field per line. A call ruff would
+    re-write is a file the scaffold did not finish rendering.
+    """
+    text = "{" + ", ".join(fields) + "}"
+    one = f"{indent}{label}=_compact({text}),"
+    if len(one) <= LINE_LIMIT:
+        return [one]
+    own = f"{indent}    {text}"
+    if len(own) <= LINE_LIMIT:
+        return [f"{indent}{label}=_compact(", own, f"{indent}),"]
+    return (
+        [f"{indent}{label}=_compact(", f"{indent}    {{"]
+        + [f"{indent}        {field}," for field in fields]
+        + [f"{indent}    }}", f"{indent}),"]
+    )
 
 
 def _field(indent: str, label: str, items: list[str]) -> list[str]:

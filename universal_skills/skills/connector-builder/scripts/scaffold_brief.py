@@ -44,6 +44,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -73,8 +74,8 @@ from scaffold_connector import (
     SPEC_DASHBOARD,
 )
 from scaffold_overlap import require_free
-from scaffold_standard import PYTEST_INI, TEST_EXTRA, connector_workflow, license_text, refusal_fields
-from scaffold_surface import _clean, _field, _method
+from scaffold_standard import GITIGNORE, PYTEST_INI, TEST_EXTRA, connector_workflow, license_text, refusal_fields
+from scaffold_surface import LINE_LIMIT, _clean, _field, _method
 
 #: The two lookups the naming rule names: the public package index and the
 #: organization repositories (PIPE-CONNSPEC-R192).
@@ -724,6 +725,22 @@ def _vector_item(token: str, arguments: tuple[str, ...]) -> str:
     return held.group(1) if held else json.dumps(token)
 
 
+def _from_import(module: str, names: Iterable[str]) -> list[str]:
+    """`from <module> import <names>`, one name per line inside parentheses when ruff wraps it.
+
+    The generated repository ships no `[tool.ruff]` section, so its own ruff reads
+    the default column limit: a from-import longer than that limit must already be
+    the parenthesized form, or `ruff check` reports I001 and `ruff format` rewrites
+    the file the scaffold just wrote (US-CONNECTOR-BUILDER-R020.10, the hook-clean
+    claim of R020.8 at an upstream count the two-upstream fixtures never reach).
+    """
+    ordered = sorted(names)
+    one = f"from {module} import " + ", ".join(ordered)
+    if len(one) <= LINE_LIMIT:
+        return [one]
+    return [f"from {module} import ("] + [f"    {name}," for name in ordered] + [")"]
+
+
 def _rest_auth(n: dict[str, str], upstreams: list[_Upstream]) -> str:
     """One `client_factory` declaration per upstream and one getter per client class."""
     names = ["Bearer"] if any(upstream.auth == "bearer" for upstream in upstreams) else []
@@ -732,9 +749,9 @@ def _rest_auth(n: dict[str, str], upstreams: list[_Upstream]) -> str:
     parts = [
         f'"""The place each {n["Display"]} upstream client is declared, from SDK components."""',
         "",
-        "from scion_sdk.auth.declare import " + ", ".join(sorted(names)),
+        *_from_import("scion_sdk.auth.declare", names),
         "",
-        "from .api_client import " + ", ".join(sorted(upstream.client for upstream in upstreams)),
+        *_from_import(".api_client", (upstream.client for upstream in upstreams)),
         "",
         "# Auth scheme, TLS profile, delegation, retries and credential rotation are SDK",
         "# components. Swap `Bearer` or `NoAuth` for `ApiKey`, `Basic`, `ClientCredentials`,",
@@ -780,8 +797,8 @@ def _init(n: dict[str, str], clients: list[str], getters: list[str], prefixes: l
         "",
         "from scion_sdk.connector import Connector",
         "",
-        "from .api_client import " + ", ".join(sorted(clients)),
-        "from .auth import " + ", ".join(sorted(getters)),
+        *_from_import(".api_client", clients),
+        *_from_import(".auth", getters),
         "",
         "connector = Connector(",
         f"    api={clients[0]},",
@@ -1045,10 +1062,29 @@ def _sample(operation: Operation) -> tuple[dict[str, Any], dict[str, Any], dict[
     return args, query, (body if has_body else None)
 
 
+def _row_element(value: Any, indent: str) -> str:
+    """One row element at `indent`: its literal inline while the line fits, else exploded.
+
+    Ruff-format explodes a collection that does not fit its column limit and keeps
+    the exploded shape because of the trailing comma, so the scaffold writes that
+    shape itself instead of handing the formatter a file to re-write.
+    """
+    one = _py_literal(value)
+    if len(indent) + len(one) + 1 <= 88:
+        return one
+    if isinstance(value, dict) and value:
+        items = [f"{json.dumps(key)}: {_row_element(item, indent + '    ')}" for key, item in value.items()]
+        return "{\n" + "".join(f"{indent}    {item},\n" for item in items) + f"{indent}}}"
+    if isinstance(value, list) and value:
+        items = [_row_element(item, indent + "    ") for item in value]
+        return "[\n" + "".join(f"{indent}    {item},\n" for item in items) + f"{indent}]"
+    return one
+
+
 def _row(indent: str, elements: list[str]) -> str:
     """One data row: inline when it fits, else one element per line with a trailing comma."""
     inline = f"{indent}(" + ", ".join(elements) + "),"
-    if len(inline) <= 88:
+    if len(inline) <= 88 and not any("\n" in element for element in elements):
         return inline
     return f"{indent}(\n" + "".join(f"{indent}    {element},\n" for element in elements) + f"{indent}),"
 
@@ -1060,6 +1096,7 @@ def _rest_tests(n: dict[str, str], upstreams: list[_Upstream]) -> str:
     guarded = any(param.place == "path" for upstream in upstreams for operation in upstream.operations for param in operation.params)
     rows: list[str] = []
     guard_rows: list[str] = []
+    guard_inline: list[str] = []
     for upstream in upstreams:
         for operation in upstream.operations:
             args, query, body = _sample(operation)
@@ -1075,9 +1112,9 @@ def _rest_tests(n: dict[str, str], upstreams: list[_Upstream]) -> str:
                         json.dumps(operation.name),
                         json.dumps(operation.method.lower()),
                         json.dumps(path),
-                        _py_literal(args),
-                        _py_literal(query),
-                        _py_literal(body) if body is not None else "None",
+                        _row_element(args, "        "),
+                        _row_element(query, "        "),
+                        _row_element(body, "        ") if body is not None else "None",
                     ],
                 )
             )
@@ -1086,7 +1123,9 @@ def _rest_tests(n: dict[str, str], upstreams: list[_Upstream]) -> str:
                     param.name: "" if param.place == "path" else _SAMPLES.get(param.type, "x")
                     for param in operation.params
                 }
-                guard_rows.append(_row("    ", [upstream.client, json.dumps(operation.name), _py_literal(empty)]))
+                elements = [upstream.client, json.dumps(operation.name), _row_element(empty, "        ")]
+                guard_rows.append(_row("    ", elements))
+                guard_inline.append("(" + ", ".join(elements) + ")")
     text = (
         f'"""Tests of the {n["Display"]} client logic. SDK behavior is tested by the SDK plugin."""\n\n'
         "import json\n\n"
@@ -1094,8 +1133,10 @@ def _rest_tests(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         "import pytest\n"
     )
     if guarded:
-        text += "from scion_sdk.exceptions import RefusalError\n\n"
-    text += f"from {n['pkg']}.api_client import " + ", ".join(clients) + "\n"
+        text += "from scion_sdk.exceptions import RefusalError\n"
+    # The generated package is first-party to the repository's own ruff, so it reads
+    # in a block of its own after the third-party block: the blank line is required.
+    text += "\n" + "\n".join(_from_import(f"{n['pkg']}.api_client", clients)) + "\n"
     if guarded:
         text += f"from {n['pkg']}.connector_contracts import CONTRACTS\n"
     text += (
@@ -1125,10 +1166,13 @@ def _rest_tests(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         "        assert json.loads(request.content) == body\n"
     )
     if guarded:
+        joined = "GUARDED = (" + ", ".join(guard_inline) + ",)"
+        table = joined if len(joined) <= 88 else "GUARDED = (\n" + "\n".join(guard_rows) + "\n)"
         text += (
             "\n\n# (client class, method, arguments with the path argument empty)\n"
-            "GUARDED = (\n" + "\n".join(guard_rows) + "\n)\n\n\n"
-            f"# spec: {sid}-R002\n"
+            + table
+            + "\n\n\n"
+            + f"# spec: {sid}-R002\n"
             f'@pytest.mark.spec("{sid}-R002")\n'
             '@pytest.mark.parametrize("case", GUARDED)\n'
             "def test_an_empty_id_refuses_with_not_found(case):\n"
@@ -1481,7 +1525,7 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
         "tests/test_ontology.py": _ontology_test(n, model),
         ".specify/memory/constitution.md": CONSTITUTION.format(**n),
         "specs/README.md": f"# Specifications\n\n- [`{n['spec_id']}`]({fleet}/spec.md) — {n['Display']} connector tools.\n",
-        ".gitignore": "# Spec status is computed at read time, never committed.\nspecs/*/status.json\n",
+        ".gitignore": GITIGNORE,
     }
     out = dict(files)
     out[".github/workflows/connector.yml"] = connector_workflow()

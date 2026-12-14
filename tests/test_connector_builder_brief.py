@@ -36,6 +36,8 @@ import connector_builder_support
 CATALOG = Path(__file__).resolve().parent / "connector_builder_catalog.json"
 WORKSPACE = Path(__file__).resolve().parent / "connector_builder_workspace.yml"
 RUFF = "ruff@0.16.0"
+#: The column limit ruff reads when the generated repository ships no [tool.ruff].
+RUFF_COLUMN_LIMIT = 88
 
 
 @pytest.fixture(autouse=True)
@@ -106,6 +108,63 @@ def _rest_brief() -> dict[str, object]:
             },
         ],
     }
+
+
+def _long_name_brief() -> dict[str, object]:
+    """`_rest_brief` with upstream names long enough that ruff wraps every from-import.
+
+    The two-upstream fixture above keeps its client names short, so the import
+    lines it renders stay inside the column limit the generated repository's own
+    ruff reads and never reach the wrapped form. This brief is the same shape
+    with the prefixes lengthened and one more upstream added — the shape the
+    fleet's briefs have, at the length that makes the from-imports wrap.
+    """
+    brief = _rest_brief()
+    third = dict(brief["upstreams"][0])
+    third["prefix"] = "hydrometric_timekeeping_service"
+    third["record"] = {"class": "TideGaugeNetwork", "parent": "Observation"}
+    third["operations"] = [
+        {
+            "name": "get_gauge",
+            "method": "GET",
+            "path": "/gauges/{gauge_id}",
+            "summary": "Read one tide gauge",
+        },
+        {
+            "name": "list_gauges",
+            "method": "GET",
+            "path": "/gauges",
+            "summary": "List the tide gauges",
+            "query": [
+                "network:string",
+                "station:string",
+                "sensor:string",
+                "depth:string",
+                "datum:string",
+                "units:string",
+                "format:string",
+                "time_zone:string",
+                "begin_date:string",
+                "end_date:string",
+            ],
+        },
+    ]
+    prefixes = ("atmospheric_sounding_archives", "geodetic_reference_frames")
+    for upstream, prefix in zip(brief["upstreams"], prefixes):
+        upstream["prefix"] = prefix
+    brief["upstreams"].append(third)
+    brief["joins"].append(
+        {
+            "question": "Which tide gauge networks serve the same waters as a buoy station?",
+            "connectors": ["wave-forecast-connector", "tsunami-warning-connector"],
+            "keys": "the gauge network identifier and the station identifier",
+            "owl": "gaugeOfNetwork joins TideGaugeNetwork onto core:Observation",
+            "shacl": "every tide gauge network names the observations it serves",
+            "uql": "MATCH (g:TideGaugeNetwork)-[:gaugeOfNetwork]->(o:Observation) RETURN g.id, o.id",
+            "properties": [{"name": "gaugeOfNetwork", "domain": "TideGaugeNetwork", "range": "Observation"}],
+        }
+    )
+    return brief
 
 
 def _cli_brief() -> dict[str, object]:
@@ -523,6 +582,65 @@ def test_every_generated_file_is_hook_clean(tmp_path):
                 timeout=600,
             )
             assert run.returncode == 0, f"{kind}: ruff {arguments[0]}: {run.stdout + run.stderr}"
+
+
+# spec: US-CONNECTOR-BUILDER-R020.10
+def test_a_generated_tree_with_long_upstream_names_is_hook_clean_and_ignores_its_build_artifacts(tmp_path):
+    """R020.8's hook-clean claim at the upstream count and name length the fleet's briefs have."""
+    fleet, written = scaffold_brief.scaffold(_write(tmp_path, "long.yml", _long_name_brief()), tmp_path / "long", catalog=CATALOG, workspace=WORKSPACE)
+    repo = tmp_path / "long" / fleet
+    assert written
+    pkg = fleet.replace("-", "_")
+    texts = {path.relative_to(repo).as_posix(): path.read_text(encoding="utf-8") for path in repo.rglob("*") if path.is_file()}
+    # The generated repository ships no [tool.ruff] section, so its own ruff reads
+    # the default column limit: a from-import rendered on one line past it is
+    # I001 to `ruff check` and reformatted by `ruff format`.
+    wrapped = 0
+    for name, text in sorted(texts.items()):
+        if not name.endswith(".py"):
+            continue
+        for line in text.splitlines():
+            if line.startswith("from ") and not line.endswith("("):
+                assert len(line) <= RUFF_COLUMN_LIMIT, f"{name}: {len(line)} columns: {line}"
+            elif line.startswith("from "):
+                wrapped += 1
+    assert wrapped, "the brief never reached the wrapped form this row is about"
+    # The wrapped form is the one ruff writes: one name per line inside parentheses.
+    assert "from .api_client import (\n" in texts[f"{pkg}/__init__.py"]
+    assert "from .auth import (\n" in texts[f"{pkg}/__init__.py"]
+    assert "from .api_client import (\n" in texts[f"{pkg}/auth.py"]
+    assert f"from {pkg}.api_client import (\n" in texts["tests/test_api_client.py"]
+    # The long query list reaches the other two shapes that wrap past the limit:
+    # the `_compact({...})` call the client sends and the row literal the tests hold.
+    assert "params=_compact(\n" in texts[f"{pkg}/api_client.py"]
+    assert '"network": "x",\n' in texts["tests/test_api_client.py"]
+    # The artifacts the repository's own install, test and lint runs leave behind
+    # are outside the index, so no hook of its own rewrites a build artifact.
+    ignore = texts[".gitignore"]
+    for artifact in (
+        "specs/*/status.json",
+        "__pycache__/",
+        "*.py[cod]",
+        ".venv/",
+        ".pytest_cache/",
+        ".ruff_cache/",
+        "*.egg-info/",
+        "build/",
+        "dist/",
+    ):
+        assert artifact in ignore, artifact
+    uvx = shutil.which("uvx")
+    if uvx is None:
+        pytest.skip("uvx is not installed")
+    for arguments in (("check",), ("format", "--diff")):
+        run = subprocess.run(
+            [uvx, RUFF, *arguments, "."],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            timeout=600,
+        )
+        assert run.returncode == 0, f"ruff {arguments[0]}: {run.stdout + run.stderr}"
 
 
 # spec: US-CONNECTOR-BUILDER-R020

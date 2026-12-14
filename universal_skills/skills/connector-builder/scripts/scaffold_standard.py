@@ -23,6 +23,24 @@ markers =
     spec(row_id): binds a test to a spec row
 """
 
+#: The generated `.gitignore`: the computed spec status, plus the artifacts the
+#: repository's own install, test and lint runs leave in the tree. Without the
+#: second block an in-tree `pip install -e .` and a `pytest` run put files under
+#: `git add`, and the repository's own `end-of-file-fixer` hook then reads them.
+GITIGNORE = """# Spec status is computed at read time, never committed.
+specs/*/status.json
+
+# Python artifacts the repository's own install, test and lint runs leave behind.
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+"""
+
 
 def connector_workflow() -> str:
     """The one connector workflow: the pipelines `templates/workflows/connector.yml`, byte for byte."""

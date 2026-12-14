@@ -871,7 +871,7 @@ def tree(
     out["pytest.ini"] = scaffold_standard.PYTEST_INI
     out[f"{pkg}/prompts/{n['short']}-operator.json"] = prompt + "\n"
     out[f"{pkg}/prompts/{n['short']}-steward.json"] = render_prompt(ROLE_PROMPT) + "\n"
-    out[".gitignore"] = "# Spec status is computed at read time, never committed.\nspecs/*/status.json\n"
+    out[".gitignore"] = scaffold_standard.GITIGNORE
     notes: list[tuple[str, str]] = []
     guard = True
     if geospatial:
