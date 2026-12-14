@@ -51,6 +51,7 @@ def _rest_brief() -> dict[str, object]:
     return {
         "name": "noaa-hazards",
         "summary": "NOAA buoy stations and NCEI hazard events over MCP.",
+        "description": "Reads buoy stations and hazard events from two public NOAA services.",
         "kind": "rest",
         "upstreams": [
             {
@@ -172,6 +173,7 @@ def _cli_brief() -> dict[str, object]:
     return {
         "name": "ngspice-batch",
         "summary": "Ngspice batch simulation vectors over MCP.",
+        "description": "Runs bounded ngspice batch simulations and lists model cards.",
         "kind": "cli",
         "cli": {
             "command": "ngspice",

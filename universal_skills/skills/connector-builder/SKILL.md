@@ -9,7 +9,7 @@ description: >-
   scaffolding.
 license: MIT
 metadata:
-  spec_digest: 'ca2dbbdc2e564f4611f6961064b62f49683ef8ae20ad7f81e58f000ede277be5'
+  spec_digest: 'cbc938934c0f4ba92b8c2f105ccc1821376177f94379a3a809d197a632a18514'
   version: '1.9.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -35,7 +35,9 @@ Record the revisions you read.
 ## The brief
 
 One YAML document is the whole input: the creative `name` (the fleet name is
-`<creative-name>-connector`, PIPE-CONNSPEC-R192), a `summary`, the `kind`
+`<creative-name>-connector`, PIPE-CONNSPEC-R192), a `summary`, a `description` (the
+package description: one sentence, one line, ending in a full stop, saying what
+the connector reaches, with no quotation mark), the `kind`
 (`rest` or `cli`), the recipe block (`upstreams:` for REST, `cli:` for a CLI)
 and the fleet `joins:` — at least three joins, at least two distinct other
 fleet connectors, every record class joined, every join property ranging onto
@@ -53,11 +55,30 @@ does not load refuses with `OVERLAP_UNAVAILABLE`: the search refuses to
 guess. Generic core classes (`Concept`, `Event`, `Observation`, …) are no
 overlap signal: every connector may roll up onto them.
 
+An upstream may declare typed record `sources:` (R020.16, R020.17). Each source
+names its `record` class, the `list_operation` that lists the records, the
+`id_field`, the `fields` map from record field to response path and the
+`records_path` of the list; an operation's optional `response` schema checks
+every path, and a path the schema lacks refuses. A source with `instances:`
+(one per jurisdiction, each with a `name` and optionally its own
+`base_url_env`) repeats once per instance as `<prefix>_<record>_<instance>`.
+
+```yaml
+    sources:
+      - record: {class: ParcelRecord, parent: Observation}
+        list_operation: list_parcels
+        id_field: parcel_id
+        fields: {parcel_id: pin, zoning: attributes.zone}
+        records_path: data
+        instances: [{name: county_a}, {name: county_b, base_url_env: COUNTY_B_URL}]
+```
+
 A complete `kind: rest` brief:
 
 ```yaml
 name: geo-alerts
 summary: Public seismic and weather alerts over MCP.
+description: Reads public seismic and weather alerts from one open alerts service.
 kind: rest
 upstreams:
   - prefix: quake
@@ -106,6 +127,7 @@ A `kind: cli` brief keeps the same shape and replaces the recipe block with
 ```yaml
 name: ngspice-batch
 summary: Ngspice batch simulation vectors over MCP.
+description: Runs bounded ngspice batch simulations and lists model cards.
 kind: cli
 cli:
   command: ngspice
@@ -133,11 +155,22 @@ property exists with a core range.
 2. **Generate from the brief.**
    `python3 scripts/scaffold_connector.py --brief brief.yml --workspace workspace.yml --output-dir /path/to/output`
    — writes the whole repository (code, tests, specs, gates and content) with
-   zero hand edits. `--catalog` optionally names the core catalog document
+   zero hand edits, then runs `uv lock` in the generated repository and
+   validates it (`LOCK_*` refuse an absent, stale or unbuildable lock; the
+   pipeline installs with `uv sync --frozen`). `--check-lock <repo>` re-runs
+   that validation. `--catalog` optionally names the core catalog document
    instead of the shipped SDK's. A refusal (`BRIEF_*`, `NAME_*`,
    `PARENT_UNDECLARED`, `ONTOLOGY_PARSE`, `ORPHAN_CLASS`,
    `BRIEF_CONTRACTS_OVER_CAP`, `OVERLAP_*`) names the cause and writes
    nothing.
+   **Regenerate a published connector.** `scaffold_connector.py --brief brief.yml
+   --regenerate /path/to/<fleet>` renders the brief into the existing checkout
+   of a repository the organization holds (it skips the name and overlap
+   lookups and instead refuses a checkout that is not the fleet's, or a name the
+   organization does not hold). It is idempotent, and the generator owns only
+   the spec rows it generates: in `specs/` it refreshes the rows the brief
+   renders and keeps every row filed by hand after generation, never dropping
+   one (R020.19).
 3. **Check the generated name.**
    `python3 -m pipelines_hooks.cli connector-name --root /path/to/output/<fleet> --strict`
    — the fleet naming rule on the written tree.
@@ -235,9 +268,9 @@ Build or update an SDK-only MCP connector package: it depends on scion-sdk alone
 1. Check that the creative fleet name `<creative-name>-connector` is free against the package index and the organization repositories.
    - Run: `python3 scripts/scaffold_connector.py --check-name geo-alerts-connector`
    - Verify: It exits 0 (free); exit 1 names the taken registry or repository and exit 2 reports a lookup that cannot complete.
-2. Write the brief (`name`, `summary`, `kind`, the recipe block and the `joins`) and generate the whole repository from it.
+2. Write the brief (`name`, `summary`, `description`, `kind`, the recipe block and the `joins`) and generate the whole repository from it.
    - Run: `python3 scripts/scaffold_connector.py --brief brief.yml --workspace workspace.yml --output-dir /path/to/output`
-   - Verify: `ls /path/to/output` lists the generated `<fleet>` repository with `pyproject.toml`, the package and `specs/`.
+   - Verify: `ls /path/to/output` lists the generated `<fleet>` repository with `pyproject.toml`, `uv.lock`, the package and `specs/`.
 3. Check the generated repository name with the fleet naming rule.
    - Run: `python3 -m pipelines_hooks.cli connector-name --root /path/to/output/<fleet> --strict`
    - Verify: It exits 0 for the `<creative-name>-connector` fleet name.
@@ -265,7 +298,7 @@ Forbidden:
 | Failure | Cause | Recovery |
 | --- | --- | --- |
 | Step 1 fails | The check did not hold: It exits 0 (free); exit 1 names the taken registry or repository and exit 2 reports a lookup that cannot complete | Choose a creative name that no package index entry or organization repository holds; never generate on a lookup that cannot complete (`NAME_LOOKUP_OFFLINE`) |
-| Step 2 fails | The check did not hold: `ls /path/to/output` lists the generated `<fleet>` repository with `pyproject.toml`, the package and `specs/` | Fix the refusal the generator names (`BRIEF_*`, `PARENT_UNDECLARED`, `OVERLAP_*`) at the path it cites; a refused brief writes nothing, and `OVERLAP_COVERED` names the connector to extend instead |
+| Step 2 fails | The check did not hold: `ls /path/to/output` lists the generated `<fleet>` repository with `pyproject.toml`, `uv.lock`, the package and `specs/` | Fix the refusal the generator names (`BRIEF_*`, `PARENT_UNDECLARED`, `OVERLAP_*`, `LOCK_*`) at the path it cites; a refused brief writes nothing, and `OVERLAP_COVERED` names the connector to extend instead |
 | Step 3 fails | The check did not hold: It exits 0 for the `<creative-name>-connector` fleet name | Rename the brief `name` to the creative name the rule requires and regenerate; never hand-edit the generated names |
 | Step 4 fails | The check did not hold: Every record class carries a declared catalog parent and the pack does not `owl:imports` the core ontology | Name a parent the declared catalog holds in the brief record block and regenerate; never add a hand-written class list |
 | Step 5 fails | The check did not hold: Every hook passes before the first push, and report any unavailable check accurately | Fix the file and line the failing hook names and re-run the hooks; never bypass a hook with `SKIP=` or `--no-verify` |

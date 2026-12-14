@@ -10,13 +10,13 @@ steps:
     that cannot complete.
   on_failure: Choose a creative name that no package index entry or organization repository holds; never
     generate on a lookup that cannot complete (`NAME_LOOKUP_OFFLINE`)
-- objective: Write the brief (`name`, `summary`, `kind`, the recipe block and the `joins`) and generate
+- objective: Write the brief (`name`, `summary`, `description`, `kind`, the recipe block and the `joins`) and generate
     the whole repository from it.
   command: python3 scripts/scaffold_connector.py --brief brief.yml --workspace workspace.yml --output-dir
     /path/to/output
-  verify: '`ls /path/to/output` lists the generated `<fleet>` repository with `pyproject.toml`, the package
+  verify: '`ls /path/to/output` lists the generated `<fleet>` repository with `pyproject.toml`, `uv.lock`, the package
     and `specs/`.'
-  on_failure: Fix the refusal the generator names (`BRIEF_*`, `PARENT_UNDECLARED`, `OVERLAP_*`) at the
+  on_failure: Fix the refusal the generator names (`BRIEF_*`, `PARENT_UNDECLARED`, `OVERLAP_*`, `LOCK_*`) at the
     path it cites; a refused brief writes nothing, and `OVERLAP_COVERED` names the connector to extend
     instead
 - objective: Check the generated repository name with the fleet naming rule.

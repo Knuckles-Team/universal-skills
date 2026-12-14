@@ -42,6 +42,8 @@ from __future__ import annotations
 import fnmatch
 import json
 import re
+import shutil
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -177,6 +179,41 @@ _OPERATION = {
         "body": {"type": "array", "items": {"type": "string"}},
         "fixed": {"type": "object"},
         "destructive": {"type": "boolean"},
+        "response": {"type": "object"},
+    },
+}
+
+#: A field path into a response body: dotted keys, `[]` after a key that holds a list.
+_FIELD_PATH = r"^[A-Za-z0-9_$-]+(\[\])?(\.[A-Za-z0-9_$-]+(\[\])?)*$"
+
+#: One record source of an upstream (US-CONNECTOR-BUILDER-R020.16 and R020.17).
+_SOURCE = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "record": _RECORD,
+        "list_operation": {"type": "string", "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"},
+        "id_field": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$"},
+        "fields": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {"pattern": "^[A-Za-z][A-Za-z0-9_]*$"},
+            "additionalProperties": {"type": "string", "pattern": _FIELD_PATH},
+        },
+        "records_path": {"type": "string", "pattern": _FIELD_PATH},
+        "instances": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "required": ["name"],
+                "additionalProperties": False,
+                "properties": {
+                    "name": {"type": "string", "pattern": "^" + _PREFIX_RE.pattern + "$"},
+                    "base_url_env": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
+                },
+            },
+        },
     },
 }
 
@@ -191,6 +228,7 @@ _UPSTREAM = {
         "token_env": {"type": "string"},
         "key_param": {"type": "string"},
         "record": _RECORD,
+        "sources": {"type": "array", "minItems": 1, "items": _SOURCE},
         "operations": {"type": "array", "minItems": 1, "items": _OPERATION},
     },
 }
@@ -253,15 +291,26 @@ _JOIN = {
     },
 }
 
+#: The package description (US-CONNECTOR-BUILDER-R020.15): one sentence on one line, no quote or
+#: backslash (it lands inside a TOML string), and never the placeholder the builder used to write.
+_DESCRIPTION = {
+    "type": "string",
+    "minLength": 20,
+    "maxLength": 240,
+    "pattern": r'^[^\n"\\]+\.$',
+    "not": {"pattern": "^MCP connector for "},
+}
+
 SCHEMA: dict[str, Any] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "connector brief",
     "type": "object",
-    "required": ["name", "summary", "kind", "joins"],
+    "required": ["name", "summary", "description", "kind", "joins"],
     "additionalProperties": False,
     "properties": {
         "name": {"type": "string", "pattern": "^" + _NAME_RE.pattern + "$"},
         "summary": {"type": "string", "minLength": 10},
+        "description": _DESCRIPTION,
         "kind": {"enum": ["rest", "cli"]},
         "upstreams": {"type": "array", "minItems": 1, "items": _UPSTREAM},
         "cli": _CLI,
@@ -412,6 +461,87 @@ def _record(raw: dict[str, Any], where: str, declared: Catalog) -> _Record:
     return _Record(cls, _label(cls), parents)
 
 
+@dataclass(frozen=True)
+class _Source:
+    """One declared record source of an upstream (US-CONNECTOR-BUILDER-R020.16/17)."""
+
+    record: _Record
+    tool: str
+    id_field: str
+    fields: dict[str, str]
+    records_path: str | None
+    ids: list[tuple[str, str]]  # (source id, instance environment), one per jurisdiction
+
+
+def _walk(schema: dict[str, Any], path: str) -> dict[str, Any] | None:
+    """The response-schema node `path` reaches, or None when the schema does not hold it.
+
+    A node without `properties` declares nothing about its keys and is walked through as
+    open; a key the schema lists is followed; a `[]` step needs a list with `items`.
+    """
+    node = schema
+    for step in path.split("."):
+        name, listed = (step[:-2], True) if step.endswith("[]") else (step, False)
+        properties = node.get("properties")
+        if properties is not None:
+            if name not in properties:
+                return None
+            node = properties[name]
+        if listed:
+            if node.get("type") != "array":
+                return None
+            node = node.get("items") or {}
+    return node
+
+
+def _sources_of(raw: dict[str, Any], upstream: _Upstream, where: str, declared: Catalog, n: dict[str, str]) -> list[_Source]:
+    """The record sources of one upstream: the brief's `sources:`, or the one default source
+    (the first GET read, `id_field` `id`). Each names its listing operation, its id field and
+    its record-field -> response-path map, validated against the operation's `response`
+    schema when the brief carries one, and repeats once per declared instance."""
+    names = {operation.name for operation in upstream.operations}
+    first_get = next((operation for operation in upstream.operations if operation.method == "GET"), upstream.operations[0])
+    out: list[_Source] = []
+    seen: set[str] = set()
+    for position, entry in enumerate(raw.get("sources") or [{}]):
+        at = f"{where}/sources/{position}"
+        record = _record(entry["record"], f"{at}/record", declared) if "record" in entry else upstream.record
+        list_name = str(entry.get("list_operation") or first_get.name)
+        if list_name not in names:
+            raise BriefError("BRIEF_INVALID", f"{at}/list_operation: {list_name!r} is not an operation of {upstream.prefix}")
+        id_field = str(entry.get("id_field") or "id")
+        fields = {str(key): str(value) for key, value in (entry.get("fields") or {id_field: id_field}).items()}
+        if id_field not in fields:
+            raise BriefError("BRIEF_INVALID", f"{at}/id_field: {id_field!r} is not a key of the fields map")
+        records_path = str(entry["records_path"]) if entry.get("records_path") else None
+        schema = next((op.get("response") for op in raw["operations"] if op["name"] == list_name and op.get("response")), None)
+        if schema is not None:
+            base = _walk(schema, records_path) if records_path else schema
+            if base is not None and base.get("type") == "array":
+                base = base.get("items") or {}
+            if base is None:
+                raise BriefError("BRIEF_INVALID", f"{at}/records_path: {records_path!r} is not in the response schema of {list_name}")
+            for field, path in fields.items():
+                if _walk(base, path) is None:
+                    raise BriefError("BRIEF_INVALID", f"{at}/fields/{field}: {path!r} is not in the response schema of {list_name}")
+        instances = entry.get("instances") or []
+        base_id = f"{upstream.prefix}_{snake(record.cls)}"
+        if instances:
+            ids = []
+            for instance in instances:
+                name = str(instance["name"])
+                env = str(instance.get("base_url_env") or f"{n['upper']}_{upstream.prefix.upper()}_{name.upper()}_BASE_URL")
+                ids.append((f"{base_id}_{name}", env))
+        else:
+            ids = [(base_id, upstream.url_env)]
+        for source_id, _env in ids:
+            if source_id in seen:
+                raise BriefError("BRIEF_INVALID", f"{at}: the source id {source_id!r} is declared twice")
+            seen.add(source_id)
+        out.append(_Source(record, f"{upstream.prefix}_{list_name}", id_field, fields, records_path, ids))
+    return out
+
+
 def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[str, Any]:
     """The validated brief model: names, operations, records, vectors and joins."""
     name = str(brief["name"])
@@ -504,21 +634,19 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
     # located by its first GET operation, or its first operation when it has no GET;
     # every CLI vector locates itself, on the command environment.
     located: list[tuple[str, str, str, str]] = []
-    for upstream in model["upstreams"]:
-        reads = [operation for operation in upstream.operations if operation.method == "GET"]
-        serve = reads[0] if reads else upstream.operations[0]
-        located.append(
-            (
-                f"{upstream.prefix}_{snake(upstream.record.cls)}",
-                f"{upstream.prefix}_{serve.name}",
-                upstream.record.cls,
-                upstream.url_env,
-            )
-        )
+    specs: dict[str, dict[str, Any]] = {}
+    for index, upstream in enumerate(model["upstreams"]):
+        for source in _sources_of(brief["upstreams"][index], upstream, f"/upstreams/{index}", declared, n):
+            if source.record is not upstream.record:
+                model["records"].append(source.record)
+            for source_id, instance in source.ids:
+                located.append((source_id, source.tool, source.record.cls, instance))
+                specs[source_id] = {"id_field": source.id_field, "fields": source.fields, "records_path": source.records_path}
     for vector in model["vectors"]:
         tool = f"{n['short_snake']}_{vector.name}"
         located.append((tool, tool, vector.record.cls, n["_command_env"]))
     model["located"] = located
+    model["source_specs"] = specs
     model["joins"] = _validate_joins(model, n, declared)
     return model
 
@@ -932,20 +1060,31 @@ def _init(n: dict[str, str], clients: list[str], getters: list[str], prefixes: l
     return "\n".join(parts)
 
 
+def _fields_literal(fields: dict[str, str]) -> str:
+    """The `fields` mapping in the shape ruff-format keeps at its eight-space indent."""
+    one = "{" + ", ".join(f"{json.dumps(k)}: {json.dumps(v)}" for k, v in fields.items()) + "}"
+    if len(one) + len("        fields=,") <= LINE_LIMIT:
+        return one
+    return "{\n" + "".join(f"            {json.dumps(k)}: {json.dumps(v)},\n" for k, v in fields.items()) + "        }"
+
+
 def _sources(n: dict[str, str], model: dict[str, Any]) -> str:
     """One declared source per located read (US-CONNECTOR-BUILDER-R020.12): the record class,
     `id_field=id` and the tool that serves it — every upstream and every CLI vector."""
     entries = []
     for source_id, tool, cls, _instance in model["located"]:
+        spec = model["source_specs"].get(source_id)
+        id_field = spec["id_field"] if spec else "id"
+        fields = spec["fields"] if spec else {"id": "id"}
+        options = f'        records_path={json.dumps(spec["records_path"])},\n' if spec and spec["records_path"] else ""
         entries.append(
             "    source_meta(\n"
             f'        tool="{tool}",\n'
             f'        source_id="{source_id}",\n'
             f'        record_type="{cls}",\n'
-            '        id_field="id",\n'
+            f"        id_field={json.dumps(id_field)},\n"
             f'        ontology_class="{cls}",\n'
-            '        fields={"id": "id"},\n'
-            "    ),"
+            f"        fields={_fields_literal(fields)},\n" + options + "    ),"
         )
     return (
         '"""Declared data sources: typed data the SDK reads with `load_declaration`."""\n\n'
@@ -1690,6 +1829,9 @@ def _readme(n: dict[str, str], model: dict[str, Any]) -> str:
     config: list[tuple[str, str, str]] = []
     for upstream in model["upstreams"]:
         config.append((f"`{upstream.url_env}`", "Endpoint", f"The {upstream.prefix} API base URL."))
+        for source_id, instance in (entry[0::3] for entry in model["located"] if entry[0].startswith(upstream.prefix + "_")):
+            if instance != upstream.url_env:
+                config.append((f"`{instance}`", "Endpoint", f"The base URL of the `{source_id}` instance."))
         if upstream.auth == "bearer":
             config.append((f"`{upstream.token_env}`", "Credential (server-side only)", "The bearer token the SDK sends; replace the scheme in `auth.py` to match the provider."))
         elif upstream.auth == "api_key":
@@ -1758,12 +1900,14 @@ def _readme(n: dict[str, str], model: dict[str, Any]) -> str:
 # --- The tree and the write path -------------------------------------------------------
 
 
-def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | None = None) -> dict[str, str]:
+def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | None = None, regenerate: bool = False) -> dict[str, str]:
     """Every generated file as relative path -> text, from one validated brief.
 
     Before the brief renders, the overlap search refuses a connector the fleet
     already covers (US-CONNECTOR-BUILDER-R020.9) and the two name lookups refuse
-    a taken or uncheckable name (US-CONNECTOR-BUILDER-R020.2).
+    a taken or uncheckable name (US-CONNECTOR-BUILDER-R020.2). `regenerate` renders the
+    tree of a repository the organization already holds (US-CONNECTOR-BUILDER-R020.18): the
+    name is its own, so the overlap search and the two name lookups do not run.
     """
     declared = load_catalog(catalog)
     n = _names(brief)
@@ -1775,8 +1919,9 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
     n["_timeout_env"] = str(recipe.get("timeout_env") or f"{n['upper']}_TIMEOUT")
     n["_timeout"] = int(recipe.get("timeout", 60))
     model = _model(brief, n, declared)
-    require_free(workspace, str(brief["name"]), tuple(record.cls for record in model["records"]))
-    _check_fleet(n["fleet"])
+    if not regenerate:
+        require_free(workspace, str(brief["name"]), tuple(record.cls for record in model["records"]))
+        _check_fleet(n["fleet"])
     cli = not model["upstreams"]
     n["clients"] = "Api" if cli else ", ".join(upstream.client for upstream in model["upstreams"])
     n["joins"] = str(len(model["joins"]))
@@ -1787,6 +1932,8 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
     if not cli:
         deps.insert(1, f'"httpx>={HTTPX_FLOOR}"')
     pyproject = PYPROJECT.format(**n).replace(
+        f'description = "MCP connector for {n["Display"]}."', f'description = "{brief["description"]}"'
+    ).replace(
         f'dependencies = ["scion-sdk[mcp]>={SDK_FLOOR},<{SDK_CAP}"]',
         "dependencies = [" + ", ".join(deps) + "]",
     )
@@ -1887,3 +2034,34 @@ def scaffold(brief_path: Path, output_dir: Path, catalog: Path | None = None, wo
         written.append(path)
     return fleet, written
 
+
+
+# --- The lockfile (US-CONNECTOR-BUILDER-R020.14) -------------------------------------
+
+
+def _uv(repo: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+    """One `uv` call in the generated repository; a missing executable refuses."""
+    uv = shutil.which("uv")
+    if uv is None:
+        raise BriefError("LOCK_UNAVAILABLE", "uv is not installed: the generated repository cannot ship its uv.lock")
+    return subprocess.run([uv, *arguments], cwd=repo, capture_output=True, text=True, timeout=600, check=False)
+
+
+def check_lock(repo: Path) -> None:
+    """Refuse a generated repository whose `uv.lock` is absent or stale.
+
+    The organization pipeline runs `uv sync --frozen`, which fails on both.
+    """
+    if not (repo / "uv.lock").is_file():
+        raise BriefError("LOCK_ABSENT", f"{repo}: uv.lock is absent; the pipeline's `uv sync --frozen` has nothing to install")
+    run = _uv(repo, "lock", "--check")
+    if run.returncode != 0:
+        raise BriefError("LOCK_STALE", f"{repo}: uv.lock does not match pyproject.toml: {(run.stdout + run.stderr).strip()}")
+
+
+def lock(repo: Path) -> None:
+    """The step after scaffolding: write the repository's `uv.lock`, then validate it."""
+    run = _uv(repo, "lock")
+    if run.returncode != 0:
+        raise BriefError("LOCK_FAILED", f"{repo}: uv lock failed: {(run.stdout + run.stderr).strip()}")
+    check_lock(repo)

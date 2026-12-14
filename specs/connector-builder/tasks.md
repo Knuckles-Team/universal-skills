@@ -69,3 +69,9 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T065 US-CONNECTOR-BUILDER-R020.9 The brief step refuses a connector the fleet already covers.
 - [ ] T066 US-CONNECTOR-BUILDER-R022 The generated README opens with the front-door header: the three pointers as badges or links after the title, the fleet regeneration command, and the gate refusal when a generated README loses the header.
 - [ ] T067 US-CONNECTOR-BUILDER-R020.10 The generated tree is hook-clean at any brief width, and its ignore list keeps build artifacts out.
+- [ ] T068 US-CONNECTOR-BUILDER-R020.14 The one-shot flow ships `uv.lock`, and validation refuses an absent or stale lock.
+- [ ] T069 US-CONNECTOR-BUILDER-R020.15 The package description comes from the brief.
+- [ ] T070 US-CONNECTOR-BUILDER-R020.16 The brief declares typed record sources.
+- [ ] T071 US-CONNECTOR-BUILDER-R020.17 A source repeats once per declared instance.
+- [ ] T072 US-CONNECTOR-BUILDER-R020.18 Regenerate mode renders a brief into a repository the organization holds.
+- [ ] T073 US-CONNECTOR-BUILDER-R020.19 Regeneration keeps every hand-filed spec row.

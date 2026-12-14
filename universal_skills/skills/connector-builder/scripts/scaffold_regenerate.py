@@ -1,0 +1,109 @@
+"""Regenerate an owned connector repository from its brief (US-CONNECTOR-BUILDER-R020.18/19).
+
+    python3 scaffold_connector.py --brief brief.yml --regenerate /path/to/existing/<fleet>
+
+The plain `--brief` mode refuses a name the organization already holds. Regeneration is
+the mode for a repository the organization holds and the brief generated: it renders the
+whole tree again and writes it into the existing checkout.
+
+* Generated files are refreshed to the rendered text; a repeat run writes identical bytes.
+* The generator owns only the rows it generates (US-CONNECTOR-BUILDER-R020.19). In every
+  `specs/` file the rows the brief renders are refreshed in place and every other row —
+  one filed by hand after generation — is kept, at its place after the row it followed.
+  A regeneration never drops a row.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+import scaffold_brief
+from scaffold_brief import BriefError
+
+#: A row line and its key: a requirement or failure-mode table row (`| `ID` |`), a test-spec row
+#: (`| T-001 | `ID` |`) and a task (`- [ ] T001 ID`). A test or task carries the row it binds in
+#: its key, so a hand-filed row that reuses a number is a different row, never an overwrite.
+_ROW = (
+    re.compile(r"^\| (`[^`]+`) \|"),
+    re.compile(r"^\| (T-\d+ \| `[^`]+`) \|"),
+    re.compile(r"^- \[.\] (T\d+ \S+) "),
+)
+
+
+def _key(line: str) -> str | None:
+    for shape, pattern in enumerate(_ROW):
+        found = pattern.match(line)
+        if found:
+            return f"{shape}:{found.group(1)}"
+    return None
+
+
+def merge_rows(existing: str, generated: str) -> str:
+    """`generated` with every row of `existing` it does not render kept after the row it followed."""
+    owned = {key for line in generated.splitlines() if (key := _key(line))}
+    after: dict[str | None, list[str]] = {}
+    anchor: str | None = None
+    for line in existing.splitlines():
+        key = _key(line)
+        if key is None:
+            continue
+        if key in owned:
+            anchor = key
+        else:
+            after.setdefault(anchor, []).append(line)
+    leading = after.pop(None, [])
+    result: list[str] = []
+    for line in generated.splitlines():
+        key = _key(line)
+        if key is not None:
+            result += leading
+            leading = []
+        result.append(line)
+        if key is not None:
+            result += after.pop(key, [])
+    if leading:
+        after[None] = leading
+    # A kept row whose anchor the new rendering no longer holds goes after the last row of its file.
+    leftovers = [row for rows in after.values() for row in rows]
+    if leftovers:
+        last = max((i for i, line in enumerate(result) if _key(line)), default=len(result) - 1)
+        result[last + 1 : last + 1] = leftovers
+    return "\n".join(result) + "\n"
+
+
+def _require_held(fleet: str, repo: Path) -> None:
+    """The one check regeneration keeps from the name step: the target is a checkout of a
+    repository the organization holds. The name is the repository's own, so a taken name is
+    the expected answer; a free name or a lookup that cannot complete refuses."""
+    pyproject = repo / "pyproject.toml"
+    if not pyproject.is_file() or f'name = "{fleet}"' not in pyproject.read_text(encoding="utf-8"):
+        raise BriefError("REGENERATE_TARGET", f"{repo} is not a checkout of {fleet}: its pyproject.toml does not name it")
+    found = scaffold_brief._probe(scaffold_brief.ORG_URL.format(fleet=fleet))
+    if found == "offline":
+        raise BriefError("NAME_LOOKUP_OFFLINE", "the lookup on the organization repositories cannot complete; refusing to guess")
+    if found != "taken":
+        raise BriefError(
+            "REGENERATE_NOT_HELD",
+            f"{fleet} is not held on the organization repositories: generate it with --brief alone",
+        )
+
+
+def regenerate(brief_path: Path, repo: Path, catalog: Path | None = None) -> tuple[str, list[Path]]:
+    """Render the brief's tree into the existing checkout; return the files that changed."""
+    brief: dict[str, Any] = scaffold_brief.load(brief_path)
+    fleet = str(brief["name"]) + "-connector"
+    _require_held(fleet, repo)
+    files = scaffold_brief.tree(brief, catalog, None, regenerate=True)
+    changed: list[Path] = []
+    for rel, text in files.items():
+        path = repo / rel
+        if rel.startswith("specs/") and path.is_file():
+            text = merge_rows(path.read_text(encoding="utf-8"), text)
+        if path.is_file() and path.read_text(encoding="utf-8") == text:
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        changed.append(path)
+    return fleet, changed
