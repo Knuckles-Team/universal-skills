@@ -38,7 +38,7 @@ One YAML document is the whole input: the creative `name` (the fleet name is
 `<creative-name>-connector`, PIPE-CONNSPEC-R192), a `summary`, a `description` (the
 package description: one sentence, one line, ending in a full stop, saying what
 the connector reaches, with no quotation mark), the `kind`
-(`rest` or `cli`), the recipe block (`upstreams:` for REST, `cli:` for a CLI)
+(`rest`, `cli` or `mixed` — both recipe blocks, R030), the recipe block (`upstreams:` for REST, `cli:` for a CLI)
 and the fleet `joins:` — at least three joins, at least two distinct other
 fleet connectors, every record class joined, every join property ranging onto
 a declared core class. The schema validates it; every violation refuses with
@@ -81,6 +81,12 @@ rows by its `columns` map of `int`, `float`, `bool` or `str`) or `text/plain`
 refuse with `INVALID_ARGUMENT` before any request (R024, R027, R028). Tool names
 follow the SDK: a prefix an operation name already starts with is not doubled
 (R026).
+
+A CLI recipe declares one `command`, or named `binaries:` (each a `command` and
+an optional `command_env`) with each vector naming its `binary`; a vector's
+`report` (`junit`, or `json` with `cases`, `name` and `status`) makes a test runner
+return one `pass`/`fail`/`error`/`skipped` verdict per case, read from the
+report file only (R029).
 
 A complete `kind: rest` brief:
 

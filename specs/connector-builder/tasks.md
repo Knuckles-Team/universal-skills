@@ -81,3 +81,5 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T077 US-CONNECTOR-BUILDER-R026 The contract tool name is derived the way the SDK serves it.
 - [ ] T078 US-CONNECTOR-BUILDER-R027 The brief declares argument guards that refuse before any request.
 - [ ] T079 US-CONNECTOR-BUILDER-R028 An operation decodes the response media type it documents.
+- [ ] T080 US-CONNECTOR-BUILDER-R029 A CLI brief runs several named binaries and reads structured reports.
+- [ ] T081 US-CONNECTOR-BUILDER-R030 One connector may reach both an HTTP service and a local toolchain.

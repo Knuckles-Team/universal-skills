@@ -22,7 +22,7 @@ import scaffold_connector
 import scaffold_regenerate
 from scaffold_brief import BriefError
 
-from test_connector_builder_brief import CATALOG, WORKSPACE, _rest_brief, _write
+from test_connector_builder_brief import CATALOG, WORKSPACE, _cli_brief, _rest_brief, _write
 
 FAKE_UV = """#!/bin/sh
 # Stand-in for uv: `lock` writes uv.lock, `lock --check` fails when the lock is marked stale.
@@ -455,3 +455,178 @@ def test_a_malformed_guard_or_media_declaration_refuses_naming_the_operation(tmp
             scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "g.yml", brief)), CATALOG, WORKSPACE)
         assert refused.value.code == "BRIEF_INVALID"
         assert needle in str(refused.value) or needle == "oneOf", needle
+
+
+def _runner_brief() -> dict[str, object]:
+    """A CLI brief with two named binaries and one vector per report format."""
+    brief = _cli_brief()
+    brief["name"] = "noaa-hazards"
+    brief["cli"] = {
+        "binaries": {
+            "sim": {"command": "ngspice"},
+            "check": {"command": "pytest", "command_env": "HAZARDS_CHECK_BIN"},
+        },
+        "timeout": 30,
+        "vectors": [
+            {
+                "name": "run_batch",
+                "arguments": ["circuit"],
+                "inputs": {"circuit.sp": "circuit"},
+                "args": ["-c", "{circuit}"],
+                "binary": "sim",
+                "artifacts": ["*.raw"],
+                "record": {"class": "SimulationRun", "parent": "Artifact"},
+            },
+            {
+                "name": "run_junit_suite",
+                "arguments": [],
+                "args": ["--junitxml=results.xml"],
+                "binary": "check",
+                "report": {"format": "junit", "file": "results.xml"},
+                "record": {"class": "ModelCard", "parent": "Document"},
+            },
+            {
+                "name": "run_json_suite",
+                "arguments": [],
+                "args": ["--report=results.json"],
+                "binary": "check",
+                "report": {"format": "json", "file": "results.json", "cases": "tests", "name": "id", "status": "outcome"},
+                "record": {"class": "ModelCard", "parent": "Document"},
+            },
+        ],
+    }
+    return brief
+
+
+def _cli_module(repo: Path, name: str = "api_client"):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(f"generated_cli_{name}_{abs(hash(repo))}", repo / f"noaa_hazards_connector/{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _fake(path: Path, body: str) -> str:
+    path.write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8")
+    path.chmod(0o755)
+    return str(path)
+
+
+# spec: US-CONNECTOR-BUILDER-R029
+def test_a_cli_brief_runs_several_named_binaries_each_with_its_own_setting(tmp_path, monkeypatch):
+    repo = _generate(tmp_path, _runner_brief())
+    api = _cli_module(repo).Api()
+    record = tmp_path / "who.txt"
+    monkeypatch.setenv("RECORD_PATH", str(record))
+    monkeypatch.setenv("NOAA_HAZARDS_SIM_COMMAND", _fake(tmp_path / "sim-fake", 'echo sim > "$RECORD_PATH"'))
+    monkeypatch.setenv("HAZARDS_CHECK_BIN", _fake(tmp_path / "check-fake", 'echo check > "$RECORD_PATH"'))
+    api.run_batch("x")
+    assert record.read_text().strip() == "sim"
+    with pytest.raises(Exception) as junit_missing:  # the check fake writes no report
+        api.run_junit_suite()
+    assert record.read_text().strip() == "check"
+    assert junit_missing.value.reason == "REPORT_INVALID"
+    readme = (repo / "README.md").read_text(encoding="utf-8")
+    assert "`NOAA_HAZARDS_SIM_COMMAND`" in readme
+    assert "`HAZARDS_CHECK_BIN`" in readme
+    locations = (repo / "noaa_hazards_connector/contracts/_locations.py").read_text(encoding="utf-8")
+    assert '"HAZARDS_CHECK_BIN"' in locations
+    assert '"NOAA_HAZARDS_SIM_COMMAND"' in locations
+
+
+# spec: US-CONNECTOR-BUILDER-R029
+def test_a_structured_report_maps_to_one_verdict_per_case_and_free_text_is_never_read(tmp_path, monkeypatch):
+    repo = _generate(tmp_path, _runner_brief())
+    api = _cli_module(repo).Api()
+    junit = (
+        '<testsuite><testcase classname="a.B" name="ok"/>'
+        '<testcase classname="a.B" name="bad"><failure message="x"/></testcase>'
+        '<testcase classname="a.B" name="boom"><error message="x"/></testcase>'
+        '<testcase classname="a.B" name="later"><skipped/></testcase></testsuite>'
+    )
+    monkeypatch.setenv("NOAA_HAZARDS_SIM_COMMAND", _fake(tmp_path / "sim-fake", "true"))
+    monkeypatch.setenv("HAZARDS_CHECK_BIN", _fake(tmp_path / "check-fake", f"echo 'FAILED everything' ; printf '%s' '{junit}' > results.xml"))
+    result = api.run_junit_suite()
+    assert [(case["name"], case["verdict"]) for case in result["cases"]] == [
+        ("a.B.ok", "pass"),
+        ("a.B.bad", "fail"),
+        ("a.B.boom", "error"),
+        ("a.B.later", "skipped"),
+    ]
+    assert "FAILED" in result["stdout"]
+    document = '{"tests": [{"id": "t1", "outcome": "passed"}, {"id": "t2", "outcome": "failed"}, {"id": "t3", "outcome": "weird"}]}'
+    monkeypatch.setenv("HAZARDS_CHECK_BIN", _fake(tmp_path / "check-fake", f"printf '%s' '{document}' > results.json"))
+    verdicts = [(case["name"], case["verdict"]) for case in api.run_json_suite()["cases"]]
+    assert verdicts == [("t1", "pass"), ("t2", "fail"), ("t3", "error")]
+    monkeypatch.setenv("HAZARDS_CHECK_BIN", _fake(tmp_path / "check-fake", "printf '%s' '<broken' > results.xml"))
+    with pytest.raises(Exception) as bad:
+        api.run_junit_suite()
+    assert bad.value.reason == "REPORT_INVALID"
+
+
+# spec: US-CONNECTOR-BUILDER-R029
+def test_binaries_and_reports_are_validated_and_the_tree_is_hook_clean(tmp_path):
+    for mutate, needle in (
+        (lambda cli: cli["vectors"][0].update({"binary": "nope"}), "binary"),
+        (lambda cli: cli["vectors"][0].pop("binary"), "binary"),
+        (lambda cli: cli["vectors"][1]["report"].update({"cases": "x"}), "BRIEF_INVALID"),
+        (lambda cli: cli["vectors"][2]["report"].pop("status"), "BRIEF_INVALID"),
+        (lambda cli: cli.update({"command": "x"}), "BRIEF_INVALID"),
+    ):
+        brief = _runner_brief()
+        mutate(brief["cli"])
+        with pytest.raises(BriefError) as refused:
+            scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "r.yml", brief)), CATALOG, WORKSPACE)
+        assert needle in str(refused.value), needle
+    repo = _generate(tmp_path, _runner_brief())
+    assert "defusedxml" in (repo / "pyproject.toml").read_text(encoding="utf-8")
+    for arguments in (("format", "--diff"), ("check",)):
+        run = subprocess.run(["uvx", "ruff@0.16.0", *arguments, "."], cwd=repo, capture_output=True, text=True, timeout=600, check=False)
+        assert run.returncode == 0, f"ruff {arguments[0]}: {run.stdout + run.stderr}"
+
+
+def _mixed_brief() -> dict[str, object]:
+    """One connector that reaches an HTTP service and a local toolchain."""
+    brief = _rest_brief()
+    brief["kind"] = "mixed"
+    brief["cli"] = {
+        "command": "ngspice",
+        "vectors": [
+            {
+                "name": "run_batch",
+                "arguments": ["circuit"],
+                "inputs": {"circuit.sp": "circuit"},
+                "args": ["-c", "{circuit}"],
+                "artifacts": ["*.raw"],
+                "record": {"class": "SimulationRun", "parent": "Artifact"},
+            }
+        ],
+    }
+    brief["joins"][0]["properties"].append({"name": "producedArtifact", "domain": "SimulationRun", "range": "Artifact"})
+    return brief
+
+
+# spec: US-CONNECTOR-BUILDER-R030
+def test_a_mixed_brief_generates_a_rest_section_and_a_cli_section_that_pass_their_own_tests(tmp_path):
+    repo = _generate(tmp_path, _mixed_brief())
+    pkg = repo / "noaa_hazards_connector"
+    assert (pkg / "api_client.py").is_file() and (pkg / "cli_client.py").is_file()
+    assert (repo / "tests/test_cli_client.py").is_file()
+    init = (pkg / "__init__.py").read_text(encoding="utf-8")
+    assert "from .cli_client import NoaaHazardsCli" in init
+    assert '"prefix": "noaa_hazards"' in init or 'tool_prefix="noaa_hazards"' in init
+    assert "get_cli_client" in (pkg / "auth.py").read_text(encoding="utf-8")
+    sources = (pkg / "connector_sources.py").read_text(encoding="utf-8")
+    assert 'record_type="SimulationRun"' in sources
+    assert 'record_type="BuoyStation"' in sources
+    run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--deselect", "::connector_conformance::version_from_metadata", "tests"], cwd=repo, capture_output=True, text=True, timeout=600, check=False)
+    assert run.returncode == 0, run.stdout[-3000:] + run.stderr[-1500:]
+    for arguments in (("format", "--diff"), ("check",)):
+        lint = subprocess.run(["uvx", "ruff@0.16.0", *arguments, "."], cwd=repo, capture_output=True, text=True, timeout=600, check=False)
+        assert lint.returncode == 0, f"ruff {arguments[0]}: {lint.stdout + lint.stderr}"
+    with pytest.raises(BriefError):
+        brief = _mixed_brief()
+        del brief["cli"]
+        scaffold_brief.load(_write(tmp_path, "m.yml", brief))

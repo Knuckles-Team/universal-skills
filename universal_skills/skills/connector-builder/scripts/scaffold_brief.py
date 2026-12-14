@@ -105,6 +105,7 @@ CONTRACTS_CAP = 300
 #: the way the scion-sdk pins them.
 HTTPX_FLOOR = "0.29.0"
 RDFLIB_FLOOR = "7.6.0"
+DEFUSEDXML_FLOOR = "0.7.1"
 
 #: The samples of the generated tests: one value per argument type.
 _SAMPLES = {"str": "x", "int": 1, "float": 1.0, "bool": True, "list[Any]": [], "dict[str, Any]": {}, "Any": "x"}
@@ -127,6 +128,7 @@ _CLI_REFUSAL_WHEN = {
     "CLI_NOT_FOUND": "the executable is not on PATH",
     "INVALID_ARGUMENT": "an argument is empty",
     "TIMEOUT": "the run exceeded its bound",
+    "REPORT_INVALID": "the report is missing or unreadable",
 }
 
 
@@ -263,11 +265,41 @@ _UPSTREAM = {
     },
 }
 
+#: A structured report a test runner writes into the sandbox: one verdict per case, never read
+#: from free text (US-CONNECTOR-BUILDER-R029).
+_REPORT = {
+    "type": "object",
+    "required": ["format", "file"],
+    "additionalProperties": False,
+    "properties": {
+        "format": {"enum": ["junit", "json"]},
+        "file": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
+        "cases": {"type": "string", "pattern": "^[A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)*$"},
+        "name": {"type": "string", "pattern": "^[A-Za-z0-9_]+$"},
+        "status": {"type": "string", "pattern": "^[A-Za-z0-9_]+$"},
+    },
+    "if": {"properties": {"format": {"const": "json"}}},
+    "then": {"required": ["name", "status"]},
+    "else": {"not": {"anyOf": [{"required": ["cases"]}, {"required": ["name"]}, {"required": ["status"]}]}},
+}
+
+_BINARY = {
+    "type": "object",
+    "required": ["command"],
+    "additionalProperties": False,
+    "properties": {
+        "command": {"type": "string", "minLength": 1},
+        "command_env": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
+    },
+}
+
 _VECTOR = {
     "type": "object",
     "required": ["name", "arguments", "args", "record"],
     "additionalProperties": False,
     "properties": {
+        "binary": {"type": "string", "pattern": "^" + _PREFIX_RE.pattern + "$"},
+        "report": _REPORT,
         "name": {"type": "string", "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"},
         "summary": {"type": "string"},
         "arguments": {"type": "array", "items": {"type": "string", "pattern": "^" + _PREFIX_RE.pattern + "$"}},
@@ -280,11 +312,13 @@ _VECTOR = {
 
 _CLI = {
     "type": "object",
-    "required": ["command", "vectors"],
+    "required": ["vectors"],
     "additionalProperties": False,
+    "oneOf": [{"required": ["command"]}, {"required": ["binaries"]}],
     "properties": {
         "command": {"type": "string", "minLength": 1},
         "command_env": {"type": "string"},
+        "binaries": {"type": "object", "minProperties": 1, "propertyNames": {"pattern": "^" + _PREFIX_RE.pattern + "$"}, "additionalProperties": _BINARY},
         "timeout": {"type": "integer", "minimum": 1, "default": 60},
         "timeout_env": {"type": "string"},
         "vectors": {"type": "array", "minItems": 1, "items": _VECTOR},
@@ -341,7 +375,7 @@ SCHEMA: dict[str, Any] = {
         "name": {"type": "string", "pattern": "^" + _NAME_RE.pattern + "$"},
         "summary": {"type": "string", "minLength": 10},
         "description": _DESCRIPTION,
-        "kind": {"enum": ["rest", "cli"]},
+        "kind": {"enum": ["rest", "cli", "mixed"]},
         "upstreams": {"type": "array", "minItems": 1, "items": _UPSTREAM},
         "cli": _CLI,
         "joins": {"type": "array", "minItems": 3, "items": _JOIN},
@@ -349,6 +383,7 @@ SCHEMA: dict[str, Any] = {
     "allOf": [
         {"if": {"properties": {"kind": {"const": "rest"}}}, "then": {"required": ["upstreams"]}},
         {"if": {"properties": {"kind": {"const": "cli"}}}, "then": {"required": ["cli"]}},
+        {"if": {"properties": {"kind": {"const": "mixed"}}}, "then": {"required": ["upstreams", "cli"]}},
     ],
 }
 
@@ -460,6 +495,8 @@ class _Vector:
     args: tuple[str, ...]
     artifacts: tuple[str, ...]
     record: _Record
+    binary: str | None = None
+    report: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -572,6 +609,15 @@ def _sources_of(raw: dict[str, Any], upstream: _Upstream, where: str, declared: 
     return out
 
 
+def _report_tuple(raw: dict[str, Any] | None) -> tuple[str, ...] | None:
+    """The report declaration as the tuple the generated `_run` receives."""
+    if not raw:
+        return None
+    if raw["format"] == "junit":
+        return ("junit", str(raw["file"]))
+    return ("json", str(raw["file"]), str(raw.get("cases", "")), str(raw["name"]), str(raw["status"]))
+
+
 def _check_media_and_guards(operation: Operation, where: str) -> None:
     """The documented reply type and the argument guards of one operation must be well formed."""
     if operation.columns and operation.media != "csv":
@@ -666,6 +712,15 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
             for held in re.findall(r"\{([^{}]*)\}", str(token)):
                 if held not in arguments:
                     raise BriefError("BRIEF_INVALID", f"{where}/args: {{{held}}} is not one of the arguments")
+        binary = str(raw["binary"]) if raw.get("binary") else None
+        binaries = n["_binaries"]
+        if binaries and binary is None and len(binaries) > 1:
+            raise BriefError("BRIEF_INVALID", f"{where}/binary: the brief declares {len(binaries)} binaries; the vector names one")
+        if binaries and binary is None:
+            binary = next(iter(binaries))
+        if binary is not None and binary not in binaries:
+            raise BriefError("BRIEF_INVALID", f"{where}/binary: {binary!r} is not one of the brief's binaries")
+        report = _report_tuple(raw.get("report"))
         record = _record(raw["record"], f"{where}/record", declared)
         model["vectors"].append(
             _Vector(
@@ -676,6 +731,8 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
                 args=tuple(str(token) for token in raw["args"]),
                 artifacts=tuple(str(pattern) for pattern in raw.get("artifacts", [])),
                 record=record,
+                binary=binary,
+                report=report,
             )
         )
         model["records"].append(record)
@@ -696,7 +753,8 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
                 specs[source_id] = {"id_field": source.id_field, "fields": source.fields, "records_path": source.records_path}
     for vector in model["vectors"]:
         tool = f"{tool_name(n['short_snake'], vector.name)}"
-        located.append((tool, tool, vector.record.cls, n["_command_env"]))
+        env = n["_binaries"][vector.binary][0] if vector.binary else n["_command_env"]
+        located.append((tool, tool, vector.record.cls, env))
     model["located"] = located
     model["source_specs"] = specs
     model["joins"] = _validate_joins(model, n, declared)
@@ -954,8 +1012,85 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
     return "\n".join(parts) + "\n"
 
 
-def _cli_api_client(n: dict[str, str], vectors: list[_Vector]) -> str:
-    """One method per vector: the vector is built from the arguments, the run is bounded and sandboxed."""
+def _report_helpers(kinds: set[str]) -> list[str]:
+    """The decoders of the structured reports the brief's vectors declare: one verdict per case,
+    read from the report file the runner wrote, never from its output text (R029)."""
+    out: list[str] = []
+    if "junit" in kinds:
+        out += [
+            "def _junit_case(case: Any) -> dict[str, str]:",
+            '    """One JUnit test case as its verdict: pass unless it holds a failure, an error or a skip."""',
+            '    verdict = "pass"',
+            '    for tag, held in (("failure", "fail"), ("error", "error"), ("skipped", "skipped")):',
+            "        if case.find(tag) is not None:",
+            "            verdict = held",
+            "            break",
+            '    name = f"{case.get(\'classname\', \'\')}.{case.get(\'name\', \'\')}".strip(".")',
+            '    return {"name": name, "verdict": verdict}',
+            "",
+            "",
+        ]
+    if "json" in kinds:
+        out += [
+            "_VERDICTS = {",
+            '    "pass": "pass",',
+            '    "passed": "pass",',
+            '    "ok": "pass",',
+            '    "fail": "fail",',
+            '    "failed": "fail",',
+            '    "failure": "fail",',
+            '    "error": "error",',
+            '    "skip": "skipped",',
+            '    "skipped": "skipped",',
+            "}",
+            "",
+            "",
+        ]
+    out += [
+        "def _cases(root: Path, report: tuple[str, ...] | None) -> list[dict[str, str]]:",
+        '    """One verdict per test case, read from the structured report the runner wrote."""',
+        "    if report is None:",
+        "        return []",
+        "    path = root / report[1]",
+        "    try:",
+    ]
+    if "junit" in kinds:
+        out += [
+            '        if report[0] == "junit":',
+            "            return [",
+            "                _junit_case(case)",
+            '                for case in ElementTree.parse(path).getroot().iter("testcase")',
+            "            ]",
+        ]
+    if "json" in kinds:
+        out += [
+            '        found = json.loads(path.read_text(encoding="utf-8"))',
+            '        for step in filter(None, report[2].split(".")):',
+            "            found = found[step]",
+            "        return [",
+            "            {",
+            '                "name": str(item[report[3]]),',
+            '                "verdict": _VERDICTS.get(str(item[report[4]]).lower(), "error"),',
+            "            }",
+            "            for item in found",
+            "        ]",
+        ]
+    else:
+        out += ['        raise ValueError("no report format")']
+    catch = "(OSError, ValueError, KeyError, TypeError, ElementTree.ParseError)" if "junit" in kinds else "(OSError, ValueError, KeyError, TypeError)"
+    out += [f"    except {catch}:"]
+    out += _raise_refusal("        ", "REPORT_INVALID", _CLI_REFUSAL_WHEN["REPORT_INVALID"], chained=True)
+    out += ["", ""]
+    return out
+
+
+def _cli_api_client(n: dict[str, str], vectors: list[_Vector], class_name: str = "Api") -> str:
+    """One method per vector: the vector is built from the arguments, the run is bounded and sandboxed.
+
+    With `binaries:` the run names the binary its vector uses (R029); a vector with a `report:`
+    returns one verdict per case read from that structured report."""
+    binaries = n["_binaries"]
+    reports = {vector.report[0] for vector in vectors if vector.report}
     parts = [
         f'"""The {n["Display"]} CLI vectors, generated from the connector brief.',
         "",
@@ -964,12 +1099,14 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector]) -> str:
         "artifact patterns from the sandbox into the result.",
         '"""',
         "",
+        *(["import json"] if "json" in reports else []),
         "import shutil",
         "import subprocess",
         "import tempfile",
         "from pathlib import Path",
         "from typing import Any",
         "",
+        *(["from defusedxml import ElementTree"] if "junit" in reports else []),
         "from scion_sdk.config import setting",
         "from scion_sdk.exceptions import RefusalError",
         "",
@@ -984,17 +1121,41 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector]) -> str:
             "",
             "",
         ]
+    if reports:
+        parts += _report_helpers(reports)
+    if binaries:
+        parts += [
+            "def _command(binary: str) -> str:",
+            '    """The executable of one named binary, from its setting with the brief\'s default."""',
+            "    names = {",
+            *[f'        {json.dumps(key)}: setting("{env}", {json.dumps(default)}),' for key, (env, default) in binaries.items()],
+            "    }",
+            "    name = names[binary]",
+        ]
+    else:
+        parts += [
+            "def _command() -> str:",
+            '    """The executable name, from the setting with the brief\'s default."""',
+            f'    name = setting("{n["_command_env"]}", {json.dumps(n["_cli"])})',
+        ]
     parts += [
-        "def _command() -> str:",
-        '    """The executable name, from the setting with the brief\'s default."""',
-        f'    name = setting("{n["_command_env"]}", {json.dumps(n["_cli"])})',
         "    if shutil.which(name) is None:",
         '        raise RefusalError("CLI_NOT_FOUND", f"the executable {name!r} is not on PATH")',
         "    return name",
         "",
         "",
         "def _run(",
-        "    vector: list[str], inputs: dict[str, str], artifacts: tuple[str, ...]",
+        *(
+            [
+                *(["    binary: str,"] if binaries else []),
+                "    vector: list[str],",
+                "    inputs: dict[str, str],",
+                "    artifacts: tuple[str, ...],",
+                *(["    report: tuple[str, ...] | None = None,"] if reports else []),
+            ]
+            if binaries or reports
+            else ["    vector: list[str], inputs: dict[str, str], artifacts: tuple[str, ...]"]
+        ),
         ") -> dict[str, Any]:",
         '    """One bounded run in the sandbox the run creates; the artifacts come back by name."""',
         f'    bound = setting("{n["_timeout_env"]}", {n["_timeout"]})',
@@ -1004,7 +1165,7 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector]) -> str:
         '            (root / file).write_text(text, encoding="utf-8")',
         "        try:",
         "            done = subprocess.run(",
-        "                [_command(), *vector],",
+        f"                [_command({'binary' if binaries else ''}), *vector],",
         "                cwd=root,",
         "                timeout=bound,",
         "                capture_output=True,",
@@ -1027,10 +1188,24 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector]) -> str:
         "        for pattern in artifacts:",
         "            for path in sorted(root.glob(pattern)):",
         '                found[path.name] = path.read_text(encoding="utf-8", errors="replace")',
-        '        return {"exit_code": done.returncode, "stdout": done.stdout, "artifacts": found}',
+    ]
+    if reports:
+        parts += [
+            "        result = {",
+            '            "exit_code": done.returncode,',
+            '            "stdout": done.stdout,',
+            '            "artifacts": found,',
+            "        }",
+            "        if report is not None:",
+            '            result["cases"] = _cases(root, report)',
+            "        return result",
+        ]
+    else:
+        parts += ['        return {"exit_code": done.returncode, "stdout": done.stdout, "artifacts": found}']
+    parts += [
         "",
         "",
-        "class Api:",
+        f"class {class_name}:",
         f'    """One method per {n["Display"]} CLI vector."""',
     ]
     for vector in vectors:
@@ -1040,6 +1215,8 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector]) -> str:
             parts += _argument_call("        ", argument)
         items = [_vector_item(token, vector.arguments) for token in vector.args]
         parts.append("        return _run(")
+        if binaries:
+            parts.append(f"            {json.dumps(vector.binary)},")
         parts += _collection("            ", "[", items, "],")
         pairs = [f"{json.dumps(file)}: {argument}" for file, argument in vector.inputs.items()]
         parts += _collection("            ", "inputs={", pairs, "},")
@@ -1050,6 +1227,8 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector]) -> str:
             parts.append(f"            artifacts=({json.dumps(arts[0])},),")
         else:
             parts += _collection("            ", "artifacts=(", [json.dumps(value) for value in arts], "),")
+        if vector.report:
+            parts += _collection("            ", "report=(", [json.dumps(value) for value in vector.report], "),")
         parts.append("        )")
     return "\n".join(parts) + "\n"
 
@@ -1078,6 +1257,12 @@ def _script_literal(script: str) -> str:
     if '"' in script and "'" not in script:
         return f"'{script}'"
     return json.dumps(script)
+
+
+def _setenvs(indent: str, n: dict[str, Any], script: str) -> str:
+    """The fake executable on every command setting of the brief: the one command, or each named binary."""
+    envs = [env for env, _default in n["_binaries"].values()] or [n["_command_env"]]
+    return "\n".join(_setenv(indent, env, script) for env in envs)
 
 
 def _setenv(indent: str, name: str, script: str) -> str:
@@ -1127,7 +1312,7 @@ def _from_import(module: str, names: Iterable[str]) -> list[str]:
     return [f"from {module} import ("] + [f"    {name}," for name in ordered] + [")"]
 
 
-def _rest_auth(n: dict[str, str], upstreams: list[_Upstream]) -> str:
+def _rest_auth(n: dict[str, str], upstreams: list[_Upstream], cli_class: str | None = None) -> str:
     """One `client_factory` declaration per upstream and one getter per client class."""
     names = ["Bearer"] if any(upstream.auth == "bearer" for upstream in upstreams) else []
     names += ["ApiKey"] if any(upstream.auth == "api_key" for upstream in upstreams) else []
@@ -1139,6 +1324,7 @@ def _rest_auth(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         *_from_import("scion_sdk.auth.declare", names),
         "",
         *_from_import(".api_client", (upstream.client for upstream in upstreams)),
+        *(_from_import(".cli_client", [cli_class]) if cli_class else []),
         "",
         "# Auth scheme, TLS profile, delegation, retries and credential rotation are SDK",
         "# components. Swap a scheme — `Bearer`, `NoAuth`, `ApiKey`, `Basic`,",
@@ -1168,6 +1354,14 @@ def _rest_auth(n: dict[str, str], upstreams: list[_Upstream]) -> str:
             f'    """Return the {upstream.prefix} client over the SDK-governed HTTP client."""',
             f"    return {upstream.client}(_{upstream.prefix}_http())",
         ]
+    if cli_class:
+        parts += [
+            "",
+            "",
+            f"def get_cli_client() -> {cli_class}:",
+            '    """Return the CLI client; the commands and the bound are settings read per call."""',
+            f"    return {cli_class}()",
+        ]
     return "\n".join(parts) + "\n"
 
 
@@ -1182,15 +1376,18 @@ def _cli_auth(n: dict[str, str]) -> str:
     )
 
 
-def _init(n: dict[str, str], clients: list[str], getters: list[str], prefixes: list[str]) -> str:
-    """The connector declaration: one prefix per upstream through the SDK `verbose_targets`."""
+def _init(n: dict[str, str], clients: list[str], getters: list[str], prefixes: list[str], cli_class: str | None = None) -> str:
+    """The connector declaration: one prefix per upstream through the SDK `verbose_targets`;
+    in a mixed connector the last client is the CLI one, imported from its own module."""
+    rest_clients = [client for client in clients if client != cli_class]
     parts = [
         f'"""MCP connector for {n["Display"]}."""',
         "",
         "from scion_sdk.connector import Connector",
         "",
-        *_from_import(".api_client", clients),
+        *_from_import(".api_client", rest_clients),
         *_from_import(".auth", getters),
+        *(_from_import(".cli_client", [cli_class]) if cli_class else []),
         "",
         "connector = Connector(",
         f"    api={clients[0]},",
@@ -1283,6 +1480,8 @@ def _vector_refusals(vector: _Vector) -> list[tuple[str, str]]:
         ("CLI_NOT_FOUND", _CLI_REFUSAL_WHEN["CLI_NOT_FOUND"]),
         ("TIMEOUT", _CLI_REFUSAL_WHEN["TIMEOUT"]),
     ]
+    if vector.report:
+        pairs.append(("REPORT_INVALID", _CLI_REFUSAL_WHEN["REPORT_INVALID"]))
     return pairs
 
 
@@ -1366,9 +1565,9 @@ def _contracts(n: dict[str, str], model: dict[str, Any]) -> dict[str, str]:
         task = f"{n['short_snake']}-{vector.name.replace('_', '-')}"
         module = vector.name
         tasks.append(task)
-        step = ["            ToolStep(", f'                "{n["short_snake"]}_{vector.name}",']
+        step = ["            ToolStep(", f'                "{tool_name(n["short_snake"], vector.name)}",']
         step += _field("                ", "params", [json.dumps(argument) for argument in vector.arguments])
-        step.append('                result=("exit_code", "stdout", "artifacts"),')
+        step.append(f'                result=("exit_code", "stdout", "artifacts"{", " + chr(34) + "cases" + chr(34) if vector.report else ""}),')
         step += _field(
             "                ",
             "refusals",
@@ -1784,7 +1983,7 @@ def _artifact_files(patterns: tuple[str, ...]) -> list[str]:
     return files
 
 
-def _cli_tests(n: dict[str, str], vectors: list[_Vector]) -> str:
+def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_client", cls: str = "Api") -> str:
     """The generated CLI tests: a fake executable asserts the vector, the bound, the sandbox and the artifacts."""
     sid = n["spec_id"]
     first = vectors[0]
@@ -1794,7 +1993,7 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector]) -> str:
         "from pathlib import Path\n\n"
         "import pytest\n"
         "from scion_sdk.exceptions import RefusalError\n\n"
-        f"from {n['pkg']}.api_client import Api\n"
+        f"from {n['pkg']}.{module} import {cls}\n"
         f"from {n['pkg']}.connector_contracts import CONTRACTS\n\n\n"
         "def _fake(tmp_path: Path, body: str) -> str:\n"
         '    """A fake executable that runs `body` as a shell script."""\n'
@@ -1803,7 +2002,7 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector]) -> str:
         "    script.chmod(0o755)\n"
         "    return str(script)",
     ]
-    calls = {vector.name: f"Api().{vector.name}(" + ", ".join(['"x"'] * len(vector.arguments)) + ")" for vector in vectors}
+    calls = {vector.name: f"{cls}().{vector.name}(" + ", ".join(['"x"'] * len(vector.arguments)) + ")" for vector in vectors}
     parts += [
         "",
         "",
@@ -1812,7 +2011,7 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector]) -> str:
         "def test_each_operation_calls_its_endpoint(tmp_path, monkeypatch):",
         '    record = tmp_path / "argv.txt"',
         f'    monkeypatch.setenv("RECORD_PATH", str(record))',
-        _setenv("    ", n["_command_env"], argv_fake),
+        _setenvs("    ", n, argv_fake),
     ]
     for vector in vectors:
         parts += [
@@ -1825,7 +2024,7 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector]) -> str:
         f"# spec: {sid}-R001",
         f'@pytest.mark.spec("{sid}-R001")',
         "def test_the_run_is_bounded_by_the_timeout_setting(tmp_path, monkeypatch):",
-        _setenv("    ", n["_command_env"], "sleep 30"),
+        _setenvs("    ", n, "sleep 30"),
         f'    monkeypatch.setenv("{n["_timeout_env"]}", "1")',
         "    with pytest.raises(RefusalError) as error:",
         f"        {calls[vectors[-1].name]}",
@@ -1837,7 +2036,7 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector]) -> str:
         "def test_the_run_is_sandboxed_and_the_sandbox_is_cleaned(tmp_path, monkeypatch):",
         '    record = tmp_path / "sandbox.txt"',
         f'    monkeypatch.setenv("RECORD_PATH", str(record))',
-        _setenv("    ", n["_command_env"], 'pwd > "$RECORD_PATH"'),
+        _setenvs("    ", n, 'pwd > "$RECORD_PATH"'),
         f"    {calls[vectors[-1].name]}",
         "    sandbox = Path(record.read_text().strip())",
         "    assert sandbox != Path.cwd()",
@@ -1858,7 +2057,7 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector]) -> str:
         "def test_artifacts_are_collected_from_the_sandbox(tmp_path, monkeypatch):",
         '    record = tmp_path / "input.txt"',
         f'    monkeypatch.setenv("RECORD_PATH", str(record))',
-        _setenv("    ", n["_command_env"], body),
+        _setenvs("    ", n, body),
         f"    result = {calls[first.name]}",
     ]
     if first.inputs:
@@ -1893,10 +2092,10 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector]) -> str:
             "def test_an_empty_argument_refuses_before_the_run(tmp_path, monkeypatch):",
             '    record = tmp_path / "argv.txt"',
             '    monkeypatch.setenv("RECORD_PATH", str(record))',
-            _setenv("    ", n["_command_env"], argv_fake),
+            _setenvs("    ", n, argv_fake),
             "    with pytest.raises(RefusalError) as error:",
         ]
-        parts += _collection("        ", f"Api().{guarded.name}(", ['""'] * len(guarded.arguments), ")")
+        parts += _collection("        ", f"{cls}().{guarded.name}(", ['""'] * len(guarded.arguments), ")")
         parts += [
             '    assert error.value.reason == "INVALID_ARGUMENT"',
             "    assert not record.exists()",
@@ -2038,8 +2237,12 @@ def _readme(n: dict[str, str], model: dict[str, Any]) -> str:
             config.append((f"`{upstream.token_env}`", "Credential (server-side only)", "The bearer token the SDK sends; replace the scheme in `auth.py` to match the provider."))
         elif upstream.auth == "api_key":
             config.append((f"`{upstream.token_env}`", "Credential (server-side only)", f"The API key the SDK sends in the `{upstream.key_param}` query parameter."))
-    if model["vectors"]:
+    if model["vectors"] and n["_binaries"]:
+        for name, (env, _default) in n["_binaries"].items():
+            config.append((f"`{env}`", "Executable", f"The `{name}` command the run executes; unset uses the brief's default."))
+    elif model["vectors"]:
         config.append((f"`{n['_command_env']}`", "Executable", "The CLI command the run executes; unset uses the brief's default."))
+    if model["vectors"]:
         config.append((f"`{n['_timeout_env']}`", "Seconds", "The bound of one run; expired runs are killed with a typed refusal."))
     overview = (
         f"The connector serves the {n['Display']} API over MCP, one tool per operation, one prefix per upstream. "
@@ -2127,11 +2330,17 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
     n["_command_env"] = str(recipe.get("command_env") or f"{n['upper']}_COMMAND")
     n["_timeout_env"] = str(recipe.get("timeout_env") or f"{n['upper']}_TIMEOUT")
     n["_timeout"] = int(recipe.get("timeout", 60))
+    n["_binaries"] = {
+        str(name): (str(raw.get("command_env") or f"{n['upper']}_{str(name).upper()}_COMMAND"), str(raw["command"]))
+        for name, raw in (recipe.get("binaries") or {}).items()
+    }
     model = _model(brief, n, declared)
     if not regenerate:
         require_free(workspace, str(brief["name"]), tuple(record.cls for record in model["records"]))
         _check_fleet(n["fleet"])
     cli = not model["upstreams"]
+    mixed = bool(model["upstreams"] and model["vectors"])
+    cli_class = f"{_camel(n['short_snake'])}Cli"
     n["clients"] = "Api" if cli else ", ".join(upstream.client for upstream in model["upstreams"])
     n["joins"] = str(len(model["joins"]))
     n["cross_section"] = _cross_section(n, model["joins"])
@@ -2140,6 +2349,8 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
     deps = [f'"scion-sdk[mcp]>={SDK_FLOOR},<{SDK_CAP}"', f'"rdflib>={RDFLIB_FLOOR}"']
     if not cli:
         deps.insert(1, f'"httpx>={HTTPX_FLOOR}"')
+    if any(vector.report and vector.report[0] == "junit" for vector in model["vectors"]):
+        deps.append(f'"defusedxml>={DEFUSEDXML_FLOOR}"')
     pyproject = PYPROJECT.format(**n).replace(
         f'description = "MCP connector for {n["Display"]}."', f'description = "{brief["description"]}"'
     ).replace(
@@ -2167,19 +2378,28 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
         "docs/index.md": DOCS_INDEX.format(**n),
         f"{pkg}/__init__.py": _init(
             n,
-            ["Api"] if cli else [upstream.client for upstream in model["upstreams"]],
-            ["get_client"] if cli else [upstream.getter for upstream in model["upstreams"]],
-            [n["short_snake"]] if cli else [upstream.prefix for upstream in model["upstreams"]],
+            ["Api"] if cli else [upstream.client for upstream in model["upstreams"]] + ([cli_class] if mixed else []),
+            ["get_client"] if cli else [upstream.getter for upstream in model["upstreams"]] + (["get_cli_client"] if mixed else []),
+            [n["short_snake"]] if cli else [upstream.prefix for upstream in model["upstreams"]] + ([n["short_snake"]] if mixed else []),
+            cli_class if mixed else None,
         ),
         f"{pkg}/__main__.py": MAIN,
         f"{pkg}/api_client.py": _cli_api_client(n, model["vectors"]) if cli else _rest_api_client(n, model["upstreams"]),
-        f"{pkg}/auth.py": _cli_auth(n) if cli else _rest_auth(n, model["upstreams"]),
+        f"{pkg}/auth.py": _cli_auth(n) if cli else _rest_auth(n, model["upstreams"], cli_class if mixed else None),
         f"{pkg}/connector_sources.py": n["_sources"],
         **contracts_files,
         f"{pkg}/skills/{n['short']}-operations/SKILL.md": _skill(n, model),
         f"{pkg}/skills/{fleet}-development/SKILL.md": DEVELOPMENT_SKILL.format(**n),
         f"{pkg}/ontology/{n['short']}.ttl": _ontology(n, model),
         "tests/test_api_client.py": _cli_tests(n, model["vectors"]) if cli else _rest_tests(n, model["upstreams"]),
+        **(
+            {
+                f"{pkg}/cli_client.py": _cli_api_client(n, model["vectors"], cli_class),
+                "tests/test_cli_client.py": _cli_tests(n, model["vectors"], "cli_client", cli_class),
+            }
+            if mixed
+            else {}
+        ),
         "tests/test_ontology.py": _ontology_test(n, model),
         ".specify/memory/constitution.md": CONSTITUTION.format(**n),
         "specs/README.md": f"# Specifications\n\n- [`{n['spec_id']}`]({fleet}/spec.md) — {n['Display']} connector tools.\n",

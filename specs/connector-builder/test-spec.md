@@ -105,6 +105,10 @@ Governing spec: [spec.md](spec.md).
 | T-099 | `US-CONNECTOR-BUILDER-R027` | `tests/test_connector_builder_regenerate.py::test_a_guarded_argument_out_of_bounds_refuses_with_invalid_argument_before_any_request` | The brief declares argument guards that refuse before any request. |
 | T-100 | `US-CONNECTOR-BUILDER-R027` | `tests/test_connector_builder_regenerate.py::test_a_malformed_guard_or_media_declaration_refuses_naming_the_operation` | The brief declares argument guards that refuse before any request. |
 | T-101 | `US-CONNECTOR-BUILDER-R028` | `tests/test_connector_builder_regenerate.py::test_a_declared_csv_or_text_reply_is_decoded_into_typed_rows_or_text` | An operation decodes the response media type it documents. |
+| T-102 | `US-CONNECTOR-BUILDER-R029` | `tests/test_connector_builder_regenerate.py::test_a_cli_brief_runs_several_named_binaries_each_with_its_own_setting` | A CLI brief runs several named binaries and reads structured reports. |
+| T-103 | `US-CONNECTOR-BUILDER-R029` | `tests/test_connector_builder_regenerate.py::test_a_structured_report_maps_to_one_verdict_per_case_and_free_text_is_never_read` | A CLI brief runs several named binaries and reads structured reports. |
+| T-104 | `US-CONNECTOR-BUILDER-R029` | `tests/test_connector_builder_regenerate.py::test_binaries_and_reports_are_validated_and_the_tree_is_hook_clean` | A CLI brief runs several named binaries and reads structured reports. |
+| T-105 | `US-CONNECTOR-BUILDER-R030` | `tests/test_connector_builder_regenerate.py::test_a_mixed_brief_generates_a_rest_section_and_a_cli_section_that_pass_their_own_tests` | One connector may reach both an HTTP service and a local toolchain. |
 
 ## Failure modes
 
