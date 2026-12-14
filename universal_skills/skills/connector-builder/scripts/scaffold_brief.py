@@ -39,6 +39,7 @@ complete (NAME_LOOKUP_OFFLINE).
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import re
 import sys
@@ -1432,6 +1433,16 @@ def _rest_tests(n: dict[str, str], upstreams: list[_Upstream]) -> str:
     return text
 
 
+def _artifact_files(patterns: tuple[str, ...]) -> list[str]:
+    """One sandbox file per declared artifact pattern, named so the pattern matches it."""
+    files: list[str] = []
+    for pattern in patterns:
+        name = f"artifact{pattern.rsplit('*', 1)[-1]}" if "*" in pattern else pattern
+        if name not in files:
+            files.append(name)
+    return files
+
+
 def _cli_tests(n: dict[str, str], vectors: list[_Vector]) -> str:
     """The generated CLI tests: a fake executable asserts the vector, the bound, the sandbox and the artifacts."""
     sid = n["spec_id"]
@@ -1491,10 +1502,13 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector]) -> str:
         "    assert sandbox != Path.cwd()",
         "    assert not sandbox.exists()",
     ]
+    artifact_files = _artifact_files(first.artifacts)
     body = "printf raw > result.raw"
     if first.inputs:
         body = "; ".join(f"cat {file} > \"$RECORD_PATH\"" for file in first.inputs)
         body += "; " + "; ".join(f"printf raw > {file}.raw" for file in first.inputs)
+    elif artifact_files:
+        body = "; ".join(f"printf raw > {file}" for file in artifact_files)
     parts += [
         "",
         "",
@@ -1508,7 +1522,14 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector]) -> str:
     ]
     if first.inputs:
         parts += ['    assert record.read_text() == "x"']
-    expected = {f"{file}.raw": "raw" for file in first.inputs} or {"result.raw": "raw"}
+    # The assertion names exactly the files the declared patterns collect: the
+    # fake writes the files, the client keeps the ones the patterns match.
+    written = [f"{file}.raw" for file in first.inputs] if first.inputs else list(artifact_files)
+    expected = {
+        name: "raw"
+        for name in written
+        if any(fnmatch.fnmatch(name, pattern) for pattern in first.artifacts)
+    }
     pairs = [f"{json.dumps(key)}: {json.dumps(value)}" for key, value in expected.items()]
     parts += _collection("    ", 'assert result["artifacts"] == {', pairs, "}")
     parts += [

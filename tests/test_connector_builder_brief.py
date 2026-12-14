@@ -398,6 +398,19 @@ def test_the_cli_tests_drive_a_fake_executable(tmp_path):
     ast.parse(tests)
 
 
+# spec: US-CONNECTOR-BUILDER-R020.4
+def test_the_artifact_test_writes_the_files_the_declared_patterns_collect(tmp_path):
+    brief = _cli_brief()
+    brief["cli"]["vectors"][0]["inputs"] = {}
+    brief["cli"]["vectors"][0]["artifacts"] = ["*.bin", "*.hex"]
+    files = scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "patterns.yml", brief)), CATALOG, WORKSPACE)
+    tests = files["tests/test_api_client.py"]
+    assert "printf raw > artifact.bin" in tests
+    assert "printf raw > artifact.hex" in tests
+    assert 'result["artifacts"] == {"artifact.bin": "raw", "artifact.hex": "raw"}' in tests
+    ast.parse(tests)
+
+
 # spec: US-CONNECTOR-BUILDER-R020.5
 def test_an_undeclared_parent_refuses(tmp_path):
     parents = (
