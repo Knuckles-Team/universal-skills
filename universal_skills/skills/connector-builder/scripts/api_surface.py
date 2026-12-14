@@ -100,6 +100,15 @@ def _identifier(text: str, what: str) -> str:
     return name
 
 
+def _wire_path(path: str) -> str:
+    """A recorded route pattern's escapes resolved: the path the client calls.
+
+    A route pattern may escape wire characters with a backslash (an OData
+    route escapes its parentheses); the wire path is the unescaped text.
+    """
+    return re.sub(r"\\(.)", r"\1", path)
+
+
 def _singular(word: str) -> str:
     if word.endswith("ies"):
         return word[:-3] + "y"
@@ -262,7 +271,7 @@ def extract_recorded(rows: list[Any]) -> list[Operation]:
     for row in rows:
         if not isinstance(row, dict) or not {"name", "method", "path"} <= set(row):
             raise SurfaceError("SURFACE_INVALID_OPERATION", f"needs name, method and path: {row!r}")
-        method, path = str(row["method"]).upper(), str(row["path"])
+        method, path = str(row["method"]).upper(), _wire_path(str(row["path"]))
         if method.lower() not in METHODS or not path.startswith("/"):
             raise SurfaceError("SURFACE_INVALID_OPERATION", f"{row['name']}: {method} {path}")
         names = _path_arg_names(path)

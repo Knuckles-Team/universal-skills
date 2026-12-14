@@ -150,6 +150,17 @@ def test_a_recorded_list_gives_the_same_operation_shape(tmp_path):
     assert [o.name for o in api_surface.load_surface(yaml_path)] == NAMES
 
 
+# spec: US-CONNECTOR-BUILDER-R015.1
+def test_a_recorded_route_pattern_escape_resolves_to_the_wire_path(tmp_path):
+    rows = [
+        {"name": "find_packages", "method": "GET", "path": "/v2/FindPackagesById\\(\\)"},
+        {"name": "get_order", "method": "GET", "path": "/orders/{orderId}"},
+    ]
+    operations = api_surface.load_surface(_document(tmp_path, rows, "rows.json"))
+    assert [o.path for o in operations] == ["/v2/FindPackagesById()", "/orders/{orderId}"]
+    assert [p.name for p in operations[1].params] == ["order_id"]
+
+
 # spec: US-CONNECTOR-BUILDER-R015.2
 def test_risk_classes_follow_the_verb_and_each_refusal_writes_nothing(tmp_path):
     risks = {o.name: o.risk for o in api_surface.extract_openapi(DOCUMENT)}
@@ -298,16 +309,17 @@ def test_manifest_declares_each_route_and_the_owner_approval_flags(tmp_path):
     assert "owner_approval_required" not in manifest["cancel_merge_project"]
     assert "owner_approval_required" not in manifest["list_merge_requests"]
     assert "owner_approval_required" not in manifest["find_packages_by_id"]
-    # The route literals are byte-equal to their source paths: the doubled
-    # backslashes resolve to the census form at runtime, in the manifest and
-    # in the client alike.
-    assert manifest["find_packages_by_id"]["path"] == "/packages/nuget/v2/FindPackagesById\\(\\)"
+    # The route literals resolve a recorded route pattern's escapes to the
+    # wire path (US-CONNECTOR-BUILDER-R015.1): the manifest and the client
+    # alike serve `/packages/nuget/v2/FindPackagesById()`, not the pattern's
+    # backslash-escaped form.
+    assert manifest["find_packages_by_id"]["path"] == "/packages/nuget/v2/FindPackagesById()"
     source = (out / FLEET / PKG / "api_client.py").read_text(encoding="utf-8")
     namespace: dict = {}
     exec(compile(source, "api_client.py", "exec"), namespace)  # noqa: S102 - generated client under test
     http = MagicMock()
     namespace["Api"](http).find_packages_by_id()
-    assert http.get.call_args.args == ("/packages/nuget/v2/FindPackagesById\\(\\)",)
+    assert http.get.call_args.args == ("/packages/nuget/v2/FindPackagesById()",)
 
 
 # spec: US-CONNECTOR-BUILDER-R015.4
