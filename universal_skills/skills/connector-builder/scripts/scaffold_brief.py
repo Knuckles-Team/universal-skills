@@ -538,6 +538,7 @@ class _Source:
     fields: dict[str, str]
     records_path: str | None
     ids: list[tuple[str, str]]  # (source id, instance environment), one per jurisdiction
+    instanced: bool = False
 
 
 def _walk(schema: dict[str, Any], path: str) -> dict[str, Any] | None:
@@ -605,7 +606,7 @@ def _sources_of(raw: dict[str, Any], upstream: _Upstream, where: str, declared: 
             if source_id in seen:
                 raise BriefError("BRIEF_INVALID", f"{at}: the source id {source_id!r} is declared twice")
             seen.add(source_id)
-        out.append(_Source(record, tool_name(upstream.prefix, list_name), id_field, fields, records_path, ids))
+        out.append(_Source(record, tool_name(upstream.prefix, list_name), id_field, fields, records_path, ids, bool(instances)))
     return out
 
 
@@ -744,11 +745,14 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
     # every CLI vector locates itself, on the command environment.
     located: list[tuple[str, str, str, str]] = []
     specs: dict[str, dict[str, Any]] = {}
+    instances: dict[str, list[tuple[str, str]]] = {}
     for index, upstream in enumerate(model["upstreams"]):
         for source in _sources_of(brief["upstreams"][index], upstream, f"/upstreams/{index}", declared, n):
             if source.record is not upstream.record:
                 model["records"].append(source.record)
             for source_id, instance in source.ids:
+                if source.instanced:
+                    instances.setdefault(upstream.prefix, []).append((source_id, instance))
                 located.append((source_id, source.tool, source.record.cls, instance))
                 specs[source_id] = {"id_field": source.id_field, "fields": source.fields, "records_path": source.records_path}
     for vector in model["vectors"]:
@@ -757,6 +761,7 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
         located.append((tool, tool, vector.record.cls, env))
     model["located"] = located
     model["source_specs"] = specs
+    model["instances"] = instances
     model["joins"] = _validate_joins(model, n, declared)
     return model
 
@@ -943,6 +948,7 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
     operations = [operation for upstream in upstreams for operation in upstream.operations]
     csv_used = any(operation.media == "csv" for operation in operations)
     text_used = any(operation.media == "text" for operation in operations)
+    decoded = csv_used or text_used
     guards = {key for operation in operations for guard in operation.guards for key in ("enum", "bbox_max_area") if key in guard}
     ranged = any("enum" not in guard and "bbox_max_area" not in guard for operation in operations for guard in operation.guards)
     parts = [
@@ -975,7 +981,9 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         "",
         "",
         *_decoders(csv_used, text_used),
-        "def _send(call: Any, *args: Any, decode: Any = None, **kwargs: Any) -> dict[str, Any]:",
+        "def _send(call: Any, *args: Any, decode: Any = None, **kwargs: Any) -> dict[str, Any]:"
+        if decoded
+        else "def _send(call: Any, *args: Any, **kwargs: Any) -> dict[str, Any]:",
         '    """One request: transport failures and error replies become the typed refusals."""',
         "    try:",
         "        response = call(*args, **kwargs)",
@@ -992,7 +1000,7 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
     parts += _raise_refusal("        ", "NOT_FOUND", _REST_REFUSAL_WHEN["NOT_FOUND"])
     parts += ["    if response.status_code in (400, 422):"]
     parts += _raise_refusal("        ", "INVALID_ARGUMENT", _REST_REFUSAL_WHEN["INVALID_ARGUMENT"])
-    parts += ["    return (decode or _result)(response)"]
+    parts += ["    return (decode or _result)(response)" if decoded else "    return _result(response)"]
     parts += _guard_helpers(ranged, "enum" in guards, "bbox_max_area" in guards)
     if guarded:
         parts += [
@@ -2230,9 +2238,8 @@ def _readme(n: dict[str, str], model: dict[str, Any]) -> str:
     config: list[tuple[str, str, str]] = []
     for upstream in model["upstreams"]:
         config.append((f"`{upstream.url_env}`", "Endpoint", f"The {upstream.prefix} API base URL."))
-        for source_id, instance in (entry[0::3] for entry in model["located"] if entry[0].startswith(upstream.prefix + "_")):
-            if instance != upstream.url_env:
-                config.append((f"`{instance}`", "Endpoint", f"The base URL of the `{source_id}` instance."))
+        for source_id, instance in model["instances"].get(upstream.prefix, []):
+            config.append((f"`{instance}`", "Endpoint", f"The base URL of the `{source_id}` instance."))
         if upstream.auth == "bearer":
             config.append((f"`{upstream.token_env}`", "Credential (server-side only)", "The bearer token the SDK sends; replace the scheme in `auth.py` to match the provider."))
         elif upstream.auth == "api_key":

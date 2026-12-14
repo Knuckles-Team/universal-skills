@@ -109,6 +109,7 @@ Governing spec: [spec.md](spec.md).
 | T-103 | `US-CONNECTOR-BUILDER-R029` | `tests/test_connector_builder_regenerate.py::test_a_structured_report_maps_to_one_verdict_per_case_and_free_text_is_never_read` | A CLI brief runs several named binaries and reads structured reports. |
 | T-104 | `US-CONNECTOR-BUILDER-R029` | `tests/test_connector_builder_regenerate.py::test_binaries_and_reports_are_validated_and_the_tree_is_hook_clean` | A CLI brief runs several named binaries and reads structured reports. |
 | T-105 | `US-CONNECTOR-BUILDER-R030` | `tests/test_connector_builder_regenerate.py::test_a_mixed_brief_generates_a_rest_section_and_a_cli_section_that_pass_their_own_tests` | One connector may reach both an HTTP service and a local toolchain. |
+| T-106 | `US-CONNECTOR-BUILDER-R020.19` | `tests/test_connector_builder_regenerate.py::test_a_hand_filed_section_and_its_entries_survive_regeneration_once` | A hand-filed section and its list entries are kept whole after the generated text, once, and a repeat run is byte-identical. |
 
 ## Failure modes
 

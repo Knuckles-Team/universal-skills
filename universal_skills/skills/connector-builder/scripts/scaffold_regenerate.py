@@ -11,6 +11,8 @@ whole tree again and writes it into the existing checkout.
   `specs/` file the rows the brief renders are refreshed in place and every other row —
   one filed by hand after generation — is kept, at its place after the row it followed.
   A regeneration never drops a row.
+* A section the generator does not render (a hand-filed `## ` heading and its lines) is kept
+  whole after the generated text.
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ _ROW = (
     re.compile(r"^\| (`[^`]+`) \|"),
     re.compile(r"^\| (T-\d+ \| `[^`]+`) \|"),
     re.compile(r"^- \[.\] (T\d+ \S+) "),
+    re.compile(r"^- (`[^`]+`): "),
 )
 
 
@@ -45,7 +48,13 @@ def merge_rows(existing: str, generated: str) -> str:
     owned = {key for line in generated.splitlines() if (key := _key(line))}
     after: dict[str | None, list[str]] = {}
     anchor: str | None = None
+    generated_headings = set(_sections(generated))
+    heading: str | None = None
     for line in existing.splitlines():
+        if line.startswith("## "):
+            heading = line
+        if heading is not None and heading not in generated_headings:
+            continue  # a section the generator does not render is kept whole below
         key = _key(line)
         if key is None:
             continue
@@ -70,7 +79,34 @@ def merge_rows(existing: str, generated: str) -> str:
     if leftovers:
         last = max((i for i, line in enumerate(result) if _key(line)), default=len(result) - 1)
         result[last + 1 : last + 1] = leftovers
+    result += _foreign_sections(existing, generated)
     return "\n".join(result) + "\n"
+
+
+def _sections(text: str) -> dict[str, list[str]]:
+    """The `## ` sections of a document by heading, each with its lines."""
+    out: dict[str, list[str]] = {}
+    heading: str | None = None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            heading = line
+            out[heading] = []
+        if heading is not None:
+            out[heading].append(line)
+    return out
+
+
+def _foreign_sections(existing: str, generated: str) -> list[str]:
+    """Whole sections the document holds and the generator never renders (a hand-filed
+    `## Row test entries`, say) are kept after the generated text, unchanged."""
+    held = _sections(generated)
+    kept: list[str] = []
+    for heading, lines in _sections(existing).items():
+        if heading not in held:
+            while lines and not lines[-1].strip():
+                lines.pop()
+            kept += ["", *lines]
+    return kept
 
 
 def _require_held(fleet: str, repo: Path) -> None:

@@ -630,3 +630,12 @@ def test_a_mixed_brief_generates_a_rest_section_and_a_cli_section_that_pass_thei
         brief = _mixed_brief()
         del brief["cli"]
         scaffold_brief.load(_write(tmp_path, "m.yml", brief))
+
+
+# spec: US-CONNECTOR-BUILDER-R020.19
+def test_a_hand_filed_section_and_its_entries_survive_regeneration_once(tmp_path):
+    generated = "# T\n\n## Rows\n\n| `X-R001` | a |\n"
+    existing = generated + "\n## Row test entries\n\n- `X-R004`: `tests/t.py::test_x` (planned): hand text.\n- `X-R005`: second.\n\n## Notes\n\nfree text\n"
+    merged = scaffold_regenerate.merge_rows(existing, generated)
+    assert merged == generated + "\n## Row test entries\n\n- `X-R004`: `tests/t.py::test_x` (planned): hand text.\n- `X-R005`: second.\n\n## Notes\n\nfree text\n"
+    assert scaffold_regenerate.merge_rows(merged, generated) == merged
