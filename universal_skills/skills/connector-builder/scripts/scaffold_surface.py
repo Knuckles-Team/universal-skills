@@ -38,14 +38,6 @@ def _pystr(value: str) -> str:
     return f'"{_escape(value)}"'
 
 
-def _wrapped(indent: str, target: str, literal: str) -> list[str]:
-    """`indent target = literal`, wrapped the way the formatter wraps an over-long assignment."""
-    one = f"{indent}{target} = {literal}"
-    if len(one) <= _LINE:
-        return [one]
-    return [f"{indent}{target} = (", f"{indent}    {literal}", f"{indent})"]
-
-
 def _clean(text: str, limit: int = 160) -> str:
     """Docstring-safe summary text: one line, no quotes, backslashes or braces."""
     out = " ".join(text.split()).replace("\\", "/").replace('"', "'").replace("{", "(").replace("}", ")")
@@ -94,7 +86,7 @@ def _method(operation: Operation) -> str:
         if summary:
             lines.append(f'        """{summary}."""')
     lines += [f'        _require_id({p.name}, "{p.name}")' for p in operation.params if p.place == "path"]
-    lines += _wrapped("        ", "endpoint", _route_literal(operation))
+    lines.append(f"        endpoint = {_route_literal(operation)}")
     lines += [
         "        return _result(",
         f"            self._http.{_VERB_CALL[operation.method]}(",
@@ -190,7 +182,7 @@ def client_tests(n: dict[str, str], operations: list[Operation]) -> str:
     for operation in operations:
         path, arguments = _sample_call(operation)
         pairs = [f'"{k}": {v}' for k, v in arguments.items()]
-        routes += _wrapped("", f"endpoint_{operation.name}", _pystr(path))
+        routes.append(f"endpoint_{operation.name} = {_pystr(path)}")
         rows += _row("    ", [f'"{operation.name}"', f'"{_VERB_CALL[operation.method]}"', f"endpoint_{operation.name}"], pairs)
         if any(p.place == "path" for p in operation.params):
             empty = _sample_call(operation, empty_path=True)[1]
@@ -440,7 +432,7 @@ def module_init(n: dict[str, str], operations: list[Operation]) -> str:
     """The connector module: the served routes, the declaration manifest and the `Connector`.
 
     The manifest is the declaration the SDK reads at serve time: the method,
-    the verb and the raw source path of every operation, with the
+    the verb and the wire source path of every operation, with the
     owner-approval flag where the SDK's own rule requires it. The route
     literals sit in `endpoint_`-shaped constants — the shape the privacy
     gate documents as an HTTP route — and the client methods hold their own
@@ -458,7 +450,7 @@ def module_init(n: dict[str, str], operations: list[Operation]) -> str:
         "# The SDK reads the manifest below at serve time instead of the docstring.",
     ]
     for operation in operations:
-        lines += _wrapped("", f"endpoint_{operation.name}", _pystr(operation.path))
+        lines.append(f"endpoint_{operation.name} = {_pystr(operation.path)}")
     lines += ["", "MANIFEST = ("]
     for entry in manifest_entries(operations):
         lines += _manifest_entry(entry)
