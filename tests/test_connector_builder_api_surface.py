@@ -225,14 +225,24 @@ def test_generated_api_sends_each_operation_and_is_deterministic(tmp_path):
         assert not {"action", "params_json"} & names, method.name
         docstring = ast.get_docstring(method) or ""
         operation = next(o for o in api_surface.extract_openapi(DOCUMENT) if o.name == method.name)
-        # The summary is the first line; `VERB /path` stands on a line of its
-        # own — the format the SDK reads the operation from.
-        assert any(
-            line.strip() == f"{operation.method} {operation.path}" for line in docstring.splitlines()
+        # The route never stands in the docstring: it lives in the body's
+        # endpoint assignment and in the declaration manifest (R015.3).
+        assert not any(
+            re.match(r"^(GET|HEAD|POST|PUT|PATCH|DELETE)\s+/", line.strip()) for line in docstring.splitlines()
         ), docstring
         assert '"' not in docstring and "{braces}" not in docstring
+        body = ast.get_source_segment(source, method) or ""
+        assert re.search(r"^\s*endpoint = ", body, re.M), method.name
         decorated = [d.id for d in method.decorator_list if isinstance(d, ast.Name)]
         assert (decorated == ["destructive_operation"]) == (operation.risk == "destructive"), method.name
+    # The declaration manifest names every operation with its verb and raw source path.
+    manifest = connector_builder_support.manifest_of((out / FLEET / PKG / "__init__.py").read_text(encoding="utf-8"))
+    assert set(manifest) == set(NAMES)
+    for operation in api_surface.extract_openapi(DOCUMENT):
+        entry = manifest[operation.name]
+        assert entry["http"] == operation.method, operation.name
+        assert entry["path"] == operation.path, operation.name
+        assert "owner_approval_required" not in entry, operation.name
     http = MagicMock()
     client = api(http)
     client.list_orders(limit=5)
@@ -263,6 +273,41 @@ def test_generated_api_sends_each_operation_and_is_deterministic(tmp_path):
     assert _files(again / FLEET) == _files(out / FLEET)
     operations = api_surface.extract_openapi(DOCUMENT)
     assert scaffold_surface.api_client(scaffold_connector._names(FLEET), operations, "shop.json") == source
+    assert scaffold_surface.module_init(scaffold_connector._names(FLEET), operations) == (
+        out / FLEET / PKG / "__init__.py"
+    ).read_text(encoding="utf-8")
+
+
+# spec: US-CONNECTOR-BUILDER-R015.3
+def test_manifest_declares_each_route_and_the_owner_approval_flags(tmp_path):
+    rows = [
+        {"name": "merge_project", "method": "POST", "path": "/projects/{id}/merge"},
+        {"name": "cancel_merge_project", "method": "POST", "path": "/projects/{id}/merge/cancel"},
+        {"name": "list_merge_requests", "method": "GET", "path": "/projects/{id}/merge_requests"},
+        {"name": "find_packages_by_id", "method": "GET", "path": "/packages/nuget/v2/FindPackagesById\\(\\)"},
+    ]
+    out = tmp_path / "gen"
+    _generate(out, "--spec-surface", str(_document(tmp_path, rows, "rows.json")))
+    init = (out / FLEET / PKG / "__init__.py").read_text(encoding="utf-8")
+    manifest = connector_builder_support.manifest_of(init)
+    assert set(manifest) == {row["name"] for row in rows}
+    assert manifest["merge_project"]["http"] == "POST"
+    # The SDK's own flag rule: a merge write carries the owner-approval flag;
+    # a cancel of one and a read never do.
+    assert manifest["merge_project"]["owner_approval_required"] is True
+    assert "owner_approval_required" not in manifest["cancel_merge_project"]
+    assert "owner_approval_required" not in manifest["list_merge_requests"]
+    assert "owner_approval_required" not in manifest["find_packages_by_id"]
+    # The route literals are byte-equal to their source paths: the doubled
+    # backslashes resolve to the census form at runtime, in the manifest and
+    # in the client alike.
+    assert manifest["find_packages_by_id"]["path"] == "/packages/nuget/v2/FindPackagesById\\(\\)"
+    source = (out / FLEET / PKG / "api_client.py").read_text(encoding="utf-8")
+    namespace: dict = {}
+    exec(compile(source, "api_client.py", "exec"), namespace)  # noqa: S102 - generated client under test
+    http = MagicMock()
+    namespace["Api"](http).find_packages_by_id()
+    assert http.get.call_args.args == ("/packages/nuget/v2/FindPackagesById\\(\\)",)
 
 
 # spec: US-CONNECTOR-BUILDER-R015.4
@@ -273,7 +318,7 @@ def test_openapi_connector_serves_the_condensed_surface_and_passes_the_gates(tmp
     connector = out / FLEET
     files = set(_files(connector))
     # Every file that named the sample operations now names the extracted ones.
-    for rel in (f"{PKG}/api_client.py", f"{PKG}/connector_contracts.py", f"{PKG}/connector_sources.py",
+    for rel in (f"{PKG}/__init__.py", f"{PKG}/api_client.py", f"{PKG}/connector_contracts.py", f"{PKG}/connector_sources.py",
                 "tests/test_api_client.py", f"{PKG}/skills/shop-operations/SKILL.md",
                 f"{PKG}/prompts/shop-operator.json", f"{PKG}/prompts/shop-steward.json"):
         assert rel in files, rel

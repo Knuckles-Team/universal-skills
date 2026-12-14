@@ -57,3 +57,27 @@ def sdk_operations(operations: Sequence[Operation]) -> list[Any]:
 def served_tools(operations: Sequence[Operation], *, prefix: str) -> list[CondensedTool]:
     """The condensed tools the SDK serves for `operations` under `prefix`."""
     return _condensed_surface().group_operations(sdk_operations(operations), prefix=prefix)
+
+
+def manifest_entries(operations: Sequence[Operation]) -> list[dict[str, Any]]:
+    """The declaration entries the generated `__init__.py` bakes: one per operation.
+
+    Each entry names the client method, the verb it sends and the raw source
+    path — the declaration the SDK reads at serve time instead of the
+    docstring. A write whose name carries the merge token also carries the
+    owner-approval flag the condensed surface requires; the flag rule is the
+    SDK's own (:func:`scion_sdk.mcp.condensed_surface.needs_owner_approval`),
+    never a second copy in the scaffold.
+    """
+    condensed = _condensed_surface()
+    entries: list[dict[str, Any]] = []
+    for operation in operations:
+        entry: dict[str, Any] = {
+            "method": operation.name,
+            "http": operation.method,
+            "path": operation.path,
+        }
+        if condensed.needs_owner_approval(operation.name):
+            entry["owner_approval_required"] = True
+        entries.append(entry)
+    return entries

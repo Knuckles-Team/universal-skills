@@ -832,6 +832,9 @@ def test_wrapped_repo_passes_its_own_gates(wrapped, tmp_path):
     py = venv / "bin/python"
     site = Path(subprocess.check_output([str(py), "-c", "import sysconfig;print(sysconfig.get_path('purelib'))"], text=True).strip())
     (site / "shared.pth").write_text(sysconfig.get_path("purelib") + "\n", encoding="utf-8")
+    sdk_src = os.environ.get("SCION_SDK_SRC")
+    if sdk_src:
+        subprocess.run(["uv", "pip", "install", "-q", "--python", str(py), "--no-deps", "-e", sdk_src], check=True)
     subprocess.run(["uv", "pip", "install", "-q", "--python", str(py), "--no-deps", "-e", str(repo)], check=True)
     tests = subprocess.run(
         [str(py), "-m", "pytest", "-q", "-p", "no:cacheprovider", "-c", os.devnull, "--rootdir", str(repo), str(repo / "tests")],
@@ -978,12 +981,17 @@ def _check_proposal(row_id: str, fleet: str, base: Path) -> None:
         marked = any(isinstance(d, ast.Name) and d.id == "destructive_operation" for d in method.decorator_list)
         docstring = ast.get_docstring(method) or ""
         assert marked == (method.name in destructive), method.name
-        # The docstring carries the summary on its first line and `VERB /path`
-        # on a line of its own — the format the SDK reads the operation from.
-        assert any(
-            re.match(r"^(GET|POST|PUT|PATCH|DELETE)\s+/\S*\s*$", line.strip())
-            for line in docstring.splitlines()
+        # The route never stands in the docstring: it lives in the body's
+        # endpoint assignment and in the declaration manifest (R015.3).
+        assert not any(
+            re.match(r"^(GET|POST|PUT|PATCH|DELETE)\s+/", line.strip()) for line in docstring.splitlines()
         ), method.name
+    operations = api_surface.extract_recorded(proposed_surfaces.PROPOSED_SURFACES[fleet])
+    manifest = connector_builder_support.manifest_of((connector / package / "__init__.py").read_text(encoding="utf-8"))
+    assert set(manifest) == {operation.name for operation in operations}
+    for operation in operations:
+        assert manifest[operation.name]["http"] == operation.method, operation.name
+        assert manifest[operation.name]["path"] == operation.path, operation.name
     # A credential is a reference, and the repository holds no host.
     for path, body in _files(connector).items():
         if path.endswith((".py", ".md", ".yml", ".json")):
@@ -1219,11 +1227,14 @@ def test_readme_tables_follow_the_generated_tree(variant):
         assert methods, "the generated Api holds no operation"
         prefix = fleet.removesuffix("-mcp").replace("-", "_")
         # The Tools table names the served condensed tools: the SDK's grouping
-        # over the operations the client's docstrings declare.
+        # over the operations the connector's declaration manifest declares.
         import scaffold_readme
 
         served = served_tools(
-            scaffold_readme._operations((root / pkg / "api_client.py").read_text(encoding="utf-8")),
+            scaffold_readme._operations(
+                (root / pkg / "__init__.py").read_text(encoding="utf-8"),
+                (root / pkg / "api_client.py").read_text(encoding="utf-8"),
+            ),
             prefix=prefix,
         )
         assert {tool.name for tool in served} <= tools

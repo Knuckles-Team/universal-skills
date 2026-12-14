@@ -2,9 +2,10 @@
 
 Sections, in order: title, badges, one-line quote, Overview, Tools, Data sources,
 Installation, Configuration, Specifications, Development, License. The Tools table
-reads the generated `Api` methods through the SDK's own condensed grouping, so the
-README names exactly the tools the SDK serves, and the Data sources table the
-generated source declarations.
+reads the generated connector through the SDK's own condensed grouping — the
+declaration manifest of `__init__.py` where the connector declares one, the
+client's docstrings for the sample tree — so the README names exactly the tools
+the SDK serves, and the Data sources table the generated source declarations.
 """
 
 from __future__ import annotations
@@ -51,8 +52,39 @@ def _cell(text: str) -> str:
 _VERB_PATH = re.compile(r"^\s*(GET|HEAD|POST|PUT|PATCH|DELETE)\s+(/\S*)\s*$")
 
 
-def _operations(api_source: str) -> list[Operation]:
-    """The operations of the generated `Api` class, from each method's docstring."""
+def _manifest_operations(init_source: str) -> list[Operation]:
+    """The operations of the `MANIFEST` literal, each route resolved through its endpoint constant."""
+    tree = ast.parse(init_source)
+    routes: dict[str, str] = {}
+    manifest: list[ast.Dict] = []
+    for node in tree.body:
+        if not isinstance(node, ast.Assign) or len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name):
+            continue
+        name = node.targets[0].id
+        if name.startswith("endpoint_") and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+            routes[name] = node.value.value
+        elif name == "MANIFEST" and isinstance(node.value, ast.Tuple):
+            manifest += [elt for elt in node.value.elts if isinstance(elt, ast.Dict)]
+    operations: list[Operation] = []
+    for entry in manifest:
+        declared = {str(key.value): value for key, value in zip(entry.keys, entry.values, strict=False) if isinstance(key, ast.Constant)}
+        method_name, http, route = declared.get("method"), declared.get("http"), declared.get("path")
+        if not (isinstance(method_name, ast.Constant) and isinstance(method_name.value, str)):
+            continue
+        if not (isinstance(http, ast.Constant) and isinstance(http.value, str)):
+            continue
+        if isinstance(route, ast.Name) and route.id in routes:
+            path = routes[route.id]
+        elif isinstance(route, ast.Constant) and isinstance(route.value, str):
+            path = route.value
+        else:
+            continue
+        operations.append(Operation(method_name.value, http.value.upper(), path, "", ()))
+    return operations
+
+
+def _docstring_operations(api_source: str) -> list[Operation]:
+    """The operations of the sample `Api` class, from each method's docstring."""
     tree = ast.parse(api_source)
     operations = []
     for node in tree.body:
@@ -72,10 +104,15 @@ def _operations(api_source: str) -> list[Operation]:
     return operations
 
 
-def api_tools(api_source: str, prefix: str) -> list[tuple[str, str]]:
-    """(tool name, what it does) for each condensed tool the SDK serves over `Api`."""
+def _operations(init_source: str, api_source: str) -> list[Operation]:
+    """The operations of the generated connector: the declaration manifest first, the sample client's docstrings after."""
+    return _manifest_operations(init_source) or _docstring_operations(api_source)
+
+
+def api_tools(init_source: str, api_source: str, prefix: str) -> list[tuple[str, str]]:
+    """(tool name, what it does) for each condensed tool the SDK serves over the generated connector."""
     rows = []
-    for tool in served_tools(_operations(api_source), prefix=prefix):
+    for tool in served_tools(_operations(init_source, api_source), prefix=prefix):
         serves = ", ".join(
             f"`{served.operation.operation_id}` ({served.operation.method})" for served in tool.operations
         )
@@ -110,7 +147,7 @@ def render(n: dict[str, str], out: dict[str, str], *, wrap: bool, proxy: bool) -
         )
         settings = WRAP_SETTINGS
     else:
-        tool_rows = [(f"`{name}`", _cell(text)) for name, text in api_tools(out[f"{pkg}/api_client.py"], prefix)]
+        tool_rows = [(f"`{name}`", _cell(text)) for name, text in api_tools(out[f"{pkg}/__init__.py"], out[f"{pkg}/api_client.py"], prefix)]
         tools_intro = (
             f"The SDK serves the condensed surface: one tool per resource of `{pkg}/api_client.py`, named `<prefix>_<resource>`, "
             "with a `method` parameter. GET reads, writes go through the SDK's write mechanism, and DELETE asks for confirmation."

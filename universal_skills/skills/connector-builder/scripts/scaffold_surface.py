@@ -13,12 +13,37 @@ import json
 from typing import Any
 
 from api_surface import Operation, Param, snake
-from condensed_tools import served_tools
+from condensed_tools import manifest_entries, served_tools
 from scaffold_standard import refusal_fields
 
 _SAMPLES = {"str": '"x"', "int": "1", "float": "1.0", "bool": "True", "list[Any]": "[]", "dict[str, Any]": "{}", "Any": '"x"'}
 _VERB_CALL = {"GET": "get", "HEAD": "head", "POST": "post", "PUT": "put", "PATCH": "patch", "DELETE": "delete"}
 _APPROVAL = ("write", "destructive")
+_LINE = 88
+
+
+def _escape(value: str) -> str:
+    """The text of a Python literal whose runtime value byte-equals `value`.
+
+    A census path or a served tool name can hold a backslash (a NuGet route
+    escapes its parentheses with one); written raw it is an invalid escape
+    sequence, so every backslash is doubled and the runtime string stays
+    byte-equal to its source.
+    """
+    return value.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def _pystr(value: str) -> str:
+    """A quoted Python string literal for `value`."""
+    return f'"{_escape(value)}"'
+
+
+def _wrapped(indent: str, target: str, literal: str) -> list[str]:
+    """`indent target = literal`, wrapped the way the formatter wraps an over-long assignment."""
+    one = f"{indent}{target} = {literal}"
+    if len(one) <= _LINE:
+        return [one]
+    return [f"{indent}{target} = (", f"{indent}    {literal}", f"{indent})"]
 
 
 def _clean(text: str, limit: int = 160) -> str:
@@ -47,12 +72,13 @@ def _def(operation: Operation) -> list[str]:
     return [f"    def {operation.name}("] + [f"        {arg}," for arg in args] + ["    ) -> dict[str, Any]:"]
 
 
-def _path_literal(operation: Operation) -> str:
+def _route_literal(operation: Operation) -> str:
+    """The method body's endpoint literal: the source path with parameter names, an f-string when parameterized."""
     path = operation.path
     for param in operation.params:
         if param.place == "path":
             path = path.replace("{" + param.wire + "}", "{" + param.name + "}")
-    return f'f"{path}"' if "{" in path else f'"{path}"'
+    return f'f"{_escape(path)}"' if "{" in path else _pystr(path)
 
 
 def _method(operation: Operation) -> str:
@@ -60,17 +86,19 @@ def _method(operation: Operation) -> str:
     if operation.risk == "destructive":
         lines.append("    @destructive_operation")
     lines += _def(operation)
-    lines += [
-        f'        """{_clean(operation.summary)}.',
-        "",
-        f"        {operation.method} {operation.path}",
-        '        """',
-    ]
+    # The docstring carries the summary when it says more than the verb and the
+    # path; the route itself lives in the endpoint assignment and in the
+    # declaration manifest, never here (R015.3).
+    if operation.summary != f"{operation.method} {operation.path}":
+        summary = _clean(operation.summary)
+        if summary:
+            lines.append(f'        """{summary}."""')
     lines += [f'        _require_id({p.name}, "{p.name}")' for p in operation.params if p.place == "path"]
+    lines += _wrapped("        ", "endpoint", _route_literal(operation))
     lines += [
         "        return _result(",
         f"            self._http.{_VERB_CALL[operation.method]}(",
-        f"                {_path_literal(operation)},",
+        "                endpoint,",
     ]
     query = [p for p in operation.params if p.place == "query"]
     body = [p for p in operation.params if p.place == "body"]
@@ -105,9 +133,9 @@ def api_client(n: dict[str, str], operations: list[Operation], source: str) -> s
     return (
         f'"""The {n["Display"]} API operations, generated from {source}. Layer 1: one method per operation.\n\n'
         "The SDK serves the condensed surface at layer 2: one tool per resource\n"
-        "with a `method` parameter. The HTTP verb in each docstring sets the\n"
-        "operation's risk class: GET is read-only, PUT and POST write, DELETE is\n"
-        "destructive and asks the caller to confirm.\n"
+        "with a `method` parameter. The declaration manifest in `__init__.py`\n"
+        "names each operation's verb and path; GET is read-only, PUT and POST\n"
+        "write, DELETE is destructive and asks the caller to confirm.\n"
         '"""\n\n'
         f"{imports}\n\n"
         "def _compact(values: dict[str, Any]) -> dict[str, Any]:\n"
@@ -137,17 +165,36 @@ def _sample_call(operation: Operation, empty_path: bool = False) -> tuple[str, d
     return path, arguments
 
 
+def _row(indent: str, head: list[str], pairs: list[str]) -> list[str]:
+    """One data row `(<head>, {<pairs>})`: inline when the line fits, exploded the way the formatter explodes it."""
+    args = "{" + ", ".join(pairs) + "}"
+    one = f"{indent}(" + ", ".join([*head, args]) + "),"
+    if len(one) <= _LINE:
+        return [one]
+    lines = [f"{indent}("] + [f"{indent}    {item}," for item in head]
+    arg_line = f"{indent}    {args},"
+    if len(arg_line) <= _LINE:
+        lines.append(arg_line)
+    else:
+        lines.append(f"{indent}    {{")
+        lines += [f"{indent}        {pair}," for pair in pairs]
+        lines.append(f"{indent}    }},")
+    lines.append(f"{indent}),")
+    return lines
+
+
 def client_tests(n: dict[str, str], operations: list[Operation]) -> str:
     """One data row per operation, and a test that the class holds exactly those methods."""
     n = {**refusal_fields(), **n}
-    rows, guarded = [], []
+    rows, guarded, routes = [], [], []
     for operation in operations:
         path, arguments = _sample_call(operation)
-        args = "{" + ", ".join(f'"{k}": {v}' for k, v in arguments.items()) + "}"
-        rows.append(f'    ("{operation.name}", "{_VERB_CALL[operation.method]}", "{path}", {args}),')
+        pairs = [f'"{k}": {v}' for k, v in arguments.items()]
+        routes += _wrapped("", f"endpoint_{operation.name}", _pystr(path))
+        rows += _row("    ", [f'"{operation.name}"', f'"{_VERB_CALL[operation.method]}"', f"endpoint_{operation.name}"], pairs)
         if any(p.place == "path" for p in operation.params):
             empty = _sample_call(operation, empty_path=True)[1]
-            guarded.append(f'    ("{operation.name}", {{' + ", ".join(f'"{k}": {v}' for k, v in empty.items()) + "}),")
+            guarded += _row("    ", [f'"{operation.name}"'], [f'"{k}": {v}' for k, v in empty.items()])
     sid = n["spec_id"]
     text = (
         f'"""Tests of the {n["Display"]} client logic. SDK behavior is tested by the SDK plugin."""\n\n'
@@ -158,7 +205,10 @@ def client_tests(n: dict[str, str], operations: list[Operation]) -> str:
         f"from {n['pkg']}.api_client import Api\n"
         + (f"from {n['pkg']}.connector_contracts import CONTRACTS\n" if guarded else "")
         + "\n"
-        "# (method, HTTP verb, path as sent, arguments)\n"
+        "# The route each operation sends, with the sample arguments substituted.\n"
+        + "\n".join(routes)
+        + "\n\n"
+        "# (method, HTTP verb, route, arguments)\n"
         "OPERATIONS = (\n" + "\n".join(rows) + "\n)\n\n\n"
         f"# spec: {sid}-R001\n"
         f'@pytest.mark.spec("{sid}-R001")\n'
@@ -245,7 +295,7 @@ def sources(n: dict[str, str], operations: list[Operation]) -> tuple[str, list[t
         tool = by_operation[operation.name]
         found.append((source_id, tool))
         entries.append(
-            f'    source_meta(\n        tool="{tool}",\n        source_id="{source_id}",\n'
+            f'    source_meta(\n        tool="{_escape(tool)}",\n        source_id="{source_id}",\n'
             f'        record_type="{n["Class"]}Item",\n        id_field="id",\n'
             f'        ontology_class="{n["Class"]}Item",\n        fields={{"id": "id"}},\n    ),'
         )
@@ -292,14 +342,14 @@ def contracts(n: dict[str, str], operations: list[Operation], located: list[tupl
                     params.append(param.name)
             if any(param.place == "path" for param in operation.params):
                 guarded = True
-        step = ["            ToolStep(", f'                "{tool.name}",']
+        step = ["            ToolStep(", f'                "{_escape(tool.name)}",']
         step += _field("                ", "params", _quoted(params))
         step.append('                result=("id",),')
         if guarded:
             refusing = True
             step.append('                refusals=(Refusal("NOT_FOUND", "no record has the id"),),')
-        body.append(f'    ToolUseContract(\n        "{task}",\n        (\n' + "\n".join(step) + "\n            ),\n        ),\n    ),")
-        link = ["    SurfaceLink(", f'        "{task}",']
+        body.append(f'    ToolUseContract(\n        "{_escape(task)}",\n        (\n' + "\n".join(step) + "\n            ),\n        ),\n    ),")
+        link = ["    SurfaceLink(", f'        "{_escape(task)}",']
         link += _field("        ", "tools", _quoted([tool.name]))
         link += [f'        prompts=("{short}-operator", "{short}-steward"),', f'        skills=("{short}-operations",),', "    ),"]
         links.append("\n".join(link))
@@ -311,7 +361,7 @@ def contracts(n: dict[str, str], operations: list[Operation], located: list[tupl
                 f'        "{sid}",',
                 f'        ("{n["Class"]}Item",),',
                 f'        "{n["upper"]}_BASE_URL",',
-                f'        "{tool}",',
+                f'        "{_escape(tool)}",',
                 '        federation_key="id",',
                 "    ),",
             ]
@@ -332,24 +382,23 @@ def contracts(n: dict[str, str], operations: list[Operation], located: list[tupl
 
 
 def skill(n: dict[str, str], operations: list[Operation]) -> str:
-    """The operations skill: the served tools with their methods, the operations they serve and the approval rule."""
-    by_id = {operation.name: operation for operation in operations}
-    lines = []
-    for tool in served_tools(operations, prefix=n["short_snake"]):
-        lines.append(f"\n## {tool.resource.replace('_', ' ').title()}\n")
-        serves = "; ".join(
-            f"`{served.operation.operation_id}` ({served.operation.method}, {by_id[served.operation.operation_id].risk}): "
-            f"{_clean(by_id[served.operation.operation_id].summary)}"
-            for served in tool.operations
-        )
-        lines.append(f"- `{tool.name}`: methods {', '.join(tool.methods)}; serves {serves}.")
+    """The operations skill: one atomic body describing the served surface, never enumerating it.
+
+    The enumeration lives in the tool-use contracts and the prompts, which name
+    every served tool through the SDK's grouping; the skill body stays inside
+    the size budget at any operation count and holds no source route.
+    """
     return (
         f"---\nname: {n['short']}-operations\nskill_type: skill\ndomain: connector\n"
         f"description: Operate {n['Display']} through its MCP tools. Use when reading or changing {n['Display']} records.\n---\n\n"
-        f"# {n['Display']} operations\n\nThe SDK serves one tool per resource with a `method` parameter. "
-        "Read before you change. Ask for approval before any write; delete only after the user confirms.\n"
-        + "\n".join(lines)
-        + "\n"
+        f"# {n['Display']} operations\n\n"
+        "The SDK serves this connector as one condensed tool per resource, each with a\n"
+        "`method` parameter naming the operations it serves. Discover the current tool\n"
+        "list and its `method` values from the server before you call; never assume a\n"
+        "stale name or schema. The tool-use contracts and the prompts name every served\n"
+        "tool.\n\n"
+        "Read before you change. Ask for approval before any write; delete only after\n"
+        "the user confirms.\n"
     )
 
 
@@ -372,11 +421,66 @@ def prompt_agents(n: dict[str, str], operations: list[Operation], located: list[
     }
 
 
+def _manifest_entry(entry: dict[str, Any]) -> list[str]:
+    """One manifest entry as the formatter holds it: inline when the line fits, exploded when it does not."""
+    parts = [
+        f'"method": {json.dumps(entry["method"])}',
+        f'"http": {json.dumps(entry["http"])}',
+        f'"path": endpoint_{entry["method"]}',
+    ]
+    if entry.get("owner_approval_required"):
+        parts.append('"owner_approval_required": True')
+    one = "    {" + ", ".join(parts) + "},"
+    if len(one) <= _LINE:
+        return [one]
+    return ["    {"] + [f"        {part}," for part in parts] + ["    },"]
+
+
+def module_init(n: dict[str, str], operations: list[Operation]) -> str:
+    """The connector module: the served routes, the declaration manifest and the `Connector`.
+
+    The manifest is the declaration the SDK reads at serve time: the method,
+    the verb and the raw source path of every operation, with the
+    owner-approval flag where the SDK's own rule requires it. The route
+    literals sit in `endpoint_`-shaped constants — the shape the privacy
+    gate documents as an HTTP route — and the client methods hold their own
+    endpoint assignments.
+    """
+    lines = [
+        f'"""MCP connector for {n["Display"]}."""',
+        "",
+        "from scion_sdk.connector import Connector",
+        "",
+        "from .api_client import Api",
+        "from .auth import get_client",
+        "",
+        "# The route each operation serves, with the source path's parameter names.",
+        "# The SDK reads the manifest below at serve time instead of the docstring.",
+    ]
+    for operation in operations:
+        lines += _wrapped("", f"endpoint_{operation.name}", _pystr(operation.path))
+    lines += ["", "MANIFEST = ("]
+    for entry in manifest_entries(operations):
+        lines += _manifest_entry(entry)
+    lines += [
+        ")",
+        "",
+        "connector = Connector(",
+        "    api=Api,",
+        "    get_client=get_client,",
+        f'    instructions="Operate {n["Display"]}. Read before you change; confirm before you delete.",',
+        "    manifest=MANIFEST,",
+        ")",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def render(n: dict[str, str], operations: list[Operation], source: str) -> dict[str, Any]:
     """Every surface-bound file of the connector, plus the agent fields of its prompts."""
     pkg = n["pkg"]
     source_text, located = sources(n, operations)
     return {
+        f"{pkg}/__init__.py": module_init(n, operations),
         f"{pkg}/api_client.py": api_client(n, operations, source),
         "tests/test_api_client.py": client_tests(n, operations),
         f"{pkg}/connector_sources.py": source_text,

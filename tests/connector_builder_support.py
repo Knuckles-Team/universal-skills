@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import os
 import shutil
@@ -9,8 +10,43 @@ import subprocess
 import sys
 import sysconfig
 from pathlib import Path
+from typing import Any
 
 import pytest
+
+
+def manifest_of(init_source: str) -> dict[str, dict[str, Any]]:
+    """The declaration manifest of a generated `__init__.py`: method -> entry.
+
+    Each entry's route is resolved through its `endpoint_` constant, so the
+    test reads the runtime value the SDK reads, not the source text.
+    """
+    tree = ast.parse(init_source)
+    routes: dict[str, str] = {}
+    manifest: list[ast.Dict] = []
+    for node in tree.body:
+        if not isinstance(node, ast.Assign) or len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name):
+            continue
+        name = node.targets[0].id
+        if name.startswith("endpoint_") and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+            routes[name] = node.value.value
+        elif name == "MANIFEST" and isinstance(node.value, ast.Tuple):
+            manifest += [elt for elt in node.value.elts if isinstance(elt, ast.Dict)]
+    entries: dict[str, dict[str, Any]] = {}
+    for entry in manifest:
+        declared = {str(key.value): value for key, value in zip(entry.keys, entry.values, strict=False) if isinstance(key, ast.Constant)}
+        method = declared.get("method")
+        if not (isinstance(method, ast.Constant) and isinstance(method.value, str)):
+            continue
+        resolved: dict[str, Any] = {}
+        for field, value in declared.items():
+            if isinstance(value, ast.Constant):
+                resolved[field] = value.value
+            elif isinstance(value, ast.Name) and value.id in routes:
+                resolved[field] = routes[value.id]
+        if isinstance(resolved.get("path"), str):
+            entries[str(method.value)] = resolved
+    return entries
 
 _PROBE = """
 import json
