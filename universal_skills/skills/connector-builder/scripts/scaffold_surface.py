@@ -413,12 +413,13 @@ def prompt_agents(n: dict[str, str], operations: list[Operation], located: list[
     }
 
 
-def _manifest_entry(entry: dict[str, Any]) -> list[str]:
+def _manifest_entry(entry: dict[str, Any], constant: str | None = None) -> list[str]:
     """One manifest entry as the formatter holds it: inline when the line fits, exploded when it does not."""
+    path_ref = constant or f"endpoint_{entry['method']}"
     parts = [
         f'"method": {json.dumps(entry["method"])}',
         f'"http": {json.dumps(entry["http"])}',
-        f'"path": endpoint_{entry["method"]}',
+        f'"path": {path_ref}',
     ]
     if entry.get("owner_approval_required"):
         parts.append('"owner_approval_required": True')

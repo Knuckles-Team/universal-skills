@@ -51,7 +51,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the scaffold_* helper modules
 
 from api_surface import DESTRUCTIVE_TOKENS, Operation, SurfaceError, extract_recorded, snake
-from condensed_tools import served_tools
+from condensed_tools import manifest_entries, served_tools
 from scaffold_catalog import (
     CORE_NAMESPACE,
     Catalog,
@@ -75,7 +75,7 @@ from scaffold_connector import (
 )
 from scaffold_overlap import require_free
 from scaffold_standard import PYTEST_INI, TEST_EXTRA, connector_workflow, license_text, refusal_fields
-from scaffold_surface import _clean, _field, _method
+from scaffold_surface import _clean, _field, _manifest_entry, _method, _pystr
 
 #: The two lookups the naming rule names: the public package index and the
 #: organization repositories (PIPE-CONNSPEC-R192).
@@ -964,8 +964,19 @@ def _cli_auth(n: dict[str, str]) -> str:
     )
 
 
-def _init(n: dict[str, str], clients: list[str], getters: list[str], prefixes: list[str]) -> str:
-    """The connector declaration: the first upstream on the `Connector`, every further upstream through `extra_registrations`."""
+def _init(
+    n: dict[str, str],
+    clients: list[str],
+    getters: list[str],
+    prefixes: list[str],
+    manifests: list[tuple[str, list[Operation]]] | None = None,
+) -> str:
+    """The connector declaration: the first upstream on the `Connector`, every further upstream through `extra_registrations`.
+
+    A REST brief's operations carry the declaration manifest the SDK reads at
+    serve time: the route constants and the MANIFEST tuple of every upstream
+    (US-CONNECTOR-BUILDER-R020.3).
+    """
     parts = [
         f'"""MCP connector for {n["Display"]}."""',
         "",
@@ -979,6 +990,19 @@ def _init(n: dict[str, str], clients: list[str], getters: list[str], prefixes: l
         "from .api_client import " + ", ".join(sorted(clients)),
         "from .auth import " + ", ".join(sorted(getters)),
     ]
+    if manifests:
+        parts += [
+            "",
+            "# The route each operation serves and the declaration the SDK",
+            "# reads at serve time instead of the docstring.",
+        ]
+        for prefix, operations in manifests:
+            for operation in operations:
+                parts.append(f"endpoint_{prefix}_{operation.name} = {_pystr(operation.path)}")
+            parts += ["", f"MANIFEST_{prefix.upper()} = ("]
+            for entry in manifest_entries(operations):
+                parts += _manifest_entry(entry, f"endpoint_{prefix}_{entry['method']}")
+            parts.append(")")
     for client, getter, prefix in zip(clients[1:], getters[1:], prefixes[1:], strict=True):
         parts += [
             "",
@@ -992,6 +1016,7 @@ def _init(n: dict[str, str], clients: list[str], getters: list[str], prefixes: l
             f"        client_cls={client},",
             f"        get_client={getter},",
             f'        prefix="{prefix}",',
+            f"        manifest=MANIFEST_{prefix.upper()},",
             "    )",
         ]
     # One blank line after the import block; after a registration function
@@ -1003,15 +1028,21 @@ def _init(n: dict[str, str], clients: list[str], getters: list[str], prefixes: l
         f"    get_client={getters[0]},",
         f'    tool_prefix="{prefixes[0]}",',
     ]
+    if manifests:
+        parts.append(f"    manifest=MANIFEST_{prefixes[0].upper()},")
     if len(clients) > 1:
-        registrations = ", ".join(f"_register_{prefix}_surface" for prefix in prefixes[1:])
-        one_line = f"    extra_registrations=({registrations}),"
-        if len(one_line) <= 88:
-            parts.append(one_line)
+        names = [f"_register_{prefix}_surface" for prefix in prefixes[1:]]
+        if len(names) == 1:
+            # One registration is one tuple: the comma inside the parentheses.
+            parts.append(f"    extra_registrations=({names[0]},),")
         else:
-            parts.append("    extra_registrations=(")
-            parts += [f"        _register_{prefix}_surface," for prefix in prefixes[1:]]
-            parts.append("    ),")
+            one_line = f"    extra_registrations=({', '.join(names)}),"
+            if len(one_line) <= 88:
+                parts.append(one_line)
+            else:
+                parts.append("    extra_registrations=(")
+                parts += [f"        {name}," for name in names]
+                parts.append("    ),")
     parts += [
         f'    instructions="Operate {n["Display"]}. Read before you change; confirm before you delete.",',
         ")",
@@ -1731,6 +1762,7 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
         f'dependencies = ["scion-sdk[mcp]>={SDK_FLOOR},<{SDK_CAP}"]',
         "dependencies = [" + ", ".join(deps) + "]",
     )
+    manifests = None if cli else [(upstream.prefix, upstream.operations) for upstream in model["upstreams"]]
     files: dict[str, str] = {
         "pyproject.toml": pyproject,
         "AGENTS.md": AGENTS.format(**n),
@@ -1743,6 +1775,7 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
             ["Api"] if cli else [upstream.client for upstream in model["upstreams"]],
             ["get_client"] if cli else [upstream.getter for upstream in model["upstreams"]],
             [n["short_snake"]] if cli else [upstream.prefix for upstream in model["upstreams"]],
+            manifests,
         ),
         f"{pkg}/__main__.py": MAIN,
         f"{pkg}/api_client.py": _cli_api_client(n, model["clis"]) if cli else _rest_api_client(n, model["upstreams"]),

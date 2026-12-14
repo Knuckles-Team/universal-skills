@@ -277,6 +277,10 @@ def test_a_rest_brief_generates_one_sdk_client_per_upstream(tmp_path):
     assert 'tool_prefix="ndbc"' in init
     assert 'prefix="ncei"' in init
     assert "register_condensed_surface" in init
+    # Each registration carries its client's declaration manifest (R020.3),
+    # and one registration is one tuple.
+    assert "manifest=MANIFEST_NDBC" in init and "manifest=MANIFEST_NCEI" in init
+    assert "extra_registrations=(_register_ncei_surface,)," in init
     operator = json.loads(files["noaa_hazards_connector/prompts/noaa-hazards-operator.json"])
     assert "ncei_events" in operator["agent"]["guardrails"]["approval_required"]
     assert "ndbc_stations" not in operator["agent"]["guardrails"]["approval_required"]
