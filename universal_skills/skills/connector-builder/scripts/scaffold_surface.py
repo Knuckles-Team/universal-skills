@@ -55,6 +55,54 @@ def _endpoint_line(name: str, literal: str, indent: int = 0) -> list[str]:
     return [head, inner, f"{pad})"]
 
 
+def _truncate_core(core: str, budget: int) -> str:
+    """`core` cut to `budget`: whole `_`-separated segments while they fit, a hard cut when even the first does not."""
+    if budget < 1:
+        return ""
+    if len(core) <= budget:
+        return core
+    parts: list[str] = []
+    used = 0
+    for part in core.split("_"):
+        room = len(part) + (1 if parts else 0)
+        if used + room > budget:
+            break
+        used += room
+        parts.append(part)
+    return "_".join(parts) if parts else core[:budget]
+
+
+def _endpoint_name(core: str, literal: str, used: set[str]) -> str:
+    """The `endpoint_` constant name for a route core, held on one line whenever the literal leaves room (R015.3).
+
+    The wrapped form is the only shape that lets the path string stand on a
+    line without its constant's name, where the privacy gate's HTTP-route
+    exemption cannot see it; the single line and the bare unbreakable line
+    both keep the name on the path's line. So a name that would push the
+    assignment past the formatter's line limit is shortened until it fits —
+    whole `_`-separated segments, a numeric suffix when a shortened name
+    would collide — and a literal too long to leave room for any name keeps
+    the full name and the wrapped form the formatter holds.
+    """
+    name = f"endpoint_{core}"
+    budget = _LINE - len(" = ") - len(literal) - len("endpoint_")
+    one = f"{name} = {literal}"
+    head = f"{name} = ("
+    inner = f"    {literal}"
+    wrapped = len(one) > _LINE and len(head) <= _LINE and len(inner) <= _LINE
+    if wrapped and budget >= 1:
+        name = f"endpoint_{_truncate_core(core, budget)}"
+    count = 2
+    while name in used:
+        if count > 1000:
+            raise ValueError(f"endpoint constant names collide for the route core {core!r}")
+        suffix = f"_{count}"
+        name = f"endpoint_{_truncate_core(core, budget - len(suffix))}{suffix}"
+        count += 1
+    used.add(name)
+    return name
+
+
 def _clean(text: str, limit: int = 160) -> str:
     """Docstring-safe summary text: one line, no quotes, backslashes or braces."""
     out = " ".join(text.split()).replace("\\", "/").replace('"', "'").replace("{", "(").replace("}", ")")
@@ -215,11 +263,13 @@ def client_tests(n: dict[str, str], operations: list[Operation]) -> str:
     """One data row per operation, and a test that the class holds exactly those methods."""
     n = {**refusal_fields(), **n}
     rows, guarded, routes = [], [], []
+    used: set[str] = set()
     for operation in operations:
         path, arguments = _sample_call(operation)
         pairs = [f'"{k}": {v}' for k, v in arguments.items()]
-        routes += _endpoint_line(f"endpoint_{operation.name}", _pystr(path))
-        rows += _row("    ", [f'"{operation.name}"', f'"{_VERB_CALL[operation.method]}"', f"endpoint_{operation.name}"], pairs)
+        constant = _endpoint_name(operation.name, _pystr(path), used)
+        routes += _endpoint_line(constant, _pystr(path))
+        rows += _row("    ", [f'"{operation.name}"', f'"{_VERB_CALL[operation.method]}"', constant], pairs)
         if any(p.place == "path" for p in operation.params):
             empty = _sample_call(operation, empty_path=True)[1]
             guarded += _row("    ", [f'"{operation.name}"'], [f'"{k}": {v}' for k, v in empty.items()])
@@ -486,11 +536,14 @@ def module_init(n: dict[str, str], operations: list[Operation]) -> str:
         "# The route each operation serves, with the source path's parameter names.",
         "# The SDK reads the manifest below at serve time instead of the docstring.",
     ]
+    used: set[str] = set()
+    constants: dict[str, str] = {}
     for operation in operations:
-        lines += _endpoint_line(f"endpoint_{operation.name}", _pystr(operation.path))
+        constants[operation.name] = _endpoint_name(operation.name, _pystr(operation.path), used)
+        lines += _endpoint_line(constants[operation.name], _pystr(operation.path))
     lines += ["", "MANIFEST = ("]
     for entry in manifest_entries(operations):
-        lines += _manifest_entry(entry)
+        lines += _manifest_entry(entry, constants[entry["method"]])
     lines += [
         ")",
         "",

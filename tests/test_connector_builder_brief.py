@@ -281,6 +281,9 @@ def test_a_rest_brief_generates_one_sdk_client_per_upstream(tmp_path):
     # and one registration is one tuple.
     assert "manifest=MANIFEST_NDBC" in init and "manifest=MANIFEST_NCEI" in init
     assert "extra_registrations=(_register_ncei_surface,)," in init
+    # Every route constant holds its assignment on one line (R015.3): the
+    # constant's name stays on the line carrying the path.
+    assert not any(line.startswith("endpoint_") and line.rstrip().endswith("(") for line in init.splitlines())
     operator = json.loads(files["noaa_hazards_connector/prompts/noaa-hazards-operator.json"])
     assert "ncei_events" in operator["agent"]["guardrails"]["approval_required"]
     assert "ndbc_stations" not in operator["agent"]["guardrails"]["approval_required"]

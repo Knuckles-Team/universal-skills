@@ -75,7 +75,7 @@ from scaffold_connector import (
 )
 from scaffold_overlap import require_free
 from scaffold_standard import PYTEST_INI, TEST_EXTRA, connector_workflow, license_text, refusal_fields
-from scaffold_surface import _clean, _endpoint_line, _field, _manifest_entry, _method, _pystr
+from scaffold_surface import _clean, _endpoint_line, _endpoint_name, _field, _manifest_entry, _method, _pystr
 
 #: The two lookups the naming rule names: the public package index and the
 #: organization repositories (PIPE-CONNSPEC-R192).
@@ -996,12 +996,16 @@ def _init(
             "# The route each operation serves and the declaration the SDK",
             "# reads at serve time instead of the docstring.",
         ]
+        used: set[str] = set()
+        constants: dict[tuple[str, str], str] = {}
         for prefix, operations in manifests:
             for operation in operations:
-                parts += _endpoint_line(f"endpoint_{prefix}_{operation.name}", _pystr(operation.path))
+                literal = _pystr(operation.path)
+                constants[(prefix, operation.name)] = _endpoint_name(f"{prefix}_{operation.name}", literal, used)
+                parts += _endpoint_line(constants[(prefix, operation.name)], literal)
             parts += ["", f"MANIFEST_{prefix.upper()} = ("]
             for entry in manifest_entries(operations):
-                parts += _manifest_entry(entry, f"endpoint_{prefix}_{entry['method']}")
+                parts += _manifest_entry(entry, constants[(prefix, entry["method"])])
             parts.append(")")
     for client, getter, prefix in zip(clients[1:], getters[1:], prefixes[1:], strict=True):
         parts += [

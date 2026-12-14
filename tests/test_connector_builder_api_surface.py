@@ -323,6 +323,52 @@ def test_manifest_declares_each_route_and_the_owner_approval_flags(tmp_path):
     assert http.get.call_args.args == ("/packages/nuget/v2/FindPackagesById()",)
 
 
+# spec: US-CONNECTOR-BUILDER-R015.3
+def test_endpoint_constants_keep_their_route_on_one_line(tmp_path):
+    # A name that would push its assignment past the line limit is shortened
+    # until the assignment sits on one line — the shape that keeps the
+    # constant's name on the path's line (R015.3); two shortenings that
+    # collide take a numeric suffix; a literal too long to leave room for any
+    # name keeps the full name and the wrapped form.
+    rows = [
+        {"name": "post_users_authenticate_with_quick_connect", "method": "POST", "path": "/Users/example/AuthenticateQuickConnect"},
+        {"name": "get_users_item_local_trailers_statistics", "method": "GET", "path": "/Users/example/Items/1/LocalTrailers/Statistics"},
+        {"name": "get_users_item_local_trailers_catalog", "method": "GET", "path": "/Users/example/Items/2/LocalTrailers/Statistics"},
+        {"name": "get_long_static_route", "method": "GET", "path": "/api/" + "x" * 72},
+        {"name": "get_health", "method": "GET", "path": "/health"},
+    ]
+    out = tmp_path / "gen"
+    _generate(out, "--spec-surface", str(_document(tmp_path, rows, "rows.json")))
+    init = (out / FLEET / PKG / "__init__.py").read_text(encoding="utf-8")
+    test_source = (out / FLEET / "tests" / "test_api_client.py").read_text(encoding="utf-8")
+    # The quick-connect name stands its assignment at 96 columns; the
+    # shortened constant holds it on one line of 87, in the module and in
+    # the client tests alike.
+    shaped = "endpoint_post_users_authenticate_with_quick"
+    assignment = f'{shaped} = "/Users/example/AuthenticateQuickConnect"'
+    assert len(assignment) == 87 and assignment in init and assignment in test_source
+    assert f"        {shaped}," in test_source
+    # The two trailers shorten to the same name; the second takes the suffix.
+    assert 'endpoint_get_users_item_local = "/Users/example/Items/1/LocalTrailers/Statistics"' in init
+    assert 'endpoint_get_users_item_local_2 = "/Users/example/Items/2/LocalTrailers/Statistics"' in init
+    assert "        endpoint_get_users_item_local_2," in test_source
+    # A literal too long to leave room for any name keeps the full name and
+    # the wrapped form the formatter holds; a name that fits keeps its form.
+    assert "endpoint_get_long_static_route = (" in init
+    assert f'    "/api/{("x" * 72)}"' in init
+    assert 'endpoint_get_health = "/health"' in init
+    # The manifest names the same constants and every route resolves through
+    # its constant byte-equal to the source path.
+    manifest = connector_builder_support.manifest_of(init)
+    assert set(manifest) == {row["name"] for row in rows}
+    for row in rows:
+        assert manifest[row["name"]]["path"] == row["path"], row["name"]
+    # The same input writes the same bytes.
+    again = tmp_path / "again"
+    _generate(again, "--spec-surface", str(_document(tmp_path, rows, "rows.json")))
+    assert _files(again / FLEET) == _files(out / FLEET)
+
+
 # spec: US-CONNECTOR-BUILDER-R015.4
 def test_openapi_connector_serves_the_condensed_surface_and_passes_the_gates(tmp_path):
     pytest.importorskip("scion_sdk.mcp.condensed_surface")
