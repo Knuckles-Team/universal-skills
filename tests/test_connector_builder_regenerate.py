@@ -4,6 +4,7 @@ stand-in executable that writes and checks a lock the way the real one does."""
 
 from __future__ import annotations
 
+import json
 import os
 import stat
 import subprocess
@@ -274,3 +275,183 @@ def test_the_typed_and_instanced_sources_are_hook_clean(tmp_path):
     for arguments in (("format", "--diff"), ("check",)):
         run = subprocess.run(["uvx", "ruff@0.16.0", *arguments, "."], cwd=repo, capture_output=True, text=True, timeout=600, check=False)
         assert run.returncode == 0, f"ruff {arguments[0]}: {run.stdout + run.stderr}"
+
+
+# spec: US-CONNECTOR-BUILDER-R023
+def test_the_generated_repo_commits_its_brief_and_regenerate_reads_it_from_the_repo(tmp_path, monkeypatch):
+    brief = _rest_brief()
+    repo = _generate(tmp_path, brief)
+    committed = repo / scaffold_brief.BRIEF_PATH
+    assert scaffold_brief.BRIEF_PATH == "connector/brief.yml"
+    assert yaml.safe_load(committed.read_text(encoding="utf-8")) == brief
+    _held(monkeypatch)
+    before = {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()}
+    fleet, changed = scaffold_regenerate.regenerate(None, repo, CATALOG)
+    assert (fleet, changed) == ("noaa-hazards-connector", [])
+    assert before == {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()}
+    # An edit of the committed brief is what regeneration then renders.
+    edited = yaml.safe_load(committed.read_text(encoding="utf-8"))
+    edited["description"] = "Reads buoy stations and hazard events from two public weather services."
+    committed.write_text(yaml.safe_dump(edited, sort_keys=False), encoding="utf-8")
+    scaffold_regenerate.regenerate(None, repo, CATALOG)
+    assert tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))["project"]["description"] == edited["description"]
+    committed.unlink()
+    with pytest.raises(BriefError) as absent:
+        scaffold_regenerate.regenerate(None, repo, CATALOG)
+    assert absent.value.code == "REGENERATE_NO_BRIEF"
+
+
+# spec: US-CONNECTOR-BUILDER-R023
+def test_the_regenerate_check_refuses_a_tree_that_drifted_from_its_committed_brief(tmp_path, capsys):
+    repo = _generate(tmp_path, _rest_brief())
+    assert scaffold_connector.main(["--check-regenerate", str(repo), "--catalog", str(CATALOG)]) == 0
+    (repo / "noaa_hazards_connector/api_client.py").write_text("# hand edit\n", encoding="utf-8")
+    assert scaffold_connector.main(["--check-regenerate", str(repo), "--catalog", str(CATALOG)]) == 2
+    refusal = capsys.readouterr().err
+    assert "REGENERATE_DRIFT" in refusal
+    assert "api_client.py" in refusal
+
+
+def _load_client(repo: Path):
+    """The generated `api_client.py`, imported on its own (it needs only httpx and the SDK)."""
+    import importlib.util
+
+    path = repo / "noaa_hazards_connector/api_client.py"
+    spec = importlib.util.spec_from_file_location(f"generated_client_{abs(hash(repo))}", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _wire_brief() -> dict[str, object]:
+    """The brief with the wire-shape features: a GET constant, a string constant, a doubled-prefix
+    operation, a CSV and a plain-text reply, and the three kinds of argument guard."""
+    brief = _rest_brief()
+    brief["upstreams"][0]["prefix"] = "surge"
+    brief["upstreams"][0]["operations"] = [
+        {
+            "name": "surge_hazard_query",
+            "method": "GET",
+            "path": "/hazards",
+            "summary": "Query the hazard layer",
+            "query": ["bbox:string", "limit?:integer", "kind?:string"],
+            "fixed": {"f": "json", "outSR": 4326, "inline": "it's", "quoted": 'a"b'},
+            "guards": [
+                {"arg": "bbox", "bbox_max_area": 4},
+                {"arg": "limit", "min": 1, "max": 100},
+                {"arg": "kind", "enum": ["storm", "flood"]},
+            ],
+        },
+        {
+            "name": "daily_series",
+            "method": "GET",
+            "path": "/series.csv",
+            "summary": "A daily series as CSV",
+            "content_type": "text/csv",
+            "columns": {"year": "int", "value": "float", "ok": "bool", "label": "str"},
+        },
+        {"name": "readme", "method": "GET", "path": "/readme.txt", "summary": "The readme", "content_type": "text/plain"},
+        {"name": "post_note", "method": "POST", "path": "/notes", "summary": "File a note", "body": ["text:string"], "fixed": {"kind": "note"}},
+    ]
+    return brief
+
+
+def _recorded(client_class, name: str, reply, **arguments):
+    import httpx
+
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        return reply
+
+    http = httpx.Client(base_url="https://provider.invalid", transport=httpx.MockTransport(handler))
+    result = getattr(client_class(http), name)(**arguments)
+    return result, seen
+
+
+# spec: US-CONNECTOR-BUILDER-R024
+def test_a_constant_on_a_get_rides_the_query_string_and_one_on_a_post_rides_the_body(tmp_path):
+    import httpx
+
+    module = _load_client(_generate(tmp_path, _wire_brief()))
+    _, (get,) = _recorded(module.SurgeApi, "surge_hazard_query", httpx.Response(200, json={}), bbox="0,0,1,1")
+    assert dict(get.url.params) == {"bbox": "0,0,1,1", "f": "json", "outSR": "4326", "inline": "it's", "quoted": 'a"b'}
+    assert get.content == b""
+    _, (post,) = _recorded(module.SurgeApi, "post_note", httpx.Response(200, json={}), text="x")
+    assert json.loads(post.content) == {"kind": "note", "text": "x"}
+    assert dict(post.url.params) == {}
+
+
+# spec: US-CONNECTOR-BUILDER-R025
+def test_generated_constants_and_calls_are_format_clean_as_emitted(tmp_path):
+    repo = _generate(tmp_path, _wire_brief())
+    source = (repo / "noaa_hazards_connector/api_client.py").read_text(encoding="utf-8")
+    assert '"f": "json"' in source
+    assert '"inline": "it\'s"' in source
+    assert "'a\"b'" in source
+    for arguments in (("format", "--diff"), ("check",)):
+        run = subprocess.run(["uvx", "ruff@0.16.0", *arguments, "."], cwd=repo, capture_output=True, text=True, timeout=600, check=False)
+        assert run.returncode == 0, f"ruff {arguments[0]}: {run.stdout + run.stderr}"
+
+
+# spec: US-CONNECTOR-BUILDER-R026
+def test_a_prefix_equal_to_the_first_word_of_an_operation_names_the_tool_as_the_sdk_serves_it(tmp_path):
+    repo = _generate(tmp_path, _wire_brief())
+    contracts = "".join(p.read_text(encoding="utf-8") for p in (repo / "noaa_hazards_connector").rglob("*.py")) + (repo / "README.md").read_text(encoding="utf-8")
+    assert "surge_surge" not in contracts
+    assert '"surge_hazard_query"' in contracts
+    assert '"surge_daily_series"' in contracts
+
+
+# spec: US-CONNECTOR-BUILDER-R028
+def test_a_declared_csv_or_text_reply_is_decoded_into_typed_rows_or_text(tmp_path):
+    import httpx
+
+    module = _load_client(_generate(tmp_path, _wire_brief()))
+    csv_reply = httpx.Response(200, text="year,value,ok,label,extra\n2020,1.5,true,a,z\n2021,,false,,\n", headers={"content-type": "text/csv"})
+    rows, _ = _recorded(module.SurgeApi, "daily_series", csv_reply)
+    assert rows == {
+        "rows": [
+            {"year": 2020, "value": 1.5, "ok": True, "label": "a", "extra": "z"},
+            {"year": 2021, "value": None, "ok": False, "label": "", "extra": ""},
+        ]
+    }
+    text, _ = _recorded(module.SurgeApi, "readme", httpx.Response(200, text="hello", headers={"content-type": "text/plain"}))
+    assert text == {"text": "hello"}
+    from scion_sdk.exceptions import RefusalError
+
+    with pytest.raises(RefusalError):
+        _recorded(module.SurgeApi, "daily_series", httpx.Response(200, text="year,value,ok,label\nnot-a-year,1,true,a\n"))
+
+
+# spec: US-CONNECTOR-BUILDER-R027
+def test_a_guarded_argument_out_of_bounds_refuses_with_invalid_argument_before_any_request(tmp_path):
+    import httpx
+    from scion_sdk.exceptions import RefusalError
+
+    module = _load_client(_generate(tmp_path, _wire_brief()))
+    ok = {"bbox": "0,0,1,1"}
+    _recorded(module.SurgeApi, "surge_hazard_query", httpx.Response(200, json={}), **ok, limit=100, kind="flood")
+    for bad in ({"bbox": "0,0,3,3"}, {"bbox": "a,b"}, {"limit": 0}, {"limit": 101}, {"kind": "fire"}):
+        with pytest.raises(RefusalError) as refused:
+            _recorded(module.SurgeApi, "surge_hazard_query", httpx.Response(200, json={}), **{**ok, **bad})
+        assert refused.value.reason == "INVALID_ARGUMENT", bad
+
+
+# spec: US-CONNECTOR-BUILDER-R027
+def test_a_malformed_guard_or_media_declaration_refuses_naming_the_operation(tmp_path):
+    for mutate, needle in (
+        (lambda op: op["guards"].append({"arg": "nope", "min": 1}), "nope"),
+        (lambda op: op["guards"].append({"arg": "kind", "min": 1}), "not numeric"),
+        (lambda op: op["guards"].append({"arg": "limit", "min": 9, "max": 1}), "minimum above"),
+        (lambda op: op["guards"].append({"arg": "limit", "min": 1, "enum": [1]}), "oneOf"),
+        (lambda op: op.update({"columns": {"a": "int"}}), "text/csv"),
+    ):
+        brief = _wire_brief()
+        mutate(brief["upstreams"][0]["operations"][0])
+        with pytest.raises(BriefError) as refused:
+            scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "g.yml", brief)), CATALOG, WORKSPACE)
+        assert refused.value.code == "BRIEF_INVALID"
+        assert needle in str(refused.value) or needle == "oneOf", needle

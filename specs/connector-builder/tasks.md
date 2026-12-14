@@ -75,3 +75,9 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T071 US-CONNECTOR-BUILDER-R020.17 A source repeats once per declared instance.
 - [ ] T072 US-CONNECTOR-BUILDER-R020.18 Regenerate mode renders a brief into a repository the organization holds.
 - [ ] T073 US-CONNECTOR-BUILDER-R020.19 Regeneration keeps every hand-filed spec row.
+- [ ] T074 US-CONNECTOR-BUILDER-R023 The generated repository commits its brief, and regeneration reads it from there.
+- [ ] T075 US-CONNECTOR-BUILDER-R024 A constant on a body-less verb rides the query string.
+- [ ] T076 US-CONNECTOR-BUILDER-R025 Generated string constants are format-clean as emitted.
+- [ ] T077 US-CONNECTOR-BUILDER-R026 The contract tool name is derived the way the SDK serves it.
+- [ ] T078 US-CONNECTOR-BUILDER-R027 The brief declares argument guards that refuse before any request.
+- [ ] T079 US-CONNECTOR-BUILDER-R028 An operation decodes the response media type it documents.

@@ -97,6 +97,14 @@ Governing spec: [spec.md](spec.md).
 | T-091 | `US-CONNECTOR-BUILDER-R020.18` | `tests/test_connector_builder_regenerate.py::test_regenerate_refuses_a_repo_the_organization_does_not_hold_or_a_foreign_checkout` | A name the organization does not hold refuses `REGENERATE_NOT_HELD`, an offline lookup `NAME_LOOKUP_OFFLINE`, a checkout of another repository `REGENERATE_TARGET`. |
 | T-092 | `US-CONNECTOR-BUILDER-R020.19` | `tests/test_connector_builder_regenerate.py::test_regeneration_keeps_every_spec_row_filed_by_hand_and_refreshes_the_generated_ones` | Hand-filed requirement and task rows survive a regeneration that changes the brief, exactly once, and a repeat run is byte-identical. |
 | T-093 | `US-CONNECTOR-BUILDER-R020.19` | `tests/test_connector_builder_regenerate.py::test_merge_rows_keeps_foreign_rows_in_place_and_drops_none` | The merge keeps a foreign row after the row it followed, keeps a leading one first, treats a task with a reused number but another row as foreign, and is stable. |
+| T-094 | `US-CONNECTOR-BUILDER-R023` | `tests/test_connector_builder_regenerate.py::test_the_generated_repo_commits_its_brief_and_regenerate_reads_it_from_the_repo` | The generated repository commits its brief, and regeneration reads it from there. |
+| T-095 | `US-CONNECTOR-BUILDER-R023` | `tests/test_connector_builder_regenerate.py::test_the_regenerate_check_refuses_a_tree_that_drifted_from_its_committed_brief` | The generated repository commits its brief, and regeneration reads it from there. |
+| T-096 | `US-CONNECTOR-BUILDER-R024` | `tests/test_connector_builder_regenerate.py::test_a_constant_on_a_get_rides_the_query_string_and_one_on_a_post_rides_the_body` | A constant on a body-less verb rides the query string. |
+| T-097 | `US-CONNECTOR-BUILDER-R025` | `tests/test_connector_builder_regenerate.py::test_generated_constants_and_calls_are_format_clean_as_emitted` | Generated string constants are format-clean as emitted. |
+| T-098 | `US-CONNECTOR-BUILDER-R026` | `tests/test_connector_builder_regenerate.py::test_a_prefix_equal_to_the_first_word_of_an_operation_names_the_tool_as_the_sdk_serves_it` | The contract tool name is derived the way the SDK serves it. |
+| T-099 | `US-CONNECTOR-BUILDER-R027` | `tests/test_connector_builder_regenerate.py::test_a_guarded_argument_out_of_bounds_refuses_with_invalid_argument_before_any_request` | The brief declares argument guards that refuse before any request. |
+| T-100 | `US-CONNECTOR-BUILDER-R027` | `tests/test_connector_builder_regenerate.py::test_a_malformed_guard_or_media_declaration_refuses_naming_the_operation` | The brief declares argument guards that refuse before any request. |
+| T-101 | `US-CONNECTOR-BUILDER-R028` | `tests/test_connector_builder_regenerate.py::test_a_declared_csv_or_text_reply_is_decoded_into_typed_rows_or_text` | An operation decodes the response media type it documents. |
 
 ## Failure modes
 

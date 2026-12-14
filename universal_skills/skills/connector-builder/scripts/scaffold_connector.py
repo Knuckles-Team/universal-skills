@@ -1009,7 +1009,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", type=Path, default=Path.cwd())
     parser.add_argument("--brief", metavar="BRIEF", type=Path, help="connector brief (YAML) the whole repository is generated from (US-CONNECTOR-BUILDER-R020)")
     parser.add_argument("--check-name", metavar="FLEET", help="check a fleet name against the package index and the organization repositories, then exit (US-CONNECTOR-BUILDER-R020.2)")
-    parser.add_argument("--regenerate", metavar="REPO", type=Path, help="with --brief: render the brief into the existing checkout of a repository the organization holds, keeping hand-filed spec rows (US-CONNECTOR-BUILDER-R020.18)")
+    parser.add_argument("--regenerate", metavar="REPO", type=Path, help="render the brief (the one the checkout commits, or --brief) into the existing checkout of a repository the organization holds, keeping hand-filed spec rows (US-CONNECTOR-BUILDER-R020.18)")
+    parser.add_argument("--check-regenerate", metavar="REPO", type=Path, help="refuse a repository whose tree differs from what its committed connector/brief.yml renders, then exit (US-CONNECTOR-BUILDER-R023)")
     parser.add_argument("--check-lock", metavar="REPO", type=Path, help="refuse a generated repository whose uv.lock is absent or stale, then exit (US-CONNECTOR-BUILDER-R020.14)")
     parser.add_argument("--catalog", metavar="PATH", type=Path, help="a core catalog document instead of the installed SDK's (US-CONNECTOR-BUILDER-R011.8)")
     parser.add_argument("--workspace", metavar="PATH", type=Path, help="the workspace manifest the overlap search reads (US-CONNECTOR-BUILDER-R020.9)")
@@ -1031,6 +1032,18 @@ def main(argv: list[str] | None = None) -> int:
         if args.fleet_name or args.brief:
             parser.error("--check-name takes a fleet name and nothing else")
         return scaffold_brief.check_name(args.check_name)
+    if args.check_regenerate:
+        import scaffold_regenerate
+
+        if args.fleet_name or args.brief or args.regenerate:
+            parser.error("--check-regenerate takes a repository path and nothing else")
+        try:
+            scaffold_regenerate.check_regenerate(args.check_regenerate, args.catalog)
+        except (SurfaceError, CatalogError) as error:
+            print(f"refused: {error}", file=sys.stderr)
+            return 2
+        print(f"{args.check_regenerate}: regenerating from the committed brief changes nothing")
+        return 0
     if args.check_lock:
         import scaffold_brief
 
@@ -1043,12 +1056,12 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         print(f"{args.check_lock}: uv.lock is present and current")
         return 0
-    if not args.fleet_name and not args.brief:
+    if not args.fleet_name and not args.brief and not args.regenerate:
         parser.error("a fleet name or --brief is required")
     if args.brief and (args.fleet_name or args.wrap_mcp or args.openapi or args.spec_surface or args.geospatial or args.upstream_proxy):
         parser.error("--brief generates from the brief alone; the recipe flags are exclusive with it")
-    if args.regenerate and (not args.brief or args.workspace or args.output_dir != Path.cwd()):
-        parser.error("--regenerate takes --brief and the checkout; the workspace and the output directory do not apply")
+    if args.regenerate and (args.workspace or args.output_dir != Path.cwd()):
+        parser.error("--regenerate takes the checkout and optionally --brief; the workspace and the output directory do not apply")
     if args.workspace and not args.brief:
         parser.error("--workspace names the manifest the brief step searches; it belongs to --brief")
     if args.wrap_mcp and (args.openapi or args.spec_surface):
@@ -1058,7 +1071,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.geospatial and (args.wrap_mcp or args.openapi or args.spec_surface):
         parser.error("--geospatial is exclusive with --wrap-mcp, --openapi and --spec-surface")
     try:
-        if args.brief and args.regenerate:
+        if args.regenerate:
             import scaffold_brief
             import scaffold_regenerate
 

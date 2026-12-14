@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from api_surface import Operation, Param, snake
+from api_surface import Operation, Param, SurfaceError, snake
 from scaffold_standard import refusal_fields
 
 _SAMPLES = {"str": '"x"', "int": "1", "float": "1.0", "bool": "True", "list[Any]": "[]", "dict[str, Any]": "{}", "Any": '"x"'}
@@ -20,6 +20,35 @@ _VERB_CALL = {"GET": "get", "HEAD": "head", "POST": "post", "PUT": "put", "PATCH
 _APPROVAL = ("write", "destructive")
 #: The column limit ruff reads when the generated repository ships no `[tool.ruff]`.
 LINE_LIMIT = 88
+
+
+def tool_name(prefix: str, method: str) -> str:
+    """The served tool name: the SDK does not double a prefix the method already carries
+    (`scion_sdk.mcp._method_introspect._tool_name`), so the contracts name the tool the same way."""
+    if method == prefix or method.startswith(f"{prefix}_"):
+        return method
+    return f"{prefix}_{method}"
+
+
+def py_literal(value: Any) -> str:
+    """A Python literal in the shape ruff-format keeps: double quotes, `True`, no trailing comma."""
+    if isinstance(value, bool):
+        return "True" if value else "False"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if value is None:
+        return "None"
+    if isinstance(value, str):
+        text = json.dumps(value, ensure_ascii=False)
+        # ruff-format keeps double quotes unless the text holds a double quote and no single one.
+        if '\\"' in text and "'" not in value and "\\" not in text.replace('\\"', ""):
+            return "'" + value + "'"
+        return text
+    if isinstance(value, dict):
+        return "{" + ", ".join(f"{json.dumps(key)}: {py_literal(item)}" for key, item in value.items()) + "}"
+    if isinstance(value, list):
+        return "[" + ", ".join(py_literal(item) for item in value) + "]"
+    raise SurfaceError("SURFACE_INVALID_OPERATION", f"the value {value!r} has no literal shape")
 
 
 def _clean(text: str, limit: int = 160) -> str:
@@ -61,12 +90,15 @@ def _request_args(operation: Operation, indent: str) -> list[str]:
     query = [p for p in operation.params if p.place == "query"]
     body = [p for p in operation.params if p.place == "body"]
     lines: list[str] = []
-    if query:
-        lines += _compact_call(indent, "params", [f'"{p.wire}": {p.name}' for p in query])
+    # A constant on a body-less verb rides the query string, never a JSON body (US-CONNECTOR-BUILDER-R024).
+    bodiless = operation.method in ("GET", "HEAD")
+    constants = [f"{json.dumps(k)}: {py_literal(v)}" for k, v in operation.fixed]
+    if query or (bodiless and constants):
+        lines += _compact_call(indent, "params", (constants if bodiless else []) + [f'"{p.wire}": {p.name}' for p in query])
     if body and operation.body_as_object:
         lines.append(f"{indent}json={body[0].name},")
-    elif body or operation.fixed:
-        fields = [f"{json.dumps(k)}: {v!r}" for k, v in operation.fixed] + [f'"{p.wire}": {p.name}' for p in body]
+    elif body or (operation.fixed and not bodiless):
+        fields = constants + [f'"{p.wire}": {p.name}' for p in body]
         lines += _compact_call(indent, "json", fields)
     return lines
 
@@ -79,12 +111,14 @@ def _method(operation: Operation, send: bool = False) -> str:
         lines.append("    @destructive_operation")
     lines += _def(operation) + [f'        """{operation.method} {operation.path}: {_clean(operation.summary)}."""']
     lines += [f'        _require_id({p.name}, "{p.name}")' for p in operation.params if p.place == "path"]
+    lines += _guard_lines(operation, "        ")
     if send:
         lines += [
             "        return _send(",
             f"            self._http.{_VERB_CALL[operation.method]},",
             f"            {_path_literal(operation)},",
             *_request_args(operation, "            "),
+            *_decode_lines(operation, "            "),
             "        )",
         ]
         return "\n".join(lines)
@@ -249,22 +283,67 @@ def _groups(operations: list[Operation]) -> dict[str, list[Operation]]:
     return groups
 
 
+def call_lines(indent: str, function: str, args: list[str]) -> list[str]:
+    """`<indent><function>(<args>)` in the three shapes ruff-format keeps: inline, the arguments on
+    one indented line, or one argument per line with a trailing comma."""
+    one = f"{indent}{function}({', '.join(args)})"
+    if len(one) <= LINE_LIMIT:
+        return [one]
+    inner = f"{indent}    {', '.join(args)}"
+    if len(inner) <= LINE_LIMIT:
+        return [f"{indent}{function}(", inner, f"{indent})"]
+    return [f"{indent}{function}("] + [f"{indent}    {arg}," for arg in args] + [f"{indent})"]
+
+
+def _guard_lines(operation: Operation, indent: str) -> list[str]:
+    """The declared argument guards of one operation, checked before any request is sent."""
+    lines: list[str] = []
+    for guard in operation.guards:
+        arg = str(guard["arg"])
+        name = json.dumps(arg)
+        if "enum" in guard:
+            allowed = [py_literal(value) for value in guard["enum"]]
+            members = "(" + ", ".join(allowed) + ("," if len(allowed) == 1 else "") + ")"
+            lines += call_lines(indent, "_require_member", [arg, name, members])
+        elif "bbox_max_area" in guard:
+            lines += call_lines(indent, "_require_bbox_area", [arg, name, py_literal(guard["bbox_max_area"])])
+        else:
+            bounds = [py_literal(guard.get("min")), py_literal(guard.get("max"))]
+            lines += call_lines(indent, "_require_range", [arg, name, *bounds])
+    return lines
+
+
+def _decode_lines(operation: Operation, indent: str) -> list[str]:
+    """The `decode=` argument of an operation whose documented reply is not JSON."""
+    if operation.media == "text":
+        return [f"{indent}decode=_text,"]
+    if operation.media == "csv":
+        columns = [f"{json.dumps(name)}: {kind}" for name, kind in operation.columns]
+        return _dict_call(indent, "decode", "_csv_rows", columns)
+    return []
+
+
 def _compact_call(indent: str, label: str, fields: list[str]) -> list[str]:
-    """`<indent><label>=_compact({...}),` in the shapes ruff-format keeps.
+    """`<indent><label>=_compact({...}),` in the shapes ruff-format keeps."""
+    return _dict_call(indent, label, "_compact", fields)
+
+
+def _dict_call(indent: str, label: str, function: str, fields: list[str]) -> list[str]:
+    """`<indent><label>=<function>({...}),` in the shapes ruff-format keeps.
 
     Inline while the whole call fits the column limit; else the dictionary on its
     own line; else the dictionary exploded one field per line. A call ruff would
     re-write is a file the scaffold did not finish rendering.
     """
     text = "{" + ", ".join(fields) + "}"
-    one = f"{indent}{label}=_compact({text}),"
+    one = f"{indent}{label}={function}({text}),"
     if len(one) <= LINE_LIMIT:
         return [one]
     own = f"{indent}    {text}"
     if len(own) <= LINE_LIMIT:
-        return [f"{indent}{label}=_compact(", own, f"{indent}),"]
+        return [f"{indent}{label}={function}(", own, f"{indent}),"]
     return (
-        [f"{indent}{label}=_compact(", f"{indent}    {{"]
+        [f"{indent}{label}={function}(", f"{indent}    {{"]
         + [f"{indent}        {field}," for field in fields]
         + [f"{indent}    }}", f"{indent}),"]
     )
@@ -293,7 +372,7 @@ def contracts(n: dict[str, str], operations: list[Operation], located: list[tupl
         steps = []
         for operation in group:
             params = [p.name for p in operation.params if p.required]
-            step = ["            ToolStep(", f'                "{prefix}_{operation.name}",'] + _field("                ", "params", _quoted(params))
+            step = ["            ToolStep(", f'                "{tool_name(prefix, operation.name)}",'] + _field("                ", "params", _quoted(params))
             step.append('                result=("id",),')
             if any(p.place == "path" for p in operation.params):
                 refusing = True
@@ -301,7 +380,7 @@ def contracts(n: dict[str, str], operations: list[Operation], located: list[tupl
             steps += step + ["            ),"]
         body.append(f'    ToolUseContract(\n        "{task}",\n        (\n' + "\n".join(steps) + "\n        ),\n    ),")
         link = ["    SurfaceLink(", f'        "{task}",']
-        link += _field("        ", "tools", _quoted([f"{prefix}_{o.name}" for o in group]))
+        link += _field("        ", "tools", _quoted([tool_name(prefix, o.name) for o in group]))
         link += [f'        prompts=("{short}-operator", "{short}-steward"),', f'        skills=("{short}-operations",),', "    ),"]
         links.append("\n".join(link))
     if located:

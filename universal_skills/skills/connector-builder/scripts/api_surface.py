@@ -28,6 +28,8 @@ DESTRUCTIVE_TOKENS = frozenset({
     "deactivate", "delete", "destroy", "drop", "erase", "kill", "prune", "purge", "remove", "revoke",
     "terminate", "truncate", "unassign", "uninstall", "wipe",
 })
+#: The response media types an operation may document, and the decoder each selects.
+_MEDIA = {"application/json": "json", "text/csv": "csv", "text/plain": "text"}
 _PLACEHOLDER = re.compile(r"\{([^{}]+)\}")
 _PYTHON_TYPES = {
     "string": "str",
@@ -71,6 +73,9 @@ class Operation:
     destructive: bool = False
     body_as_object: bool = False  # the body is one `body` argument, not one argument per property
     fixed: tuple[tuple[str, Any], ...] = ()  # body fields the operation always sends
+    media: str = "json"  # the documented response media type: json, csv or text
+    columns: tuple[tuple[str, str], ...] = ()  # the typed columns of a csv reply
+    guards: tuple[dict[str, Any], ...] = ()  # declarative argument guards checked before any request
 
     @property
     def risk(self) -> str:
@@ -253,6 +258,9 @@ def extract_recorded(rows: list[Any]) -> list[Operation]:
             Operation(
                 _identifier(str(row["name"]), "op"), method, path, summary, _order(tuple(params)),
                 row.get("destructive") is True, False, fixed,
+                _MEDIA.get(str(row.get("content_type") or "application/json"), "json"),
+                tuple((str(k), str(v)) for k, v in (row.get("columns") or {}).items()),
+                tuple(row.get("guards") or ()),
             )
         )
     return _validated(operations)

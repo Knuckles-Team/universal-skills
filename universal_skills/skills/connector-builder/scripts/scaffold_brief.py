@@ -78,12 +78,15 @@ from scaffold_connector import (
 )
 from scaffold_overlap import require_free
 from scaffold_standard import GITIGNORE, PYTEST_INI, TEST_EXTRA, connector_workflow, license_text, refusal_fields
-from scaffold_surface import LINE_LIMIT, _clean, _field, _method
+from scaffold_surface import LINE_LIMIT, _clean, _field, _method, py_literal, tool_name
 
 #: The two lookups the naming rule names: the public package index and the
 #: organization repositories (PIPE-CONNSPEC-R192).
 PYPI_URL = "https://pypi.org/pypi/{fleet}/json"
 ORG_URL = "https://api.github.com/repos/Knuckles-Team/{fleet}"
+
+#: Where a generated repository commits the brief it was generated from (US-CONNECTOR-BUILDER-R023).
+BRIEF_PATH = "connector/brief.yml"
 
 #: The creative name is kebab-case and never carries the suffix itself.
 _NAME_RE = re.compile(r"[a-z][a-z0-9]*(-[a-z0-9]+)*")
@@ -166,6 +169,26 @@ _RECORD = {
     },
 }
 
+#: A declarative argument guard (US-CONNECTOR-BUILDER-R027): a numeric range, an enum membership
+#: or a bounding-box area limit. A violation refuses with INVALID_ARGUMENT before any request.
+_GUARD = {
+    "type": "object",
+    "required": ["arg"],
+    "additionalProperties": False,
+    "properties": {
+        "arg": {"type": "string", "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"},
+        "min": {"type": "number"},
+        "max": {"type": "number"},
+        "enum": {"type": "array", "minItems": 1, "items": {"type": ["string", "integer"]}},
+        "bbox_max_area": {"type": "number", "exclusiveMinimum": 0},
+    },
+    "oneOf": [
+        {"anyOf": [{"required": ["min"]}, {"required": ["max"]}], "not": {"anyOf": [{"required": ["enum"]}, {"required": ["bbox_max_area"]}]}},
+        {"required": ["enum"], "not": {"anyOf": [{"required": ["min"]}, {"required": ["max"]}, {"required": ["bbox_max_area"]}]}},
+        {"required": ["bbox_max_area"], "not": {"anyOf": [{"required": ["min"]}, {"required": ["max"]}, {"required": ["enum"]}]}},
+    ],
+}
+
 _OPERATION = {
     "type": "object",
     "required": ["name", "method", "path"],
@@ -180,6 +203,13 @@ _OPERATION = {
         "fixed": {"type": "object"},
         "destructive": {"type": "boolean"},
         "response": {"type": "object"},
+        "content_type": {"enum": ["application/json", "text/csv", "text/plain"]},
+        "columns": {
+            "type": "object",
+            "propertyNames": {"pattern": "^[A-Za-z0-9_ ./-]+$"},
+            "additionalProperties": {"enum": ["str", "int", "float", "bool"]},
+        },
+        "guards": {"type": "array", "minItems": 1, "items": _GUARD},
     },
 }
 
@@ -538,8 +568,29 @@ def _sources_of(raw: dict[str, Any], upstream: _Upstream, where: str, declared: 
             if source_id in seen:
                 raise BriefError("BRIEF_INVALID", f"{at}: the source id {source_id!r} is declared twice")
             seen.add(source_id)
-        out.append(_Source(record, f"{upstream.prefix}_{list_name}", id_field, fields, records_path, ids))
+        out.append(_Source(record, tool_name(upstream.prefix, list_name), id_field, fields, records_path, ids))
     return out
+
+
+def _check_media_and_guards(operation: Operation, where: str) -> None:
+    """The documented reply type and the argument guards of one operation must be well formed."""
+    if operation.columns and operation.media != "csv":
+        raise BriefError("BRIEF_INVALID", f"{where}: {operation.name} declares columns but its content_type is not text/csv")
+    params = {param.name: param for param in operation.params}
+    for guard in operation.guards:
+        arg = str(guard["arg"])
+        if arg not in params:
+            raise BriefError("BRIEF_INVALID", f"{where}: {operation.name} guards {arg!r}, which is not one of its arguments")
+        kind = params[arg].type
+        if "enum" in guard:
+            continue
+        if "bbox_max_area" in guard:
+            if kind != "str":
+                raise BriefError("BRIEF_INVALID", f"{where}: {operation.name} guards the box {arg!r}, which must be a string argument")
+        elif kind not in ("int", "float"):
+            raise BriefError("BRIEF_INVALID", f"{where}: {operation.name} guards the range of {arg!r}, which is not numeric")
+        elif "min" in guard and "max" in guard and guard["min"] > guard["max"]:
+            raise BriefError("BRIEF_INVALID", f"{where}: {operation.name} guards {arg!r} with a minimum above its maximum")
 
 
 def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[str, Any]:
@@ -573,6 +624,7 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
         except SurfaceError as error:
             raise BriefError("BRIEF_INVALID", f"{where}/operations: {error}") from None
         for operation in operations:
+            _check_media_and_guards(operation, f"{where}/operations")
             for param in operation.params:
                 if param.place == "query" and param.type not in ("str", "int", "float", "bool"):
                     raise BriefError(
@@ -643,7 +695,7 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
                 located.append((source_id, source.tool, source.record.cls, instance))
                 specs[source_id] = {"id_field": source.id_field, "fields": source.fields, "records_path": source.records_path}
     for vector in model["vectors"]:
-        tool = f"{n['short_snake']}_{vector.name}"
+        tool = f"{tool_name(n['short_snake'], vector.name)}"
         located.append((tool, tool, vector.record.cls, n["_command_env"]))
     model["located"] = located
     model["source_specs"] = specs
@@ -724,12 +776,117 @@ def _names(brief: dict[str, Any]) -> dict[str, str]:
     }
 
 
+def _decoders(csv_used: bool, text_used: bool) -> list[str]:
+    """The reply decoders of the media types the brief documents (US-CONNECTOR-BUILDER-R026)."""
+    out: list[str] = []
+    if text_used:
+        out += [
+            "def _text(response: Any) -> dict[str, Any]:",
+            '    """The plain-text body, as the one `text` field."""',
+            '    return {"text": response.text}',
+            "",
+            "",
+        ]
+    if csv_used:
+        out += [
+            "def _cell(value: str, kind: type) -> Any:",
+            '    """One CSV cell as its declared type; an empty cell of a typed column is None."""',
+            "    if kind is str:",
+            "        return value",
+            '    if value == "":',
+            "        return None",
+            "    if kind is bool:",
+            '        return value.strip().lower() in ("1", "true", "yes")',
+            "    return kind(value)",
+            "",
+            "",
+            "def _csv_rows(columns: dict[str, type]) -> Any:",
+            '    """A decoder for a CSV reply: one typed row per record, the header row names the columns."""',
+            "",
+            "    def decode(response: Any) -> dict[str, Any]:",
+            "        try:",
+            "            rows = [",
+            "                {key: _cell(value, columns.get(key, str)) for key, value in row.items()}",
+            "                for row in csv.DictReader(io.StringIO(response.text))",
+            "            ]",
+            "        except ValueError:",
+            *_raise_refusal("            ", "UPSTREAM_UNAVAILABLE", "the reply is not the declared CSV", chained=True),
+            '        return {"rows": rows}',
+            "",
+            "    return decode",
+            "",
+            "",
+        ]
+    return out
+
+
+def _guard_helpers(ranged: bool, member: bool, bbox: bool) -> list[str]:
+    """The guard functions the brief's declarative guards call, each refusing INVALID_ARGUMENT
+    before any request (US-CONNECTOR-BUILDER-R027)."""
+    out: list[str] = []
+    if ranged:
+        out += [
+            "",
+            "",
+            "def _require_range(",
+            "    value: Any, name: str, minimum: float | None, maximum: float | None",
+            ") -> None:",
+            '    """Refuse a number outside its declared range before any request."""',
+            "    if value is None:",
+            "        return",
+            "    if minimum is not None and value < minimum:",
+            "        raise RefusalError(",
+            '            "INVALID_ARGUMENT", f"the argument {name} is below its minimum {minimum}"',
+            "        )",
+            "    if maximum is not None and value > maximum:",
+            "        raise RefusalError(",
+            '            "INVALID_ARGUMENT", f"the argument {name} is above its maximum {maximum}"',
+            "        )",
+        ]
+    if member:
+        out += [
+            "",
+            "",
+            "def _require_member(value: Any, name: str, allowed: tuple[Any, ...]) -> None:",
+            '    """Refuse a value outside its declared set before any request."""',
+            "    if value is not None and value not in allowed:",
+            "        raise RefusalError(",
+            '            "INVALID_ARGUMENT", f"the argument {name} must be one of {allowed}"',
+            "        )",
+        ]
+    if bbox:
+        out += [
+            "",
+            "",
+            "def _require_bbox_area(value: Any, name: str, limit: float) -> None:",
+            '    """Refuse a `west,south,east,north` box larger than its declared area, in square degrees."""',
+            "    if value is None:",
+            "        return",
+            "    try:",
+            '        west, south, east, north = (float(part) for part in str(value).split(","))',
+            "    except ValueError:",
+            "        raise RefusalError(",
+            '            "INVALID_ARGUMENT", f"the argument {name} is not west,south,east,north"',
+            "        ) from None",
+            "    if (east - west) * (north - south) > limit:",
+            "        raise RefusalError(",
+            '            "INVALID_ARGUMENT", f"the argument {name} exceeds {limit} square degrees"',
+            "        )",
+        ]
+    return out
+
+
 def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
     """One client class per upstream: one method per operation, the docstring verb sets the risk
     class. Every request goes through `_send`, which maps the transport failures and the error
     replies to the typed refusals the contracts declare (US-CONNECTOR-BUILDER-R020.11)."""
     guarded = any(param.place == "path" for upstream in upstreams for operation in upstream.operations for param in operation.params)
     destructive = any(operation.risk == "destructive" for upstream in upstreams for operation in upstream.operations)
+    operations = [operation for upstream in upstreams for operation in upstream.operations]
+    csv_used = any(operation.media == "csv" for operation in operations)
+    text_used = any(operation.media == "text" for operation in operations)
+    guards = {key for operation in operations for guard in operation.guards for key in ("enum", "bbox_max_area") if key in guard}
+    ranged = any("enum" not in guard and "bbox_max_area" not in guard for operation in operations for guard in operation.guards)
     parts = [
         f'"""The {n["Display"]} API operations, generated from the connector brief.',
         "",
@@ -738,6 +895,7 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         "write, DELETE is destructive and asks the caller to confirm.",
         '"""',
         "",
+        *[f"import {module}" for module in ("csv", "io") if csv_used],
         "from typing import Any",
         "",
         "import httpx",
@@ -758,7 +916,8 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         '    return response.json() if getattr(response, "content", b"") else {}',
         "",
         "",
-        "def _send(call: Any, *args: Any, **kwargs: Any) -> dict[str, Any]:",
+        *_decoders(csv_used, text_used),
+        "def _send(call: Any, *args: Any, decode: Any = None, **kwargs: Any) -> dict[str, Any]:",
         '    """One request: transport failures and error replies become the typed refusals."""',
         "    try:",
         "        response = call(*args, **kwargs)",
@@ -775,7 +934,8 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
     parts += _raise_refusal("        ", "NOT_FOUND", _REST_REFUSAL_WHEN["NOT_FOUND"])
     parts += ["    if response.status_code in (400, 422):"]
     parts += _raise_refusal("        ", "INVALID_ARGUMENT", _REST_REFUSAL_WHEN["INVALID_ARGUMENT"])
-    parts += ["    return _result(response)"]
+    parts += ["    return (decode or _result)(response)"]
+    parts += _guard_helpers(ranged, "enum" in guards, "bbox_max_area" in guards)
     if guarded:
         parts += [
             "",
@@ -1183,7 +1343,7 @@ def _contracts(n: dict[str, str], model: dict[str, Any]) -> dict[str, str]:
             steps = []
             for operation in group:
                 params = [param.name for param in operation.params if param.required]
-                step = ["            ToolStep(", f'                "{upstream.prefix}_{operation.name}",']
+                step = ["            ToolStep(", f'                "{tool_name(upstream.prefix, operation.name)}",']
                 step += _field("                ", "params", [json.dumps(param) for param in params])
                 step.append('                result=("id",),')
                 step += _field(
@@ -1194,7 +1354,7 @@ def _contracts(n: dict[str, str], model: dict[str, Any]) -> dict[str, str]:
                 steps += step + ["            ),"]
             contracts_text[module] = f'    ToolUseContract(\n        "{task}",\n        (\n' + "\n".join(steps) + "\n        ),\n    ),"
             link = ["    SurfaceLink(", f'        "{task}",']
-            link += _field("        ", "tools", [json.dumps(f"{upstream.prefix}_{operation.name}") for operation in group])
+            link += _field("        ", "tools", [json.dumps(f"{tool_name(upstream.prefix, operation.name)}") for operation in group])
             link += [
                 f'        prompts=("{n["short"]}-operator", "{n["short"]}-steward"),',
                 f'        skills=("{n["short"]}-operations",),',
@@ -1217,7 +1377,7 @@ def _contracts(n: dict[str, str], model: dict[str, Any]) -> dict[str, str]:
         step.append("            ),")
         contracts_text[module] = f'    ToolUseContract(\n        "{task}",\n        (\n' + "\n".join(step) + "\n        ),\n    ),"
         link = ["    SurfaceLink(", f'        "{task}",']
-        link += _field("        ", "tools", [json.dumps(f"{n['short_snake']}_{vector.name}")])
+        link += _field("        ", "tools", [json.dumps(f"{tool_name(n['short_snake'], vector.name)}")])
         link += [
             f'        prompts=("{n["short"]}-operator", "{n["short"]}-steward"),',
             f'        skills=("{n["short"]}-operations",),',
@@ -1358,21 +1518,31 @@ def _query_value(value: Any) -> str:
     return str(value)
 
 
-def _py_literal(value: Any) -> str:
-    """A Python literal in the shape ruff-format keeps: double quotes, `True`, trailing-free."""
-    if isinstance(value, bool):
-        return "True" if value else "False"
-    if isinstance(value, (int, float)):
-        return repr(value)
-    if value is None:
-        return "None"
-    if isinstance(value, str):
-        return json.dumps(value)
-    if isinstance(value, dict):
-        return "{" + ", ".join(f"{json.dumps(key)}: {_py_literal(item)}" for key, item in value.items()) + "}"
-    if isinstance(value, list):
-        return "[" + ", ".join(_py_literal(item) for item in value) + "]"
-    raise BriefError("BRIEF_INVALID", f"the value {value!r} has no literal shape")
+_py_literal = py_literal
+
+
+def _guard_for(operation: Operation, name: str) -> dict[str, Any] | None:
+    return next((guard for guard in operation.guards if guard["arg"] == name), None)
+
+
+def _valid_value(guard: dict[str, Any], kind: str) -> Any:
+    """A value the guard accepts."""
+    if "enum" in guard:
+        return guard["enum"][0]
+    if "bbox_max_area" in guard:
+        return f"0,0,{float(guard['bbox_max_area']) ** 0.5 / 2:g},{float(guard['bbox_max_area']) ** 0.5 / 2:g}"
+    value = guard["min"] if "min" in guard else guard["max"]
+    return int(value) if kind == "int" else float(value)
+
+
+def _invalid_value(guard: dict[str, Any], kind: str) -> Any:
+    """A value the guard refuses."""
+    if "enum" in guard:
+        return "not-a-member"
+    if "bbox_max_area" in guard:
+        return f"0,0,{float(guard['bbox_max_area']) + 1:g},1"
+    value = guard["max"] + 1 if "max" in guard else guard["min"] - 1
+    return int(value) if kind == "int" else float(value)
 
 
 def _sample(operation: Operation) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any] | None]:
@@ -1383,6 +1553,9 @@ def _sample(operation: Operation) -> tuple[dict[str, Any], dict[str, Any], dict[
     has_body = False
     for param in operation.params:
         value = "1" if param.place == "path" else _SAMPLES.get(param.type, "x")
+        guard = _guard_for(operation, param.name)
+        if guard is not None:
+            value = _valid_value(guard, param.type)
         args[param.name] = value
         if param.place == "query":
             query[param.wire] = _query_value(value)
@@ -1390,8 +1563,11 @@ def _sample(operation: Operation) -> tuple[dict[str, Any], dict[str, Any], dict[
             body[param.wire] = value
             has_body = True
     for wire, value in operation.fixed:
-        body[wire] = value
-        has_body = True
+        if operation.method in ("GET", "HEAD"):
+            query[wire] = _query_value(value)
+        else:
+            body[wire] = value
+            has_body = True
     return args, query, (body if has_body else None)
 
 
@@ -1459,6 +1635,14 @@ def _rest_tests(n: dict[str, str], upstreams: list[_Upstream]) -> str:
                 elements = [upstream.client, json.dumps(operation.name), _row_element(empty, "        ")]
                 guard_rows.append(_row("    ", elements))
                 guard_inline.append("(" + ", ".join(elements) + ")")
+    breaches: list[str] = []
+    for upstream in upstreams:
+        for operation in upstream.operations:
+            args, _query, _body = _sample(operation)
+            for guard in operation.guards:
+                kinds = {param.name: param.type for param in operation.params}
+                bad = {**args, str(guard["arg"]): _invalid_value(guard, kinds[str(guard["arg"])])}
+                breaches.append(_row("    ", [upstream.client, json.dumps(operation.name), _row_element(bad, "        ")]))
     text = (
         f'"""Tests of the {n["Display"]} client logic. SDK behavior is tested by the SDK plugin."""\n\n'
         "import json\n\n"
@@ -1541,6 +1725,24 @@ def _rest_tests(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         "        for step in contract.steps:\n"
         '            assert step.refusals, f"{contract.task}: {step.tool} declares no refusal"\n'
     )
+    if breaches:
+        text += (
+            "\n\n# (client class, method, arguments with one guarded argument out of bounds)\n"
+            "BREACHES = (\n" + "\n".join(breaches) + "\n)\n\n\n"
+            f"# spec: {sid}-R002\n"
+            f'@pytest.mark.spec("{sid}-R002")\n'
+            '@pytest.mark.parametrize("case", BREACHES)\n'
+            "def test_a_guarded_argument_out_of_bounds_refuses_before_any_request(case):\n"
+            "    client, name, args = case\n"
+            "    calls = []\n\n"
+            "    def handler(request):\n"
+            "        calls.append(request)\n"
+            '        return httpx.Response(200, json={"id": "1"})\n\n'
+            "    with pytest.raises(RefusalError) as error:\n"
+            "        getattr(client(_client(handler)), name)(**args)\n"
+            '    assert error.value.reason == "INVALID_ARGUMENT"\n'
+            "    assert calls == []\n"
+        )
     if guarded:
         joined = "GUARDED = (" + ", ".join(guard_inline) + ",)"
         table = joined if len(joined) <= 88 else "GUARDED = (\n" + "\n".join(guard_rows) + "\n)"
@@ -1759,26 +1961,26 @@ def _skill(n: dict[str, str], model: dict[str, Any]) -> str:
     for upstream in model["upstreams"]:
         lines += ["", f"## {upstream.prefix.replace('_', ' ').title()}"]
         for operation in upstream.operations:
-            lines.append(f"- `{upstream.prefix}_{operation.name}`: {operation.risk}. {_clean(operation.summary)}.")
+            lines.append(f"- `{tool_name(upstream.prefix, operation.name)}`: {operation.risk}. {_clean(operation.summary)}.")
     if model["vectors"]:
         lines += ["", "## Vectors"]
         for vector in model["vectors"]:
-            lines.append(f"- `{n['short_snake']}_{vector.name}`: {_clean(vector.summary)}.")
+            lines.append(f"- `{tool_name(n['short_snake'], vector.name)}`: {_clean(vector.summary)}.")
     return "\n".join(lines) + "\n"
 
 
 def _prompt_docs(n: dict[str, str], model: dict[str, Any]) -> dict[str, str]:
     """The operator and steward prompts: the served tools, the declared reads and the approval rule."""
-    tools = [f"{upstream.prefix}_{operation.name}" for upstream in model["upstreams"] for operation in upstream.operations]
-    tools += [f"{n['short_snake']}_{vector.name}" for vector in model["vectors"]]
+    tools = [f"{tool_name(upstream.prefix, operation.name)}" for upstream in model["upstreams"] for operation in upstream.operations]
+    tools += [f"{tool_name(n['short_snake'], vector.name)}" for vector in model["vectors"]]
     approval = [
-        f"{upstream.prefix}_{operation.name}"
+        f"{tool_name(upstream.prefix, operation.name)}"
         for upstream in model["upstreams"]
         for operation in upstream.operations
         if operation.risk in ("write", "destructive")
     ]
     approval += [
-        f"{n['short_snake']}_{vector.name}"
+        f"{tool_name(n['short_snake'], vector.name)}"
         for vector in model["vectors"]
         if vector.name.split("_", 1)[0] not in READ_TOKENS
     ]
@@ -1824,8 +2026,8 @@ def _readme(n: dict[str, str], model: dict[str, Any]) -> str:
     """The README in the fleet structure: the tools and the settings the tree really serves."""
     import scaffold_readme
 
-    rows = [(f"`{upstream.prefix}_{operation.name}`", _clean(operation.summary)) for upstream in model["upstreams"] for operation in upstream.operations]
-    rows += [(f"`{n['short_snake']}_{vector.name}`", _clean(vector.summary)) for vector in model["vectors"]]
+    rows = [(f"`{tool_name(upstream.prefix, operation.name)}`", _clean(operation.summary)) for upstream in model["upstreams"] for operation in upstream.operations]
+    rows += [(f"`{tool_name(n['short_snake'], vector.name)}`", _clean(vector.summary)) for vector in model["vectors"]]
     config: list[tuple[str, str, str]] = []
     for upstream in model["upstreams"]:
         config.append((f"`{upstream.url_env}`", "Endpoint", f"The {upstream.prefix} API base URL."))
@@ -1898,6 +2100,13 @@ def _readme(n: dict[str, str], model: dict[str, Any]) -> str:
 
 
 # --- The tree and the write path -------------------------------------------------------
+
+
+def _brief_text(brief: dict[str, Any]) -> str:
+    """The canonical text of the brief the tree commits: stable for one brief, so a regeneration is idempotent."""
+    import yaml
+
+    return yaml.safe_dump(brief, sort_keys=False, allow_unicode=True, width=100)
 
 
 def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | None = None, regenerate: bool = False) -> dict[str, str]:
@@ -2015,6 +2224,7 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
     for name, text in scaffold_rows.spec_files(n, out, "brief", rows, notes, cli=cli).items():
         out[f"specs/{fleet}/{name}"] = text
     out["README.md"] = _readme(n, model)
+    out[BRIEF_PATH] = _brief_text(brief)
     check_ontologies(out, declared)
     return dict(sorted(out.items()))
 

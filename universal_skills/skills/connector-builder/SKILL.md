@@ -73,6 +73,15 @@ every path, and a path the schema lacks refuses. A source with `instances:`
         instances: [{name: county_a}, {name: county_b, base_url_env: COUNTY_B_URL}]
 ```
 
+An operation may also declare `fixed` constants (query parameters on a GET or
+HEAD, body fields otherwise), a `content_type` of `text/csv` (decoded into typed
+rows by its `columns` map of `int`, `float`, `bool` or `str`) or `text/plain`
+(returned as `text`), and `guards:` — a numeric range (`min`, `max`), an enum
+(`enum`) or a bounding-box area limit (`bbox_max_area`) on one argument — that
+refuse with `INVALID_ARGUMENT` before any request (R024, R027, R028). Tool names
+follow the SDK: a prefix an operation name already starts with is not doubled
+(R026).
+
 A complete `kind: rest` brief:
 
 ```yaml
@@ -163,8 +172,11 @@ property exists with a core range.
    `PARENT_UNDECLARED`, `ONTOLOGY_PARSE`, `ORPHAN_CLASS`,
    `BRIEF_CONTRACTS_OVER_CAP`, `OVERLAP_*`) names the cause and writes
    nothing.
-   **Regenerate a published connector.** `scaffold_connector.py --brief brief.yml
-   --regenerate /path/to/<fleet>` renders the brief into the existing checkout
+   **Regenerate a published connector.** Every generated repository commits its
+   brief at `connector/brief.yml` (R023). `scaffold_connector.py --regenerate
+   /path/to/<fleet>` renders that brief (or the one `--brief` names) and
+   `--check-regenerate /path/to/<fleet>` refuses a tree that differs from it
+   (`REGENERATE_DRIFT`; the pipeline gate). Regeneration renders the brief into the existing checkout
    of a repository the organization holds (it skips the name and overlap
    lookups and instead refuses a checkout that is not the fleet's, or a name the
    organization does not hold). It is idempotent, and the generator owns only

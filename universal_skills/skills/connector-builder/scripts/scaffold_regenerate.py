@@ -90,9 +90,34 @@ def _require_held(fleet: str, repo: Path) -> None:
         )
 
 
-def regenerate(brief_path: Path, repo: Path, catalog: Path | None = None) -> tuple[str, list[Path]]:
-    """Render the brief's tree into the existing checkout; return the files that changed."""
-    brief: dict[str, Any] = scaffold_brief.load(brief_path)
+def _brief_of(brief_path: Path | None, repo: Path) -> dict[str, Any]:
+    """The brief to render: the one named, else the brief the repository commits."""
+    path = brief_path or repo / scaffold_brief.BRIEF_PATH
+    if not path.is_file():
+        raise BriefError("REGENERATE_NO_BRIEF", f"{path} does not exist: a generated repository commits its brief at {scaffold_brief.BRIEF_PATH}")
+    return scaffold_brief.load(path)
+
+
+def check_regenerate(repo: Path, catalog: Path | None = None) -> None:
+    """Refuse a repository whose tree is not what its committed brief renders (US-CONNECTOR-BUILDER-R023)."""
+    brief = _brief_of(None, repo)
+    drifted = []
+    for rel, text in scaffold_brief.tree(brief, catalog, None, regenerate=True).items():
+        path = repo / rel
+        held = path.read_text(encoding="utf-8") if path.is_file() else None
+        wanted = merge_rows(held, text) if held is not None and rel.startswith("specs/") else text
+        if held != wanted:
+            drifted.append(rel)
+    if drifted:
+        raise BriefError("REGENERATE_DRIFT", f"{repo}: regenerating from {scaffold_brief.BRIEF_PATH} changes: " + ", ".join(drifted))
+
+
+def regenerate(brief_path: Path | None, repo: Path, catalog: Path | None = None) -> tuple[str, list[Path]]:
+    """Render the brief's tree into the existing checkout; return the files that changed.
+
+    Without `brief_path` the brief is the one the repository commits (R023); the rendered
+    tree always rewrites that committed copy from the brief it used."""
+    brief: dict[str, Any] = _brief_of(brief_path, repo)
     fleet = str(brief["name"]) + "-connector"
     _require_held(fleet, repo)
     files = scaffold_brief.tree(brief, catalog, None, regenerate=True)
