@@ -1146,7 +1146,13 @@ def _ontology(n: dict[str, str], model: dict[str, Any]) -> str:
         "# the parent ontology. The join properties carry the fleet joins the spec states.",
         "",
     ]
+    emitted: set[str] = set()
     for record in model["records"]:
+        # The ontology holds one class per record class: two upstreams that share
+        # a record class (one host split in two, say) declare it once.
+        if record.cls in emitted:
+            continue
+        emitted.add(record.cls)
         parts += [
             f":{record.cls} a owl:Class ;",
             f"    rdfs:subClassOf {', '.join(record.parents)} ;",

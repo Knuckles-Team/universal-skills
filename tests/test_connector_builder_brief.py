@@ -443,6 +443,28 @@ def test_the_ontology_parents_come_only_from_the_declared_catalog(tmp_path):
         assert f"ontology/core#{local}" not in source
 
 
+# spec: US-CONNECTOR-BUILDER-R020.5
+def test_a_record_class_two_upstreams_share_renders_one_class_block(tmp_path):
+    rdflib = pytest.importorskip("rdflib")
+    brief = _rest_brief()
+    # One host split into two upstreams: the second serves the first's record
+    # class, and the ontology holds one class per record class.
+    brief["upstreams"][1]["record"] = {"class": "BuoyStation", "parent": "Observation"}
+    second = brief["joins"][1]
+    second["owl"] = "eventObserved joins BuoyStation onto core:Observation"
+    second["properties"][0]["domain"] = "BuoyStation"
+    files = scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "shared.yml", brief)), CATALOG, WORKSPACE)
+    ttl = files["noaa_hazards_connector/ontology/noaa-hazards.ttl"]
+    assert ttl.count(":BuoyStation a owl:Class") == 1
+    assert ":HazardEvent" not in ttl
+    graph = rdflib.Graph()
+    graph.parse(data=ttl, format="turtle")
+    assert len(list(graph.subjects(rdflib.RDF.type, rdflib.OWL.Class))) == 1
+    # The surface still declares one source per upstream, both keyed on the shared class.
+    sources = files["noaa_hazards_connector/connector_sources.py"]
+    assert "ndbc_buoy_station" in sources and "ncei_buoy_station" in sources
+
+
 # spec: US-CONNECTOR-BUILDER-R011.8
 def test_a_generated_ontology_that_would_orphan_refuses(tmp_path):
     pytest.importorskip("rdflib")
