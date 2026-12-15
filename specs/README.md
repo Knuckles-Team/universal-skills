@@ -80,3 +80,34 @@ This repository owns the specs with the ID prefix `US`.
 - [`US-EBOOK-COMPILER`](ebook-compiler/spec.md) — Multi-chapter manuscript drafting and compilation.
 
 - [`US-SPECKIT-CONSTITUTION`](speckit-charter/spec.md) — Create or update project constitution.
+
+- [`US-ECOSYSTEM-BOOTSTRAP`](ecosystem-bootstrap/spec.md) — Self-deploying bootstrap workflow.
+- [`US-ECOSYSTEM-STANDARDIZER`](ecosystem-standardizer/spec.md) — Unified ecosystem standardization with drift report and scorecards.
+- [`US-EFFICIENT-MODE`](efficient-mode/spec.md) — Ultra-compressed communication mode.
+- [`US-EMAIL-CAMPAIGN-BUILDER`](email-campaign-builder/spec.md) — Draft and preflight review-ready email campaign copy.
+- [`US-EMPLOYEE-ONBOARDING`](employee-onboarding/spec.md) — Full employee onboarding pipeline (I-9, W-4, payroll, benefits, provisioning).
+- [`US-EUNOMIA-POLICY-MANAGER`](eunomia-policy-manager/spec.md) — Manage Eunomia authorization policies for MCP fleet.
+- [`US-FACTOR-HYPOTHESIS-EXTRACTOR`](factor-hypothesis-extractor/spec.md) — Convert audited finance papers into testable factor hypotheses.
+- [`US-FIGMA`](figma/spec.md) — Import Figma assets, tokens, components, and motion into HyperFrames.
+- [`US-FIND-SKILLS`](find-skills/spec.md) — Discover and rank skills for a task.
+- [`US-FRETRADE-EXECUTOR`](freqtrade-executor/spec.md) — Execute paper-trading algorithms via freqtrade.
+- [`US-FULL-ECOSYSTEM-HEALTH`](full-ecosystem-health/spec.md) — End-to-end ecosystem health check across all layers.
+- [`US-FULL-INFRA-HEALTH-CHECK`](full-infra-health-check/spec.md) — Consolidated multi-signal fleet health snapshot.
+- [`US-FULL-INFRASTRUCTURE-DISCOVERY`](full-infrastructure-discovery/spec.md) — Infrastructure topology discovery pipeline.
+- [`US-GATES-AND-CODE-PLACEMENT`](gates-and-code-placement/spec.md) — Quality gate enforcement and code placement rules.
+- [`US-GIT-IN-SHARED-REPOS`](git-in-shared-repos/spec.md) — Safe git operations in multi-worktree repositories.
+- [`US-GITHUB-ISSUE-SDD-PLANNER`](github-issue-sdd-planner/spec.md) — Retrieve GitHub issues and generate SDD specifications.
+- [`US-GITLAB-REPOSITORY-SEEDER`](gitlab-repository-seeder/spec.md) — Provision GitLab repositories with tokens and seed files.
+- [`US-GOOGLE-WORKSPACE`](google-workspace/spec.md) — Interact with Gmail, Calendar, Chat, Docs, Drive, Sheets, Slides.
+- [`US-HARDWARE-PROFILE-SWEEP`](hardware-profile-sweep/spec.md) — Collect CPU, memory, disk, GPU across nodes.
+- [`US-HARDWARE-SWEEP`](hardware-sweep/spec.md) — OS and hardware information sweep.
+- [`US-HOST-DISK-RECLAIMER`](host-disk-reclaimer/spec.md) — Discover disk usage and safely reclaim space.
+- [`US-HOST-DOCTOR`](host-doctor/spec.md) — Onboard-diagnose a host and remediate under gate.
+- [`US-HOST-HARDWARE-INVENTORY`](host-hardware-inventory/spec.md) — Consolidated hardware profile and utilization inventory.
+- [`US-HOST-PROCESS-INSPECTOR`](host-process-inspector/spec.md) — Read-only host process inspector for slow/hot machines.
+- [`US-HOST-RESOURCE-SAMPLER`](host-resource-sampler/spec.md) — Gather CPU, memory, disk, and load average across hosts.
+- [`US-HOST-UPKEEP`](host-upkeep/spec.md) — Track patch cadence, backups, certificates, and incidents.
+- [`US-HYPERFRAMES`](hyperframes/spec.md) — Render HTML to video with HyperFrames.
+- [`US-HYPERFRAMES-CLI`](hyperframes-cli/spec.md) — HyperFrames CLI: scaffold, check, edit, preview, render, share.
+- [`US-HYPERFRAMES-REGISTRY`](hyperframes-registry/spec.md) — Find and install 450+ ready-made HyperFrames blocks.
+- [`US-INTERACTIVE-EXPLAIN`](interactive-explain/spec.md) — Generate interactive HTML/JS code explanations.
