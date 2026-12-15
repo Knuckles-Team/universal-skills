@@ -267,3 +267,17 @@ This repository owns the specs with the ID prefix `US`.
 - [`US-VIDEO-CONTENT-PIPELINE`](video-content-pipeline/spec.md) — Draft video script and produce edited video asset.
 - [`US-VOICE-MESSAGE-TRANSCRIBER`](voice-message-transcriber/spec.md) — Detect, transcribe, and prepare voice notes.
 - [`US-VOLATILITY-FORECAST-PROJECT`](volatility-forecast-project/spec.md) — Build GARCH volatility forecasting portfolio project.
+
+- [`US-WALK-FORWARD-VALIDATION`](walk-forward-validation/spec.md) — Generate walk-forward windows and test stability.
+- [`US-WEB-ARTIFACTS`](web-artifacts/spec.md) — Frontend design, UI building, and artifact generation.
+- [`US-WEB-ARTIFACTS-FRONTEND-DESIGN`](web-artifacts-frontend-design/spec.md) — Create distinctive production-grade frontend interfaces.
+- [`US-WEB-DESIGN-GUIDELINES`](web-design-guidelines/spec.md) — Review UI code for Web Interface Guidelines compliance.
+- [`US-WEBSITE-BUILDER`](website-builder/spec.md) — Build high-fidelity, cinematic landing pages (1:1 Pixel Perfect).
+- [`US-WEBSITE-CLONER`](website-cloner/spec.md) — Reverse-engineer websites into Next.js/Tailwind/shadcn codebases.
+- [`US-WEBSITE-RELEASE`](website-release/spec.md) — Open merge requests, promote builds, and verify live sites.
+- [`US-WORKSPACE-HEALTH-CHECK`](workspace-health-check/spec.md) — Combined workspace and system health validation.
+- [`US-WORKSPACE-INVENTORY`](workspace-inventory/spec.md) — Full workspace discovery: actions, repositories, project structure.
+- [`US-WORKSPACE-MANAGER`](workspace-manager/spec.md) — Manage development workspace operations.
+- [`US-WORKSPACE-VALIDATOR`](workspace-validator/spec.md) — Validate workspace health and integrity.
+- [`US-WORKSPACE-VALIDATOR-WORKFLOW`](workspace-validator-workflow/spec.md) — Validate all projects, fix errors, and optionally bump/push.
+- [`US-X-POSTS-TO-KG-INGESTION`](x-posts-to-kg-ingestion/spec.md) — Search X posts and ingest into Knowledge Graph.
