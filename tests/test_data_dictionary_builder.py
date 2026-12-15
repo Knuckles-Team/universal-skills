@@ -26,7 +26,7 @@ def test_data_dictionary_builder_row_1(skill_text) -> None:
     assert "name:" in skill_text
     # skill may or may not have description/license
 
-@pytest.mark.spec("US-DICTIONARY-BUILDER-R001.1")
+@pytest.mark.spec("US-DATA-DICTIONARY-BUILDER-R001.1")
 def test_data_dictionary_builder_row_2(skill_text) -> None:
     """Purpose and scope check."""
     assert "name:" in skill_text and "---" in skill_text
