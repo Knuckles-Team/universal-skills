@@ -1,0 +1,10 @@
+# US-PRE-MORTEM requirements
+
+Governing spec: [spec.md](spec.md). Every row has a bound test in `tests/test_pre_mortem.py`.
+
+| ID | Requirement | Acceptance |
+|---|---|---|
+| `US-PRE-MORTEM-R001` | **Rollup.** Every child row. Depends: none. | `tests/test_pre_mortem.py::test_pre_mortem_row_1` |
+| `US-PRE-MORTEM-R001.1` | **The skill file states its purpose and scope.** Trigger: When an agent reads the skill file. Outcome: The file carries front matter and more than one hundred characters of purpose text. Refuses: none. Caller chain: The entry point `pyproject.toml:151` exposes the package skills tree. The `install-universal` command (`pyproject.toml:145`) installs it. An agent loads the `pre-mortem` skill by name. Shape: the skill file `universal_skills/skills/pre-mortem/SKILL.md` and its bound test `tests/test_pre_mortem.py::test_pre_mortem_row_2`. Depends: none. | `tests/test_pre_mortem.py::test_pre_mortem_row_2` |
+| `US-PRE-MORTEM-R002` | **The skill file defines its execution steps.** Trigger: When an agent reads the skill file. Outcome: The file documents its execution steps under a steps heading. Refuses: none. Caller chain: The entry point `pyproject.toml:151` exposes the package skills tree. The `install-universal` command (`pyproject.toml:145`) installs it. An agent loads the `pre-mortem` skill by name. Shape: the skill file `universal_skills/skills/pre-mortem/SKILL.md` and its bound test `tests/test_pre_mortem.py::test_pre_mortem_row_3`. Depends: none. | `tests/test_pre_mortem.py::test_pre_mortem_row_3` |
+| `US-PRE-MORTEM-R003` | **The skill file handles errors.** Trigger: When an agent reads the skill file. Outcome: The file discusses failing, retrying, errors, checks, verification or confirmation. Refuses: none. Caller chain: The entry point `pyproject.toml:151` exposes the package skills tree. The `install-universal` command (`pyproject.toml:145`) installs it. An agent loads the `pre-mortem` skill by name. Shape: the skill file `universal_skills/skills/pre-mortem/SKILL.md` and its bound test `tests/test_pre_mortem.py::test_pre_mortem_row_4`. Depends: none. | `tests/test_pre_mortem.py::test_pre_mortem_row_4` |

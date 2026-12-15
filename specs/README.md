@@ -174,3 +174,34 @@ This repository owns the specs with the ID prefix `US`.
 - [`US-PORTFOLIO-REBALANCE-CYCLE`](portfolio-rebalance-cycle/spec.md) — Audit positions and execute MVO rebalance cycle.
 - [`US-PORTFOLIO-STRESS-TEST`](portfolio-stress-test/spec.md) — Run historical crash scenarios and rate shock exposures.
 - [`US-ZOOM-OUT`](zoom-out/spec.md) — Give broader context and higher-level code perspective.
+
+- [`US-PORTFOLIO-TEARSHEET-GEN`](portfolio-tearsheet-gen/spec.md) — Backtest existing portfolio and render tearsheet.
+- [`US-POSTIZ-SCHEDULER`](postiz-scheduler/spec.md) — List social integrations, discover slots, schedule posts.
+- [`US-PRE-MORTEM`](pre-mortem/spec.md) — Stress-test plans using Gary Klein's prospective hindsight technique.
+- [`US-PRESENTATION-BUILDER`](presentation-builder/spec.md) — Outline, draft, and render Marp presentation slides.
+- [`US-PROCUREMENT-REORDER`](procurement-reorder/spec.md) — Compare stock to reorder points and draft purchase orders.
+- [`US-PRODUCT-STRATEGY`](product-strategy/spec.md) — Develop product vision, market positioning, and financial modeling.
+- [`US-PRODUCTION-BATCH-RECORD`](production-batch-record/spec.md) — Record production batches and provide bidirectional lot traceability.
+- [`US-PROMPT-BUILDER`](prompt-builder/spec.md) — Author and validate canonical system-prompt JSON blueprints.
+- [`US-PUBLICATION-PREFLIGHT`](publication-preflight/spec.md) — Read-only final readiness check on a publication artifact.
+- [`US-QBITTORRENT-COMPLETED-CLEANER`](qbittorrent-completed-cleaner/spec.md) — Prune completed torrents.
+- [`US-QBITTORRENT-DOWNLOAD-ADDER`](qbittorrent-download-adder/spec.md) — Add torrent/magnet downloads to qBittorrent.
+- [`US-QBITTORRENT-DOWNLOADS-CHECKER`](qbittorrent-downloads-checker/spec.md) — Check qBittorrent download status.
+- [`US-QLIB-BACKTESTER`](qlib-backtester/spec.md) — Execute rigorous backtesting on alpha factors using Qlib.
+- [`US-QLIB-FACTOR-BACKTEST`](qlib-factor-backtest/spec.md) — Direct alpha-factor backtest with Qlib.
+- [`US-QUANT-CAREER-ROADMAP`](quant-career-roadmap/spec.md) — Zero-to-hired quant career roadmap as executable DAG.
+- [`US-QUANT-DATA-INGEST`](quant-data-ingest/spec.md) — Ingest quantitative trading data via akshare into the Timeseries Memory.
+- [`US-REACT-DEVELOPMENT`](react-development/spec.md) — Type-safe React development with TypeScript (React 18/19).
+- [`US-REACT-NATIVE-SKILLS`](react-native-skills/spec.md) — React Native and Expo best practices.
+- [`US-REGIME-DETECTION-PIPELINE`](regime-detection-pipeline/spec.md) — Fit HMM classifiers and adapt strategy parameters.
+- [`US-REMOTION-TO-HYPERFRAMES`](remotion-to-hyperframes/spec.md) — Port Remotion/Motion Canvas/Three.js/etc. into HyperFrames.
+- [`US-RESEARCH-DISCOVERY-PIPELINE`](research-discovery-pipeline/spec.md) — Search papers, explore categories, download for offline analysis.
+- [`US-RESEARCH-SCANNER`](research-scanner/spec.md) — Discover and ingest research papers via ScholarX and PulseLink.
+- [`US-RESEARCH-SCANNER-WORKFLOW`](research-scanner-workflow/spec.md) — Discover research papers with ScholarX and bulk ingest into KG.
+- [`US-REVERSE-ANY-VIDEO`](reverse-any-video/spec.md) — Rebuild any video as an editable HyperFrames project.
+- [`US-RISK-DASHBOARD-REFRESH`](risk-dashboard-refresh/spec.md) — Compute VaR and drawdown stats, update dashboard.
+- [`US-RISK-MONITORING`](risk-monitoring/spec.md) — Continuous risk surveillance on cron schedule.
+- [`US-ROTATE-CREDENTIALS`](rotate-credentials/spec.md) — Governed fleet credential rotation with AgentConfig.
+- [`US-ROTATE-FLEET-PASSWORDS`](rotate-fleet-passwords/spec.md) — Set unified OS-account password across fleet.
+- [`US-RUSTDESK-CLIENT`](rustdesk-client/spec.md) — Install and configure RustDesk remote desktop client.
+- [`US-SALES-TAX-PREPARATION`](sales-tax-preparation/spec.md) — Compute taxable sales and prepare return worksheets without filing.
