@@ -142,3 +142,35 @@ This repository owns the specs with the ID prefix `US`.
 - [`US-MICROSTRUCTURE-TRADING-LOOP`](microstructure-trading-loop/spec.md) — Full KG-driven microstructure trading loop.
 - [`US-ML-CLASSIFICATION-PROJECT`](ml-classification-project/spec.md) — Build XGBoost/ML classification portfolio project.
 - [`US-MULTI-EXCHANGE-ARBITRAGE`](multi-exchange-arbitrage/spec.md) — Scan and execute multi-exchange arbitrage.
+
+- [`US-MULTI-PERSPECTIVE-INQUIRY`](multi-perspective-inquiry/spec.md) — STORM multi-perspective research inquiry with contradiction mapping.
+- [`US-MULTI-STRATEGY-ALLOCATION`](multi-strategy-allocation/spec.md) — Backtest multiple strategies and debate allocation evidence.
+- [`US-NETWORK-TOPOLOGY-SWEEP`](network-topology-sweep/spec.md) — Discover subnets, VLANs, interfaces, connectivity.
+- [`US-NEWS-EVENT-DETECTOR`](news-event-detector/spec.md) — Search, crawl, and audit news events.
+- [`US-NEWSLETTER-AUTOMATION`](newsletter-automation/spec.md) — Research and draft a review-ready newsletter issue.
+- [`US-NEXTCLOUD-TIME-MANAGER`](nextcloud-time-manager/spec.md) — Retrieve and synchronize Nextcloud calendar and tasks.
+- [`US-OBSERVABILITY-AND-RESEARCH`](observability-and-research/spec.md) — Combined observability check with research discovery.
+- [`US-OPTIONS-VOLATILITY-SURFACE`](options-volatility-surface/spec.md) — Fetch options chains and fit volatility surface.
+- [`US-OVERNIGHT-RESEARCH`](overnight-research/spec.md) — Unattended overnight research loop (cron).
+- [`US-OVERNIGHT-RESEARCH-LOOP`](overnight-research-loop/spec.md) — Overnight news crawling and backtest debate loop.
+- [`US-OWNER-WEEKLY-DIGEST`](owner-weekly-digest/spec.md) — Gather pending approvals, KPIs, overdue obligations, and open incidents.
+- [`US-PAIRS-TRADING-PROJECT`](pairs-trading-project/spec.md) — Build pairs trading portfolio project.
+- [`US-PAPER-SCAN`](paper-scan/spec.md) — Parallel paper scan with topic extraction, scoring, and ingestion.
+- [`US-PARAMETER-SWEEP-OPTIMIZER`](parameter-sweep-optimizer/spec.md) — Parallel parameter sweep optimization.
+- [`US-PAYROLL-PROCESSING`](payroll-processing/spec.md) — Bi-weekly/monthly payroll processing with US tax compliance.
+- [`US-PERFORMANCE-EVALUATION`](performance-evaluation/spec.md) — Periodic performance evaluation with OKR tracking.
+- [`US-PERSONAL-FITNESS-TRAINER`](personal-fitness-trainer/spec.md) — Assess fitness goals and register workout routines with wger.
+- [`US-PNL-ATTRIBUTION`](pnl-attribution/spec.md) — Backtest multi-factor strategy and render attribution report.
+- [`US-PODCAST-SHOW-NOTES`](podcast-show-notes/spec.md) — Draft review-ready show notes from episode transcript.
+- [`US-POLYMARKET-BTC-SCHEDULER`](polymarket-btc-15m-scheduler/spec.md) — 7-phase BTC trend prediction on 15m contracts.
+- [`US-POLYMARKET-CLOB-ORDER-ROUTING`](polymarket-clob-order-routing/spec.md) — Polymarket CLOB v2 order creation and routing.
+- [`US-POLYMARKET-LIQUIDITY-MM`](polymarket-liquidity-mm/spec.md) — Dual-sided market making with inventory skew balancing.
+- [`US-POLYMARKET-MULTI-STRATEGY-ARB`](polymarket-multi-strategy-arb/spec.md) — Multi-strategy Polymarket arbitrage.
+- [`US-POLYMARKET-PAIRED-ARBITRAGE`](polymarket-paired-arbitrage/spec.md) — Scan Polymarket for correlated price anomalies.
+- [`US-POLYMARKET-WHALE-COPY-TRADING`](polymarket-whale-copy-trading/spec.md) — Mirror whale wallet trades to local ledger.
+- [`US-PORTAINER-STACK-TROUBLESHOOTER`](portainer-stack-troubleshooter/spec.md) — Identify and resolve Portainer stack failures.
+- [`US-PORTFOLIO-ANALYSIS`](portfolio-analysis/spec.md) — Extract holdings and compute risk metrics.
+- [`US-PORTFOLIO-REBALANCE`](portfolio-rebalance/spec.md) — Cron-based portfolio rebalancing (MVO/Risk Parity/Black-Litterman).
+- [`US-PORTFOLIO-REBALANCE-CYCLE`](portfolio-rebalance-cycle/spec.md) — Audit positions and execute MVO rebalance cycle.
+- [`US-PORTFOLIO-STRESS-TEST`](portfolio-stress-test/spec.md) — Run historical crash scenarios and rate shock exposures.
+- [`US-ZOOM-OUT`](zoom-out/spec.md) — Give broader context and higher-level code perspective.

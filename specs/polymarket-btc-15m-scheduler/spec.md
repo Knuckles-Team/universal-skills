@@ -1,4 +1,4 @@
-# US-POLYMARKET-BTC-15M-SCHEDULER — 7-phase BTC trend prediction on 15m contracts
+# US-POLYMARKET-BTC-SCHEDULER — 7-phase BTC trend prediction on 15m contracts
 
 Part: skills — Universal Skills
 
@@ -36,14 +36,14 @@ The workflow must verify data quality at each step.
 
 ## Requirements
 
-- **FR-001**: The workflow invokes six steps. Rows: `US-POLYMARKET-BTC-15M-SCHEDULER-R001`, `US-POLYMARKET-BTC-15M-SCHEDULER-R001.1` to `.6`.
-- **FR-002**: The workflow enforces data quality checks at each step. Rows: `US-POLYMARKET-BTC-15M-SCHEDULER-R002`.
-- **FR-003**: The workflow has failure recovery cases. Rows: `US-POLYMARKET-BTC-15M-SCHEDULER-R003`.
+- **FR-001**: The workflow invokes six steps. Rows: `US-POLYMARKET-BTC-SCHEDULER-R001`, `US-POLYMARKET-BTC-SCHEDULER-R001.1` to `.6`.
+- **FR-002**: The workflow enforces data quality checks at each step. Rows: `US-POLYMARKET-BTC-SCHEDULER-R002`.
+- **FR-003**: The workflow has failure recovery cases. Rows: `US-POLYMARKET-BTC-SCHEDULER-R003`.
 
 ## Success Criteria
 
-- **SC-001**: The workflow completes all six phases: pull, compute, run, derive, submit, export. Rows: `US-POLYMARKET-BTC-15M-SCHEDULER-R001.1` through `.6`.
-- **SC-002**: All data quality checks pass. Rows: `US-POLYMARKET-BTC-15M-SCHEDULER-R002`.
+- **SC-001**: The workflow completes all six phases: pull, compute, run, derive, submit, export. Rows: `US-POLYMARKET-BTC-SCHEDULER-R001.1` through `.6`.
+- **SC-002**: All data quality checks pass. Rows: `US-POLYMARKET-BTC-SCHEDULER-R002`.
 
 ## Assumptions
 
