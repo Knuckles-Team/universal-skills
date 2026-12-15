@@ -27,13 +27,13 @@ File the shipped `speckit-plan` skill: 3 leaf rows bound to the generic checks i
 ## Project Structure
 
 ```text
-specs/speckit-plan/spec.md                    existing: the workflow narrative
-specs/speckit-plan/requirements.md            new: the filed rows
-specs/speckit-plan/plan.md                    new: this plan
-specs/speckit-plan/tasks.md                    new: one task per leaf row
-specs/speckit-plan/test-spec.md               new: the test map and failure modes
-specs/speckit-plan/research.md                new: grounding, assumptions and review
-specs/speckit-plan/checklists/requirements.md new: the quality checklist
+specs/speckit-planner/spec.md                    existing: the workflow narrative
+specs/speckit-planner/requirements.md            new: the filed rows
+specs/speckit-planner/plan.md                    new: this plan
+specs/speckit-planner/tasks.md                    new: one task per leaf row
+specs/speckit-planner/test-spec.md               new: the test map and failure modes
+specs/speckit-planner/research.md                new: grounding, assumptions and review
+specs/speckit-planner/checklists/requirements.md new: the quality checklist
 specs/README.md                         existing: the index entry
 universal_skills/skills/speckit-plan/SKILL.md existing: the shipped skill
 tests/test_speckit_plan.py                             existing: the bound tests

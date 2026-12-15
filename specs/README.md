@@ -234,7 +234,7 @@ This repository owns the specs with the ID prefix `US`.
 - [`US-SPECKIT-CHECKLIST`](speckit-checklist/spec.md) — Generate custom requirements quality checklists.
 - [`US-SPECKIT-CLARIFY`](speckit-clarify/spec.md) — Identify underspecified areas in feature specs.
 - [`US-SPECKIT-IMPLEMENT`](speckit-implement/spec.md) — Implement and land spec-kit work.
-- [`US-SPECKIT-PLAN`](speckit-plan/spec.md) — Create plan.md for a feature.
+- [`US-SPECKIT-PLAN`](speckit-planner/spec.md) — Create plan.md for a feature.
 - [`US-SSH-BOOTSTRAP`](ssh-bootstrap/spec.md) — Set up SSH access on a single host.
 
 - [`US-SSH-BOOTSTRAP-WORKFLOW`](ssh-bootstrap-workflow/spec.md) — Interactive SSH key bootstrap for new infrastructure hosts.

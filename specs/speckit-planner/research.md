@@ -2,7 +2,7 @@
 
 ## Grounding
 
-- Requirement source: `specs/speckit-plan/spec.md:1` states the workflow contract these rows file.
+- Requirement source: `specs/speckit-planner/spec.md:1` states the workflow contract these rows file.
 - Bound test: `tests/test_speckit_plan.py:1` binds every leaf row with a generic content check.
 - Skill file: `universal_skills/skills/speckit-plan/SKILL.md:1` is the shipped skill these rows describe.
 
