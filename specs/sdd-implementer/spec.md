@@ -46,14 +46,14 @@ The skill declares two failure recovery cases.
 
 ## Requirements
 
-- **FR-001**: The skill follows the five-step implementation flow. Rows: `US-SDD-IMPLEENTER-R001`, `US-SDD-IMPLEENTER-R001.1` to `.5`.
-- **FR-002**: The skill enforces dependency, file-path, and CONCEPT tagging constraints. Rows: `US-SDD-IMPLEENTER-R002`.
-- **FR-003**: The skill has two failure recovery cases. Rows: `US-SDD-IMPLEENTER-R003`, `US-SDD-IMPLEENTER-R003.1` to `.2`.
+- **FR-001**: The skill follows the five-step implementation flow. Rows: `US-SDD-IMPLEMENTER-R001`, `US-SDD-IMPLEMENTER-R001.1` to `.5`.
+- **FR-002**: The skill enforces dependency, file-path, and CONCEPT tagging constraints. Rows: `US-SDD-IMPLEMENTER-R002`.
+- **FR-003**: The skill has two failure recovery cases. Rows: `US-SDD-IMPLEMENTER-R003`, `US-SDD-IMPLEMENTER-R003.1` to `.2`.
 
 ## Success Criteria
 
-- **SC-001**: The skill follows all five steps. Rows: `US-SDD-IMPLEENTER-R001.1` through `.5`.
-- **SC-002**: Every changed module has a CONCEPT tag. Rows: `US-SDD-IMPLEENTER-R002`.
+- **SC-001**: The skill follows all five steps. Rows: `US-SDD-IMPLEMENTER-R001.1` through `.5`.
+- **SC-002**: Every changed module has a CONCEPT tag. Rows: `US-SDD-IMPLEMENTER-R002`.
 
 ## Assumptions
 

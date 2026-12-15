@@ -36,14 +36,14 @@ The workflow must follow the output contract in references/prompt-template.md ve
 
 ## Requirements
 
-- **FR-001**: The workflow invokes five steps. Rows: `US-SECURITY-THREAT-MODEL-R001`, `US-SECURITY-THREAT-MODEL-R001.1` to `.5`.
-- **FR-002**: The workflow enforces prompt template compliance. Rows: `US-SECURITY-THREAT-MODEL-R002`.
-- **FR-003**: The workflow has failure recovery cases. Rows: `US-SECURITY-THREAT-MODEL-R003`.
+- **FR-001**: The workflow invokes five steps. Rows: `US-SECURITY-TOOLS-SECURITY-THREAT-MODEL-R001`, `US-SECURITY-TOOLS-SECURITY-THREAT-MODEL-R001.1` to `.5`.
+- **FR-002**: The workflow enforces prompt template compliance. Rows: `US-SECURITY-TOOLS-SECURITY-THREAT-MODEL-R002`.
+- **FR-003**: The workflow has failure recovery cases. Rows: `US-SECURITY-TOOLS-SECURITY-THREAT-MODEL-R003`.
 
 ## Success Criteria
 
-- **SC-001**: The workflow collects, maps, enumerates, questions, and writes. Rows: `US-SECURITY-THREAT-MODEL-R001.1` through `.5`.
-- **SC-002**: Report sections match the prompt template. Rows: `US-SECURITY-THREAT-MODEL-R002`.
+- **SC-001**: The workflow collects, maps, enumerates, questions, and writes. Rows: `US-SECURITY-TOOLS-SECURITY-THREAT-MODEL-R001.1` through `.5`.
+- **SC-002**: Report sections match the prompt template. Rows: `US-SECURITY-TOOLS-SECURITY-THREAT-MODEL-R002`.
 
 ## Assumptions
 

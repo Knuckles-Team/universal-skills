@@ -1,4 +1,4 @@
-# US-REMOVING-TO-HYPERFRAMES — Port Remotion/Motion Canvas/Three.js/etc. into HyperFrames
+# US-REMOTION-TO-HYPERFRAMES — Port Remotion/Motion Canvas/Three.js/etc. into HyperFrames
 
 Part: skills — Universal Skills
 
@@ -28,14 +28,14 @@ A creative needs to bring existing video code or footage into HyperFrames and ve
 
 ## Requirements
 
-- **FR-001**: The workflow invokes ten steps. Rows: `US-REMOVING-TO-HYPERFRAMES-R001`, `US-REMOVING-TO-HYPERFRAMES-R001.1` to `.10`.
-- **FR-002**: The workflow enforces frame-by-frame verification. Rows: `US-REMOVING-TO-HYPERFRAMES-R002`.
-- **FR-003**: The workflow classifies sources as native/hosted/media. Rows: `US-REMOVING-TO-HYPERFRAMES-R003`.
+- **FR-001**: The workflow invokes ten steps. Rows: `US-REMOTION-TO-HYPERFRAMES-R001`, `US-REMOTION-TO-HYPERFRAMES-R001.1` to `.10`.
+- **FR-002**: The workflow enforces frame-by-frame verification. Rows: `US-REMOTION-TO-HYPERFRAMES-R002`.
+- **FR-003**: The workflow classifies sources as native/hosted/media. Rows: `US-REMOTION-TO-HYPERFRAMES-R003`.
 
 ## Success Criteria
 
-- **SC-001**: The workflow translates, verifies, and documents. Rows: `US-REMOVING-TO-HYPERFRAMES-R001.1` through `.10`.
-- **SC-002**: Frame-by-frame verification is performed. Rows: `US-REMOVING-TO-HYPERFRAMES-R002`.
+- **SC-001**: The workflow translates, verifies, and documents. Rows: `US-REMOTION-TO-HYPERFRAMES-R001.1` through `.10`.
+- **SC-002**: Frame-by-frame verification is performed. Rows: `US-REMOTION-TO-HYPERFRAMES-R002`.
 
 ## Assumptions
 

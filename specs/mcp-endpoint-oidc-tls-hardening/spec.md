@@ -1,4 +1,4 @@
-# US-MCP-ENDPOINT-oidc-tls-hardening — Enforce OIDC and TLS on MCP endpoints
+# US-MCP-ENDPOINT-OIDC-TLS-HARDENING — Enforce OIDC and TLS on MCP endpoints
 
 Part: skills — Universal Skills
 
@@ -36,14 +36,14 @@ Workflow inputs and retained evidence contain only opaque reference names and di
 
 ## Requirements
 
-- **FR-001**: The workflow invokes six steps with specialist agents. Rows: `US-MCP-ENDPOINT-oidc-tls-hardening-R001`, `US-MCP-ENDPOINT-oidc-tls-hardening-R001.1` to `.6`.
-- **FR-002**: The workflow enforces no raw credentials in inputs. Rows: `US-MCP-ENDPOINT-oidc-tls-hardening-R002`.
-- **FR-003**: The workflow persists evidence. Rows: `US-MCP-ENDPOINT-oidc-tls-hardening-R003`.
+- **FR-001**: The workflow invokes six steps with specialist agents. Rows: `US-MCP-ENDPOINT-OIDC-TLS-HARDENING-R001`, `US-MCP-ENDPOINT-OIDC-TLS-HARDENING-R001.1` to `.6`.
+- **FR-002**: The workflow enforces no raw credentials in inputs. Rows: `US-MCP-ENDPOINT-OIDC-TLS-HARDENING-R002`.
+- **FR-003**: The workflow persists evidence. Rows: `US-MCP-ENDPOINT-OIDC-TLS-HARDENING-R003`.
 
 ## Success Criteria
 
-- **SC-001**: The workflow configures OIDC and TLS in the correct order. Rows: `US-MCP-ENDPOINT-oidc-tls-hardening-R001.1` through `.6`.
-- **SC-002**: No raw credentials appear in inputs or evidence. Rows: `US-MCP-ENDPOINT-oidc-tls-hardening-R002`.
+- **SC-001**: The workflow configures OIDC and TLS in the correct order. Rows: `US-MCP-ENDPOINT-OIDC-TLS-HARDENING-R001.1` through `.6`.
+- **SC-002**: No raw credentials appear in inputs or evidence. Rows: `US-MCP-ENDPOINT-OIDC-TLS-HARDENING-R002`.
 
 ## Assumptions
 

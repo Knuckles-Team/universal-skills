@@ -1,4 +1,4 @@
-# US-QBITTORRENT-COMPLETEd-CLEANER — Prune completed torrents
+# US-QBITTORRENT-COMPLETED-CLEANER — Prune completed torrents
 
 Part: skills — Universal Skills
 

@@ -1,4 +1,4 @@
-# US-SSH-BOOTSTRAP — Interactive SSH key bootstrap for new infrastructure hosts
+# US-SSH-BOOTSTRAP-WORKFLOW — Interactive SSH key bootstrap for new infrastructure hosts
 
 Part: skills — Universal Skills
 
@@ -36,14 +36,14 @@ If no key exists at `~/.ssh/id_rsa`, the workflow must generate one with `ssh-ke
 
 ## Requirements
 
-- **FR-001**: The workflow invokes five steps across four specialist agents. Rows: `US-SSH-BOOTSTRAP-R001`, `US-SSH-BOOTSTRAP-R001.1` to `.5`.
-- **FR-002**: The workflow enforces RSA key generation with 4096-bit key. Rows: `US-SSH-BOOTSTRAP-R002`.
-- **FR-003**: The workflow persists results to the KG. Rows: `US-SSH-BOOTSTRAP-R003`.
+- **FR-001**: The workflow invokes five steps across four specialist agents. Rows: `US-SSH-BOOTSTRAP-WORKFLOW-R001`, `US-SSH-BOOTSTRAP-WORKFLOW-R001.1` to `.5`.
+- **FR-002**: The workflow enforces RSA key generation with 4096-bit key. Rows: `US-SSH-BOOTSTRAP-WORKFLOW-R002`.
+- **FR-003**: The workflow persists results to the KG. Rows: `US-SSH-BOOTSTRAP-WORKFLOW-R003`.
 
 ## Success Criteria
 
-- **SC-001**: All hosts report connected after bootstrap. Rows: `US-SSH-BOOTSTRAP-R001.1` through `.5`.
-- **SC-002**: RSA 4096-bit key pair exists. Rows: `US-SSH-BOOTSTRAP-R002`.
+- **SC-001**: All hosts report connected after bootstrap. Rows: `US-SSH-BOOTSTRAP-WORKFLOW-R001.1` through `.5`.
+- **SC-002**: RSA 4096-bit key pair exists. Rows: `US-SSH-BOOTSTRAP-WORKFLOW-R002`.
 
 ## Assumptions
 

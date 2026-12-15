@@ -48,14 +48,14 @@ The skill declares failure recovery cases.
 
 ## Requirements
 
-- **FR-001**: The skill implements and lands Spec Kit tasks with the delivery contract. Rows: `US-SPECKIT-IMPLEENTER-R001`, `US-SPECKIT-IMPLEENTER-R001.1` to `.7`.
-- **FR-002**: The skill enforces the four-part delivery contract. Rows: `US-SPECKIT-IMPLEENTER-R002`.
-- **FR-003**: The skill has failure recovery cases. Rows: `US-SPECKIT-IMPLEENTER-R003`.
+- **FR-001**: The skill implements and lands Spec Kit tasks with the delivery contract. Rows: `US-SPECKIT-IMPLEMENT-R001`, `US-SPECKIT-IMPLEMENT-R001.1` to `.7`.
+- **FR-002**: The skill enforces the four-part delivery contract. Rows: `US-SPECKIT-IMPLEMENT-R002`.
+- **FR-003**: The skill has failure recovery cases. Rows: `US-SPECKIT-IMPLEMENT-R003`.
 
 ## Success Criteria
 
-- **SC-001**: The skill implements tasks in dependency order. Rows: `US-SPECKIT-IMPLEENTER-R001.1` through `.7`.
-- **SC-002**: All four delivery contract conditions are met. Rows: `US-SPECKIT-IMPLEENTER-R002`.
+- **SC-001**: The skill implements tasks in dependency order. Rows: `US-SPECKIT-IMPLEMENT-R001.1` through `.7`.
+- **SC-002**: All four delivery contract conditions are met. Rows: `US-SPECKIT-IMPLEMENT-R002`.
 
 ## Assumptions
 
