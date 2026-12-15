@@ -933,3 +933,53 @@ def test_an_edge_the_link_registry_refuses_refuses_the_brief_with_the_registrys_
     assert refused.value.code == code
     assert "/edges/0" in str(refused.value)
     assert not (tmp_path / "out").exists()
+
+
+# spec: US-CONNECTOR-BUILDER-R047
+def test_a_vector_parses_its_json_stdout_into_located_records(tmp_path):
+    brief = _cli_brief()
+    vector = brief["cli"]["vectors"][1]
+    vector["record"] = {"class": "Dataset", "parent": "Document"}
+    vector["format"] = "json"
+    vector["records_path"] = "data.datasets"
+    vector["id_field"] = "dataset_key"
+    brief["joins"][1]["properties"] = [{"name": "documentedByRun", "domain": "Dataset", "range": "Document"}]
+    repo = _generate(tmp_path, brief)
+    pkg = repo / "ngspice_batch_connector"
+    client = (pkg / "api_client.py").read_text(encoding="utf-8")
+    assert 'result["data"] = json.loads(done.stdout)' in client
+    assert '"OUTPUT_INVALID"' in client
+    assert "parse=True" in client
+    sources = (pkg / "connector_sources.py").read_text(encoding="utf-8")
+    assert 'records_path="data.datasets"' in sources
+    assert 'id_field="dataset_key"' in sources
+    contract = (pkg / "contracts/list_models.py").read_text(encoding="utf-8")
+    assert 'result=("exit_code", "stdout", "artifacts", "data"),' in contract
+    assert 'Refusal("OUTPUT_INVALID", "the run wrote stdout that is no JSON")' in contract
+    generated = (repo / "tests/test_api_client.py").read_text(encoding="utf-8")
+    assert "def test_list_models_returns_the_parsed_json_stdout(" in generated
+    assert "def test_list_models_refuses_stdout_that_is_no_json(" in generated
+    _run_generated_tests(repo)
+    _ruff_clean(repo)
+
+
+# spec: US-CONNECTOR-BUILDER-R047
+@pytest.mark.parametrize(
+    "partial",
+    (
+        {"format": "json"},
+        {"records_path": "data.datasets"},
+        {"id_field": "dataset_key"},
+        {"format": "json", "records_path": "data.datasets"},
+        {"format": "json", "id_field": "dataset_key"},
+        {"records_path": "data.datasets", "id_field": "dataset_key"},
+        {"format": "json", "records_path": "datasets", "id_field": "dataset_key"},
+    ),
+)
+def test_format_json_records_path_and_id_field_declare_together_or_not(tmp_path, partial):
+    brief = _cli_brief()
+    brief["cli"]["vectors"][1].update(partial)
+    with pytest.raises(BriefError) as refused:
+        scaffold_brief.load(_write(tmp_path, "b.yml", brief))
+        scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "b.yml", brief)), CATALOG, WORKSPACE)
+    assert refused.value.code == "BRIEF_INVALID"

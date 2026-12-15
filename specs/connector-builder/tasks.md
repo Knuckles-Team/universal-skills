@@ -91,3 +91,4 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T087 US-CONNECTOR-BUILDER-R036 Regeneration removes the generated files it no longer renders.
 - [ ] T088 US-CONNECTOR-BUILDER-R037 The generator emits `data-model.md`.
 - [ ] T089 US-CONNECTOR-BUILDER-R046 A source declares link edges and the builder checks them against the link registry.
+- [ ] T090 [US1] US-CONNECTOR-BUILDER-R047 A CLI vector parses its JSON stdout into located records (`format: json` with `records_path` and `id_field`), refusing unparsable stdout with OUTPUT_INVALID.

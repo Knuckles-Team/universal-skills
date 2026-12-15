@@ -132,6 +132,7 @@ _CLI_REFUSAL_WHEN = {
     "INVALID_ARGUMENT": "an argument is empty",
     "TIMEOUT": "the run exceeded its bound",
     "REPORT_INVALID": "the report is missing or unreadable",
+    "OUTPUT_INVALID": "the run wrote stdout that is no JSON",
 }
 
 
@@ -336,6 +337,9 @@ _VECTOR = {
         "inputs": {"type": "object", "additionalProperties": {"type": "string"}},
         "args": {"type": "array", "minItems": 1, "items": {"type": "string"}},
         "artifacts": {"type": "array", "items": {"type": "string"}},
+        "format": {"enum": ["json"]},
+        "records_path": {"type": "string", "pattern": _FIELD_PATH},
+        "id_field": {"type": "string", "pattern": _FIELD_PATH},
         "record": _RECORD,
         "edges": {"type": "array", "minItems": 1, "items": _EDGE},
     },
@@ -542,6 +546,9 @@ class _Vector:
     record: _Record
     binary: str | None = None
     report: tuple[str, ...] | None = None
+    format: str | None = None
+    records_path: str | None = None
+    id_field: str | None = None
     edges: tuple[dict[str, str], ...] = ()
 
 
@@ -810,6 +817,14 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
         if binary is not None and binary not in binaries:
             raise BriefError("BRIEF_INVALID", f"{where}/binary: {binary!r} is not one of the brief's binaries")
         report = _report_tuple(raw.get("report"))
+        vector_format = str(raw["format"]) if raw.get("format") else None
+        records_path = str(raw["records_path"]) if raw.get("records_path") else None
+        id_field = str(raw["id_field"]) if raw.get("id_field") else None
+        declared_stdout = sum(key is not None for key in (vector_format, records_path, id_field))
+        if declared_stdout not in (0, 3):
+            raise BriefError("BRIEF_INVALID", f"{where}: format, records_path and id_field declare together or not at all")
+        if records_path is not None and records_path.split(".")[0] != "data":
+            raise BriefError("BRIEF_INVALID", f"{where}/records_path: the parsed document sits under 'data'; the path must start at 'data'")
         record = _record(raw["record"], f"{where}/record", declared)
         model["vectors"].append(
             _Vector(
@@ -822,6 +837,9 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
                 record=record,
                 binary=binary,
                 report=report,
+                format=vector_format,
+                records_path=records_path,
+                id_field=id_field,
                 edges=_edges_of(raw.get("edges"), where, record.cls),
             )
         )
@@ -851,6 +869,11 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
         tool = f"{tool_name(n['short_snake'], vector.name)}"
         env = n["_binaries"][vector.binary][0] if vector.binary else n["_command_env"]
         located.append((tool, tool, vector.record.cls, env))
+        if vector.format:
+            # The vector's declared source (US-CONNECTOR-BUILDER-R047): the SDK locates
+            # the records of the parsed document at records_path and reads each record's
+            # ID at id_field, both dotted paths as the manifest fields read them.
+            specs[tool] = {"id_field": vector.id_field, "fields": {vector.id_field: vector.id_field}, "records_path": vector.records_path}
         if vector.edges:
             edges_by_source[tool] = vector.edges
     model["located"] = located
@@ -1241,6 +1264,7 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector], class_name: str =
     returns one verdict per case read from that structured report."""
     binaries = n["_binaries"]
     reports = {vector.report[0] for vector in vectors if vector.report}
+    json_vectors = [vector for vector in vectors if vector.format]
     parts = [
         f'"""The {n["Display"]} CLI vectors, generated from the connector brief.',
         "",
@@ -1249,7 +1273,7 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector], class_name: str =
         "artifact patterns from the sandbox into the result.",
         '"""',
         "",
-        *(["import json"] if "json" in reports else []),
+        *(["import json"] if "json" in reports or json_vectors else []),
         "import shutil",
         "import subprocess",
         "import tempfile",
@@ -1302,8 +1326,9 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector], class_name: str =
                 "    inputs: dict[str, str],",
                 "    artifacts: tuple[str, ...],",
                 *(["    report: tuple[str, ...] | None = None,"] if reports else []),
+                *(["    parse: bool = False,"] if json_vectors else []),
             ]
-            if binaries or reports
+            if binaries or reports or json_vectors
             else ["    vector: list[str], inputs: dict[str, str], artifacts: tuple[str, ...]"]
         ),
         ") -> dict[str, Any]:",
@@ -1339,17 +1364,25 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector], class_name: str =
         "            for path in sorted(root.glob(pattern)):",
         '                found[path.name] = path.read_text(encoding="utf-8", errors="replace")',
     ]
-    if reports:
+    if reports or json_vectors:
         parts += [
             "        result = {",
             '            "exit_code": done.returncode,',
             '            "stdout": done.stdout,',
             '            "artifacts": found,',
             "        }",
-            "        if report is not None:",
-            '            result["cases"] = _cases(root, report)',
-            "        return result",
         ]
+        if reports:
+            parts += ["        if report is not None:", '            result["cases"] = _cases(root, report)']
+        if json_vectors:
+            parts += [
+                "        if parse:",
+                "            try:",
+                '                result["data"] = json.loads(done.stdout)',
+                "            except ValueError:",
+            ]
+            parts += _raise_refusal("                ", "OUTPUT_INVALID", _CLI_REFUSAL_WHEN["OUTPUT_INVALID"], chained=True)
+        parts += ["        return result"]
     else:
         parts += ['        return {"exit_code": done.returncode, "stdout": done.stdout, "artifacts": found}']
     parts += [
@@ -1379,6 +1412,8 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector], class_name: str =
             parts += _collection("            ", "artifacts=(", [json.dumps(value) for value in arts], "),")
         if vector.report:
             parts += _collection("            ", "report=(", [json.dumps(value) for value in vector.report], "),")
+        if vector.format:
+            parts.append("            parse=True,")
         parts.append("        )")
     return "\n".join(parts) + "\n"
 
@@ -1636,7 +1671,9 @@ def _rest_refusals(upstream: _Upstream, operation: Operation) -> list[tuple[str,
 
 def _vector_refusals(vector: _Vector) -> list[tuple[str, str]]:
     """The refusals one CLI vector's contract step declares: the argument guard when the vector
-    takes arguments, the executable and the run bound on every vector (US-CONNECTOR-BUILDER-R020.11)."""
+    takes arguments, the executable and the run bound on every vector, the unreadable report of
+    a vector that declares one and the no-JSON stdout of one that parses its stdout
+    (US-CONNECTOR-BUILDER-R020.11, US-CONNECTOR-BUILDER-R047)."""
     pairs: list[tuple[str, str]] = []
     if vector.arguments:
         pairs.append(("INVALID_ARGUMENT", _CLI_REFUSAL_WHEN["INVALID_ARGUMENT"]))
@@ -1646,6 +1683,8 @@ def _vector_refusals(vector: _Vector) -> list[tuple[str, str]]:
     ]
     if vector.report:
         pairs.append(("REPORT_INVALID", _CLI_REFUSAL_WHEN["REPORT_INVALID"]))
+    if vector.format:
+        pairs.append(("OUTPUT_INVALID", _CLI_REFUSAL_WHEN["OUTPUT_INVALID"]))
     return pairs
 
 
@@ -1731,7 +1770,12 @@ def _contracts(n: dict[str, str], model: dict[str, Any]) -> dict[str, str]:
         tasks.append(task)
         step = ["            ToolStep(", f'                "{tool_name(n["short_snake"], vector.name)}",']
         step += _field("                ", "params", [json.dumps(argument) for argument in vector.arguments])
-        step.append(f'                result=("exit_code", "stdout", "artifacts"{", " + chr(34) + "cases" + chr(34) if vector.report else ""}),')
+        result_keys = ["exit_code", "stdout", "artifacts"]
+        if vector.report:
+            result_keys.append("cases")
+        if vector.format:
+            result_keys.append("data")
+        step.append("                result=(" + ", ".join(json.dumps(key) for key in result_keys) + "),")
         step += _field(
             "                ",
             "refusals",
@@ -2178,8 +2222,9 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
         _setenvs("    ", n, argv_fake),
     ]
     for vector in vectors:
+        body = _with_report(_with_json(argv_fake, vector), vector)
         parts += [
-            *([_setenvs("    ", n, _with_report(argv_fake, vector))] if vector.report else []),
+            *([_setenvs("    ", n, body)] if vector.report or vector.format else []),
             f"    {calls[vector.name]}",
             *_collection("    ", "assert record.read_text().splitlines() == [", [json.dumps(t) for t in _vector_tokens(vector)], "]"),
         ]
@@ -2201,7 +2246,7 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
         "def test_the_run_is_sandboxed_and_the_sandbox_is_cleaned(tmp_path, monkeypatch):",
         '    record = tmp_path / "sandbox.txt"',
         f'    monkeypatch.setenv("RECORD_PATH", str(record))',
-        _setenvs("    ", n, _with_report('pwd > "$RECORD_PATH"', vectors[-1])),
+        _setenvs("    ", n, _with_report(_with_json('pwd > "$RECORD_PATH"', vectors[-1]), vectors[-1])),
         f"    {calls[vectors[-1].name]}",
         "    sandbox = Path(record.read_text().strip())",
         "    assert sandbox != Path.cwd()",
@@ -2222,7 +2267,7 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
         "def test_artifacts_are_collected_from_the_sandbox(tmp_path, monkeypatch):",
         '    record = tmp_path / "input.txt"',
         f'    monkeypatch.setenv("RECORD_PATH", str(record))',
-        _setenvs("    ", n, _with_report(body, first)),
+        _setenvs("    ", n, _with_report(_with_json(body, first), first)),
         f"    result = {calls[first.name]}",
     ]
     if first.inputs:
@@ -2248,12 +2293,45 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
             f"# spec: {sid}-R001",
             f'@pytest.mark.spec("{sid}-R001")',
             f"def test_{vector.name}_maps_each_report_case_to_its_verdict(tmp_path, monkeypatch):",
-            _setenvs("    ", n, _report_script(vector, False)),
+            _setenvs("    ", n, _with_json(_report_script(vector, False), vector)),
             f"    passing = {calls[vector.name]}",
             *_collection("    ", 'assert passing["cases"] == [', [_py_literal(row) for row in passing], "]"),
-            _setenvs("    ", n, _report_script(vector, True)),
+            _setenvs("    ", n, _with_json(_report_script(vector, True), vector)),
             f"    failing = {calls[vector.name]}",
             *_collection("    ", 'assert failing["cases"] == [', [_py_literal(row) for row in failing], "]"),
+        ]
+    for vector in vectors:
+        if not vector.format:
+            continue
+        _document_text, document = _json_document(vector)
+        parts += [
+            "",
+            "",
+            f"# spec: {sid}-R001",
+            f'@pytest.mark.spec("{sid}-R001")',
+            f"def test_{vector.name}_returns_the_parsed_json_stdout(tmp_path, monkeypatch):",
+            _setenvs("    ", n, _json_script(vector)),
+            f"    result = {calls[vector.name]}",
+        ]
+        head = '    assert result["data"] == '
+        one = _py_literal(document)
+        if len(head) + len(one) <= 88:
+            parts.append(head + one)
+        else:
+            items = [f"{json.dumps(key)}: {_row_element(item, '        ')}" for key, item in document.items()]
+            parts.append(head + "{")
+            parts += [f"        {item}," for item in items]
+            parts.append("    }")
+        parts += [
+            "",
+            "",
+            f"# spec: {sid}-R002",
+            f'@pytest.mark.spec("{sid}-R002")',
+            f"def test_{vector.name}_refuses_stdout_that_is_no_json(tmp_path, monkeypatch):",
+            _setenvs("    ", n, "printf 'not json'"),
+            "    with pytest.raises(RefusalError) as error:",
+            f"        {calls[vector.name]}",
+            '    assert error.value.reason == "OUTPUT_INVALID"',
         ]
     parts += [
         "",
@@ -2318,6 +2396,35 @@ def _report_script(vector: _Vector, failing: bool = False) -> str:
 def _with_report(body: str, vector: _Vector) -> str:
     """`body` followed by the report the vector declares, so the run finds its report."""
     script = _report_script(vector)
+    return f"{body}; {script}" if script else body
+
+
+def _json_document(vector: _Vector) -> tuple[str, Any]:
+    """The minimal JSON document a vector that declares `format: json` writes on stdout
+    (US-CONNECTOR-BUILDER-R047): one record at the declared records_path, its ID at the
+    declared id_field. Returns the JSON text the fake prints and the parsed value."""
+    assert vector.format == "json" and vector.records_path and vector.id_field
+    record: Any = "fake-id"
+    for part in reversed(vector.id_field.split(".")):
+        record = {part: record}
+    document: Any = [record]
+    for part in reversed(vector.records_path.split(".")[1:]):
+        document = {part: document}
+    return json.dumps(document, separators=(",", ":")), document
+
+
+def _json_script(vector: _Vector) -> str:
+    """The shell the fake executable runs to write the vector's JSON document on stdout;
+    empty when the vector declares no format."""
+    if not vector.format:
+        return ""
+    document, _expected = _json_document(vector)
+    return f"printf '%s' '{document}'"
+
+
+def _with_json(body: str, vector: _Vector) -> str:
+    """`body` followed by the JSON document the vector prints, so the run's parse finds it."""
+    script = _json_script(vector)
     return f"{body}; {script}" if script else body
 
 
@@ -2692,6 +2799,7 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
         cli,
         authed=any(upstream.auth != "none" for upstream in model["upstreams"]),
         reported=any(vector.report for vector in model["vectors"]),
+        json_stdout=any(vector.format for vector in model["vectors"]),
         cli_section=mixed,
     )
     notes = [

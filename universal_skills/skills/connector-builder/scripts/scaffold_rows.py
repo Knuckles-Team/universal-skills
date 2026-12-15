@@ -161,6 +161,7 @@ def brief_rows(
     cli: bool = False,
     authed: bool = False,
     reported: bool = False,
+    json_stdout: bool = False,
     cli_section: bool = False,
 ) -> list[Row]:
     """The rows of a brief-generated connector (US-CONNECTOR-BUILDER-R020): the operations, the refusals and the fleet joins.
@@ -169,6 +170,8 @@ def brief_rows(
     with a path parameter, the empty-argument guard of a CLI vector with arguments. `authed`
     names whether any upstream declares auth (its steps then declare `AUTH_FAILED` too). `reported`
     names whether any CLI vector declares a structured report (its step then declares `REPORT_INVALID`);
+    `json_stdout` names whether any CLI vector parses its stdout as JSON (US-CONNECTOR-BUILDER-R047:
+    its step then declares `OUTPUT_INVALID` and its result carries the parsed document);
     `cli_section` names a mixed connector, whose REST row also states the codes of its CLI section.
     """
     pkg = n["pkg"]
@@ -180,7 +183,9 @@ def brief_rows(
             f"the SDK `Connector` in `{pkg}/__init__.py` serves each public method of `{pkg}/api_client.py` as a tool under the `{n['short_snake']}` prefix.",
             f"one bounded, sandboxed method per vector in `{pkg}/api_client.py`; the run bound is the `{n['_timeout_env']}` setting.",
             f"When a caller invokes a served {n['Display']} tool.",
-            "The run is bounded by the timeout setting, sandboxed, and returns its exit code, stdout and artifacts.",
+            "The run is bounded by the timeout setting, sandboxed, and returns its exit code, stdout and artifacts"
+            + (", and the parsed JSON document under `data` when the vector declares `format: json`" if json_stdout else "")
+            + ".",
             (),
             (),
             ("tests/test_api_client.py::test_each_operation_calls_its_endpoint",),
@@ -227,8 +232,12 @@ def brief_rows(
                 "Every refusal is declared and produced",
                 f"Every vector's contract step declares the refusals its run can produce in `{pkg}/connector_contracts.py`: `INVALID_ARGUMENT` when the vector takes arguments, `CLI_NOT_FOUND` when the executable is not on PATH"
                 + (
-                    ", `TIMEOUT` when the run exceeds its bound and `REPORT_INVALID` when a vector's structured report is missing or unreadable. The client produces every declared code: the argument guard refuses an empty argument before any run, `_command` refuses a missing executable, `_run` bounds every run and `_cases` refuses a report it cannot read."
+                    ", `TIMEOUT` when the run exceeds its bound, `REPORT_INVALID` when a vector's structured report is missing or unreadable and `OUTPUT_INVALID` when a JSON vector's stdout is no JSON. The client produces every declared code: the argument guard refuses an empty argument before any run, `_command` refuses a missing executable, `_run` bounds every run, `_cases` refuses a report it cannot read and the parse refuses a stdout that is no JSON."
+                    if reported and json_stdout
+                    else ", `TIMEOUT` when the run exceeds its bound and `REPORT_INVALID` when a vector's structured report is missing or unreadable. The client produces every declared code: the argument guard refuses an empty argument before any run, `_command` refuses a missing executable, `_run` bounds every run and `_cases` refuses a report it cannot read."
                     if reported
+                    else " and `TIMEOUT` when the run exceeds its bound and `OUTPUT_INVALID` when a JSON vector's stdout is no JSON. The client produces every declared code: the argument guard refuses an empty argument before any run, `_command` refuses a missing executable, `_run` bounds every run and the parse refuses a stdout that is no JSON."
+                    if json_stdout
                     else " and `TIMEOUT` when the run exceeds its bound. The client produces every declared code: the argument guard refuses an empty argument before any run, `_command` refuses a missing executable and `_run` bounds every run."
                 ),
                 (
@@ -237,16 +246,25 @@ def brief_rows(
                     else f"a served tool calls `{pkg}/api_client.py`, whose `_command` and `_run` helpers refuse the missing executable and the expired run."
                 ),
                 f"the `{pkg}/api_client.py` helpers and the `Refusal` declarations of every step; no second check.",
-                "When a caller invokes a vector tool with an empty argument, the executable is missing or the run exceeds its bound.",
-                "The call refuses with the typed code the contracts declare, before any run or as the run is killed.",
-                (("INVALID_ARGUMENT",) if guard else ()) + ("CLI_NOT_FOUND", "TIMEOUT") + (("REPORT_INVALID",) if reported else ()),
+                "When a caller invokes a vector tool with an empty argument, the executable is missing or the run exceeds its bound."
+                + (" Or a vector that declares `format: json` runs and its stdout is no JSON." if json_stdout else ""),
+                "The call refuses with the typed code the contracts declare, before any run or as the run is killed."
+                + (" The run that wrote no JSON refuses OUTPUT_INVALID once its stdout is parsed." if json_stdout else ""),
+                (("INVALID_ARGUMENT",) if guard else ())
+                + ("CLI_NOT_FOUND", "TIMEOUT")
+                + (("REPORT_INVALID",) if reported else ())
+                + (("OUTPUT_INVALID",) if json_stdout else ()),
                 ("R001",),
                 (
                     ("tests/test_api_client.py::test_an_empty_argument_refuses_before_the_run",) if guard else ()
                 )
                 + ("tests/test_api_client.py::test_every_contract_step_declares_its_refusals",),
                 (
-                    "@self (the argument guard refuses the empty argument)",
+                    "@self (the argument guard refuses the empty argument and the parse refuses a stdout that is no JSON)"
+                    if guard and json_stdout
+                    else "@self (the parse refuses a stdout that is no JSON)"
+                    if json_stdout
+                    else "@self (the argument guard refuses the empty argument)",
                     "@self (CLI_NOT_FOUND refuses the missing executable)",
                     NA_STATE,
                     "n/a: a refusal returns its code and the sandbox is cleaned",
