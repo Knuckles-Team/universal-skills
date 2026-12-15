@@ -1,4 +1,4 @@
-# US-SDD-IMPLEMENTER — Implement verified Spec Kit tasks
+# US-SDD-IMPLEMENTER — Implement verified spec-kit tasks
 
 Part: skills — Universal Skills
 
@@ -62,7 +62,7 @@ The skill declares two failure recovery cases.
 
 ## Why a new spec
 
-No spec owns the sdd-implementer capability that implements verified Spec Kit tasks with evidence-backed completion.
+No spec owns the sdd-implementer capability that implements verified spec-kit tasks with evidence-backed completion.
 
 ## Scope and interfaces
 

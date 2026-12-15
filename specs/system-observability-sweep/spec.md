@@ -12,39 +12,39 @@ Code: `tests/test_system_observability_sweep.py`
 
 ## User Scenarios & Testing
 
-### User Story 1 - Combine system metrics with Langfuse observability status (Priority: P1)
+### User Story 1 - Combine system metrics with tracing-service observability status (Priority: P1)
 
-An infrastructure operator needs a cross-system health and resource check combining system metrics (memory, CPU, disk) with Langfuse observability status (health, datasets, traces).
-
-**Acceptance Scenarios**.
-
-1. **Given** a host and Langfuse instance, **When** the operator loads system-observability-sweep, **Then** it collects memory/CPU/disk (tun_tm_system), checks Langfuse health and datasets (langfuse-mcp), lists recent traces (langfuse-mcp trace tool), and persists with graph_write as typed nodes and edges.
-
-### User Story 2 - Enforce Langfuse health check (Priority: P1)
-
-The workflow must verify that the Langfuse health endpoint reports OK before proceeding.
+An infrastructure operator needs a cross-system health and resource check combining system metrics (memory, CPU, disk) with tracing-service observability status (health, datasets, traces).
 
 **Acceptance Scenarios**.
 
-1. **Given** a Langfuse instance, **When** the workflow reaches Step 1, **Then** it verifies the health endpoint reports OK.
-2. **Given** Langfuse health is not OK, **When** the workflow detects this, **Then** it notes the failure and continues with system metrics only.
+1. **Given** a host and tracing-service instance, **When** the operator loads system-observability-sweep, **Then** it collects memory/CPU/disk (tun_tm_system), checks tracing-service health and datasets (langfuse-mcp), lists recent traces (langfuse-mcp trace tool), and persists with graph_write as typed nodes and edges.
+
+### User Story 2 - Enforce tracing-service health check (Priority: P1)
+
+The workflow must verify that the tracing-service health endpoint reports OK before proceeding.
+
+**Acceptance Scenarios**.
+
+1. **Given** a tracing-service instance, **When** the workflow reaches Step 1, **Then** it verifies the health endpoint reports OK.
+2. **Given** Tracing-service health is not OK, **When** the workflow detects this, **Then** it notes the failure and continues with system metrics only.
 
 ## Edge Cases
 
 - System metrics collection fails: retry with different metrics source.
-- Langfuse health endpoint returns error: note and continue.
+- Tracing-service health endpoint returns error: note and continue.
 - No traces found: report and continue.
 
 ## Requirements
 
 - **FR-001**: The workflow invokes four steps across three specialist agents. Rows: `US-SYSTEM-OBSERVABILITY-SWEEP-R001`, `US-SYSTEM-OBSERVABILITY-SWEEP-R001.1` to `.4`.
-- **FR-002**: The workflow enforces Langfuse health check before proceeding. Rows: `US-SYSTEM-OBSERVABILITY-SWEEP-R002`.
+- **FR-002**: The workflow enforces tracing-service health check before proceeding. Rows: `US-SYSTEM-OBSERVABILITY-SWEEP-R002`.
 - **FR-003**: The workflow persists results to the KG. Rows: `US-SYSTEM-OBSERVABILITY-SWEEP-R003`.
 
 ## Success Criteria
 
-- **SC-001**: The workflow collects system metrics and Langfuse observability data. Rows: `US-SYSTEM-OBSERVABILITY-SWEEP-R001.1` through `.4`.
-- **SC-002**: Langfuse health is verified before trace listing. Rows: `US-SYSTEM-OBSERVABILITY-SWEEP-R002`.
+- **SC-001**: The workflow collects system metrics and tracing-service observability data. Rows: `US-SYSTEM-OBSERVABILITY-SWEEP-R001.1` through `.4`.
+- **SC-002**: Tracing-service health is verified before trace listing. Rows: `US-SYSTEM-OBSERVABILITY-SWEEP-R002`.
 
 ## Assumptions
 
@@ -54,10 +54,10 @@ The workflow must verify that the Langfuse health endpoint reports OK before pro
 
 ## Why a new spec
 
-No spec owns the system-observability-sweep workflow that combines system metrics with Langfuse observability.
+No spec owns the system-observability-sweep workflow that combines system metrics with tracing-service observability.
 
 ## Scope and interfaces
 
 In scope: the system-observability-sweep workflow skill and its four steps across three specialist agents.
 
-Out of scope: the system metrics collector, Langfuse, and the graph database.
+Out of scope: the system metrics collector, the tracing service, and the graph database.

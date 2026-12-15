@@ -19,25 +19,25 @@ def skill_text():
     return SKILL.read_text(encoding="utf-8")
 
 
-@pytest.mark.spec("US-LANGFUSE-AGENT-TRACER-R001")
+@pytest.mark.spec("US-AGENT-TRACE-QUERIES-R001")
 def test_langfuse_agent_tracer_row_1(skill_text) -> None:
     """Frontmatter validation."""
     assert "---" in skill_text
     assert "name:" in skill_text
     # skill may or may not have description/license
 
-@pytest.mark.spec("US-LANGFUSE-AGENT-TRACER-R001.1")
+@pytest.mark.spec("US-AGENT-TRACE-QUERIES-R001.1")
 def test_langfuse_agent_tracer_row_2(skill_text) -> None:
     """Purpose and scope check."""
     assert "name:" in skill_text and "---" in skill_text
     assert len(skill_text) > 100
 
-@pytest.mark.spec("US-LANGFUSE-AGENT-TRACER-R002")
+@pytest.mark.spec("US-AGENT-TRACE-QUERIES-R002")
 def test_langfuse_agent_tracer_row_3(skill_text) -> None:
     """Execution steps are defined."""
     assert "## Steps" in skill_text or "## Step " in skill_text
 
-@pytest.mark.spec("US-LANGFUSE-AGENT-TRACER-R003")
+@pytest.mark.spec("US-AGENT-TRACE-QUERIES-R003")
 def test_langfuse_agent_tracer_row_4(skill_text) -> None:
     """Error handling is present."""
     error_kw = ["fail", "retry", "error", "check", "verify", "confirm"]

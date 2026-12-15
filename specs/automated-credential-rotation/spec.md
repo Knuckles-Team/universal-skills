@@ -14,7 +14,7 @@ Code: `tests/test_automated_credential_rotation.py`
 
 ### User Story 1 - Safely rotate fleet secrets with OpenBao as source of truth (Priority: P1)
 
-A sysadmin needs to holistically and safely rotate fleet secrets (GitHub/GitLab PATs, Keycloak OIDC client secrets, database passwords, LLM/API keys, OTEL/Langfuse keys, registry creds) with OpenBao as the source of truth. The workflow rotates at the provider, writes to OpenBao, propagates to consumers, verifies, and revokes the old — never echoing a secret value.
+A sysadmin needs to holistically and safely rotate fleet secrets (GitHub/GitLab PATs, Keycloak OIDC client secrets, database passwords, LLM/API keys, OTEL/tracing-service keys, registry creds) with OpenBao as the source of truth. The workflow rotates at the provider, writes to OpenBao, propagates to consumers, verifies, and revokes the old — never echoing a secret value.
 
 **Acceptance Scenarios**.
 

@@ -1,4 +1,4 @@
-# US-TELEMETRY-INGESTION — Extract traces from Langfuse and ingest into KG
+# US-TELEMETRY-INGESTION — Extract traces from the agent-tracing service and ingest into KG
 
 Part: skills — Universal Skills
 
@@ -12,13 +12,13 @@ Code: `tests/test_telemetry_ingestion.py`
 
 ## User Scenarios & Testing
 
-### User Story 1 - Extract anomalous traces from Langfuse and ingest into KG (Priority: P1)
+### User Story 1 - Extract anomalous traces from the agent-tracing service and ingest into KG (Priority: P1)
 
-An operations coordinator needs to extract anomalous execution traces and success rates from Langfuse, then ingest them into the Knowledge Graph as ExecutionSummary and PerformanceAnomaly nodes.
+An operations coordinator needs to extract anomalous execution traces and success rates from the agent-tracing service, then ingest them into the Knowledge Graph as ExecutionSummary and PerformanceAnomaly nodes.
 
 **Acceptance Scenarios**.
 
-1. **Given** a Langfuse instance, **When** the coordinator loads telemetry-ingestion, **Then** it fetches recent traces (langfuse-mcp trace tools, filters long-running or failed runs, filtered trace list returned), aggregates success rates and token averages (langfuse-mcp metrics tools, success and token values present), ingests ExecutionSummary and PerformanceAnomaly nodes (kg_write Cypher, graph_query returns new nodes with Workflow/Agent/Tool links), and persists with graph_write (graph_query returns persisted records).
+1. **Given** an agent-tracing instance, **When** the coordinator loads telemetry-ingestion, **Then** it fetches recent traces (langfuse-mcp trace tools, filters long-running or failed runs, filtered trace list returned), aggregates success rates and token averages (langfuse-mcp metrics tools, success and token values present), ingests ExecutionSummary and PerformanceAnomaly nodes (kg_write Cypher, graph_query returns new nodes with Workflow/Agent/Tool links), and persists with graph_write (graph_query returns persisted records).
 
 ## Edge Cases
 
@@ -44,10 +44,10 @@ An operations coordinator needs to extract anomalous execution traces and succes
 
 ## Why a new spec
 
-No spec owns the telemetry-ingestion workflow that extracts traces from Langfuse and ingests them into the KG.
+No spec owns the telemetry-ingestion workflow that extracts traces from the agent-tracing service and ingests them into the KG.
 
 ## Scope and interfaces
 
 In scope: the telemetry-ingestion workflow skill and its four steps across three specialist agents.
 
-Out of scope: the individual Langfuse traces, the langfuse-mcp server, and the graph database.
+Out of scope: the individual traces, the langfuse-mcp server, and the graph database.

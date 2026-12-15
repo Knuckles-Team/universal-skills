@@ -14,7 +14,7 @@ Code: `tests/test_universal_installer.py`
 
 ### User Story 1 - Install the whole fleet contribution surface into an agent tool (Priority: P1)
 
-An operator needs to install and wire the whole fleet contribution surface into an agent tool in one step: skills, skill-graphs, skill-workflows, ontologies, prompts, plus MCP config for arbora (portable local stdio or remote instance). Supports Windsurf, Claude Code, OpenCode, Antigravity, Codex, Devin, Cursor, or a custom path.
+An operator needs to install and wire the whole fleet contribution surface into an agent tool in one step: skills, skill-graphs, skill-workflows, ontologies, prompts, plus MCP config for arbora (portable local stdio or remote instance). Supports the target tools (`claude`, `claude-desktop`, `windsurf`, `opencode`, `openclaw`, `antigravity`, `codex`, `devin`, `cursor`, `grok`, `zed`, `arbora`, `agent-terminal-ui`, or a custom path).
 
 **Acceptance Scanners**.
 

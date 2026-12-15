@@ -37,7 +37,7 @@ The workflow declares four failure recovery cases with concrete actions.
 **Acceptance Scenarios**:.
 
 1. **Given** portainer_list_containers errors or times out, **When** the workflow detects this, **Then** it confirms the portainer MCP server is reachable, records the check as failed in the HealthSnapshot, and alerts.
-2. **Given** langfuse_trace_list returns nothing for every run, **When** the workflow detects this, **Then** it queries without the tag filter to confirm Langfuse answers, and flags the missing tag.
+2. **Given** langfuse_trace_list returns nothing for every run, **When** the workflow detects this, **Then** it queries without the tag filter to confirm the tracing service answers, and flags the missing tag.
 3. **Given** graph_write is rejected, **When** the workflow detects this, **Then** it runs the steps natively without delegation and stores the snapshot once graph_write succeeds.
 4. **Given** a cron run overlaps the previous one, **When** the workflow detects this, **Then** it checks the previous run's slow step and raises its timeout.
 
@@ -53,7 +53,7 @@ Steps 1-4 run in parallel; Step 5 (KG persistence) depends on all of them; Step 
 ## Edge Cases
 
 - Portainer MCP server unreachable: the recovery confirms reachability, records failure, and alerts.
-- Langfuse missing the finance tag: the recovery queries without the tag filter.
+- The tracing service missing the finance tag: the recovery queries without the tag filter.
 - graph_write rejected: the recovery runs natively and stores once graph_write succeeds.
 - Cron overlap: the recovery checks the previous run's slow step and raises timeout.
 
@@ -85,4 +85,4 @@ No spec owns the infrastructure-monitor workflow that continuously monitors trad
 
 In scope: the infrastructure-monitor workflow skill and its six monitoring steps.
 
-Out of scope: the Portainer MCP server, the Langfuse observability system, the Docker daemon, the graph database, and the operating system's systems_manager.
+Out of scope: the Portainer MCP server, the tracing observability system, the Docker daemon, the graph database, and the operating system's systems_manager.

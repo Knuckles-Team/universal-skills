@@ -18,13 +18,13 @@ An operations coordinator needs an end-to-end ecosystem health check across cont
 
 **Acceptance Scenarios**.
 
-1. **Given** an ecosystem to check, **When** the coordinator loads full-ecosystem-health, **Then** it collects system stats (intake_agent, graph_query/nc_files, memory and cpu values returned), lists containers (processor_agent, graph_analyze, each running container reports health status), checks Langfuse (validator_agent, graph_query, health value and recent traces returned), reviews the workspace (report_agent, document_tools, workspace list and configuration returned), and persists results (graph_write, graph_query returns new health nodes).
+1. **Given** an ecosystem to check, **When** the coordinator loads full-ecosystem-health, **Then** it collects system stats (intake_agent, graph_query/nc_files, memory and cpu values returned), lists containers (processor_agent, graph_analyze, each running container reports health status), checks the tracing service (validator_agent, graph_query, health value and recent traces returned), reviews the workspace (report_agent, document_tools, workspace list and configuration returned), and persists results (graph_write, graph_query returns new health nodes).
 
 ## Edge Cases
 
 - System stats collection fails: retry with different metrics source.
 - Container listing fails: retry with different container manager.
-- Langfuse check fails: note and continue.
+- Tracing-service check fails: note and continue.
 
 ## Requirements
 
@@ -34,7 +34,7 @@ An operations coordinator needs an end-to-end ecosystem health check across cont
 
 ## Success Criteria
 
-- **SC-001**: The workflow checks system stats, containers, Langfuse, workspace, and persists. Rows: `US-FULL-ECOSYSTEM-HEALTH-R001.1` through `.5`.
+- **SC-001**: The workflow checks system stats, containers, the tracing service, workspace, and persists. Rows: `US-FULL-ECOSYSTEM-HEALTH-R001.1` through `.5`.
 - **SC-002**: All infrastructure layers are validated. Rows: `US-FULL-ECOSYSTEM-HEALTH-R002`.
 
 ## Assumptions
@@ -50,4 +50,4 @@ No spec owns the full-ecosystem-health workflow that validates all infrastructur
 
 In scope: the full-ecosystem-health workflow skill and its five steps across four specialist agents.
 
-Out of scope: the individual system metrics, containers, Langfuse, and the graph database.
+Out of scope: the individual system metrics, containers, the tracing service, and the graph database.

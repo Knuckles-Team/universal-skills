@@ -1,4 +1,4 @@
-# US-SPECKIT-IMPLEMENT — Implement and land Spec Kit work
+# US-SPECKIT-IMPLEMENT — Implement and land spec-kit work
 
 Part: skills — Universal Skills
 
@@ -7,14 +7,14 @@ Owner: universal-skills. Cross-repo IDs: `PIPELINES-HARNESS-CYCLE-R093`, `MERIST
 ## Delivery mapping
 
 Component: `universal_skills/skills/speckit-implement/`
-Depends-on: plan.md, tasks.md, Spec Kit tools, pre-commit, gh CLI.
+Depends-on: plan.md, tasks.md, spec-kit tools, pre-commit, gh CLI.
 Code: `tests/test_speckit_implement.py`
 
 ## User Scenarios & Testing
 
-### User Story 1 - Implement and land Spec Kit tasks with delivery contract (Priority: P1)
+### User Story 1 - Implement and land spec-kit tasks with delivery contract (Priority: P1)
 
-A developer needs to implement Spec Kit tasks, run tests, commit with a Spec: trailer, and land via PR. The skill enforces the delivery contract: each row is delivered when fully implemented, wired to an entry point, tests pass and are bound, and gates verify.
+A developer needs to implement spec-kit tasks, run tests, commit with a Spec: trailer, and land via PR. The skill enforces the delivery contract: each row is delivered when fully implemented, wired to an entry point, tests pass and are bound, and gates verify.
 
 **Acceptance Scenarios**:.
 
@@ -48,7 +48,7 @@ The skill declares failure recovery cases.
 
 ## Requirements
 
-- **FR-001**: The skill implements and lands Spec Kit tasks with the delivery contract. Rows: `US-SPECKIT-IMPLEMENT-R001`, `US-SPECKIT-IMPLEMENT-R001.1` to `.7`.
+- **FR-001**: The skill implements and lands spec-kit tasks with the delivery contract. Rows: `US-SPECKIT-IMPLEMENT-R001`, `US-SPECKIT-IMPLEMENT-R001.1` to `.7`.
 - **FR-002**: The skill enforces the four-part delivery contract. Rows: `US-SPECKIT-IMPLEMENT-R002`.
 - **FR-003**: The skill has failure recovery cases. Rows: `US-SPECKIT-IMPLEMENT-R003`.
 
@@ -59,13 +59,13 @@ The skill declares failure recovery cases.
 
 ## Assumptions
 
-- The Spec Kit tools (speckit-tasks, etc.) are available.
+- The spec-kit tools (speckit-tasks, etc.) are available.
 - The gh CLI is available for PR management.
 - Git worktree operations are supported.
 
 ## Why a new spec
 
-No spec owns the speckit-implement capability that implements and lands Spec Kit work with the delivery contract.
+No spec owns the speckit-implement capability that implements and lands spec-kit work with the delivery contract.
 
 ## Scope and interfaces
 

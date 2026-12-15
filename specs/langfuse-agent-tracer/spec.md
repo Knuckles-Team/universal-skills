@@ -1,4 +1,4 @@
-# US-LANGFUSE-AGENT-TRACER — Query Langfuse sessions and traces for agent debugging
+# US-AGENT-TRACE-QUERIES — Query agent-tracing sessions and traces for debugging
 
 Part: skills — Universal Skills
 
@@ -14,7 +14,7 @@ Code: `tests/test_langfuse_agent_tracer.py`
 
 ### User Story 1 - Isolate meristem execution runs and diagnose agent errors (Priority: P1)
 
-A dev-ops engineer needs to automatically query Langfuse sessions and traces to isolate meristem execution runs and diagnose spawned agent orchestration errors or performance drops.
+A dev-ops engineer needs to automatically query the agent-tracing service's sessions and traces to isolate meristem execution runs and diagnose spawned agent orchestration errors or performance drops.
 
 **Acceptance Scanners**.
 
@@ -28,26 +28,26 @@ A dev-ops engineer needs to automatically query Langfuse sessions and traces to 
 
 ## Requirements
 
-- **FR-001**: The workflow invokes four steps across three specialist agents in parallel mode. Rows: `US-LANGFUSE-AGENT-TRACER-R001`, `US-LANGFUSE-AGENT-TRACER-R001.1` to `.4`.
-- **FR-002**: The workflow presents a dashboard for user trace selection. Rows: `US-LANGFUSE-AGENT-TRACER-R002`.
-- **FR-003**: The workflow persists findings to the KG. Rows: `US-LANGFUSE-AGENT-TRACER-R003`.
+- **FR-001**: The workflow invokes four steps across three specialist agents in parallel mode. Rows: `US-AGENT-TRACE-QUERIES-R001`, `US-AGENT-TRACE-QUERIES-R001.1` to `.4`.
+- **FR-002**: The workflow presents a dashboard for user trace selection. Rows: `US-AGENT-TRACE-QUERIES-R002`.
+- **FR-003**: The workflow persists findings to the KG. Rows: `US-AGENT-TRACE-QUERIES-R003`.
 
 ## Success Criteria
 
-- **SC-001**: The workflow lists traces, presents dashboard, fetches details, and persists. Rows: `US-LANGFUSE-AGENT-TRACER-R001.1` through `.4`.
-- **SC-002**: A user dashboard is presented for trace selection. Rows: `US-LANGFUSE-AGENT-TRACER-R002`.
+- **SC-001**: The workflow lists traces, presents dashboard, fetches details, and persists. Rows: `US-AGENT-TRACE-QUERIES-R001.1` through `.4`.
+- **SC-002**: A user dashboard is presented for trace selection. Rows: `US-AGENT-TRACE-QUERIES-R002`.
 
 ## Assumptions
 
 - The dev-ops-engineer agent is available.
-- Langfuse MCP is accessible.
+- The agent-tracing MCP is accessible.
 
 ## Why a new spec
 
-No spec owns the langfuse-agent-tracer skill that queries Langfuse for agent debugging.
+No spec owns the langfuse-agent-tracer skill that queries the agent-tracing service for debugging.
 
 ## Scope and interfaces
 
 In scope: the langfuse-agent-tracer skill and its four steps across three specialist agents.
 
-Out of scope: the individual traces, the Langfuse MCP, and the Knowledge Graph.
+Out of scope: the individual traces, the agent-tracing MCP, and the Knowledge Graph.
