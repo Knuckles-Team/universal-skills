@@ -19,6 +19,7 @@ TEST_EXTRA = '["pytest>=9.1.1", "pytest-asyncio>=1.4.0", "pytest-timeout>=2.4.0"
 PYTEST_INI = """[pytest]
 timeout = 60
 testpaths = tests
+asyncio_mode = auto
 markers =
     spec(row_id): binds a test to a spec row
 """

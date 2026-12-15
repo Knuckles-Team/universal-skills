@@ -128,7 +128,7 @@ def _typed_brief() -> dict[str, object]:
 def test_a_source_declares_its_record_class_listing_id_and_typed_field_map(tmp_path):
     repo = _generate(tmp_path, _typed_brief())
     sources = (repo / "noaa_hazards_connector/connector_sources.py").read_text(encoding="utf-8")
-    assert 'tool="ndbc_list_stations"' in sources
+    assert 'tool="ndbc_stations"' in sources
     assert 'record_type="ParcelRecord"' in sources
     assert 'id_field="pin"' in sources
     assert '"zoning": "attributes.zone"' in sources
@@ -402,7 +402,7 @@ def test_a_prefix_equal_to_the_first_word_of_an_operation_names_the_tool_as_the_
     contracts = "".join(p.read_text(encoding="utf-8") for p in (repo / "noaa_hazards_connector").rglob("*.py")) + (repo / "README.md").read_text(encoding="utf-8")
     assert "surge_surge" not in contracts
     assert '"surge_hazard_query"' in contracts
-    assert '"surge_daily_series"' in contracts
+    assert '"surge_series.csv"' in contracts
 
 
 # spec: US-CONNECTOR-BUILDER-R028

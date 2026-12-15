@@ -11,6 +11,7 @@ SDK (`test_a_brief_generated_repository_passes_its_own_gates_with_zero_hand_edit
 from __future__ import annotations
 
 import ast
+import importlib
 import json
 import os
 import re
@@ -333,12 +334,20 @@ def test_a_rest_brief_generates_one_sdk_client_per_upstream(tmp_path):
     assert 'Bearer(env="NOAA_HAZARDS_NCEI_TOKEN")' in auth
     assert 'url_env="NOAA_HAZARDS_NDBC_BASE_URL"' in auth
     init = files["noaa_hazards_connector/__init__.py"]
-    assert "verbose_targets" in init
+    assert "verbose_targets" not in init
     assert 'tool_prefix="ndbc"' in init
-    assert '"prefix": "ncei"' in init
+    assert 'prefix="ncei"' in init
+    assert "register_condensed_surface" in init
+    # Each registration carries its client's declaration manifest (R020.3),
+    # and one registration is one tuple.
+    assert "manifest=MANIFEST_NDBC" in init and "manifest=MANIFEST_NCEI" in init
+    assert "extra_registrations=(_register_ncei_surface,)," in init
+    # Every route constant holds its assignment on one line (R015.3): the
+    # constant's name stays on the line carrying the path.
+    assert not any(line.startswith("endpoint_") and line.rstrip().endswith("(") for line in init.splitlines())
     operator = json.loads(files["noaa_hazards_connector/prompts/noaa-hazards-operator.json"])
-    assert "ncei_delete_event" in operator["agent"]["guardrails"]["approval_required"]
-    assert "ndbc_get_station" not in operator["agent"]["guardrails"]["approval_required"]
+    assert "ncei_events" in operator["agent"]["guardrails"]["approval_required"]
+    assert "ndbc_stations" not in operator["agent"]["guardrails"]["approval_required"]
     project = tomllib.loads(files["pyproject.toml"])["project"]
     assert project["dependencies"] == ["scion-sdk[mcp]>=0.17.0,<0.18", "httpx>=0.29.0", "rdflib>=7.6.0"]
     for rel, text in files.items():
@@ -390,7 +399,7 @@ def test_a_cli_brief_generates_bounded_sandboxed_vectors_with_artifacts(tmp_path
 def test_the_cli_tests_drive_a_fake_executable(tmp_path):
     files = _cli_tree(tmp_path)
     tests = files["tests/test_api_client.py"]
-    assert "def _fake(tmp_path: Path, body: str) -> str:" in tests
+    assert "def _fake(tmp_path: Path, body: str, name: str) -> str:" in tests
     assert "script.chmod(0o755)" in tests
     assert 'assert record.read_text().splitlines() == ["-c", "x", "-o", "x"]' in tests
     assert 'error.value.reason == "TIMEOUT"' in tests
@@ -411,6 +420,130 @@ def test_the_artifact_test_writes_the_files_the_declared_patterns_collect(tmp_pa
     assert "printf raw > artifact.hex" in tests
     assert 'result["artifacts"] == {"artifact.bin": "raw", "artifact.hex": "raw"}' in tests
     ast.parse(tests)
+
+
+# spec: US-CONNECTOR-BUILDER-R020.20
+def test_an_api_key_upstream_declares_the_key_and_refuses_when_absent(tmp_path, monkeypatch):
+    monkeypatch.delenv("NOAA_HAZARDS_NCEI_API_KEY", raising=False)
+    # The api_key upstream: the key setting plus exactly one key slot.
+    keyed = {
+        "prefix": "ncei",
+        "auth": "api_key",
+        "token_env": "NOAA_HAZARDS_NCEI_API_KEY",
+        "key_header": "X-Api-Key",
+        "record": {"class": "HazardEvent", "parent": "Event"},
+        "operations": [
+            {"name": "get_event", "method": "GET", "path": "/events/{event_id}", "summary": "Read one hazard event"},
+            {"name": "delete_event", "method": "DELETE", "path": "/events/{event_id}", "summary": "Delete one hazard event"},
+        ],
+    }
+    brief = _rest_brief()
+    brief["upstreams"][1] = keyed
+    # The declaration refuses with neither key slot or with both.
+    for index, mutation in enumerate(({"drop": "key_header"}, {"key_param": "api_key"})):
+        broken = _rest_brief()
+        upstream = {**keyed}
+        if "drop" in mutation:
+            del upstream[mutation["drop"]]
+        else:
+            upstream.update(mutation)
+        broken["upstreams"][1] = upstream
+        with pytest.raises(scaffold_brief.BriefError) as error:
+            scaffold_brief.scaffold(_write(tmp_path, f"keyed-{index}.yml", broken), tmp_path / f"out{index}", catalog=CATALOG, workspace=WORKSPACE)
+        assert error.value.code == "BRIEF_INVALID", mutation
+    # The generated auth module declares the key and the getter refuses without it.
+    repo = tmp_path / "out"
+    fleet, _ = scaffold_brief.scaffold(_write(tmp_path, "keyed.yml", brief), repo, catalog=CATALOG, workspace=WORKSPACE)
+    auth = (repo / fleet / "noaa_hazards_connector" / "auth.py").read_text(encoding="utf-8")
+    assert 'ApiKey(env="NOAA_HAZARDS_NCEI_API_KEY", header="X-Api-Key")' in auth
+    from scion_sdk.exceptions import RefusalError
+
+    sys.path.insert(0, str(repo / fleet))
+    try:
+        module = importlib.import_module("noaa_hazards_connector.auth")
+        with pytest.raises(RefusalError) as error:
+            module.get_ncei_client()
+        assert error.value.reason == "API_KEY_MISSING"
+    finally:
+        sys.path.remove(str(repo / fleet))
+        for name in [n for n in list(sys.modules) if n.startswith("noaa_hazards_connector")]:
+            del sys.modules[name]
+
+
+# spec: US-CONNECTOR-BUILDER-R020.21
+def test_a_brief_with_several_clis_generates_one_method_per_vector_across_them(tmp_path):
+    brief = _cli_brief()
+    brief["cli"] = [
+        brief["cli"],
+        {
+            "command": "esptool",
+            "timeout": 20,
+            "vectors": [
+                {
+                    "name": "erase_region",
+                    "summary": "Erase one flash region",
+                    "arguments": ["region"],
+                    "args": ["erase_region", "{region}"],
+                    "destructive": True,
+                    "record": {"class": "SimulationRun", "parent": "Artifact"},
+                },
+            ],
+        },
+    ]
+    files = scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "several.yml", brief)), CATALOG, WORKSPACE)
+    client = files["ngspice_batch_connector/api_client.py"]
+    # One method per vector across every CLI, each running its own command and bound.
+    assert "def run_batch(self, circuit: str, output: str)" in client
+    assert "def list_models(self)" in client
+    assert "def erase_region(self, region: str)" in client
+    assert 'setting("NGSPICE_BATCH_NGSPICE_COMMAND", "ngspice")' in client
+    assert 'setting("NGSPICE_BATCH_ESPTOOL_COMMAND", "esptool")' in client
+    assert 'setting("NGSPICE_BATCH_NGSPICE_TIMEOUT", 30)' in client
+    assert 'setting("NGSPICE_BATCH_ESPTOOL_TIMEOUT", 20)' in client
+    # One served tool per vector in the tools registrar.
+    tools = files["ngspice_batch_connector/tools.py"]
+    assert "async def ngspice_batch_run_batch(" in tools
+    assert "async def ngspice_batch_list_models(" in tools
+    assert "async def ngspice_batch_erase_region(" in tools
+    assert '@destructive_actions("erase_region")' in tools
+    for rel, text in files.items():
+        if rel.endswith(".py"):
+            ast.parse(text)
+
+
+# spec: US-CONNECTOR-BUILDER-R020.22
+def test_a_destructive_vector_is_declared_through_the_sdk_mechanism(tmp_path):
+    brief = _cli_brief()
+    brief["cli"]["vectors"][0]["destructive"] = True
+    files = scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "destructive.yml", brief)), CATALOG, WORKSPACE)
+    tools = files["ngspice_batch_connector/tools.py"]
+    # The declaration is the SDK's mechanism: the stamp, the guard and the
+    # confirmation — the tool carries no action parameter.
+    assert "from scion_sdk.mcp.destructive import destructive_actions, guard_destructive" in tools
+    assert '@destructive_actions("run_batch")' in tools
+    assert "confirm: bool = False" in tools
+    assert "ctx: Context | None = None" in tools
+    assert 'refused = await guard_destructive(ctx, "run_batch"' in tools
+    # The tool carries the confirmation arguments and no action parameter.
+    assert "circuit: str, output: str, ctx: Context | None = None, confirm: bool = False" in tools
+    # The generated test drives the confirmation refusal through the served tool.
+    tests = files["tests/test_api_client.py"]
+    assert "async def test_a_destructive_vector_is_confirmed_before_the_run(" in tests
+    assert 'assert refused.data["cancelled"] is True' in tests
+    for rel, text in files.items():
+        if rel.endswith(".py"):
+            ast.parse(text)
+
+
+# spec: US-CONNECTOR-BUILDER-R020.22
+def test_a_destructive_named_vector_without_the_declaration_refuses(tmp_path):
+    brief = _cli_brief()
+    brief["cli"]["vectors"][0]["name"] = "delete_batch"
+    with pytest.raises(scaffold_brief.BriefError) as error:
+        scaffold_brief.scaffold(_write(tmp_path, "named.yml", brief), tmp_path / "out", catalog=CATALOG, workspace=WORKSPACE)
+    assert error.value.code == "BRIEF_INVALID"
+    assert "destructive: true" in str(error.value)
+    assert not (tmp_path / "out").exists()
 
 
 # spec: US-CONNECTOR-BUILDER-R020.5
@@ -585,13 +718,13 @@ def test_every_contract_step_declares_the_refusals_its_call_can_produce(tmp_path
         files["noaa_hazards_connector/contracts/ndbc_stations.py"],
         files["noaa_hazards_connector/contracts/ncei_events.py"],
     )
-    # ndbc declares no auth, so its steps carry no AUTH_FAILED; ncei declares bearer, so every
-    # ncei step carries it. NOT_FOUND rides the path parameter, INVALID_ARGUMENT any parameter.
-    assert rest["ndbc_get_station"] == ["NOT_FOUND", "INVALID_ARGUMENT", "UPSTREAM_UNAVAILABLE", "RATE_LIMITED", "TIMEOUT"]
-    assert rest["ndbc_list_stations"] == ["INVALID_ARGUMENT", "UPSTREAM_UNAVAILABLE", "RATE_LIMITED", "TIMEOUT"]
+    # The steps name the served condensed tools, one per resource: each declares
+    # every refusal any of its calls can produce. ndbc declares no auth, so its
+    # steps carry no AUTH_FAILED; its union carries NOT_FOUND from get_station's
+    # path parameter. ncei declares bearer, so every ncei step carries AUTH_FAILED.
+    assert rest["ndbc_stations"] == ["NOT_FOUND", "INVALID_ARGUMENT", "UPSTREAM_UNAVAILABLE", "RATE_LIMITED", "TIMEOUT"]
     authed = ["AUTH_FAILED", "NOT_FOUND", "INVALID_ARGUMENT", "UPSTREAM_UNAVAILABLE", "RATE_LIMITED", "TIMEOUT"]
-    assert rest["ncei_get_event"] == authed
-    assert rest["ncei_delete_event"] == authed
+    assert rest["ncei_events"] == authed
     cli_tree = _cli_tree(tmp_path)
     cli = _step_refusals(
         cli_tree["ngspice_batch_connector/contracts/run_batch.py"],
@@ -647,12 +780,12 @@ def test_every_kind_declares_sources_locations_and_prompt_data(tmp_path):
     # Every REST upstream is located by its first GET; the source and the location
     # carry the record class and the tool that serves it.
     assert _source_meta(files["noaa_hazards_connector/connector_sources.py"]) == [
-        ("ndbc_get_station", "ndbc_buoy_station", "BuoyStation"),
-        ("ncei_get_event", "ncei_hazard_event", "HazardEvent"),
+        ("ndbc_stations", "ndbc_buoy_station", "BuoyStation"),
+        ("ncei_events", "ncei_hazard_event", "HazardEvent"),
     ]
     assert _data_locations(files["noaa_hazards_connector/contracts/_locations.py"]) == {
-        "ndbc_buoy_station": (("BuoyStation",), "NOAA_HAZARDS_NDBC_BASE_URL", "ndbc_get_station"),
-        "ncei_hazard_event": (("HazardEvent",), "NOAA_HAZARDS_NCEI_BASE_URL", "ncei_get_event"),
+        "ndbc_buoy_station": (("BuoyStation",), "NOAA_HAZARDS_NDBC_BASE_URL", "ndbc_stations"),
+        "ncei_hazard_event": (("HazardEvent",), "NOAA_HAZARDS_NCEI_BASE_URL", "ncei_events"),
     }
     # Both prompts name every declared location in their reads and writes.
     for name in ("noaa-hazards-operator", "noaa-hazards-steward"):
@@ -660,16 +793,16 @@ def test_every_kind_declares_sources_locations_and_prompt_data(tmp_path):
         assert doc["agent"]["data"]["reads"] == ["ndbc_buoy_station", "ncei_hazard_event"]
         assert doc["agent"]["data"]["writes"] == ["ndbc_buoy_station", "ncei_hazard_event"]
     # The README's data table lists the declared sources.
-    assert "| `ndbc_buoy_station` | `ndbc_get_station` | `BuoyStation` |" in files["README.md"]
-    assert "| `ncei_hazard_event` | `ncei_get_event` | `HazardEvent` |" in files["README.md"]
+    assert "| `ndbc_buoy_station` | `ndbc_stations` | `BuoyStation` |" in files["README.md"]
+    assert "| `ncei_hazard_event` | `ncei_events` | `HazardEvent` |" in files["README.md"]
     # A POST-only upstream is located by its first operation: it has no GET to read with.
     post_only = _rest_brief()
     post_only["upstreams"][1]["operations"] = [
         {"name": "submit_event", "method": "POST", "path": "/events", "summary": "Submit one hazard event", "body": ["kind:string"]},
     ]
     post = scaffold_brief.tree(scaffold_brief.load(_write(tmp_path, "post.yml", post_only)), CATALOG, WORKSPACE)
-    assert ("ncei_submit_event", "ncei_hazard_event", "HazardEvent") in _source_meta(post["noaa_hazards_connector/connector_sources.py"])
-    assert _data_locations(post["noaa_hazards_connector/contracts/_locations.py"])["ncei_hazard_event"][2] == "ncei_submit_event"
+    assert ("ncei_events", "ncei_hazard_event", "HazardEvent") in _source_meta(post["noaa_hazards_connector/connector_sources.py"])
+    assert _data_locations(post["noaa_hazards_connector/contracts/_locations.py"])["ncei_hazard_event"][2] == "ncei_events"
     # The CLI kind declares one source and one location per vector, on the command environment.
     cli_tree = _cli_tree(tmp_path)
     assert _source_meta(cli_tree["ngspice_batch_connector/connector_sources.py"]) == [
@@ -736,10 +869,10 @@ def test_contracts_are_aggregated_from_the_start_and_within_the_kiss_cap(tmp_pat
     assert "NDBC_STATIONS_CONTRACTS = (" in stations and "NDBC_STATIONS_LINKS = (" in stations
     events = files[f"{pkg}/contracts/ncei_events.py"]
     assert "NCEI_EVENTS_CONTRACTS = (" in events and "NCEI_EVENTS_LINKS = (" in events
-    for tool in ("ndbc_get_station", "ndbc_list_stations"):
-        assert f'"{tool}"' in stations
-    for tool in ("ncei_get_event", "ncei_delete_event"):
-        assert f'"{tool}"' in events
+    # The steps name the served condensed tools: one per resource, the SDK's
+    # grouping of the operations behind it.
+    assert '"ndbc_stations"' in stations
+    assert '"ncei_events"' in events
     locations = files[f"{pkg}/contracts/_locations.py"]
     assert "DataLocation(" in locations and "LOCATIONS = (" in locations
     # Every contracts module parses and stays inside the KISS cap.

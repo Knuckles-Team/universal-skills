@@ -1,6 +1,6 @@
 """The optional upstream MCP server of an API connector (US-CONNECTOR-BUILDER-R015.5).
 
-The generated connector serves one tool per API operation. `--upstream-proxy` adds
+The generated connector serves the SDK's condensed surface over its API operations. `--upstream-proxy` adds
 `upstreams.py`, which declares the provider's own MCP server as one SDK upstream
 while a per-connector switch is on. The switch is off by default, so the API tools
 are the only tools until an operator turns it on. The SDK owns the routing, the

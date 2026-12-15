@@ -7,7 +7,7 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T003 US-CONNECTOR-BUILDER-R011.2 Deterministic output.
 - [ ] T004 US-CONNECTOR-BUILDER-R011.3 Identity and version in pyproject only.
 - [ ] T005 US-CONNECTOR-BUILDER-R011.4 Shared workflows for release and PR.
-- [ ] T006 US-CONNECTOR-BUILDER-R011.5 One tool per operation with risk classes.
+- [ ] T006 US-CONNECTOR-BUILDER-R011.5 One method per operation at layer 1, the condensed surface at layer 2.
 - [ ] T007 US-CONNECTOR-BUILDER-R011.6 Sources declared as data.
 - [ ] T008 US-CONNECTOR-BUILDER-R011.7 Content served over MCP.
 - [ ] T009 US-CONNECTOR-BUILDER-R011.8 Ontology rolls up to a core class.
@@ -59,8 +59,8 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T055 US-CONNECTOR-BUILDER-R020 One-shot generation from a connector brief (rollup).
 - [ ] T056 US-CONNECTOR-BUILDER-R020.1 The brief is one schema-validated document.
 - [ ] T057 US-CONNECTOR-BUILDER-R020.2 The fleet name follows the creative-name rule and the lookup refuses when it cannot complete.
-- [ ] T058 US-CONNECTOR-BUILDER-R020.3 The REST recipe generates one SDK client per upstream.
-- [ ] T059 US-CONNECTOR-BUILDER-R020.4 The CLI recipe generates bounded, sandboxed vectors with artifacts.
+- [ ] T058 US-CONNECTOR-BUILDER-R020.3 The REST recipe generates one SDK client per upstream, served through the condensed surface.
+- [ ] T059 US-CONNECTOR-BUILDER-R020.4 The CLI recipe generates bounded, sandboxed vectors served through the tools registrar.
 - [ ] T060 US-CONNECTOR-BUILDER-R020.5 The brief names its record classes and their catalog parents.
 - [ ] T061 US-CONNECTOR-BUILDER-R020.6 The generated spec states the fleet joins.
 - [ ] T062 US-CONNECTOR-BUILDER-R020.7 The contracts module is the aggregator, from the start, inside the KISS cap.
@@ -90,3 +90,6 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T086 US-CONNECTOR-BUILDER-R035 A source emits its id field as the response path.
 - [ ] T087 US-CONNECTOR-BUILDER-R036 Regeneration removes the generated files it no longer renders.
 - [ ] T088 US-CONNECTOR-BUILDER-R037 The generator emits `data-model.md`.
+- [ ] T089 US-CONNECTOR-BUILDER-R020.20 The brief declares api-key auth and the client refuses a missing key.
+- [ ] T090 US-CONNECTOR-BUILDER-R020.21 One brief serves several CLIs.
+- [ ] T091 US-CONNECTOR-BUILDER-R020.22 Destructive vectors are declared, not blocklisted.

@@ -46,17 +46,17 @@ re-check them when you replace the sample operations.
 
 
 def plain_rows(n: dict[str, str], guard: bool, geo: str | None = None) -> list[Row]:
-    """The rows of an API connector: one tool per operation, the typed refusal of an empty id, and the geospatial mapping."""
+    """The rows of an API connector: the condensed surface, the typed refusal of an empty id, and the geospatial mapping."""
     pkg = n["pkg"]
     rows = [
         Row(
             "R001",
-            "One tool per operation",
-            f"The connector must register each {n['Display']} API operation as its own tool: one public method of `Api`, one served tool named `<prefix>_<method>`.",
-            f"the SDK `Connector` in `{pkg}/__init__.py` serves each public method of `{pkg}/api_client.py` as a tool.",
+            "The condensed surface",
+            f"The connector must serve each {n['Display']} API operation as one layer-1 method of `Api`, and the SDK must serve the condensed surface over them: one tool per resource with a `method` parameter, named `<prefix>_<resource>`.",
+            f"the SDK `Connector` in `{pkg}/__init__.py` serves the methods of `{pkg}/api_client.py` through the SDK's condensed surface.",
             f"one `Api` method per operation in `{pkg}/api_client.py`; the SDK `client_factory` in `{pkg}/auth.py` owns transport, authentication and TLS.",
             f"When a caller invokes a served {n['Display']} tool.",
-            "The tool sends its one HTTP request through the SDK client and returns the decoded body.",
+            "The tool sends its one HTTP request through the SDK client for the chosen method and returns the decoded body.",
             (),
             (),
             ("tests/test_api_client.py::test_each_operation_calls_its_endpoint",),
@@ -162,35 +162,43 @@ def brief_rows(
     authed: bool = False,
     reported: bool = False,
     cli_section: bool = False,
+    cli_keys: tuple[str, ...] = (),
+    cli_timeout_envs: tuple[str, ...] = (),
 ) -> list[Row]:
-    """The rows of a brief-generated connector (US-CONNECTOR-BUILDER-R020): the operations, the refusals and the fleet joins.
+    """The rows of a brief-generated connector (US-CONNECTOR-BUILDER-R020): the served surface, the refusals and the fleet joins.
 
     `guard` is the parameter guard the tree renders: the empty-id guard of a REST operation
     with a path parameter, the empty-argument guard of a CLI vector with arguments. `authed`
     names whether any upstream declares auth (its steps then declare `AUTH_FAILED` too). `reported`
     names whether any CLI vector declares a structured report (its step then declares `REPORT_INVALID`);
     `cli_section` names a mixed connector, whose REST row also states the codes of its CLI section.
+    `cli_keys` and `cli_timeout_envs` name the CLIs the brief serves, one setting pair each.
     """
     pkg = n["pkg"]
     if cli:
+        bound = (
+            "n/a: each CLI's timeout setting bounds every run and an expired run is killed"
+            if len(cli_timeout_envs) > 1
+            else f"n/a: the `{cli_timeout_envs[0]}` setting bounds every run and an expired run is killed"
+        )
         rows_intro = Row(
             "R001",
             "One tool per vector",
-            f"The connector must register each brief vector as its own tool: one public method of the one client class in `{pkg}/api_client.py`, one served tool named `{n['short_snake']}_<vector>`.",
-            f"the SDK `Connector` in `{pkg}/__init__.py` serves each public method of `{pkg}/api_client.py` as a tool under the `{n['short_snake']}` prefix.",
-            f"one bounded, sandboxed method per vector in `{pkg}/api_client.py`; the run bound is the `{n['_timeout_env']}` setting.",
+            f"The connector must serve each brief vector as its own tool: one bounded, sandboxed method of the one client class in `{pkg}/api_client.py`, and one hand-written tool per vector in the `{pkg}/tools.py` registrar named `{n['short_snake']}_<vector>`. A CLI vector claims no operation: it has no HTTP verb or path, so the SDK's condensed client surface serves none of them.",
+            f"the `{pkg}/tools.py` registrar `register_cli_tools` registers one tool per vector and the SDK tags and gates every tool it registers; a destructive vector declares itself through the SDK's destructive mechanism.",
+            f"one bounded, sandboxed method per vector in `{pkg}/api_client.py`; the run bound is each CLI's timeout setting.",
             f"When a caller invokes a served {n['Display']} tool.",
             "The run is bounded by the timeout setting, sandboxed, and returns its exit code, stdout and artifacts.",
+            ("CLI_NOT_FOUND", "TIMEOUT"),
             (),
-            (),
-            ("tests/test_api_client.py::test_each_operation_calls_its_endpoint",),
+            (f"tests/test_api_client.py::test_each_{cli_keys[0]}_vector_calls_its_cli" if cli_keys else "tests/test_api_client.py",),
             (
                 "@R002 (an empty argument refuses before any run)" if guard else "n/a: the vectors validate nothing beyond their typed signature",
                 "@R002 (a missing executable refuses with CLI_NOT_FOUND)",
                 NA_STATE,
                 "n/a: one run returns one result",
                 "n/a: each run is independent and the sandbox is cleaned",
-                f"n/a: the `{n['_timeout_env']}` setting bounds every run and an expired run is killed",
+                bound,
                 "n/a: the run holds no credential and the sandbox owns the files",
                 "n/a: the sandbox holds the run artifacts and the run cleans it",
             ),
@@ -199,12 +207,12 @@ def brief_rows(
         scope = "one client class per upstream" if upstreams > 1 else "the one client class"
         rows_intro = Row(
             "R001",
-            "One tool per operation",
-            f"The connector must register each brief operation as its own tool: one public method of {scope} in `{pkg}/api_client.py`, one served tool named `<prefix>_<method>`.",
-            f"the SDK `Connector` in `{pkg}/__init__.py` serves each public method of `{pkg}/api_client.py` as a tool, one prefix per upstream.",
+            "The condensed surface",
+            f"The connector must serve each brief operation as one layer-1 method of {scope} in `{pkg}/api_client.py`, and the SDK must serve the condensed surface over them: one tool per resource with a `method` parameter, named `<prefix>_<resource>`, one prefix per upstream.",
+            f"the SDK `Connector` in `{pkg}/__init__.py` serves the client classes through the SDK's condensed surface; every further upstream registers through an `extra_registrations` callable.",
             f"one method per operation in `{pkg}/api_client.py`; the SDK `client_factory` in `{pkg}/auth.py` owns transport, authentication and TLS per upstream.",
             f"When a caller invokes a served {n['Display']} tool.",
-            "The tool sends its one request through the SDK client and returns the decoded body.",
+            "The tool sends its one request through the SDK client for the chosen method and returns the decoded body.",
             (),
             (),
             ("tests/test_api_client.py::test_each_operation_calls_its_endpoint",),
@@ -684,17 +692,17 @@ def spec_files(
             ]
             if cli
             else [
-                "One generic tool with an action argument. Rejected: each operation is its own tool so risk classes and approvals attach to one operation.",
+                "The verbose per-operation surface. Rejected: the owner direction of 2026-12-12 makes the SDK's condensed surface the standard; the SDK serves one tool per resource with a `method` parameter.",
                 "A hand-written HTTP client. Rejected: the SDK client factory owns authentication, TLS, retries and rotation.",
                 "Declare the join classes in another connector's pack. Rejected: the fleet joins classes through the catalog parents and the join properties this pack declares.",
             ]
         )
         summary = (
-            f"The connector serves one tool per brief vector, every run bounded and sandboxed, and declares its contracts, prompts, skills and ontology as data. "
+            f"The connector serves one tool per brief vector through its `tools.py` registrar, every run bounded and sandboxed, and declares its contracts, prompts, skills and ontology as data. "
             f"The spec states the {n['joins']} fleet joins its classes make. A fleet agent reaches it through arbora. "
             "The runtime owner is `scion-sdk`, whose `Connector` this package reuses."
             if cli
-            else f"The connector serves one tool per brief operation across its upstreams and declares its sources, contracts, prompts, skills and ontology as data. "
+            else f"The connector serves the SDK's condensed surface over its brief operations across its upstreams and declares its sources, contracts, prompts, skills and ontology as data. "
             f"The spec states the {n['joins']} fleet joins its classes make. A fleet agent reaches it through arbora. "
             "The runtime owner is `scion-sdk`, whose `Connector` and `client_factory` this package reuses."
         )
@@ -706,6 +714,10 @@ def spec_files(
                 ("one bounded method per brief vector" if cli else "one method per brief operation")
                 + ("" if not guard else (" and the argument guard" if cli else " and the id guard")),
             ),
+        ]
+        if cli:
+            structure.insert(2, (f"{pkg}/tools.py", "new", "the served vector tools"))
+        structure += [
             (f"{pkg}/auth.py", "new", "the one client of the vectors" if cli else "one client from SDK components per upstream"),
             (f"{pkg}/connector_contracts.py", "new", "the declaration entry: re-exports the served tuples"),
             (f"{pkg}/contracts/", "new", "one module per resource, the aggregator, the locations"),
@@ -805,12 +817,12 @@ def spec_files(
         ]
         contradictions = []
         alternatives = [
-            "One generic tool with an action argument. Rejected: each operation is its own tool so risk classes and approvals attach to one operation.",
+            "The verbose per-operation surface. Rejected: the owner direction of 2026-12-12 makes the SDK's condensed surface the standard; the SDK serves one tool per resource with a `method` parameter.",
             "A hand-written HTTP client. Rejected: the SDK client factory owns authentication, TLS, retries and rotation.",
             "A bespoke error type per connector. Rejected: refusals are one SDK type, and a second type would diverge from the fleet.",
         ]
         summary = (
-            f"The connector serves one tool per {n['Display']} API operation and declares its sources, contracts, prompts, skills and ontology as data. "
+            f"The connector serves the SDK's condensed surface over its {n['Display']} API operations and declares its sources, contracts, prompts, skills and ontology as data. "
             "A fleet agent reaches it through arbora. The runtime owner is `scion-sdk`, whose `Connector` and `client_factory` this package reuses."
         )
         structure = [

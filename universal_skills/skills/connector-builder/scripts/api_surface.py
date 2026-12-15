@@ -106,6 +106,15 @@ def _identifier(text: str, what: str) -> str:
     return name
 
 
+def _wire_path(path: str) -> str:
+    """A recorded route pattern's escapes resolved: the path the client calls.
+
+    A route pattern may escape wire characters with a backslash (an OData
+    route escapes its parentheses); the wire path is the unescaped text.
+    """
+    return re.sub(r"\\(.)", r"\1", path)
+
+
 def _singular(word: str) -> str:
     if word.endswith("ies"):
         return word[:-3] + "y"
@@ -122,6 +131,26 @@ def _path_name(path: str, wire: str) -> str:
     before = path.split("{" + wire + "}", 1)[0]
     static_parts = [snake(seg) for seg in before.split("/") if seg and not seg.startswith("{") and not re.fullmatch(r"v\d+(\.\d+)*", seg)]
     return f"{_singular(static_parts[-1])}_id" if static_parts else "record_id"
+
+
+def _path_arg_names(path: str) -> dict[str, str]:
+    """Wire name -> argument name of every path placeholder of one path.
+
+    A bare `id` takes its record's name unless that name is another
+    placeholder's argument in the same path, where it keeps its own name
+    (US-CONNECTOR-BUILDER-R015.1): `/groups/{id}/share/{group_id}` serves
+    `id` and `group_id`, never two `group_id`.
+    """
+    wires = _PLACEHOLDER.findall(path)
+    names: dict[str, str] = {}
+    taken = {_identifier(wire, "arg") for wire in wires if _identifier(wire, "arg") != "id"}
+    for wire in wires:
+        if _identifier(wire, "arg") != "id":
+            names[wire] = _identifier(wire, "arg")
+            continue
+        record = _path_name(path, wire)
+        names[wire] = record if record not in taken else "id"
+    return names
 
 
 def _fallback_name(method: str, path: str) -> str:
@@ -174,17 +203,18 @@ def _params(
     path: str, operation: dict[str, Any], shared: list[Any], document: dict[str, Any]
 ) -> tuple[tuple[Param, ...], bool]:
     found: dict[tuple[str, str], Param] = {}
+    names = _path_arg_names(path)
     declared = [_resolve(p, document) for p in [*shared, *operation.get("parameters", [])]]
     for raw in declared:
         if raw.get("in") not in ("path", "query"):
             continue
         place = str(raw["in"])
         found[(place, str(raw["name"]))] = Param(
-            _path_name(path, str(raw["name"])) if place == "path" else _identifier(str(raw["name"]), "arg"), str(raw["name"]), _type_of(raw.get("schema", {}), document),
+            names.get(str(raw["name"])) or _path_name(path, str(raw["name"])) if place == "path" else _identifier(str(raw["name"]), "arg"), str(raw["name"]), _type_of(raw.get("schema", {}), document),
             place == "path" or bool(raw.get("required")), place,
         )
     for wire in _PLACEHOLDER.findall(path):
-        found.setdefault(("path", wire), Param(_path_name(path, wire), wire, "str", True, "path"))
+        found.setdefault(("path", wire), Param(names.get(wire) or _path_name(path, wire), wire, "str", True, "path"))
     body, as_object = _body_params(operation, document)
     for wire, kind, required in body:
         found[("body", wire)] = Param(_identifier(wire, "arg"), wire, kind, required, "body")
@@ -247,10 +277,11 @@ def extract_recorded(rows: list[Any]) -> list[Operation]:
     for row in rows:
         if not isinstance(row, dict) or not {"name", "method", "path"} <= set(row):
             raise SurfaceError("SURFACE_INVALID_OPERATION", f"needs name, method and path: {row!r}")
-        method, path = str(row["method"]).upper(), str(row["path"])
+        method, path = str(row["method"]).upper(), _wire_path(str(row["path"]))
         if method.lower() not in METHODS or not path.startswith("/"):
             raise SurfaceError("SURFACE_INVALID_OPERATION", f"{row['name']}: {method} {path}")
-        params = [Param(_path_name(path, w), w, "str", True, "path") for w in _PLACEHOLDER.findall(path)]
+        names = _path_arg_names(path)
+        params = [Param(names[w], w, "str", True, "path") for w in _PLACEHOLDER.findall(path)]
         params += [_recorded_param(entry, "query") for entry in row.get("query", [])]
         params += [_recorded_param(entry, "body") for entry in row.get("body", [])]
         summary = str(row.get("summary") or str(row["name"]).replace("_", " "))

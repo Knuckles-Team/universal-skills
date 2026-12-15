@@ -55,6 +55,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the scaffold_* helper modules
 
 from api_surface import DESTRUCTIVE_TOKENS, Operation, SurfaceError, extract_recorded, snake
+from condensed_tools import manifest_entries, served_tools
 from scaffold_catalog import (
     CORE_NAMESPACE,
     Catalog,
@@ -78,7 +79,7 @@ from scaffold_connector import (
 )
 from scaffold_overlap import require_free
 from scaffold_standard import GITIGNORE, PYTEST_INI, TEST_EXTRA, connector_workflow, license_text, refusal_fields
-from scaffold_surface import LINE_LIMIT, _clean, _field, _method, py_literal, tool_name
+from scaffold_surface import LINE_LIMIT, _clean, _endpoint_line, _endpoint_name, _field, _manifest_entry, _method, _pystr, py_literal, tool_name
 
 #: The two lookups the naming rule names: the public package index and the
 #: organization repositories (PIPE-CONNSPEC-R192).
@@ -126,6 +127,16 @@ _REST_REFUSAL_WHEN = {
     "TIMEOUT": "the call exceeded its bound",
     "UPSTREAM_UNAVAILABLE": "the upstream is unreachable",
 }
+#: The canonical order a served tool's refusal union emits in — the order `_rest_refusals`
+#: itself emits for one operation: auth, then the parameter codes, then the transport codes.
+_REST_REFUSAL_ORDER = (
+    "AUTH_FAILED",
+    "NOT_FOUND",
+    "INVALID_ARGUMENT",
+    "UPSTREAM_UNAVAILABLE",
+    "RATE_LIMITED",
+    "TIMEOUT",
+)
 #: The refusal "when" texts the CLI vector contracts and the generated client share.
 _CLI_REFUSAL_WHEN = {
     "CLI_NOT_FOUND": "the executable is not on PATH",
@@ -273,6 +284,7 @@ _UPSTREAM = {
         "base_url_env": {"type": "string"},
         "token_env": {"type": "string"},
         "key_param": {"type": "string"},
+        "key_header": {"type": "string", "minLength": 1},
         "record": _RECORD,
         "sources": {"type": "array", "minItems": 1, "items": _SOURCE},
         "operations": {"type": "array", "minItems": 1, "items": _OPERATION},
@@ -320,6 +332,7 @@ _VECTOR = {
         "inputs": {"type": "object", "additionalProperties": {"type": "string"}},
         "args": {"type": "array", "minItems": 1, "items": {"type": "string"}},
         "artifacts": {"type": "array", "items": {"type": "string"}},
+        "destructive": {"type": "boolean"},
         "record": _RECORD,
     },
 }
@@ -391,7 +404,7 @@ SCHEMA: dict[str, Any] = {
         "description": _DESCRIPTION,
         "kind": {"enum": ["rest", "cli", "mixed"]},
         "upstreams": {"type": "array", "minItems": 1, "items": _UPSTREAM},
-        "cli": _CLI,
+        "cli": {"oneOf": [_CLI, {"type": "array", "minItems": 1, "items": _CLI}]},
         "joins": {"type": "array", "minItems": 3, "items": _JOIN},
     },
     "allOf": [
@@ -508,6 +521,7 @@ class _Upstream:
     token_env: str
     auth: str
     key_param: str | None
+    key_header: str | None
     record: _Record
     operations: list[Operation]
 
@@ -522,9 +536,23 @@ class _Vector:
     inputs: dict[str, str]
     args: tuple[str, ...]
     artifacts: tuple[str, ...]
+    destructive: bool
     record: _Record
     binary: str | None = None
     report: tuple[str, ...] | None = None
+
+
+@dataclass(frozen=True)
+class _Cli:
+    """One CLI of the brief: its command or its named binaries, its settings and its vectors."""
+
+    key: str
+    command: str
+    command_env: str
+    timeout: int
+    timeout_env: str
+    binaries: dict[str, tuple[str, str]]
+    vectors: tuple[_Vector, ...]
 
 
 @dataclass(frozen=True)
@@ -597,6 +625,7 @@ def _sources_of(raw: dict[str, Any], upstream: _Upstream, where: str, declared: 
     schema when the brief carries one, and repeats once per declared instance."""
     names = {operation.name for operation in upstream.operations}
     first_get = next((operation for operation in upstream.operations if operation.method == "GET"), upstream.operations[0])
+    served = served_tools(upstream.operations, prefix=upstream.prefix)
     out: list[_Source] = []
     seen: set[str] = set()
     for position, entry in enumerate(raw.get("sources") or [{}]):
@@ -634,7 +663,13 @@ def _sources_of(raw: dict[str, Any], upstream: _Upstream, where: str, declared: 
             if source_id in seen:
                 raise BriefError("BRIEF_INVALID", f"{at}: the source id {source_id!r} is declared twice")
             seen.add(source_id)
-        out.append(_Source(record, tool_name(upstream.prefix, list_name), id_field, fields, records_path, ids, bool(instances)))
+        tool = next(
+            condensed.name
+            for condensed in served
+            for operation in condensed.operations
+            if operation.operation.operation_id == list_name
+        )
+        out.append(_Source(record, tool, id_field, fields, records_path, ids, bool(instances)))
     return out
 
 
@@ -685,7 +720,7 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
             "NAME_FORMAT",
             f"the brief name {name!r} must be a kebab-case creative name; the scaffold adds the -connector suffix",
         )
-    model: dict[str, Any] = {"upstreams": [], "vectors": [], "joins": brief["joins"], "records": [], "properties": []}
+    model: dict[str, Any] = {"upstreams": [], "vectors": [], "clis": [], "joins": brief["joins"], "records": [], "properties": []}
     seen_prefixes: set[str] = set()
     for index, raw in enumerate(brief.get("upstreams", [])):
         prefix = str(raw["prefix"])
@@ -698,11 +733,13 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
         if raw["auth"] == "bearer" and not token_env:
             raise BriefError("BRIEF_INVALID", f"{where}/auth: a bearer upstream needs a token_env")
         key_param = str(raw.get("key_param") or "")
-        if raw["auth"] == "api_key" and not key_param:
-            raise BriefError(
-                "BRIEF_INVALID",
-                f"{where}/key_param: an api_key upstream needs the query parameter its key rides in",
-            )
+        key_header = str(raw.get("key_header") or "")
+        if raw["auth"] == "api_key":
+            if bool(key_param) == bool(key_header):
+                raise BriefError(
+                    "BRIEF_INVALID",
+                    f"{where}/key_param: an api_key upstream declares exactly one of key_param or key_header",
+                )
         try:
             operations = extract_recorded(raw["operations"])
         except SurfaceError as error:
@@ -726,54 +763,100 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
                 token_env=token_env,
                 auth=str(raw["auth"]),
                 key_param=key_param or None,
+                key_header=key_header or None,
                 record=record,
                 operations=operations,
             )
         )
         model["records"].append(record)
-    for index, raw in enumerate((brief.get("cli") or {}).get("vectors", [])):
-        where = f"/cli/vectors/{index}"
-        arguments = tuple(str(argument) for argument in raw["arguments"])
-        if len(set(arguments)) != len(arguments):
-            raise BriefError("BRIEF_INVALID", f"{where}/arguments: an argument is declared twice")
-        for argument in arguments:
-            if argument.startswith("_") or argument in ("self", "confirm", "action", "params_json"):
-                raise BriefError("BRIEF_INVALID", f"{where}/arguments: {argument!r} is not a tool argument")
-        vector_name = str(raw["name"])
-        if DESTRUCTIVE_TOKENS & set(vector_name.split("_")):
-            raise BriefError("BRIEF_INVALID", f"{where}/name: {vector_name!r} would be served as a destructive tool")
-        inputs = {str(file): str(argument) for file, argument in (raw.get("inputs") or {}).items()}
-        for argument in inputs.values():
-            if argument not in arguments:
-                raise BriefError("BRIEF_INVALID", f"{where}/inputs: {argument!r} is not one of the arguments")
-        for token in raw["args"]:
-            for held in re.findall(r"\{([^{}]*)\}", str(token)):
-                if held not in arguments:
-                    raise BriefError("BRIEF_INVALID", f"{where}/args: {{{held}}} is not one of the arguments")
-        binary = str(raw["binary"]) if raw.get("binary") else None
-        binaries = n["_binaries"]
-        if binaries and binary is None and len(binaries) > 1:
-            raise BriefError("BRIEF_INVALID", f"{where}/binary: the brief declares {len(binaries)} binaries; the vector names one")
-        if binaries and binary is None:
-            binary = next(iter(binaries))
-        if binary is not None and binary not in binaries:
-            raise BriefError("BRIEF_INVALID", f"{where}/binary: {binary!r} is not one of the brief's binaries")
-        report = _report_tuple(raw.get("report"))
-        record = _record(raw["record"], f"{where}/record", declared)
-        model["vectors"].append(
-            _Vector(
-                name=vector_name,
-                summary=str(raw.get("summary") or vector_name.replace("_", " ")),
-                arguments=arguments,
-                inputs=inputs,
-                args=tuple(str(token) for token in raw["args"]),
-                artifacts=tuple(str(pattern) for pattern in raw.get("artifacts", [])),
-                record=record,
-                binary=binary,
-                report=report,
+    seen_vectors: set[str] = set()
+    seen_cli_keys: set[str] = set()
+    raw_cli = brief.get("cli")
+    cli_rows = raw_cli if isinstance(raw_cli, list) else ([raw_cli] if raw_cli else [])
+    for cli_index, cli_raw in enumerate(cli_rows):
+        command = str(cli_raw.get("command") or "")
+        cli_key = re.sub(r"[^a-z0-9]+", "_", command.lower()).strip("_")
+        binaries = {
+            str(name): (str(raw.get("command_env") or f"{n['upper']}_{str(name).upper()}_COMMAND"), str(raw["command"]))
+            for name, raw in (cli_raw.get("binaries") or {}).items()
+        }
+        if not cli_key and binaries:
+            cli_key = "binaries"
+        if not cli_key or cli_key in seen_cli_keys:
+            raise BriefError(
+                "BRIEF_INVALID",
+                f"/cli/{cli_index}/command: {command!r} renders no setting key of its own; "
+                "every CLI needs a distinct command",
+            )
+        seen_cli_keys.add(cli_key)
+        suffix = "" if len(cli_rows) == 1 else f"_{cli_key.upper()}"
+        command_env = str(cli_raw.get("command_env") or f"{n['upper']}{suffix}_COMMAND")
+        timeout = int(cli_raw.get("timeout", 60))
+        timeout_env = str(cli_raw.get("timeout_env") or f"{n['upper']}{suffix}_TIMEOUT")
+        cli_vectors: list[_Vector] = []
+        for index, raw in enumerate(cli_raw["vectors"]):
+            where = f"/cli/{cli_index}/vectors/{index}"
+            arguments = tuple(str(argument) for argument in raw["arguments"])
+            if len(set(arguments)) != len(arguments):
+                raise BriefError("BRIEF_INVALID", f"{where}/arguments: an argument is declared twice")
+            for argument in arguments:
+                if argument.startswith("_") or argument in ("self", "confirm", "action", "params_json"):
+                    raise BriefError("BRIEF_INVALID", f"{where}/arguments: {argument!r} is not a tool argument")
+            vector_name = str(raw["name"])
+            if vector_name in seen_vectors:
+                raise BriefError("BRIEF_INVALID", f"{where}/name: {vector_name!r} is declared twice across the CLIs")
+            seen_vectors.add(vector_name)
+            destructive = bool(raw.get("destructive"))
+            if DESTRUCTIVE_TOKENS & set(vector_name.split("_")) and not destructive:
+                raise BriefError(
+                    "BRIEF_INVALID",
+                    f"{where}/name: {vector_name!r} names a destructive action; "
+                    "declare `destructive: true` to serve it through the SDK's destructive mechanism",
+                )
+            inputs = {str(file): str(argument) for file, argument in (raw.get("inputs") or {}).items()}
+            for argument in inputs.values():
+                if argument not in arguments:
+                    raise BriefError("BRIEF_INVALID", f"{where}/inputs: {argument!r} is not one of the arguments")
+            for token in raw["args"]:
+                for held in re.findall(r"\{([^{}]*)\}", str(token)):
+                    if held not in arguments:
+                        raise BriefError("BRIEF_INVALID", f"{where}/args: {{{held}}} is not one of the arguments")
+            binary = str(raw["binary"]) if raw.get("binary") else None
+            if binaries and binary is None and len(binaries) > 1:
+                raise BriefError("BRIEF_INVALID", f"{where}/binary: the brief declares {len(binaries)} binaries; the vector names one")
+            if binaries and binary is None:
+                binary = next(iter(binaries))
+            if binary is not None and binary not in binaries:
+                raise BriefError("BRIEF_INVALID", f"{where}/binary: {binary!r} is not one of the brief's binaries")
+            report = _report_tuple(raw.get("report"))
+            record = _record(raw["record"], f"{where}/record", declared)
+            cli_vectors.append(
+                _Vector(
+                    name=vector_name,
+                    summary=str(raw.get("summary") or vector_name.replace("_", " ")),
+                    arguments=arguments,
+                    inputs=inputs,
+                    args=tuple(str(token) for token in raw["args"]),
+                    artifacts=tuple(str(pattern) for pattern in raw.get("artifacts", [])),
+                    destructive=destructive,
+                    record=record,
+                    binary=binary,
+                    report=report,
+                )
+            )
+            model["vectors"].append(cli_vectors[-1])
+            model["records"].append(record)
+        model["clis"].append(
+            _Cli(
+                key=cli_key,
+                command=command,
+                command_env=command_env,
+                timeout=timeout,
+                timeout_env=timeout_env,
+                binaries=binaries,
+                vectors=tuple(cli_vectors),
             )
         )
-        model["records"].append(record)
     if not model["records"]:
         raise BriefError("BRIEF_INVALID", "the brief declares no record class; every connector serves one")
     # The located read of every upstream and vector (US-CONNECTOR-BUILDER-R020.12):
@@ -792,10 +875,11 @@ def _model(brief: dict[str, Any], n: dict[str, str], declared: Catalog) -> dict[
                     instances.setdefault(upstream.prefix, []).append((source_id, instance))
                 located.append((source_id, source.tool, source.record.cls, instance))
                 specs[source_id] = {"id_field": source.id_field, "fields": source.fields, "records_path": source.records_path}
-    for vector in model["vectors"]:
-        tool = f"{tool_name(n['short_snake'], vector.name)}"
-        env = n["_binaries"][vector.binary][0] if vector.binary else n["_command_env"]
-        located.append((tool, tool, vector.record.cls, env))
+    for cli in model["clis"]:
+        for vector in cli.vectors:
+            tool = tool_name(n["short_snake"], vector.name)
+            env = cli.binaries[vector.binary][0] if vector.binary else cli.command_env
+            located.append((tool, tool, vector.record.cls, env))
     model["located"] = located
     model["source_specs"] = specs
     model["instances"] = instances
@@ -1038,9 +1122,11 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
     parts = [
         f'"""The {n["Display"]} API operations, generated from the connector brief.',
         "",
-        "The SDK serves one MCP tool per public method, one prefix per upstream. The HTTP",
-        "verb in each docstring sets the tool's risk class: GET is read-only, PUT and POST",
-        "write, DELETE is destructive and asks the caller to confirm.",
+        "Layer 1: one method per operation, one prefix per upstream. The SDK serves",
+        "the condensed surface at layer 2: one tool per resource with a `method`",
+        "parameter. The HTTP verb in each docstring sets the operation's risk class:",
+        "GET is read-only, PUT and POST write, DELETE is destructive and asks the",
+        "caller to confirm.",
         '"""',
         "",
         *[f"import {module}" for module in ("csv", "io", "re") if csv_used and (module != "re" or header_used)],
@@ -1176,19 +1262,23 @@ def _report_helpers(kinds: set[str]) -> list[str]:
     return out
 
 
-def _cli_api_client(n: dict[str, str], vectors: list[_Vector], class_name: str = "Api") -> str:
-    """One method per vector: the vector is built from the arguments, the run is bounded and sandboxed.
+def _cli_api_client(n: dict[str, str], clis: list[_Cli], class_name: str = "Api") -> str:
+    """One method per vector across every CLI: the vector is built from the arguments, the run is bounded and sandboxed.
 
     With `binaries:` the run names the binary its vector uses (R029); a vector with a `report:`
     returns one verdict per case read from that structured report."""
-    binaries = n["_binaries"]
+    single = len(clis) == 1
+    vectors = [vector for cli in clis for vector in cli.vectors]
     reports = {vector.report[0] for vector in vectors if vector.report}
     parts = [
         f'"""The {n["Display"]} CLI vectors, generated from the connector brief.',
         "",
-        "The SDK serves one MCP tool per public method. Every run is bounded by a timeout",
-        "setting, runs in a sandbox the run creates and cleans, and collects the declared",
-        "artifact patterns from the sandbox into the result.",
+        "Layer 1: one method per vector. A CLI vector claims no operation — it has",
+        "no HTTP verb or path — so the served surface comes from the generated",
+        "`tools.py` registrar: one hand-written tool per vector, tagged and gated",
+        "by the SDK. Every run is bounded by its CLI's timeout setting, runs in a",
+        "sandbox the run creates and cleans, and collects the declared artifact",
+        "patterns from the sandbox into the result.",
         '"""',
         "",
         *(["import json"] if "json" in reports else []),
@@ -1215,113 +1305,198 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector], class_name: str =
         ]
     if reports:
         parts += _report_helpers(reports)
-    if binaries:
-        parts += [
-            "def _command(binary: str) -> str:",
-            '    """The executable of one named binary, from its setting with the brief\'s default."""',
-            "    names = {",
-            *[f'        {json.dumps(key)}: setting("{env}", {json.dumps(default)}),' for key, (env, default) in binaries.items()],
-            "    }",
-            "    name = names[binary]",
-        ]
-    else:
-        parts += [
-            "def _command() -> str:",
-            '    """The executable name, from the setting with the brief\'s default."""',
-            f'    name = setting("{n["_command_env"]}", {json.dumps(n["_cli"])})',
-        ]
-    parts += [
-        "    if shutil.which(name) is None:",
-        '        raise RefusalError("CLI_NOT_FOUND", f"the executable {name!r} is not on PATH")',
-        "    return name",
-        "",
-        "",
-        "def _run(",
-        *(
-            [
-                *(["    binary: str,"] if binaries else []),
-                "    vector: list[str],",
-                "    inputs: dict[str, str],",
-                "    artifacts: tuple[str, ...],",
-                *(["    report: tuple[str, ...] | None = None,"] if reports else []),
+    for index, cli in enumerate(clis):
+        suffix = "" if single else f"_{cli.key}"
+        cli_reports = any(vector.report for vector in cli.vectors)
+        if cli.binaries:
+            parts += [
+                *(["", ""] if index else []),
+                f"def _command{suffix}(binary: str) -> str:",
+                '    """The executable of one named binary, from its setting with the brief\'s default."""',
+                "    names = {",
+                *[f'        {json.dumps(key)}: setting("{env}", {json.dumps(default)}),' for key, (env, default) in cli.binaries.items()],
+                "    }",
+                "    name = names[binary]",
             ]
-            if binaries or reports
-            else ["    vector: list[str], inputs: dict[str, str], artifacts: tuple[str, ...]"]
-        ),
-        ") -> dict[str, Any]:",
-        '    """One bounded run in the sandbox the run creates; the artifacts come back by name."""',
-        f'    bound = setting("{n["_timeout_env"]}", {n["_timeout"]})',
-        f'    with tempfile.TemporaryDirectory(prefix="{n["short_snake"]}-") as sandbox:',
-        "        root = Path(sandbox)",
-        "        for file, text in inputs.items():",
-        '            (root / file).write_text(text, encoding="utf-8")',
-        "        try:",
-        "            done = subprocess.run(",
-        f"                [_command({'binary' if binaries else ''}), *vector],",
-        "                cwd=root,",
-        "                timeout=bound,",
-        "                capture_output=True,",
-        "                text=True,",
-        "                check=False,",
-        "            )",
-        "        except subprocess.TimeoutExpired:",
-    ]
-    raise_inline = '            raise RefusalError("TIMEOUT", f"the run exceeded {bound} seconds and was killed") from None'
-    if len(raise_inline) <= 88:
-        parts.append(raise_inline)
-    else:
-        parts += [
-            "            raise RefusalError(",
-            '                "TIMEOUT", f"the run exceeded {bound} seconds and was killed"',
-            "            ) from None",
-        ]
-    parts += [
-        "        found = {}",
-        "        for pattern in artifacts:",
-        "            for path in sorted(root.glob(pattern)):",
-        '                found[path.name] = path.read_text(encoding="utf-8", errors="replace")',
-    ]
-    if reports:
-        parts += [
-            "        result = {",
-            '            "exit_code": done.returncode,',
-            '            "stdout": done.stdout,',
-            '            "artifacts": found,',
-            "        }",
-            "        if report is not None:",
-            '            result["cases"] = _cases(root, report)',
-            "        return result",
-        ]
-    else:
-        parts += ['        return {"exit_code": done.returncode, "stdout": done.stdout, "artifacts": found}']
-    parts += [
-        "",
-        "",
-        f"class {class_name}:",
-        f'    """One method per {n["Display"]} CLI vector."""',
-    ]
-    for vector in vectors:
-        parts += ["", _def_line(vector.name, ["self"] + [f"{argument}: str" for argument in vector.arguments], "-> dict[str, Any]:")]
-        parts.append(f'        """{_clean(vector.summary)}."""')
-        for argument in vector.arguments:
-            parts += _argument_call("        ", argument)
-        items = [_vector_item(token, vector.arguments) for token in vector.args]
-        parts.append("        return _run(")
-        if binaries:
-            parts.append(f"            {json.dumps(vector.binary)},")
-        parts += _collection("            ", "[", items, "],")
-        pairs = [f"{json.dumps(file)}: {argument}" for file, argument in vector.inputs.items()]
-        parts += _collection("            ", "inputs={", pairs, "},")
-        arts = vector.artifacts
-        if not arts:
-            parts.append("            artifacts=(),")
-        elif len(arts) == 1:
-            parts.append(f"            artifacts=({json.dumps(arts[0])},),")
         else:
-            parts += _collection("            ", "artifacts=(", [json.dumps(value) for value in arts], "),")
-        if vector.report:
-            parts += _collection("            ", "report=(", [json.dumps(value) for value in vector.report], "),")
-        parts.append("        )")
+            parts += [
+                *(["", ""] if index else []),
+                f"def _command{suffix}() -> str:",
+                '    """The executable name, from the setting with the brief\'s default."""',
+                f'    name = setting("{cli.command_env}", {json.dumps(cli.command)})',
+            ]
+        parts += [
+            "    if shutil.which(name) is None:",
+            '        raise RefusalError("CLI_NOT_FOUND", f"the executable {name!r} is not on PATH")',
+            "    return name",
+            "",
+            "",
+            f"def _run{suffix}(",
+            *(
+                [
+                    *(["    binary: str,"] if cli.binaries else []),
+                    "    vector: list[str],",
+                    "    inputs: dict[str, str],",
+                    "    artifacts: tuple[str, ...],",
+                    *(["    report: tuple[str, ...] | None = None,"] if cli_reports else []),
+                ]
+                if cli.binaries or cli_reports
+                else ["    vector: list[str], inputs: dict[str, str], artifacts: tuple[str, ...]"]
+            ),
+            ") -> dict[str, Any]:",
+            '    """One bounded run in the sandbox the run creates; the artifacts come back by name."""',
+            f'    bound = setting("{cli.timeout_env}", {cli.timeout})',
+            f'    with tempfile.TemporaryDirectory(prefix="{n["short_snake"]}-") as sandbox:',
+            "        root = Path(sandbox)",
+            "        for file, text in inputs.items():",
+            '            (root / file).write_text(text, encoding="utf-8")',
+            "        try:",
+            "            done = subprocess.run(",
+            f"                [_command{suffix}({'binary' if cli.binaries else ''}), *vector],",
+            "                cwd=root,",
+            "                timeout=bound,",
+            "                capture_output=True,",
+            "                text=True,",
+            "                check=False,",
+            "            )",
+            "        except subprocess.TimeoutExpired:",
+        ]
+        raise_inline = '            raise RefusalError("TIMEOUT", f"the run exceeded {bound} seconds and was killed") from None'
+        if len(raise_inline) <= 88:
+            parts.append(raise_inline)
+        else:
+            parts += [
+                "            raise RefusalError(",
+                '                "TIMEOUT", f"the run exceeded {bound} seconds and was killed"',
+                "            ) from None",
+            ]
+        parts += [
+            "        found = {}",
+            "        for pattern in artifacts:",
+            "            for path in sorted(root.glob(pattern)):",
+            '                found[path.name] = path.read_text(encoding="utf-8", errors="replace")',
+        ]
+        if cli_reports:
+            parts += [
+                "        result = {",
+                '            "exit_code": done.returncode,',
+                '            "stdout": done.stdout,',
+                '            "artifacts": found,',
+                "        }",
+                "        if report is not None:",
+                '            result["cases"] = _cases(root, report)',
+                "        return result",
+            ]
+        else:
+            parts += ['        return {"exit_code": done.returncode, "stdout": done.stdout, "artifacts": found}']
+    parts += ["", "", f"class {class_name}:", f'    """One method per {n["Display"]} CLI vector."""']
+    for cli in clis:
+        suffix = "" if single else f"_{cli.key}"
+        for vector in cli.vectors:
+            parts += ["", _def_line(vector.name, ["self"] + [f"{argument}: str" for argument in vector.arguments], "-> dict[str, Any]:")]
+            parts.append(f'        """{_clean(vector.summary)}."""')
+            for argument in vector.arguments:
+                parts += _argument_call("        ", argument)
+            items = [_vector_item(token, vector.arguments) for token in vector.args]
+            parts.append(f"        return _run{suffix}(")
+            if cli.binaries:
+                parts.append(f"            {json.dumps(vector.binary)},")
+            parts += _collection("            ", "[", items, "],")
+            pairs = [f"{json.dumps(file)}: {argument}" for file, argument in vector.inputs.items()]
+            parts += _collection("            ", "inputs={", pairs, "},")
+            arts = vector.artifacts
+            if not arts:
+                parts.append("            artifacts=(),")
+            elif len(arts) == 1:
+                parts.append(f"            artifacts=({json.dumps(arts[0])},),")
+            else:
+                parts += _collection("            ", "artifacts=(", [json.dumps(value) for value in arts], "),")
+            if vector.report:
+                parts += _collection("            ", "report=(", [json.dumps(value) for value in vector.report], "),")
+            parts.append("        )")
+    return "\n".join(parts) + "\n"
+
+
+def _tool_def(name: str, args: list[str], ret: str) -> str:
+    """The `async def` line of one served tool, wrapped the way the formatter wraps it."""
+    one = f"    async def {name}({', '.join(args)}) {ret}"
+    if len(one) <= 88:
+        return one
+    inner = f"        {', '.join(args)}"
+    if len(inner) <= 88:
+        return f"    async def {name}(\n{inner}\n    ) {ret}"
+    return f"    async def {name}(\n" + "".join(f"        {argument},\n" for argument in args) + f"    ) {ret}"
+
+
+def _cli_tools(n: dict[str, str], clis: list[_Cli], getter: str = "get_client") -> str:
+    """The served CLI surface: one hand-written tool per vector, registered by the tools-module convention.
+
+    A CLI vector claims no operation, so the SDK's condensed client surface serves
+    none of them; the vectors are served as the hand-written tools registered here.
+    The SDK tags and gates every tool it registers and stamps a destructive
+    declaration; a read vector carries the read annotation; a destructive vector
+    declares itself through the SDK's destructive mechanism and the guard asks
+    for confirmation before the run.
+    """
+    prefix = n["short_snake"]
+    vectors = [vector for cli in clis for vector in cli.vectors]
+    destructive = any(vector.destructive for vector in vectors)
+    reads = any(vector.name.split("_", 1)[0] in READ_TOKENS and not vector.destructive for vector in vectors)
+    # Only the imports the served vectors use: Context and the destructive
+    # mechanism for a destructive vector, the read annotation for a read one.
+    blocks = [["import asyncio", "from typing import Any"]]
+    third_party = []
+    if destructive:
+        third_party.append("from fastmcp import Context")
+    if reads:
+        third_party.append("from mcp.types import ToolAnnotations")
+    if destructive:
+        third_party.append("from scion_sdk.mcp.destructive import destructive_actions, guard_destructive")
+    if third_party:
+        blocks.append(third_party)
+    blocks.append([f"from .auth import {getter}"])
+    parts = [
+        f'"""The {n["Display"]} CLI tools, generated from the connector brief.',
+        "",
+        "A CLI vector claims no operation, so the SDK serves the vectors as the",
+        "hand-written tools registered here: one tool per vector, named",
+        f"`{prefix}_<vector>`, tagged and gated by the SDK. A read vector carries the",
+        "read annotation; a destructive vector declares itself through the SDK's",
+        "destructive mechanism and the guard asks for confirmation before the run.",
+        '"""',
+        "",
+    ]
+    parts += ["\n\n".join("\n".join(block) for block in blocks)]
+    parts += [
+        "",
+        "",
+        "def register_cli_tools(mcp: Any) -> None:",
+        '    """Register one served tool per vector; the SDK tags, gates and stamps them."""',
+    ]
+    for cli in clis:
+        for vector in cli.vectors:
+            tool = f"{prefix}_{vector.name}"
+            args = [f"{argument}: str" for argument in vector.arguments]
+            call_args = ", ".join(vector.arguments)
+            reads = vector.name.split("_", 1)[0] in READ_TOKENS and not vector.destructive
+            parts += ["", "    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))" if reads else "    @mcp.tool()"]
+            if vector.destructive:
+                parts.append(f'    @destructive_actions("{vector.name}")')
+                args += ["ctx: Context | None = None", "confirm: bool = False"]
+            parts.append(_tool_def(tool, args, "-> dict[str, Any]:"))
+            summary = _clean(vector.summary).rstrip(".")
+            if vector.destructive:
+                parts.append(f'        """{summary}. Destructive: the SDK guard confirms before the run."""')
+            else:
+                parts.append(f'        """{summary}."""')
+            if vector.destructive:
+                held = "{" + (", ".join(f'"{argument}": {argument}' for argument in vector.arguments) or "") + "}"
+                parts += [
+                    f'        refused = await guard_destructive(ctx, "{vector.name}", {held}, confirm=confirm)',
+                    "        if refused is not None:",
+                    "            return refused",
+                ]
+            parts.append(f"        return await asyncio.to_thread({getter}().{vector.name}{', ' + call_args if call_args else ''})")
     return "\n".join(parts) + "\n"
 
 
@@ -1354,16 +1529,23 @@ def _script_literal(script: str) -> str:
     return json.dumps(script)
 
 
-def _setenvs(indent: str, n: dict[str, Any], script: str) -> str:
-    """The fake executable on every command setting of the brief: the one command, or each named binary."""
-    envs = [env for env, _default in n["_binaries"].values()] or [n["_command_env"]]
-    return "\n".join(_setenv(indent, env, script) for env in envs)
+def _setenvs(indent: str, clis: list[_Cli], script: str, name: str = "fake-cli") -> str:
+    """The fake executable on every command setting of the brief's CLIs: the one command, or each named binary."""
+    envs = []
+    for cli in clis:
+        envs += [env for env, _default in cli.binaries.values()] or [cli.command_env]
+    return "\n".join(_setenv(indent, env, script, name) for env in envs)
 
 
-def _setenv(indent: str, name: str, script: str) -> str:
+def _cli_command_env(cli: _Cli, vector: _Vector) -> str:
+    """The command setting a vector runs under: its named binary's, or the CLI's own command."""
+    return cli.binaries[vector.binary][0] if vector.binary else cli.command_env
+
+
+def _setenv(indent: str, name: str, script: str, file_name: str | None = None) -> str:
     """A `monkeypatch.setenv` call in one of the shapes ruff-format keeps, at any width."""
     literal = _script_literal(script)
-    fake = f"_fake(tmp_path, {literal})"
+    fake = f"_fake(tmp_path, {literal}" + (f", {json.dumps(file_name)}" if file_name else "") + ")"
     name_literal = json.dumps(name)
     inline = f"{indent}monkeypatch.setenv({name_literal}, {fake})"
     if len(inline) <= 88:
@@ -1374,13 +1556,13 @@ def _setenv(indent: str, name: str, script: str) -> str:
     element = f"{indent}    {fake},"
     if len(element) <= 88:
         return f"{indent}monkeypatch.setenv(\n{indent}    {name_literal},\n{element}\n{indent})"
+    widest = ["tmp_path", literal] + ([json.dumps(file_name)] if file_name else [])
     return (
         f"{indent}monkeypatch.setenv(\n"
         f"{indent}    {name_literal},\n"
         f"{indent}    _fake(\n"
-        f"{indent}        tmp_path,\n"
-        f"{indent}        {literal},\n"
-        f"{indent}    ),\n"
+        + "".join(f"{indent}        {argument},\n" for argument in widest)
+        + f"{indent}    ),\n"
         f"{indent})"
     )
 
@@ -1417,6 +1599,14 @@ def _rest_auth(n: dict[str, str], upstreams: list[_Upstream], cli_class: str | N
         f'"""The place each {n["Display"]} upstream client is declared, from SDK components."""',
         "",
         *_from_import("scion_sdk.auth.declare", names),
+    ]
+    if any(upstream.auth == "api_key" for upstream in upstreams):
+        parts += [
+            "",
+            "from scion_sdk.config import setting",
+            "from scion_sdk.exceptions import RefusalError",
+        ]
+    parts += [
         "",
         *_from_import(".api_client", (upstream.client for upstream in upstreams)),
         *(_from_import(".cli_client", [cli_class]) if cli_class else []),
@@ -1429,7 +1619,8 @@ def _rest_auth(n: dict[str, str], upstreams: list[_Upstream], cli_class: str | N
         if upstream.auth == "bearer":
             auth = f'Bearer(env="{upstream.token_env}")'
         elif upstream.auth == "api_key":
-            auth = f'ApiKey(env="{upstream.token_env}", query="{upstream.key_param}")'
+            slot = f'header="{upstream.key_header}"' if upstream.key_header else f'query="{upstream.key_param}"'
+            auth = f"ApiKey(env=\"{upstream.token_env}\", {slot})"
         else:
             auth = "NoAuth()"
         parts += [
@@ -1442,13 +1633,23 @@ def _rest_auth(n: dict[str, str], upstreams: list[_Upstream], cli_class: str | N
             ")",
         ]
     for upstream in upstreams:
-        parts += [
-            "",
-            "",
-            f"def {upstream.getter}() -> {upstream.client}:",
-            f'    """Return the {upstream.prefix} client over the SDK-governed HTTP client."""',
-            f"    return {upstream.client}(_{upstream.prefix}_http())",
-        ]
+        parts += ["", "", f"def {upstream.getter}() -> {upstream.client}:"]
+        if upstream.auth == "api_key":
+            parts.append(f'    """Return the {upstream.prefix} client; the key setting is checked before any request."""')
+            parts.append(f'    if not setting("{upstream.token_env}", ""):')
+            one_line = f'        raise RefusalError("API_KEY_MISSING", f"the {upstream.prefix} API key setting {upstream.token_env} is not set")'
+            if len(one_line) <= 88:
+                parts.append(one_line)
+            else:
+                parts += [
+                    "        raise RefusalError(",
+                    '            "API_KEY_MISSING",',
+                    f'            f"the {upstream.prefix} API key setting {upstream.token_env} is not set",',
+                    "        )",
+                ]
+        else:
+            parts.append(f'    """Return the {upstream.prefix} client over the SDK-governed HTTP client."""')
+        parts.append(f"    return {upstream.client}(_{upstream.prefix}_http())")
     if cli_class:
         parts += [
             "",
@@ -1471,39 +1672,101 @@ def _cli_auth(n: dict[str, str]) -> str:
     )
 
 
-def _init(n: dict[str, str], clients: list[str], getters: list[str], prefixes: list[str], cli_class: str | None = None) -> str:
-    """The connector declaration: one prefix per upstream through the SDK `verbose_targets`;
-    in a mixed connector the last client is the CLI one, imported from its own module."""
+def _init(
+    n: dict[str, str],
+    clients: list[str],
+    getters: list[str],
+    prefixes: list[str],
+    cli_class: str | None = None,
+    manifests: list[tuple[str, list[Operation]]] | None = None,
+) -> str:
+    """The connector declaration: the first upstream on the `Connector`, every further upstream through `extra_registrations`.
+
+    A REST brief's operations carry the declaration manifest the SDK reads at
+    serve time: the route constants and the MANIFEST tuple of every upstream
+    (US-CONNECTOR-BUILDER-R020.3). In a mixed connector the CLI client is the
+    surface's own client — it yields zero SDK operations and the vectors are
+    served by the tools registrar — and every REST upstream registers its
+    condensed surface through `extra_registrations` (US-CONNECTOR-BUILDER-R030).
+    """
+    if cli_class:
+        order = [clients.index(cli_class), *[index for index in range(len(clients)) if clients[index] != cli_class]]
+    else:
+        order = list(range(len(clients)))
     rest_clients = [client for client in clients if client != cli_class]
     parts = [
         f'"""MCP connector for {n["Display"]}."""',
         "",
+    ]
+    if len(clients) > 1:
+        # The registration functions below carry the annotation.
+        parts += ["from typing import Any", ""]
+    parts += [
         "from scion_sdk.connector import Connector",
         "",
         *_from_import(".api_client", rest_clients),
         *_from_import(".auth", getters),
         *(_from_import(".cli_client", [cli_class]) if cli_class else []),
-        "",
-        "connector = Connector(",
-        f"    api={clients[0]},",
-        f"    get_client={getters[0]},",
-        f'    tool_prefix="{prefixes[0]}",',
     ]
-    if len(clients) > 1:
-        parts.append("    verbose_targets=(")
-        for client, getter, prefix in zip(clients[1:], getters[1:], prefixes[1:], strict=True):
-            one = f'        {{"client_cls": {client}, "get_client": {getter}, "prefix": "{prefix}"}}' + ","
-            if len(one) <= 88:
-                parts.append(one)
+    if manifests:
+        parts += [
+            "",
+            "# The route each operation serves and the declaration the SDK",
+            "# reads at serve time instead of the docstring.",
+        ]
+        used: set[str] = set()
+        constants: dict[tuple[str, str], str] = {}
+        for prefix, operations in manifests:
+            for operation in operations:
+                literal = _pystr(operation.path)
+                constants[(prefix, operation.name)] = _endpoint_name(tool_name(prefix, operation.name), literal, used)
+                parts += _endpoint_line(constants[(prefix, operation.name)], literal)
+            parts += ["", f"MANIFEST_{prefix.upper()} = ("]
+            for entry in manifest_entries(operations):
+                parts += _manifest_entry(entry, constants[(prefix, entry["method"])])
+            parts.append(")")
+    further = order[1:]
+    for index in further:
+        client, getter, prefix = clients[index], getters[index], prefixes[index]
+        parts += [
+            "",
+            "",
+            f"def _register_{prefix}_surface(context: Any) -> None:",
+            f'    """Serve the {prefix} upstream\'s condensed surface under its own prefix."""',
+            "    from scion_sdk.mcp.condensed_surface import register_condensed_surface",
+            "",
+            "    register_condensed_surface(",
+            "        context.server,",
+            f"        client_cls={client},",
+            f"        get_client={getter},",
+            f'        prefix="{prefix}",',
+            f"        manifest=MANIFEST_{prefix.upper()},",
+            "    )",
+        ]
+    # One blank line after the import block; after a registration function
+    # the two a top-level definition leaves.
+    parts += [""] * (2 if further else 1)
+    parts += [
+        "connector = Connector(",
+        f"    api={clients[order[0]]},",
+        f"    get_client={getters[order[0]]},",
+        f'    tool_prefix="{prefixes[order[0]]}",',
+    ]
+    if manifests and not cli_class:
+        parts.append(f"    manifest=MANIFEST_{prefixes[0].upper()},")
+    if further:
+        names = [f"_register_{prefixes[index]}_surface" for index in further]
+        if len(names) == 1:
+            # One registration is one tuple: the comma inside the parentheses.
+            parts.append(f"    extra_registrations=({names[0]},),")
+        else:
+            one_line = f"    extra_registrations=({', '.join(names)}),"
+            if len(one_line) <= 88:
+                parts.append(one_line)
             else:
-                parts += [
-                    "        {",
-                    f'            "client_cls": {client},',
-                    f'            "get_client": {getter},',
-                    f'            "prefix": "{prefix}",',
-                    "        },",
-                ]
-        parts.append("    ),")
+                parts.append("    extra_registrations=(")
+                parts += [f"        {name}," for name in names]
+                parts.append("    ),")
     parts += [
         f'    instructions="Operate {n["Display"]}. Read before you change; confirm before you delete.",',
         ")",
@@ -1627,28 +1890,39 @@ def _contracts(n: dict[str, str], model: dict[str, Any]) -> dict[str, str]:
     links_text: dict[str, str] = {}
     tasks: list[str] = []
     for upstream in model["upstreams"]:
-        groups: dict[str, list[Operation]] = {}
-        for operation in upstream.operations:
-            groups.setdefault(operation.resource, []).append(operation)
-        for resource, group in groups.items():
-            task = f"{upstream.prefix}-{resource.replace('_', '-')}"
-            module = f"{upstream.prefix}_{resource}"
+        by_id = {operation.name: operation for operation in upstream.operations}
+        for tool in served_tools(upstream.operations, prefix=upstream.prefix):
+            task = f"{upstream.prefix}-{tool.resource.replace('_', '-')}"
+            module = f"{upstream.prefix}_{snake(tool.resource)}"
             tasks.append(task)
-            steps = []
-            for operation in group:
-                params = [param.name for param in operation.params if param.required]
-                step = ["            ToolStep(", f'                "{tool_name(upstream.prefix, operation.name)}",']
-                step += _field("                ", "params", [json.dumps(param) for param in params])
-                step.append('                result=("id",),')
-                step += _field(
-                    "                ",
-                    "refusals",
-                    [f'Refusal("{code}", "{when}")' for code, when in _rest_refusals(upstream, operation)],
-                )
-                steps += step + ["            ),"]
-            contracts_text[module] = f'    ToolUseContract(\n        "{task}",\n        (\n' + "\n".join(steps) + "\n        ),\n    ),"
+            params = ["method"]
+            for served in tool.operations:
+                operation = by_id[served.operation.operation_id]
+                for param in operation.params:
+                    if param.required and param.name not in params:
+                        params.append(param.name)
+            held: dict[str, str] = {}
+            for served in tool.operations:
+                operation = by_id[served.operation.operation_id]
+                for code, when in _rest_refusals(upstream, operation):
+                    held.setdefault(code, when)
+            if upstream.auth == "api_key":
+                held["API_KEY_MISSING"] = "the API key setting is not set"
+            refusals = [(code, held[code]) for code in _REST_REFUSAL_ORDER if code in held]
+            if "API_KEY_MISSING" in held:
+                refusals.append(("API_KEY_MISSING", held["API_KEY_MISSING"]))
+            step = ["            ToolStep(", f'                "{tool.name}",']
+            step += _field("                ", "params", [json.dumps(param) for param in params])
+            step.append('                result=("id",),')
+            step += _field(
+                "                ",
+                "refusals",
+                [f'Refusal("{code}", "{when}")' for code, when in refusals],
+            )
+            step.append("            ),")
+            contracts_text[module] = f'    ToolUseContract(\n        "{task}",\n        (\n' + "\n".join(step) + "\n        ),\n    ),"
             link = ["    SurfaceLink(", f'        "{task}",']
-            link += _field("        ", "tools", [json.dumps(f"{tool_name(upstream.prefix, operation.name)}") for operation in group])
+            link += _field("        ", "tools", [json.dumps(tool.name)])
             link += [
                 f'        prompts=("{n["short"]}-operator", "{n["short"]}-steward"),',
                 f'        skills=("{n["short"]}-operations",),',
@@ -2078,11 +2352,13 @@ def _artifact_files(patterns: tuple[str, ...]) -> list[str]:
     return files
 
 
-def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_client", cls: str = "Api") -> str:
-    """The generated CLI tests: a fake executable asserts the vector, the bound, the sandbox and the artifacts."""
+def _cli_tests(n: dict[str, str], clis: list[_Cli], module: str = "api_client", cls: str = "Api") -> str:
+    """The generated CLI tests: a fake executable per CLI asserts the vector, the bound, the sandbox and the artifacts."""
     sid = n["spec_id"]
-    first = vectors[0]
-    argv_fake = 'printf "%s\\\\n" "$@" > "$RECORD_PATH"'
+    first_cli = clis[0]
+    first = first_cli.vectors[0]
+    argv_fake = 'printf "%s\\n" "$@" > "$RECORD_PATH"'
+    destructive = [(cli, vector) for cli in clis for vector in cli.vectors if vector.destructive]
     parts = [
         f'"""Tests of the {n["Display"]} CLI vectors. SDK behavior is tested by the SDK plugin."""\n',
         "from pathlib import Path\n\n"
@@ -2090,40 +2366,43 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
         "from scion_sdk.exceptions import RefusalError\n\n"
         f"from {n['pkg']}.{module} import {cls}\n"
         f"from {n['pkg']}.connector_contracts import CONTRACTS\n\n\n"
-        "def _fake(tmp_path: Path, body: str) -> str:\n"
+        "def _fake(tmp_path: Path, body: str, name: str) -> str:\n"
         '    """A fake executable that runs `body` as a shell script."""\n'
-        '    script = tmp_path / "fake-cli"\n'
+        '    script = tmp_path / name\n'
         '    script.write_text("#!/bin/sh\\n" + body + "\\n", encoding="utf-8")\n'
         "    script.chmod(0o755)\n"
         "    return str(script)",
     ]
-    calls = {vector.name: f"{cls}().{vector.name}(" + ", ".join(['"x"'] * len(vector.arguments)) + ")" for vector in vectors}
-    parts += [
-        "",
-        "",
-        f"# spec: {sid}-R001",
-        f'@pytest.mark.spec("{sid}-R001")',
-        "def test_each_operation_calls_its_endpoint(tmp_path, monkeypatch):",
-        '    record = tmp_path / "argv.txt"',
-        f'    monkeypatch.setenv("RECORD_PATH", str(record))',
-        _setenvs("    ", n, argv_fake),
-    ]
-    for vector in vectors:
+    calls = {vector.name: f"{cls}().{vector.name}(" + ", ".join(['"x"'] * len(vector.arguments)) + ")" for cli in clis for vector in cli.vectors}
+    for cli in clis:
         parts += [
-            *([_setenvs("    ", n, _with_report(argv_fake, vector))] if vector.report else []),
-            f"    {calls[vector.name]}",
-            *_collection("    ", "assert record.read_text().splitlines() == [", [json.dumps(t) for t in _vector_tokens(vector)], "]"),
+            "",
+            "",
+            f"# spec: {sid}-R001",
+            f'@pytest.mark.spec("{sid}-R001")',
+            f"def test_each_{cli.key}_vector_calls_its_cli(tmp_path, monkeypatch):",
+            '    record = tmp_path / "argv.txt"',
+            '    monkeypatch.setenv("RECORD_PATH", str(record))',
+            _setenvs("    ", [cli], argv_fake, f"fake-{cli.key}"),
         ]
+        for vector in cli.vectors:
+            parts += [
+                *([_setenvs("    ", [cli], _with_report(argv_fake, vector), f"fake-{cli.key}")] if vector.report else []),
+                f"    {calls[vector.name]}",
+                *_collection("    ", "assert record.read_text().splitlines() == [", [json.dumps(t) for t in _vector_tokens(vector)], "]"),
+            ]
+    last_cli = clis[-1]
+    last = last_cli.vectors[-1]
     parts += [
         "",
         "",
         f"# spec: {sid}-R001",
         f'@pytest.mark.spec("{sid}-R001")',
         "def test_the_run_is_bounded_by_the_timeout_setting(tmp_path, monkeypatch):",
-        _setenvs("    ", n, "sleep 30"),
-        f'    monkeypatch.setenv("{n["_timeout_env"]}", "1")',
+        _setenvs("    ", clis, "sleep 30"),
+        f'    monkeypatch.setenv("{last_cli.timeout_env}", "1")',
         "    with pytest.raises(RefusalError) as error:",
-        f"        {calls[vectors[-1].name]}",
+        f"        {calls[last.name]}",
         '    assert error.value.reason == "TIMEOUT"',
         "",
         "",
@@ -2132,8 +2411,8 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
         "def test_the_run_is_sandboxed_and_the_sandbox_is_cleaned(tmp_path, monkeypatch):",
         '    record = tmp_path / "sandbox.txt"',
         f'    monkeypatch.setenv("RECORD_PATH", str(record))',
-        _setenvs("    ", n, _with_report('pwd > "$RECORD_PATH"', vectors[-1])),
-        f"    {calls[vectors[-1].name]}",
+        _setenvs("    ", clis, _with_report('pwd > "$RECORD_PATH"', last)),
+        f"    {calls[last.name]}",
         "    sandbox = Path(record.read_text().strip())",
         "    assert sandbox != Path.cwd()",
         "    assert not sandbox.exists()",
@@ -2153,7 +2432,7 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
         "def test_artifacts_are_collected_from_the_sandbox(tmp_path, monkeypatch):",
         '    record = tmp_path / "input.txt"',
         f'    monkeypatch.setenv("RECORD_PATH", str(record))',
-        _setenvs("    ", n, _with_report(body, first)),
+        _setenvs("    ", clis, _with_report(body, first)),
         f"    result = {calls[first.name]}",
     ]
     if first.inputs:
@@ -2161,31 +2440,28 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
     # The assertion names exactly the files the declared patterns collect: the
     # fake writes the files, the client keeps the ones the patterns match.
     written = [f"{file}.raw" for file in first.inputs] if first.inputs else list(artifact_files)
-    expected = {
-        name: "raw"
-        for name in written
-        if any(fnmatch.fnmatch(name, pattern) for pattern in first.artifacts)
-    }
+    expected = {name: "raw" for name in written if any(fnmatch.fnmatch(name, pattern) for pattern in first.artifacts)}
     pairs = [f"{json.dumps(key)}: {json.dumps(value)}" for key, value in expected.items()]
     parts += _collection("    ", 'assert result["artifacts"] == {', pairs, "}")
-    for vector in vectors:
-        if not vector.report:
-            continue
-        passing = _report_document(vector, False)[1]
-        failing = _report_document(vector, True)[1]
-        parts += [
-            "",
-            "",
-            f"# spec: {sid}-R001",
-            f'@pytest.mark.spec("{sid}-R001")',
-            f"def test_{vector.name}_maps_each_report_case_to_its_verdict(tmp_path, monkeypatch):",
-            _setenvs("    ", n, _report_script(vector, False)),
-            f"    passing = {calls[vector.name]}",
-            *_collection("    ", 'assert passing["cases"] == [', [_py_literal(row) for row in passing], "]"),
-            _setenvs("    ", n, _report_script(vector, True)),
-            f"    failing = {calls[vector.name]}",
-            *_collection("    ", 'assert failing["cases"] == [', [_py_literal(row) for row in failing], "]"),
-        ]
+    for cli in clis:
+        for vector in cli.vectors:
+            if not vector.report:
+                continue
+            passing = _report_document(vector, False)[1]
+            failing = _report_document(vector, True)[1]
+            parts += [
+                "",
+                "",
+                f"# spec: {sid}-R001",
+                f'@pytest.mark.spec("{sid}-R001")',
+                f"def test_{vector.name}_maps_each_report_case_to_its_verdict(tmp_path, monkeypatch):",
+                _setenvs("    ", [cli], _report_script(vector, False), f"fake-{cli.key}"),
+                f"    passing = {calls[vector.name]}",
+                *_collection("    ", 'assert passing["cases"] == [', [_py_literal(row) for row in passing], "]"),
+                _setenvs("    ", [cli], _report_script(vector, True), f"fake-{cli.key}"),
+                f"    failing = {calls[vector.name]}",
+                *_collection("    ", 'assert failing["cases"] == [', [_py_literal(row) for row in failing], "]"),
+            ]
     parts += [
         "",
         "",
@@ -2196,7 +2472,7 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
         "        for step in contract.steps:",
         '            assert step.refusals, f"{contract.task}: {step.tool} declares no refusal"',
     ]
-    guarded = next((vector for vector in vectors if vector.arguments), None)
+    guarded = next((vector for cli in clis for vector in cli.vectors if vector.arguments), None)
     if guarded:
         parts += [
             "",
@@ -2206,7 +2482,7 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
             "def test_an_empty_argument_refuses_before_the_run(tmp_path, monkeypatch):",
             '    record = tmp_path / "argv.txt"',
             '    monkeypatch.setenv("RECORD_PATH", str(record))',
-            _setenvs("    ", n, argv_fake),
+            _setenvs("    ", clis, argv_fake),
             "    with pytest.raises(RefusalError) as error:",
         ]
         parts += _collection("        ", f"{cls}().{guarded.name}(", ['""'] * len(guarded.arguments), ")")
@@ -2214,7 +2490,31 @@ def _cli_tests(n: dict[str, str], vectors: list[_Vector], module: str = "api_cli
             '    assert error.value.reason == "INVALID_ARGUMENT"',
             "    assert not record.exists()",
         ]
-    parts += [""]
+    for cli, vector in destructive:
+        tool = f"{n['short_snake']}_{vector.name}"
+        arguments = {argument: "x" for argument in vector.arguments}
+        parts += [
+            "",
+            "",
+            f"# spec: {sid}-R004",
+            f'@pytest.mark.spec("{sid}-R004")',
+            "async def test_a_destructive_vector_is_confirmed_before_the_run(tmp_path, monkeypatch):",
+            "    from fastmcp import Client, FastMCP",
+            f"    from {n['pkg']}.tools import register_cli_tools",
+            '    monkeypatch.delenv("SCION_ALLOW_DESTRUCTIVE", raising=False)',
+            '    record = tmp_path / "argv.txt"',
+            '    monkeypatch.setenv("RECORD_PATH", str(record))',
+            _setenv("    ", _cli_command_env(cli, vector), argv_fake, f"fake-{cli.key}"),
+            f'    mcp = FastMCP("{n["short"]}")',
+            "    register_cli_tools(mcp)",
+            "    async with Client(mcp) as client:",
+            f"        refused = await client.call_tool({json.dumps(tool)}, {json.dumps({**arguments, 'confirm': False})})",
+            '        assert refused.data["cancelled"] is True',
+            "        assert not Path(record).exists()",
+            f"        await client.call_tool({json.dumps(tool)}, {json.dumps({**arguments, 'confirm': True})})",
+            *_collection("    ", "assert record.read_text().splitlines() == [", [json.dumps(t) for t in _vector_tokens(vector)], "]"),
+        ]
+    parts.append("")
     return "\n".join(parts)
 
 
@@ -2307,29 +2607,33 @@ def _skill(n: dict[str, str], model: dict[str, Any]) -> str:
     ]
     for upstream in model["upstreams"]:
         lines += ["", f"## {upstream.prefix.replace('_', ' ').title()}"]
-        for operation in upstream.operations:
-            lines.append(f"- `{tool_name(upstream.prefix, operation.name)}`: {operation.risk}. {_clean(operation.summary)}.")
+        lines.append("Each tool serves its resource through a `method` parameter: read with GET, and a destructive method asks for confirmation before it runs.")
+        for tool in served_tools(upstream.operations, prefix=upstream.prefix):
+            serves = "; ".join(f"`{served.operation.operation_id}` ({served.operation.method})" for served in tool.operations)
+            lines.append(f"- `{tool.name}`: methods {', '.join(tool.methods)}; serves {serves}.")
     if model["vectors"]:
         lines += ["", "## Vectors"]
         for vector in model["vectors"]:
-            lines.append(f"- `{tool_name(n['short_snake'], vector.name)}`: {_clean(vector.summary)}.")
+            mark = " Destructive: the run is confirmed before it happens." if vector.destructive else ""
+            lines.append(f"- `{tool_name(n['short_snake'], vector.name)}`: {_clean(vector.summary)}.{mark}")
     return "\n".join(lines) + "\n"
 
 
 def _prompt_docs(n: dict[str, str], model: dict[str, Any]) -> dict[str, str]:
     """The operator and steward prompts: the served tools, the declared reads and the approval rule."""
-    tools = [f"{tool_name(upstream.prefix, operation.name)}" for upstream in model["upstreams"] for operation in upstream.operations]
-    tools += [f"{tool_name(n['short_snake'], vector.name)}" for vector in model["vectors"]]
-    approval = [
-        f"{tool_name(upstream.prefix, operation.name)}"
-        for upstream in model["upstreams"]
-        for operation in upstream.operations
-        if operation.risk in ("write", "destructive")
-    ]
+    tools: list[str] = []
+    approval: list[str] = []
+    for upstream in model["upstreams"]:
+        by_id = {operation.name: operation for operation in upstream.operations}
+        for tool in served_tools(upstream.operations, prefix=upstream.prefix):
+            tools.append(tool.name)
+            if any(by_id[served.operation.operation_id].risk in ("write", "destructive") for served in tool.operations):
+                approval.append(tool.name)
+    tools += [tool_name(n["short_snake"], vector.name) for vector in model["vectors"]]
     approval += [
         f"{tool_name(n['short_snake'], vector.name)}"
         for vector in model["vectors"]
-        if vector.name.split("_", 1)[0] not in READ_TOKENS
+        if vector.destructive or vector.name.split("_", 1)[0] not in READ_TOKENS
     ]
     reads = [source_id for source_id, _tool, _cls, _instance in model["located"]]
     serves = model["records"][0].cls
@@ -2373,7 +2677,11 @@ def _readme(n: dict[str, str], model: dict[str, Any]) -> str:
     """The README in the fleet structure: the tools and the settings the tree really serves."""
     import scaffold_readme
 
-    rows = [(f"`{tool_name(upstream.prefix, operation.name)}`", _clean(operation.summary)) for upstream in model["upstreams"] for operation in upstream.operations]
+    rows: list[tuple[str, str]] = []
+    for upstream in model["upstreams"]:
+        for tool in served_tools(upstream.operations, prefix=upstream.prefix):
+            serves = "; ".join(f"`{served.operation.operation_id}`" for served in tool.operations)
+            rows.append((f"`{tool.name}`", f"Methods {', '.join(tool.methods)}; serves {serves}."))
     rows += [(f"`{tool_name(n['short_snake'], vector.name)}`", _clean(vector.summary)) for vector in model["vectors"]]
     config: list[tuple[str, str, str]] = []
     for upstream in model["upstreams"]:
@@ -2383,20 +2691,22 @@ def _readme(n: dict[str, str], model: dict[str, Any]) -> str:
         if upstream.auth == "bearer":
             config.append((f"`{upstream.token_env}`", "Credential (server-side only)", "The bearer token the SDK sends; replace the scheme in `auth.py` to match the provider."))
         elif upstream.auth == "api_key":
-            config.append((f"`{upstream.token_env}`", "Credential (server-side only)", f"The API key the SDK sends in the `{upstream.key_param}` query parameter."))
-    if model["vectors"] and n["_binaries"]:
-        for name, (env, _default) in n["_binaries"].items():
+            if upstream.key_header:
+                config.append((f"`{upstream.token_env}`", "Credential (server-side only)", f"The API key the SDK sends in the `{upstream.key_header}` header."))
+            else:
+                config.append((f"`{upstream.token_env}`", "Credential (server-side only)", f"The API key the SDK sends in the `{upstream.key_param}` query parameter."))
+    for cli in model["clis"]:
+        for name, (env, _default) in cli.binaries.items():
             config.append((f"`{env}`", "Executable", f"The `{name}` command the run executes; unset uses the brief's default."))
-    elif model["vectors"]:
-        config.append((f"`{n['_command_env']}`", "Executable", "The CLI command the run executes; unset uses the brief's default."))
-    if model["vectors"]:
-        config.append((f"`{n['_timeout_env']}`", "Seconds", "The bound of one run; expired runs are killed with a typed refusal."))
+        if not cli.binaries:
+            config.append((f"`{cli.command_env}`", "Executable", "The CLI command the run executes; unset uses the brief's default."))
+        config.append((f"`{cli.timeout_env}`", "Seconds", "The bound of one run; expired runs are killed with a typed refusal."))
     overview = (
-        f"The connector serves the {n['Display']} API over MCP, one tool per operation, one prefix per upstream. "
+        f"The connector serves the {n['Display']} API over MCP as the SDK's condensed surface: one tool per resource with a `method` parameter, one prefix per upstream. "
         "The SDK serves everything over MCP: tools, prompts, skills, ontology resources and the "
         "data-source declaration (`connector://resources`)."
         if model["upstreams"]
-        else f"The connector serves the {n['Display']} CLI vectors over MCP: every run is bounded, "
+        else f"The connector serves the {n['Display']} CLI vectors over MCP, one tool per vector: every run is bounded, "
         "sandboxed and collects its artifacts. The SDK serves everything over MCP: tools, prompts, "
         "skills, ontology resources and the data-source declaration (`connector://resources`)."
     )
@@ -2412,10 +2722,10 @@ def _readme(n: dict[str, str], model: dict[str, Any]) -> str:
     else:
         data = f"This connector declares no ingest stream; map a read in `{n['pkg']}/connector_sources.py` to declare one."
     tools_intro = (
-        "The SDK serves one tool per operation, named `<prefix>_<method>`, one prefix per upstream. "
-        "The HTTP verb sets the risk class: GET reads, PUT and POST write, DELETE asks for confirmation."
+        "The SDK serves the condensed surface: one tool per resource, named `<prefix>_<resource>`, with a `method` parameter, one prefix per upstream. "
+        "GET reads, writes go through the SDK's write mechanism, and DELETE asks for confirmation."
         if model["upstreams"]
-        else f"The SDK serves one tool per vector, named `{n['short_snake']}_<vector>`."
+        else f"The SDK serves one tool per vector, named `{n['short_snake']}_<vector>`; a destructive vector is confirmed before it runs."
     )
     return (
         f"# {n['fleet']}\n\n"
@@ -2512,17 +2822,9 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
     """
     declared = load_catalog(catalog)
     n = _names(brief)
-    # The CLI recipe's environment names land in `n` before the model: the model
-    # locates every CLI vector on its command environment (US-CONNECTOR-BUILDER-R020.12).
-    recipe = brief.get("cli") or {}
-    n["_cli"] = str(recipe.get("command", ""))
-    n["_command_env"] = str(recipe.get("command_env") or f"{n['upper']}_COMMAND")
-    n["_timeout_env"] = str(recipe.get("timeout_env") or f"{n['upper']}_TIMEOUT")
-    n["_timeout"] = int(recipe.get("timeout", 60))
-    n["_binaries"] = {
-        str(name): (str(raw.get("command_env") or f"{n['upper']}_{str(name).upper()}_COMMAND"), str(raw["command"]))
-        for name, raw in (recipe.get("binaries") or {}).items()
-    }
+    # The model normalizes one CLI or many and owns every CLI setting: the command
+    # environment, the timeout environment and the named binaries live on each _Cli,
+    # and the model locates every CLI vector on its command environment (US-CONNECTOR-BUILDER-R020.12).
     model = _model(brief, n, declared)
     if not regenerate:
         require_free(workspace, str(brief["name"]), tuple(record.cls for record in model["records"]))
@@ -2546,6 +2848,7 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
         f'dependencies = ["scion-sdk[mcp]>={SDK_FLOOR},<{SDK_CAP}"]',
         "dependencies = [" + ", ".join(deps) + "]",
     )
+    manifests = None if cli else [(upstream.prefix, upstream.operations) for upstream in model["upstreams"]]
     # The contracts package: one module per resource, the aggregator, the locations
     # module and the declaration entry. The KISS cap holds per module (US-CONNECTOR-
     # BUILDER-R020.7): no contracts module may exceed it, and the scaffold refuses
@@ -2571,20 +2874,21 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
             ["get_client"] if cli else [upstream.getter for upstream in model["upstreams"]] + (["get_cli_client"] if mixed else []),
             [n["short_snake"]] if cli else [upstream.prefix for upstream in model["upstreams"]] + ([n["short_snake"]] if mixed else []),
             cli_class if mixed else None,
+            manifests,
         ),
         f"{pkg}/__main__.py": MAIN,
-        f"{pkg}/api_client.py": _cli_api_client(n, model["vectors"]) if cli else _rest_api_client(n, model["upstreams"]),
+        f"{pkg}/api_client.py": _cli_api_client(n, model["clis"]) if cli else _rest_api_client(n, model["upstreams"]),
         f"{pkg}/auth.py": _cli_auth(n) if cli else _rest_auth(n, model["upstreams"], cli_class if mixed else None),
         f"{pkg}/connector_sources.py": n["_sources"],
         **contracts_files,
         f"{pkg}/skills/{n['short']}-operations/SKILL.md": _skill(n, model),
         f"{pkg}/skills/{fleet}-development/SKILL.md": DEVELOPMENT_SKILL.format(**n),
         f"{pkg}/ontology/{n['short']}.ttl": _ontology(n, model),
-        "tests/test_api_client.py": _cli_tests(n, model["vectors"]) if cli else _rest_tests(n, model["upstreams"]),
+        "tests/test_api_client.py": _cli_tests(n, model["clis"]) if cli else _rest_tests(n, model["upstreams"]),
         **(
             {
-                f"{pkg}/cli_client.py": _cli_api_client(n, model["vectors"], cli_class),
-                "tests/test_cli_client.py": _cli_tests(n, model["vectors"], "cli_client", cli_class),
+                f"{pkg}/cli_client.py": _cli_api_client(n, model["clis"], cli_class),
+                "tests/test_cli_client.py": _cli_tests(n, model["clis"], "cli_client", cli_class),
             }
             if mixed
             else {}
@@ -2594,6 +2898,10 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
         "specs/README.md": f"# Specifications\n\n- [`{n['spec_id']}`]({fleet}/spec.md) — {n['Display']} connector tools.\n",
         ".gitignore": GITIGNORE,
     }
+    if model["vectors"]:
+        # The vectors are served by the tools registrar — the SDK loads the
+        # module by convention; a mixed connector's auth getter is the CLI one.
+        files[f"{pkg}/tools.py"] = _cli_tools(n, model["clis"], "get_cli_client" if mixed else "get_client")
     out = dict(files)
     out[".github/workflows/connector.yml"] = connector_workflow()
     out["LICENSE"] = license_text()
@@ -2624,6 +2932,8 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
         authed=any(upstream.auth != "none" for upstream in model["upstreams"]),
         reported=any(vector.report for vector in model["vectors"]),
         cli_section=mixed,
+        cli_keys=tuple(item.key for item in model["clis"]),
+        cli_timeout_envs=tuple(item.timeout_env for item in model["clis"]),
     )
     notes = [
         (

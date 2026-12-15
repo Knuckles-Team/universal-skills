@@ -43,8 +43,9 @@ ENV_DRIFT_RENAMES = {
 #: Symbols whose SDK target has different semantics; every use is a CALLSITE.
 SEMANTIC_REWRITES = {
     "agent_utilities.mcp.verbose_tools.register_tool_surface": (
-        "SDK >=0.3.0 serves one tool per operation from client_cls; pass "
-        "client_cls+get_client and verify with check_tool_parity.py"
+        "SDK >=0.16.0 serves its condensed surface from client_cls (one tool per "
+        "resource with a `method` parameter); pass client_cls+get_client and verify "
+        "with check_tool_parity.py"
     ),
 }
 #: ``python -m`` hook modules with an SDK equivalent.

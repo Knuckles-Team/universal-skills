@@ -18,9 +18,10 @@ table and the delivery rules live in `connector_contracts.md` and
       .github/spec-dashboard.json    connector-owned source selection for the shared dashboard
       .github/workflows/connector.yml      the one CI caller: a byte copy of the pipelines `templates/workflows/connector.yml`
       docs/index.md                   minimal source for the Pages job of the connector pipeline (published on a `v*` tag)
-      <pkg>/__init__.py              connector = Connector(...) — one prefix per upstream through `verbose_targets`
+      <pkg>/__init__.py              connector = Connector(...) — the SDK serves the condensed surface from it
       <pkg>/__main__.py              from scion_sdk import run; run()
       <pkg>/api_client.py             one public method per operation (REST) or per vector (CLI)
+      <pkg>/tools.py                  CLI connectors only: register_cli_tools(mcp) — one tool per declared vector
       <pkg>/auth.py                    one `client_factory` declaration per upstream (REST); the settings the CLI reads (CLI)
       <pkg>/connector_sources.py      SOURCES = (source_meta(tool=...), ...)
       <pkg>/connector_contracts.py    CONTRACTS, LINKS, LOCATIONS, ROLES — the aggregator, from the start
@@ -49,18 +50,20 @@ them, and everything the connector offers is served over MCP.
 
 ## Parts
 
-1. **Tools: one per operation or vector.** Each brief operation is one public
+1. **Tools: the condensed surface.** Each brief operation is one public
    method of the upstream's `Api` class; each CLI vector is one public method
-   of `Api`. The SDK serves one tool per method, named `<prefix>_<method>`
-   (`Connector(tool_prefix=...)` and `verbose_targets` set the prefix). The
-   HTTP verb in the method docstring (`GET /items/{id}: ...`) sets the
-   annotations: GET is read-only, PUT and POST write, DELETE is destructive
-   and asks the caller to confirm. A CLI tool is read-only when its first name
-   token is one of the SDK read tokens (`get`, `list`, `search`, `read`,
-   `fetch`, `find`, `query`, `count`, `ping`); the generated prompt
-   guardrails mirror that rule. Never condense operations into `action` or
-   `params_json` dispatch tools. Check the served count against the operation
-   count with `scripts/check_tool_parity.py`.
+   of `Api`. Layer 2 is the SDK's condensed surface: one tool per resource,
+   named `<prefix>_<resource>`, with a `method` parameter selecting the
+   operations it serves (`Connector(api=..., get_client=...)` for REST; the
+   generated `<pkg>/tools.py` `register_cli_tools` for CLI vectors). The HTTP
+   verb in the method docstring — the summary on the first line, `VERB /path`
+   on its own line — sets the risk class: GET is read-only, PUT and POST
+   write, DELETE is destructive and asks the caller to confirm. A read-only
+   CLI vector tool carries the read-only annotation. A destructive CLI vector
+   is declared through the SDK destructive-ops mechanism:
+   `@destructive_actions("<vector>")` plus `guard_destructive` before the
+   run, and the tool takes no `action` parameter. Check the served surface
+   against the operation census with `scripts/check_tool_parity.py`.
 2. **Data sources: declared data.** `connector_sources.py` holds `SOURCES`
    built with `source_meta(tool=..., source_id=..., record_type=...,
    id_field=..., ontology_class=..., fields={...})`, plus optional `FIELD_SETS`
@@ -144,7 +147,7 @@ them, and everything the connector offers is served over MCP.
 | `--brief` refuses with `PARENT_UNDECLARED` | The record parent is not in the declared catalog of the pinned medulla release | Name a parent the catalog declares, or pass the full core IRI; never add a hand-written class list |
 | `--brief` refuses with `ONTOLOGY_PARSE` or `ORPHAN_CLASS` | A generated ontology does not parse or a class has no path to a declared class | The generator renders both from the brief; re-run, and report the renderer bug with the refusal text |
 | `--brief` refuses with `BRIEF_CONTRACTS_OVER_CAP` | The aggregated contracts module exceeds the 300-line KISS cap | Split the brief into two connectors; the aggregator is one module |
-| `check_tool_parity.py` reports a tool count mismatch | An operation is missing from `Api` or tools were condensed into dispatch tools | Add one public `Api` method per missing operation and remove any `action` or `params_json` dispatch tool, then re-run the parity script |
+| `check_tool_parity.py` reports a tool count mismatch | An operation is missing from `Api`, or a served condensed tool lost its `method` parameter | Add one public `Api` method per missing operation; the script reads the served census and fails a condensed tool without its `method` parameter — then re-run it |
 | `graph-check` fails on the ontology | A class lacks a catalog parent or the pack `owl:imports` the core ontology | Give the class its dual catalog parents and remove the `owl:imports` line |
 | Scaffold writes unwanted boilerplate | Files like `mcp_server.py` or `conftest.py` were added by hand | Delete them: the SDK and pipelines own those files and serve everything over MCP |
 

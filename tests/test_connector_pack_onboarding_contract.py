@@ -91,7 +91,7 @@ def test_the_scaffold_ontology_template_has_no_orphans():
     )
     assert contract.ontology_orphans([rendered]) == set()
     assert contract.skill_front_matter_problem(
-        scaffold.SKILL.format(short="x", Display="X", short_snake="x"), "x-operations"
+        scaffold.SKILL.format(short="x", Display="X", short_snake="x", tool="x_items"), "x-operations"
     ) is None
 
 
@@ -145,4 +145,7 @@ def test_a_skill_generated_from_an_operation_list_passes_the_onboarding_rule():
     text = scaffold_surface.skill(names, api_surface.extract_recorded(rows))
     assert contract.skill_front_matter_problem(text, "x-operations") is None
     assert "S&P" not in text.split("\n---\n")[0]
-    assert "{raw}" not in text and "(raw)" in text  # the summary reaches the body, braces made safe
+    # The compact skill carries the routing body and no operation detail: the
+    # summary and the source path never reach the skill (R015.4); the tool-use
+    # contracts and the prompts name the served tools instead.
+    assert "{raw}" not in text and "S&P" not in text and "/items" not in text

@@ -214,7 +214,7 @@ property exists with a core range.
 | `--brief` refuses with `BRIEF_CONTRACTS_OVER_CAP` | The aggregated contracts module exceeds the 300-line KISS cap | Split the brief into two connectors; the aggregator is one module |
 | `--brief` refuses with `OVERLAP_COVERED` | An existing connector of the workspace manifest already serves the record classes or covers the creative domain | Extend the connector the refusal names — add the operations, sources and records there — instead of scaffolding a new repository (owner rule: fewest connectors) |
 | `--brief` refuses with `OVERLAP_UNAVAILABLE` | `--workspace` was not passed or the manifest does not load | The search refuses to guess; pass a manifest that loads, or repair the manifest |
-| `check_tool_parity.py` reports a tool count mismatch | An operation is missing from `Api` or tools were condensed into dispatch tools | Add one public `Api` method per missing operation and remove any `action` or `params_json` dispatch tool, then re-run the parity script |
+| `check_tool_parity.py` reports a tool count mismatch | An operation is missing from `Api`, or a served condensed tool lost its `method` parameter | Add one public `Api` method per missing operation; the script reads the served census and fails a condensed tool without its `method` parameter — then re-run it |
 | `graph-check` fails on the ontology | A class lacks a catalog parent or the pack `owl:imports` the core ontology | Give the class its dual catalog parents and remove the `owl:imports` line |
 | Scaffold writes unwanted boilerplate | Files like `mcp_server.py` or `conftest.py` were added by hand | Delete them: the SDK and pipelines own those files and serve everything over MCP |
 

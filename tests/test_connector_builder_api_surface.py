@@ -11,6 +11,7 @@ import ast
 import importlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -131,17 +132,34 @@ def test_a_recorded_list_gives_the_same_operation_shape(tmp_path):
         {"name": "get_item", "method": "get", "path": "/items/{id}"},
         {"name": "add_item", "method": "POST", "path": "/items", "body": ["name", "count?:integer"], "query": ["dry_run:boolean"]},
         {"name": "stop_item", "method": "POST", "path": "/items/{id}/actions", "fixed": {"type": "stop"}, "destructive": True},
+        {"name": "unlink_group", "method": "DELETE", "path": "/groups/{id}/share/{group_id}"},
     ]
     operations = api_surface.load_surface(_document(tmp_path, rows, "rows.json"))
-    assert [o.name for o in operations] == ["get_item", "add_item", "stop_item"]
+    assert [o.name for o in operations] == ["get_item", "add_item", "stop_item", "unlink_group"]
     add = operations[1]
     assert [(p.name, p.type, p.required, p.place) for p in add.params] == [
         ("name", "str", True, "body"), ("dry_run", "bool", False, "query"), ("count", "int", False, "body"),
     ]
     assert operations[2].fixed == (("type", "stop"),) and operations[2].risk == "destructive"
+    # The bare `id` whose record name is another placeholder's argument keeps
+    # its own name: the two arguments never collide (US-CONNECTOR-BUILDER-R015.1).
+    assert [(p.name, p.wire, p.place) for p in operations[3].params] == [
+        ("id", "id", "path"), ("group_id", "group_id", "path"),
+    ]
     yaml_path = tmp_path / "shop.yaml"
     yaml_path.write_text(yaml.safe_dump(DOCUMENT, sort_keys=False), encoding="utf-8")
     assert [o.name for o in api_surface.load_surface(yaml_path)] == NAMES
+
+
+# spec: US-CONNECTOR-BUILDER-R015.1
+def test_a_recorded_route_pattern_escape_resolves_to_the_wire_path(tmp_path):
+    rows = [
+        {"name": "find_packages", "method": "GET", "path": "/v2/FindPackagesById\\(\\)"},
+        {"name": "get_order", "method": "GET", "path": "/orders/{orderId}"},
+    ]
+    operations = api_surface.load_surface(_document(tmp_path, rows, "rows.json"))
+    assert [o.path for o in operations] == ["/v2/FindPackagesById()", "/orders/{orderId}"]
+    assert [p.name for p in operations[1].params] == ["order_id"]
 
 
 # spec: US-CONNECTOR-BUILDER-R015.2
@@ -219,10 +237,24 @@ def test_generated_api_sends_each_operation_and_is_deterministic(tmp_path):
         assert not {"action", "params_json"} & names, method.name
         docstring = ast.get_docstring(method) or ""
         operation = next(o for o in api_surface.extract_openapi(DOCUMENT) if o.name == method.name)
-        assert docstring.startswith(f"{operation.method} {operation.path}: "), docstring
+        # The route never stands in the docstring: it lives in the body's
+        # endpoint assignment and in the declaration manifest (R015.3).
+        assert not any(
+            re.match(r"^(GET|HEAD|POST|PUT|PATCH|DELETE)\s+/", line.strip()) for line in docstring.splitlines()
+        ), docstring
         assert '"' not in docstring and "{braces}" not in docstring
+        body = ast.get_source_segment(source, method) or ""
+        assert re.search(r"^\s*endpoint = ", body, re.M), method.name
         decorated = [d.id for d in method.decorator_list if isinstance(d, ast.Name)]
         assert (decorated == ["destructive_operation"]) == (operation.risk == "destructive"), method.name
+    # The declaration manifest names every operation with its verb and raw source path.
+    manifest = connector_builder_support.manifest_of((out / FLEET / PKG / "__init__.py").read_text(encoding="utf-8"))
+    assert set(manifest) == set(NAMES)
+    for operation in api_surface.extract_openapi(DOCUMENT):
+        entry = manifest[operation.name]
+        assert entry["http"] == operation.method, operation.name
+        assert entry["path"] == operation.path, operation.name
+        assert "owner_approval_required" not in entry, operation.name
     http = MagicMock()
     client = api(http)
     client.list_orders(limit=5)
@@ -253,16 +285,99 @@ def test_generated_api_sends_each_operation_and_is_deterministic(tmp_path):
     assert _files(again / FLEET) == _files(out / FLEET)
     operations = api_surface.extract_openapi(DOCUMENT)
     assert scaffold_surface.api_client(scaffold_connector._names(FLEET), operations, "shop.json") == source
+    assert scaffold_surface.module_init(scaffold_connector._names(FLEET), operations) == (
+        out / FLEET / PKG / "__init__.py"
+    ).read_text(encoding="utf-8")
+
+
+# spec: US-CONNECTOR-BUILDER-R015.3
+def test_manifest_declares_each_route_and_the_owner_approval_flags(tmp_path):
+    rows = [
+        {"name": "merge_project", "method": "POST", "path": "/projects/{id}/merge"},
+        {"name": "cancel_merge_project", "method": "POST", "path": "/projects/{id}/merge/cancel"},
+        {"name": "list_merge_requests", "method": "GET", "path": "/projects/{id}/merge_requests"},
+        {"name": "find_packages_by_id", "method": "GET", "path": "/packages/nuget/v2/FindPackagesById\\(\\)"},
+    ]
+    out = tmp_path / "gen"
+    _generate(out, "--spec-surface", str(_document(tmp_path, rows, "rows.json")))
+    init = (out / FLEET / PKG / "__init__.py").read_text(encoding="utf-8")
+    manifest = connector_builder_support.manifest_of(init)
+    assert set(manifest) == {row["name"] for row in rows}
+    assert manifest["merge_project"]["http"] == "POST"
+    # The SDK's own flag rule: a merge write carries the owner-approval flag;
+    # a cancel of one and a read never do.
+    assert manifest["merge_project"]["owner_approval_required"] is True
+    assert "owner_approval_required" not in manifest["cancel_merge_project"]
+    assert "owner_approval_required" not in manifest["list_merge_requests"]
+    assert "owner_approval_required" not in manifest["find_packages_by_id"]
+    # The route literals resolve a recorded route pattern's escapes to the
+    # wire path (US-CONNECTOR-BUILDER-R015.1): the manifest and the client
+    # alike serve `/packages/nuget/v2/FindPackagesById()`, not the pattern's
+    # backslash-escaped form.
+    assert manifest["find_packages_by_id"]["path"] == "/packages/nuget/v2/FindPackagesById()"
+    source = (out / FLEET / PKG / "api_client.py").read_text(encoding="utf-8")
+    namespace: dict = {}
+    exec(compile(source, "api_client.py", "exec"), namespace)  # noqa: S102 - generated client under test
+    http = MagicMock()
+    namespace["Api"](http).find_packages_by_id()
+    assert http.get.call_args.args == ("/packages/nuget/v2/FindPackagesById()",)
+
+
+# spec: US-CONNECTOR-BUILDER-R015.3
+def test_endpoint_constants_keep_their_route_on_one_line(tmp_path):
+    # A name that would push its assignment past the line limit is shortened
+    # until the assignment sits on one line — the shape that keeps the
+    # constant's name on the path's line (R015.3); two shortenings that
+    # collide take a numeric suffix; a literal too long to leave room for any
+    # name keeps the full name and the wrapped form.
+    rows = [
+        {"name": "post_users_authenticate_with_quick_connect", "method": "POST", "path": "/Users/example/AuthenticateQuickConnect"},
+        {"name": "get_users_item_local_trailers_statistics", "method": "GET", "path": "/Users/example/Items/1/LocalTrailers/Statistics"},
+        {"name": "get_users_item_local_trailers_catalog", "method": "GET", "path": "/Users/example/Items/2/LocalTrailers/Statistics"},
+        {"name": "get_long_static_route", "method": "GET", "path": "/api/" + "x" * 72},
+        {"name": "get_health", "method": "GET", "path": "/health"},
+    ]
+    out = tmp_path / "gen"
+    _generate(out, "--spec-surface", str(_document(tmp_path, rows, "rows.json")))
+    init = (out / FLEET / PKG / "__init__.py").read_text(encoding="utf-8")
+    test_source = (out / FLEET / "tests" / "test_api_client.py").read_text(encoding="utf-8")
+    # The quick-connect name stands its assignment at 96 columns; the
+    # shortened constant holds it on one line of 87, in the module and in
+    # the client tests alike.
+    shaped = "endpoint_post_users_authenticate_with_quick"
+    assignment = f'{shaped} = "/Users/example/AuthenticateQuickConnect"'
+    assert len(assignment) == 87 and assignment in init and assignment in test_source
+    assert f"        {shaped}," in test_source
+    # The two trailers shorten to the same name; the second takes the suffix.
+    assert 'endpoint_get_users_item_local = "/Users/example/Items/1/LocalTrailers/Statistics"' in init
+    assert 'endpoint_get_users_item_local_2 = "/Users/example/Items/2/LocalTrailers/Statistics"' in init
+    assert "        endpoint_get_users_item_local_2," in test_source
+    # A literal too long to leave room for any name keeps the full name and
+    # the wrapped form the formatter holds; a name that fits keeps its form.
+    assert "endpoint_get_long_static_route = (" in init
+    assert f'    "/api/{("x" * 72)}"' in init
+    assert 'endpoint_get_health = "/health"' in init
+    # The manifest names the same constants and every route resolves through
+    # its constant byte-equal to the source path.
+    manifest = connector_builder_support.manifest_of(init)
+    assert set(manifest) == {row["name"] for row in rows}
+    for row in rows:
+        assert manifest[row["name"]]["path"] == row["path"], row["name"]
+    # The same input writes the same bytes.
+    again = tmp_path / "again"
+    _generate(again, "--spec-surface", str(_document(tmp_path, rows, "rows.json")))
+    assert _files(again / FLEET) == _files(out / FLEET)
 
 
 # spec: US-CONNECTOR-BUILDER-R015.4
-def test_openapi_connector_serves_one_tool_per_operation_and_passes_the_gates(tmp_path):
+def test_openapi_connector_serves_the_condensed_surface_and_passes_the_gates(tmp_path):
+    pytest.importorskip("scion_sdk.mcp.condensed_surface")
     out = tmp_path / "gen"
     _generate(out, "--openapi", str(_document(tmp_path)))
     connector = out / FLEET
     files = set(_files(connector))
     # Every file that named the sample operations now names the extracted ones.
-    for rel in (f"{PKG}/api_client.py", f"{PKG}/connector_contracts.py", f"{PKG}/connector_sources.py",
+    for rel in (f"{PKG}/__init__.py", f"{PKG}/api_client.py", f"{PKG}/connector_contracts.py", f"{PKG}/connector_sources.py",
                 "tests/test_api_client.py", f"{PKG}/skills/shop-operations/SKILL.md",
                 f"{PKG}/prompts/shop-operator.json", f"{PKG}/prompts/shop-steward.json"):
         assert rel in files, rel
@@ -271,15 +386,43 @@ def test_openapi_connector_serves_one_tool_per_operation_and_passes_the_gates(tm
     plan = (connector / f"specs/{FLEET}/plan.md").read_text(encoding="utf-8")
     assert "shop.json" in plan and str(tmp_path) not in plan
     python = connector_builder_support.install_connector(connector, tmp_path)
-    tools = connector_builder_support.served_tools(python, PKG, connector)
+    connector_builder_support.require_condensed_sdk(python)
+    surface = connector_builder_support.served_surface(python, PKG, connector)
     operations = api_surface.extract_openapi(DOCUMENT)
-    assert set(tools) == {f"shop_{o.name}" for o in operations}
+    # The condensed surface covers every extracted operation exactly once:
+    # the census triples (method, path, operation_id) name the layer-1 methods.
+    covered = [
+        tuple(triple)
+        for entry in surface["census"].values()
+        for triple in entry.get("operations", [])
+    ]
     for operation in operations:
-        tool = tools[f"shop_{operation.name}"]
-        assert "action" not in tool["args"] and "params_json" not in tool["args"], operation.name
-        assert tool["read"] == (operation.risk == "read"), operation.name
-        assert tool["destructive"] == (operation.risk == "destructive"), operation.name
+        assert covered.count((operation.method, operation.path, operation.name)) == 1, operation.name
+    # Every served operation tool carries its method parameter and the
+    # annotations the SDK derives from the method set: read-only when every
+    # method is GET or HEAD, destructive when DELETE is present. A resource
+    # with sub-actions also carries its action enum — the standard's shape.
+    for name, tool in surface["tools"].items():
+        methods = tool["methods"]
+        if "method" not in tool["args"]:
+            continue
+        assert "params_json" not in tool["args"], name
+        read_only = all(method in ("GET", "HEAD") for method in methods)
+        assert tool["read"] == read_only, name
+        assert tool["destructive"] == (not read_only and "DELETE" in methods), name
     connector_builder_support.assert_passes_gates(python, connector, tmp_path)
+    # The generated tree keeps the repository's ruff hooks clean (R015.4):
+    # the endpoint assignments, the defs and the path guards are emitted in
+    # the shapes ruff-format holds.
+    uvx = shutil.which("uvx")
+    if uvx is None:
+        pytest.skip("uvx is not installed")
+    for arguments in (("format", "--diff"), ("check",)):
+        run = subprocess.run(
+            [uvx, "ruff@0.16.0", *arguments, "."],
+            cwd=connector, capture_output=True, text=True, timeout=600,
+        )
+        assert run.returncode == 0, f"ruff {arguments[0]}: {run.stdout + run.stderr}"
 
 
 def _import_upstreams(root: Path, monkeypatch, **env: str):
