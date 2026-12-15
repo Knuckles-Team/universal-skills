@@ -111,3 +111,34 @@ This repository owns the specs with the ID prefix `US`.
 - [`US-HYPERFRAMES-CLI`](hyperframes-cli/spec.md) — HyperFrames CLI: scaffold, check, edit, preview, render, share.
 - [`US-HYPERFRAMES-REGISTRY`](hyperframes-registry/spec.md) — Find and install 450+ ready-made HyperFrames blocks.
 - [`US-INTERACTIVE-EXPLAIN`](interactive-explain/spec.md) — Generate interactive HTML/JS code explanations.
+
+- [`US-INTERNAL-COMS`](internal-comms/spec.md) — Create internal communications: all-hands, announcements, memos, agendas.
+- [`US-ISSUE-TRIAGE`](issue-triage/spec.md) — Triage issues through a state machine driven by triage roles.
+- [`US-JUPYTER-NOTEBOOK`](jupyter-notebook/spec.md) — Create and scaffold Jupyter notebooks.
+- [`US-K8S-NODE-ROLLING-UPDATE`](k8s-node-rolling-update/spec.md) — Rolling OS updates across a Kubernetes cluster.
+- [`US-KNOWLEDGE-ASSIMILATION`](knowledge-assimilation/spec.md) — Push-based knowledge assimilation from X, ScholarX, and GitHub.
+- [`US-KNOWLEDGE-CURATOR`](knowledge-curator/spec.md) — Scheduled knowledge curation agent.
+- [`US-KNOWLEDGE-FLAG`](knowledge-flag/spec.md) — Flag missing or wrong knowledge.
+- [`US-AGENT-TRACE-QUERIES`](langfuse-agent-tracer/spec.md) — Query agent-tracing sessions and traces for debugging.
+- [`US-LEGAL-COMPLIANCE`](legal-compliance/spec.md) — Legal compliance review including statute research and compliance validation.
+- [`US-LOCAL-CONTAINER-TROUBLESHOOTER`](local-container-troubleshooter/spec.md) — Scan local containers and remediate failures.
+- [`US-MACRO-INDICATOR-TRACKER`](macro-indicator-tracker/spec.md) — Locate and ingest macroeconomic indicator releases.
+- [`US-MANUAL-TESTING-ENHANCED`](manual-testing-enhanced/spec.md) — Enhanced manual testing workflows.
+- [`US-MARKET-DATA-INGESTION`](market-data-ingestion/spec.md) — Ingest, validate, and profile quantitative market data.
+- [`US-MARKET-MICROSTRUCTURE-ANALYSIS`](market-microstructure-analysis/spec.md) — Audit order book snapshots and compute VPIN metrics.
+- [`US-MARKET-MICROSTRUCTURE-SURVEILLANCE`](market-microstructure-surveillance/spec.md) — Defensive market-surveillance pipeline.
+- [`US-MARKET-REGIME-REPORT`](market-regime-report/spec.md) — Backtest regime-classification factors and render report.
+- [`US-MARP-PRESENTATIONS`](marp-presentations/spec.md) — Create professional Marp presentation slides using Markdown.
+- [`US-MAX-DRAWDOWN-RECOVERY`](max-drawdown-recovery/spec.md) — Backtest drawdown episodes and run debate on recovery hypotheses.
+- [`US-MCP-CLIENT`](mcp-client/spec.md) — Universal MCP client for connecting to any MCP server.
+- [`US-MCP-CLIENT-ONBOARDER`](mcp-client-onboarder/spec.md) — Onboard, scope, and revoke MCP multiplexer clients.
+- [`US-MCP-ENDPOINT-OIDC-TLS-HARDENING`](mcp-endpoint-oidc-tls-hardening/spec.md) — Enforce OIDC and TLS on MCP endpoints.
+- [`US-MCP-INSTALLER`](mcp-installer/spec.md) — Install and merge MCP config for supported clients.
+- [`US-MCP-SERVICE-SECRET-ONBOARDING`](mcp-service-secret-onboarding/spec.md) — Onboard MCP service auth secrets.
+- [`US-MEDIA-USE`](media-use/spec.md) — Get or make media for HyperFrames videos (music, SFX, images, voice, avatar, grades).
+- [`US-MEDULLA-DEVELOPMENT`](medulla-development/spec.md) — Develop inside the medulla Rust engine without sprawl.
+- [`US-MEME-FACTORY-PIPELINE`](meme-factory-pipeline/spec.md) — Draft meme caption and render visual composition.
+- [`US-MERMAID-DIAGRAMS`](mermaid-diagrams/spec.md) — Create software diagrams using Mermaid syntax.
+- [`US-MICROSTRUCTURE-TRADING-LOOP`](microstructure-trading-loop/spec.md) — Full KG-driven microstructure trading loop.
+- [`US-ML-CLASSIFICATION-PROJECT`](ml-classification-project/spec.md) — Build XGBoost/ML classification portfolio project.
+- [`US-MULTI-EXCHANGE-ARBITRAGE`](multi-exchange-arbitrage/spec.md) — Scan and execute multi-exchange arbitrage.
