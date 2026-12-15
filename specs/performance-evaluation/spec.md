@@ -1,4 +1,4 @@
-# US-PERFORMANCE-REVIEW — Periodic performance evaluation with OKR tracking
+# US-PERFORMANCE-EVALUATION — Periodic performance evaluation with OKR tracking
 
 Part: skills — Universal Skills
 
@@ -28,14 +28,14 @@ An HR operations coordinator needs to run an employee performance review: gather
 
 ## Requirements
 
-- **FR-001**: The workflow invokes four steps across three specialist agents. Rows: `US-PERFORMANCE-REVIEW-R001`, `US-PERFORMANCE-REVIEW-R001.1` to `.4`.
-- **FR-002**: The workflow enforces OKR cascading traversal. Rows: `US-PERFORMANCE-REVIEW-R002`.
-- **FR-003**: The workflow persists a PerformanceReview node. Rows: `US-PERFORMANCE-REVIEW-R003`.
+- **FR-001**: The workflow invokes four steps across three specialist agents. Rows: `US-PERFORMANCE-EVALUATION-R001`, `US-PERFORMANCE-EVALUATION-R001.1` to `.4`.
+- **FR-002**: The workflow enforces OKR cascading traversal. Rows: `US-PERFORMANCE-EVALUATION-R002`.
+- **FR-003**: The workflow persists a PerformanceReview node. Rows: `US-PERFORMANCE-EVALUATION-R003`.
 
 ## Success Criteria
 
-- **SC-001**: The workflow gathers, computes, generates, and persists. Rows: `US-PERFORMANCE-REVIEW-R001.1` through `.4`.
-- **SC-002**: OKR cascading is used for the review. Rows: `US-PERFORMANCE-REVIEW-R002`.
+- **SC-001**: The workflow gathers, computes, generates, and persists. Rows: `US-PERFORMANCE-EVALUATION-R001.1` through `.4`.
+- **SC-002**: OKR cascading is used for the review. Rows: `US-PERFORMANCE-EVALUATION-R002`.
 
 ## Assumptions
 

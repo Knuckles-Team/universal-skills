@@ -1,4 +1,4 @@
-# US-CONTRACT-REVIEW — Automated contract analysis pipeline
+# US-CONTRACT-ANALYSIS — Automated contract analysis pipeline
 
 Part: skills — Universal Skills
 
@@ -28,14 +28,14 @@ A legal compliance coordinator needs an automated contract analysis pipeline: pa
 
 ## Requirements
 
-- **FR-001**: The workflow invokes five steps across five specialist agents. Rows: `US-CONTRACT-REVIEW-R001`, `US-CONTRACT-REVIEW-R001.1` to `.5`.
-- **FR-002**: The workflow enforces risk labeling for each clause. Rows: `US-CONTRACT-REVIEW-R002`.
-- **FR-003**: The workflow generates a 0.0-1.0 risk score. Rows: `US-CONTRACT-REVIEW-R003`.
+- **FR-001**: The workflow invokes five steps across five specialist agents. Rows: `US-CONTRACT-ANALYSIS-R001`, `US-CONTRACT-ANALYSIS-R001.1` to `.5`.
+- **FR-002**: The workflow enforces risk labeling for each clause. Rows: `US-CONTRACT-ANALYSIS-R002`.
+- **FR-003**: The workflow generates a 0.0-1.0 risk score. Rows: `US-CONTRACT-ANALYSIS-R003`.
 
 ## Success Criteria
 
-- **SC-001**: The workflow parses, extracts, checks precedent, validates, and reports. Rows: `US-CONTRACT-REVIEW-R001.1` through `.5`.
-- **SC-002**: Every clause carries a HIGH/MEDIUM/LOW risk label. Rows: `US-CONTRACT-REVIEW-R002`.
+- **SC-001**: The workflow parses, extracts, checks precedent, validates, and reports. Rows: `US-CONTRACT-ANALYSIS-R001.1` through `.5`.
+- **SC-002**: Every clause carries a HIGH/MEDIUM/LOW risk label. Rows: `US-CONTRACT-ANALYSIS-R002`.
 
 ## Assumptions
 

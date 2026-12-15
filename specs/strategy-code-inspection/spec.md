@@ -1,4 +1,4 @@
-# US-STRATEGY-CODE-REVIEW — Audit strategy scripts for lookahead bias and leakage
+# US-STRATEGY-CODE-INSPECTION — Audit strategy scripts for lookahead bias and leakage
 
 Part: skills — Universal Skills
 
@@ -36,14 +36,14 @@ The workflow must return a verdict for every finding in the information leakage 
 
 ## Requirements
 
-- **FR-001**: The workflow invokes five steps across four specialist agents. Rows: `US-STRATEGY-CODE-REVIEW-R001`, `US-STRATEGY-CODE-REVIEW-R001.1` to `.5`.
-- **FR-002**: The workflow enforces per-finding verdicts. Rows: `US-STRATEGY-CODE-REVIEW-R002`.
-- **FR-003**: The workflow persists results to the KG. Rows: `US-STRATEGY-CODE-REVIEW-R003`.
+- **FR-001**: The workflow invokes five steps across four specialist agents. Rows: `US-STRATEGY-CODE-INSPECTION-R001`, `US-STRATEGY-CODE-INSPECTION-R001.1` to `.5`.
+- **FR-002**: The workflow enforces per-finding verdicts. Rows: `US-STRATEGY-CODE-INSPECTION-R002`.
+- **FR-003**: The workflow persists results to the KG. Rows: `US-STRATEGY-CODE-INSPECTION-R003`.
 
 ## Success Criteria
 
-- **SC-001**: The workflow parses, audits, tests, compiles, and persists. Rows: `US-STRATEGY-CODE-REVIEW-R001.1` through `.5`.
-- **SC-002**: Every finding has a verdict. Rows: `US-STRATEGY-CODE-REVIEW-R002`.
+- **SC-001**: The workflow parses, audits, tests, compiles, and persists. Rows: `US-STRATEGY-CODE-INSPECTION-R001.1` through `.5`.
+- **SC-002**: Every finding has a verdict. Rows: `US-STRATEGY-CODE-INSPECTION-R002`.
 
 ## Assumptions
 

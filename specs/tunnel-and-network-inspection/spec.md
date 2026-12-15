@@ -1,4 +1,4 @@
-# US-TUNNEL-AND-NETWORK-AUDIT — Audit SSH tunnels, network connectivity, and interface status
+# US-TUNNEL-AND-NETWORK-INSPECTION — Audit SSH tunnels, network connectivity, and interface status
 
 Part: skills — Universal Skills
 
@@ -28,14 +28,14 @@ An infrastructure operator needs to audit active SSH tunnels and network connect
 
 ## Requirements
 
-- **FR-001**: The workflow invokes three audit groups: discovery, deployment, verification. Rows: `US-TUNNEL-AND-NETWORK-AUDIT-R001`, `US-TUNNEL-AND-NETWORK-AUDIT-R001.1` to `.3`.
-- **FR-002**: The workflow enforces parallel specialist agent execution. Rows: `US-TUNNEL-AND-NETWORK-AUDIT-R002`.
-- **FR-003**: The workflow audits SSH tunnels and network interfaces. Rows: `US-TUNNEL-AND-NETWORK-AUDIT-R003`.
+- **FR-001**: The workflow invokes three audit groups: discovery, deployment, verification. Rows: `US-TUNNEL-AND-NETWORK-INSPECTION-R001`, `US-TUNNEL-AND-NETWORK-INSPECTION-R001.1` to `.3`.
+- **FR-002**: The workflow enforces parallel specialist agent execution. Rows: `US-TUNNEL-AND-NETWORK-INSPECTION-R002`.
+- **FR-003**: The workflow audits SSH tunnels and network interfaces. Rows: `US-TUNNEL-AND-NETWORK-INSPECTION-R003`.
 
 ## Success Criteria
 
-- **SC-001**: The workflow audits tunnels, connectivity, and interfaces. Rows: `US-TUNNEL-AND-NETWORK-AUDIT-R001.1` through `.3`.
-- **SC-002**: Parallel specialist agent execution is enforced. Rows: `US-TUNNEL-AND-NETWORK-AUDIT-R002`.
+- **SC-001**: The workflow audits tunnels, connectivity, and interfaces. Rows: `US-TUNNEL-AND-NETWORK-INSPECTION-R001.1` through `.3`.
+- **SC-002**: Parallel specialist agent execution is enforced. Rows: `US-TUNNEL-AND-NETWORK-INSPECTION-R002`.
 
 ## Assumptions
 

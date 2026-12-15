@@ -1,4 +1,4 @@
-# US-CONTAINER-FLEET-AUDIT — Fleet-wide Docker Compose/Swarm drift audit report
+# US-CONTAINER-FLEET-INSPECTION — Fleet-wide Docker Compose/Swarm drift audit report
 
 Part: skills — Universal Skills
 
@@ -28,14 +28,14 @@ An infra-health-orchestrator needs to detect drift between the fleet's running D
 
 ## Requirements
 
-- **FR-001**: The workflow invokes three steps across two atomic skills in sequential mode. Rows: `US-CONTAINER-FLEET-AUDIT-R001`, `US-CONTAINER-FLEET-AUDIT-R001.1` to `.3`.
-- **FR-002**: The workflow enforces read-only: no redeploy. Rows: `US-CONTAINER-FLEET-AUDIT-R002`.
-- **FR-003**: The workflow verifies drift_report covers every selected stack. Rows: `US-CONTAINER-FLEET-AUDIT-R003`.
+- **FR-001**: The workflow invokes three steps across two atomic skills in sequential mode. Rows: `US-CONTAINER-FLEET-INSPECTION-R001`, `US-CONTAINER-FLEET-INSPECTION-R001.1` to `.3`.
+- **FR-002**: The workflow enforces read-only: no redeploy. Rows: `US-CONTAINER-FLEET-INSPECTION-R002`.
+- **FR-003**: The workflow verifies drift_report covers every selected stack. Rows: `US-CONTAINER-FLEET-INSPECTION-R003`.
 
 ## Success Criteria
 
-- **SC-001**: The workflow collects, compares drift, and renders report. Rows: `US-CONTAINER-FLEET-AUDIT-R001.1` through `.3`.
-- **SC-002**: Read-only enforcement: no redeploy. Rows: `US-CONTAINER-FLEET-AUDIT-R002`.
+- **SC-001**: The workflow collects, compares drift, and renders report. Rows: `US-CONTAINER-FLEET-INSPECTION-R001.1` through `.3`.
+- **SC-002**: Read-only enforcement: no redeploy. Rows: `US-CONTAINER-FLEET-INSPECTION-R002`.
 
 ## Assumptions
 
