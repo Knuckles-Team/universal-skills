@@ -205,3 +205,34 @@ This repository owns the specs with the ID prefix `US`.
 - [`US-ROTATE-FLEET-PASSWORDS`](rotate-fleet-passwords/spec.md) — Set unified OS-account password across fleet.
 - [`US-RUSTDESK-CLIENT`](rustdesk-client/spec.md) — Install and configure RustDesk remote desktop client.
 - [`US-SALES-TAX-PREPARATION`](sales-tax-preparation/spec.md) — Compute taxable sales and prepare return worksheets without filing.
+
+- [`US-SDD-IMPLEMENTER`](sdd-implementer/spec.md) — Implement verified spec-kit tasks.
+- [`US-SECOND-BRAIN-SYNC`](second-brain-sync/spec.md) — Ingest personal corpus into the Knowledge Graph with provenance.
+- [`US-SECURITY-SCAN`](security-scan/spec.md) — Run automated security scanning across codebases.
+- [`US-SECURITY-SENTINEL`](security-sentinel/spec.md) — Review vulnerabilities, scan for secrets, review access grants.
+- [`US-SECURITY-TOOLS`](security-tools/spec.md) — Analyze Sentry errors, ownership, threat models.
+- [`US-SECURITY-TOOLS-SECURITY-THREAT-MODEL`](security-tools-security-threat-model/spec.md) — Repository-grounded threat modeling.
+- [`US-SENTIMENT-ALPHA-PIPELINE`](sentiment-alpha-pipeline/spec.md) — Crawl news/social sentiment and backtest alpha signal.
+- [`US-SENTIMENT-ALPHA-PROJECT`](sentiment-alpha-project/spec.md) — Build sentiment alpha portfolio project with FinBERT.
+- [`US-SERVICE-DEPENDENCY-MAP`](service-dependency-map/spec.md) — Map full service dependency chain to KG.
+- [`US-SERVICE-DEPLOYMENT-ORCHESTRATOR`](service-deployment-orchestrator/spec.md) — Deploy containerized service end-to-end.
+- [`US-SERVICE-OBSERVABILITY-PROVISIONER`](service-observability-provisioner/spec.md) — Wire new services into LGTM observability stack.
+- [`US-SERVICENOW-CHANGE-TRACKER`](servicenow-change-tracker/spec.md) — Fetch and inspect active ServiceNow Change Requests.
+- [`US-SERVICENOW-INCIDENT-TRACKER`](servicenow-incident-tracker/spec.md) — Fetch and inspect active ServiceNow incidents.
+- [`US-SERVICENOW-TRM-TRACKER`](servicenow-trm-tracker/spec.md) — Fetch and inspect active ServiceNow TRM Requests.
+- [`US-SESSION-HANDOFF`](session-handoff/spec.md) — Create and restore comprehensive context handoff documents.
+- [`US-SKILL-BUILDER`](skill-builder/spec.md) — Scaffold and package one atomic skill in the universal-skills catalog.
+- [`US-SKILL-CATALOG-AUDITOR`](skill-catalog-auditor/spec.md) — Audit a skill catalog for quality and integrity.
+- [`US-SKILL-EVAL-AUTHOR`](skill-eval-author/spec.md) — Author an eval suite for a skill.
+- [`US-SKILL-FRICTION`](skill-friction/spec.md) — File friction reports about misleading skills.
+- [`US-SKILL-WORKFLOW-BUILDER`](skill-workflow-builder/spec.md) — Scaffold and validate dual-mode workflow with DAG.
+- [`US-SLIDESHOW`](slideshow/spec.md) — Build HyperFrames presentations with slides, fragments, hotspots, speaker notes.
+- [`US-SLIPPAGE-ANALYSIS`](slippage-analysis/spec.md) — Paper-trade strategy and capture slippage report.
+- [`US-SMART-HOME-AUTOMATION`](smart-home-automation-orchestrator/spec.md) — Interact with Home Assistant for device state and automation.
+- [`US-SOCIAL-MEDIA-CAMPAIGN`](social-media-campaign/spec.md) — Draft social post copy and render visual assets.
+- [`US-SOCIAL-MEDIA-INFLUENCER`](social-media-influencer/spec.md) — Manage live stream broadcast and audience engagement.
+- [`US-SPECKIT-CHECKLIST`](speckit-checklist/spec.md) — Generate custom requirements quality checklists.
+- [`US-SPECKIT-CLARIFY`](speckit-clarify/spec.md) — Identify underspecified areas in feature specs.
+- [`US-SPECKIT-IMPLEMENT`](speckit-implement/spec.md) — Implement and land spec-kit work.
+- [`US-SPECKIT-PLAN`](speckit-plan/spec.md) — Create plan.md for a feature.
+- [`US-SSH-BOOTSTRAP`](ssh-bootstrap/spec.md) — Set up SSH access on a single host.
