@@ -47,3 +47,36 @@ This repository owns the specs with the ID prefix `US`.
 - [`US-COMPARATIVE-ANALYSIS-WORKFLOW`](comparative-analysis-workflow/spec.md) — Parallel comparative analysis and innovation extraction.
 - [`US-COMPLIANCE-CALENDAR`](compliance-calendar/spec.md) — Track compliance obligations with recurrence, reminders, and evidence.
 - [`US-CONFLUENCE-KNOWLEDGE-INGESTER`](confluence-knowledge-ingester/spec.md) — Fetch Confluence pages and ingest into KG.
+
+- [`US-CONSTITUTION-GENERATOR`](charter-generator/spec.md) — Create or update project constitution.md.
+- [`US-CONTAINER-FLEET-INSPECTION`](container-fleet-inspection/spec.md) — Fleet-wide Docker Compose/Swarm drift audit report.
+- [`US-CONTAINER-HEALTH-CHECK`](container-health-check/spec.md) — Full Docker infrastructure health assessment.
+- [`US-CONTENT-DRAFT-WRITER`](content-draft-writer/spec.md) — Write a complete first draft from an approved outline with claim-to-source traceability.
+- [`US-CONTENT-OUTLINE-BUILDER`](content-outline-builder/spec.md) — Create a structured, evidence-aware content outline.
+- [`US-CONTRACT-ANALYSIS`](contract-analysis/spec.md) — Automated contract analysis pipeline.
+- [`US-COPY-EDITOR`](copy-editor/spec.md) — Edit a draft for clarity, coherence, grammar, and style.
+- [`US-CREATIVE-MEDIA`](creative-media/spec.md) — Create and manipulate animated GIFs, videos, image conversions.
+- [`US-CROSS-ASSET-CORRELATION`](cross-asset-correlation/spec.md) — Collect multi-ticker price data and construct correlation matrices.
+- [`US-CUSTOMER-CARE-TRIAGE`](customer-care-triage/spec.md) — Classify, draft replies, and escalate customer messages.
+- [`US-DATA-DICTIONARY-BUILDER`](data-dictionary-builder/spec.md) — Create a data dictionary from schema, owner notes, and governance.
+- [`US-DATA-QUALITY-AUDITOR`](data-quality-auditor/spec.md) — Validate data against a JSON rule set and emit pass/fail report.
+- [`US-DATABASE-ENVIRONMENT-SETUP`](database-environment-setup/spec.md) — Provision the graph store and Postgres environment.
+- [`US-DATABASE-TOOLS`](database-tools/spec.md) — Connect to, query, and manage SQL databases.
+- [`US-DATASET-PROFILER`](dataset-profiler/spec.md) — Produce read-only structural and statistical profile of data.
+- [`US-DATASET-READINESS-ASSESSMENT`](dataset-readiness-assessment/spec.md) — Profile, validate, and produce a data dictionary.
+- [`US-DEPENDENCY-MODERNIZER`](dependency-modernizer/spec.md) — Bump PyPI dependencies in pyproject.toml.
+- [`US-DEPLOY-OBSERVABILITY-STACK`](deploy-observability-stack/spec.md) — Deploy Prometheus, Grafana, and Loki.
+- [`US-DEPLOY-PLATFORM-STACK`](deploy-platform-stack/spec.md) — Deploy infrastructure platform via Portainer.
+- [`US-DEPLOYMENT-PLANNER`](deployment-planner/spec.md) — Service placement and deployment blueprints.
+- [`US-DEVELOPER-UTILITIES`](developer-utilities/spec.md) — Consolidated developer utilities: formatting, conversion, generation, crypto, networking.
+- [`US-DIAGNOSE`](diagnose/spec.md) — Disciplined diagnosis loop for hard bugs and performance regressions.
+- [`US-DIETICIAN-AND-CHEF`](dietician-and-chef/spec.md) — Generate meal plans and shopping lists with Mealie.
+- [`US-DISK-SPACE-REMEDIATION`](disk-space-remediation/spec.md) — Sample resource utilization and safely reclaim disk space.
+- [`US-DOCKER-COMPOSE-DRIFT`](docker-compose-drift/spec.md) — Detect drift and redeploy after operator confirmation.
+- [`US-DOCKER-COMPOSE-DRIFT-DETECTOR`](docker-compose-drift-detector/spec.md) — Detect Docker Compose/Swarm configuration drift.
+- [`US-DOCKER-COMPOSE-OPERATOR`](docker-compose-operator/spec.md) — Deploy and monitor Docker Compose/Swarm stacks.
+- [`US-DOCUMENT-CONVERTER`](document-converter/spec.md) — Bulk convert office documents (.doc, .docx, .pdf) to Markdown.
+- [`US-DOCUMENT-TOOLS`](document-tools/spec.md) — Read, edit, analyze, or create PDF, spreadsheet, Word, PowerPoint, and Markdown.
+- [`US-EBOOK-COMPILER`](ebook-compiler/spec.md) — Multi-chapter manuscript drafting and compilation.
+
+- [`US-SPECKIT-CONSTITUTION`](speckit-charter/spec.md) — Create or update project constitution.
