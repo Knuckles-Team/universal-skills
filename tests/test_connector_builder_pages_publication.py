@@ -108,6 +108,7 @@ def provision(remote):
     return pages.provision(remote, REPOSITORY, REPOSITORY_ID, remote.branch, HEAD)
 
 
+# spec: US-CONNECTOR-BUILDER-R018
 def test_absent_pages_created_once_then_rechecks_branch_without_dispatch():
     remote = PagesAPI(branch="release/docs")
     result = provision(remote)
@@ -259,6 +260,7 @@ def test_existing_incompatible_or_malformed_pages_is_preserved(site):
     assert remote.writes == []
 
 
+# spec: US-CONNECTOR-BUILDER-R018
 @pytest.mark.parametrize(
     "workflow", [None, {}, {"state": "disabled_manually"}, {"state": "deleted"}]
 )
@@ -405,6 +407,7 @@ def test_publication_defaults_private_and_only_public_provisions_attested_tree(
     assert calls == ([REPOSITORY] if visibility == "public" else [])
 
 
+# spec: US-CONNECTOR-BUILDER-R018
 @pytest.mark.parametrize(
     "missing", [".github/workflows/connector.yml", "mkdocs.yml", "docs/index.md"]
 )
@@ -473,6 +476,7 @@ def test_private_publication_does_not_require_pages_assets(tmp_path, monkeypatch
     assert not any("/pages" in route for route, _, _, _ in remote.calls)
 
 
+# spec: US-CONNECTOR-BUILDER-R018
 def test_public_publication_uses_shared_pages_helper_after_tree_readback(
     public_source, monkeypatch
 ):

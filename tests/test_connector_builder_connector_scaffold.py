@@ -135,6 +135,7 @@ def connector(tmp_path_factory) -> Path:
 
 
 # spec: US-CONNECTOR-BUILDER-R011.1
+# spec: US-CONNECTOR-BUILDER-R016.4
 def test_scaffold_emits_exactly_the_minimal_tree(connector):
     files = set(_files(connector))
     assert files == EXPECTED
