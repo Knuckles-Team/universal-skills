@@ -236,3 +236,34 @@ This repository owns the specs with the ID prefix `US`.
 - [`US-SPECKIT-IMPLEMENT`](speckit-implement/spec.md) — Implement and land spec-kit work.
 - [`US-SPECKIT-PLAN`](speckit-plan/spec.md) — Create plan.md for a feature.
 - [`US-SSH-BOOTSTRAP`](ssh-bootstrap/spec.md) — Set up SSH access on a single host.
+
+- [`US-SSH-BOOTSTRAP-WORKFLOW`](ssh-bootstrap-workflow/spec.md) — Interactive SSH key bootstrap for new infrastructure hosts.
+- [`US-SSL-CERTIFICATE-SWEEP`](ssl-certificate-sweep/spec.md) — TLS certificate expiry sweep and report.
+- [`US-SSL-EXPIRY-CHECKER`](ssl-expiry-checker/spec.md) — Check SSL/TLS certificate expiration and security grades.
+- [`US-STRATEGY-CODE-INSPECTION`](strategy-code-inspection/spec.md) — Audit strategy scripts for lookahead bias and leakage.
+- [`US-STRATEGY-EXPORT`](strategy-export/spec.md) — Validate, export, deploy, and publish a strategy.
+- [`US-STRATEGY-HYPOTHESIS-TO-LIVE`](strategy-hypothesis-to-live/spec.md) — Roll strategy from hypothesis through paper trade to live.
+- [`US-STRATEGY-LIFECYCLE`](strategy-lifecycle/spec.md) — Master strategy pipeline: Hypothesis → Debate → Backtest → Paper → Live.
+- [`US-STRATEGY-TOURNAMENT`](strategy-tournament/spec.md) — Concurrent backtest 10 strategies and select top models.
+- [`US-STYLE-SAMPLING`](style-sampling/spec.md) — Make a new episode in a proven video style.
+- [`US-SYSTEM-OBSERVABILITY-SWEEP`](system-observability-sweep/spec.md) — Cross-system health and resource check.
+- [`US-SYSTEM-TOOLS`](system-tools/spec.md) — Screenshots, webcam photos, Bluetooth, remote tmux sessions.
+- [`US-SYSTEMS-ISSUE-TROUBLESHOOTER`](systems-issue-troubleshooter/spec.md) — Inspect logs, find zombie/hung processes, disk shortages, and remediate.
+- [`US-TAX-LOT-OPTIMIZATION`](tax-lot-optimization/spec.md) — Parse lot ledger and harvest tax losses.
+- [`US-TDD-METHODOLOGY`](tdd-methodology/spec.md) — Test-Driven Development methodology.
+- [`US-TELEMETRY-INGESTION`](telemetry-ingestion/spec.md) — Extract traces from the agent-tracing service and ingest into KG.
+- [`US-THEME-FACTORY`](theme-factory/spec.md) — Generate design themes and token systems.
+- [`US-TRADE-JOURNAL-ANALYSIS`](trade-journal-analysis/spec.md) — Paper-trade and profile the execution log.
+- [`US-TRADING-DEBATE`](trading-debate/spec.md) — Run multi-agent debate to vet financial trading hypotheses.
+- [`US-TRADING-SIGNAL-FUSION`](trading-signal-fusion/spec.md) — Swarm-debate signal fusion and backtest.
+- [`US-TRAIN-MODEL`](train-model/spec.md) — Agent-driven LLM training workflow: curate, train, align, evaluate, register.
+- [`US-TUNNEL-AND-NETWORK-INSPECTION`](tunnel-and-network-inspection/spec.md) — Audit SSH tunnels, network connectivity, and interface status.
+- [`US-UNATTENDED-LOOP-DRIVER`](unattended-loop-driver/spec.md) — Run the agent harness unattended behind a permission fence.
+- [`US-UNIFIED-TASK-TRACKER`](unified-task-tracker/spec.md) — Unified task dashboard across Jira and Plane.
+- [`US-UNIFIED-TICKET-FETCHER`](unified-ticket-fetcher/spec.md) — Connect to Jira, Plane, and ServiceNow, aggregate assigned tickets.
+- [`US-UNIVERSAL-INSTALLER`](universal-installer/spec.md) — Install and wire the fleet contribution surface into an agent tool.
+- [`US-UPTIME-SELF-HEALER`](uptime-self-healer/spec.md) — Detect down services in Uptime Kuma and automatically restore them.
+- [`US-USER-RESEARCH`](user-research/spec.md) — Conduct user discovery, qualitative research, and persona development.
+- [`US-VIDEO-CONTENT-PIPELINE`](video-content-pipeline/spec.md) — Draft video script and produce edited video asset.
+- [`US-VOICE-MESSAGE-TRANSCRIBER`](voice-message-transcriber/spec.md) — Detect, transcribe, and prepare voice notes.
+- [`US-VOLATILITY-FORECAST-PROJECT`](volatility-forecast-project/spec.md) — Build GARCH volatility forecasting portfolio project.
