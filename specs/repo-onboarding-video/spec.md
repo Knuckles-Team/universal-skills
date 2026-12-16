@@ -1,5 +1,8 @@
 # US-VIDEO — Repo onboarding video
 
+Component: Repository documentation and onboarding
+Part: skills.video — Repository video
+
 Owner: universal-skills. Cross-repo IDs: PIPE-PAGES-R071 (the video hosting rule that publishes this source as release assets).
 
 ## User Scenarios & Testing
