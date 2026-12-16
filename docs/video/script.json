@@ -1,0 +1,47 @@
+{
+  "topic": "Universal Skills repository onboarding video",
+  "voice": "af_heart",
+  "speed": 165,
+  "sentences": [
+    {
+      "beat": "hook",
+      "source": "README.md",
+      "text": "Universal Skills is a portable catalog of agent capabilities."
+    },
+    {
+      "beat": "what",
+      "source": "README.md",
+      "text": "It carries dependency-ordered skill workflows and Claude-compatible SKILL.md discovery."
+    },
+    {
+      "beat": "what",
+      "source": "README.md",
+      "text": "Atomic skills hold one capability; workflows are pure DAGs over them."
+    },
+    {
+      "beat": "use",
+      "source": "README.md",
+      "text": "Twelve domains cover development, infrastructure, finance, research, product, creative and more."
+    },
+    {
+      "beat": "connect",
+      "source": "README.md",
+      "text": "The meristem provider ecosystem reads the same catalog."
+    },
+    {
+      "beat": "start",
+      "source": "README.md",
+      "text": "Start with one install: pip install universal-skills."
+    },
+    {
+      "beat": "start",
+      "source": "README.md",
+      "text": "Then deploy discovered skills: install-skills --all-detected --symlink."
+    },
+    {
+      "beat": "callback",
+      "source": "README.md",
+      "text": "One catalog. Every capability. Discovered where your agent works."
+    }
+  ]
+}
