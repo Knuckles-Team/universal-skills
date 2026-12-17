@@ -6,6 +6,8 @@ Pure functions over small fixtures; no browser, voice engine or network.
 # spec: US-EXPLAINER-VIDEO-R032
 # spec: US-EXPLAINER-VIDEO-R033
 # spec: US-EXPLAINER-VIDEO-R034
+# spec: US-EXPLAINER-VIDEO-R035
+# spec: US-EXPLAINER-VIDEO-R036
 
 from __future__ import annotations
 
@@ -125,3 +127,73 @@ def test_the_scene_page_is_one_template_with_the_probe_contract() -> None:
     for needle in ("window.renderAtTime", "window.__probe", "window.__ASSETS_READY", 'id="caption"'):
         assert needle in page
     assert "fetch(" not in page  # no remote reads: the page paints from its embedded storyboard
+
+
+# ----------------------------------------------------- publisher, install, story
+
+publish = _load("video_publish")
+driver = _load("repo_video")
+
+
+class _Resp:
+    def __init__(self, status):
+        self.status = status
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def test_the_publisher_fills_the_block_only_when_the_asset_answers(tmp_path: Path) -> None:
+    repo = tmp_path / "r"
+    repo.mkdir()
+    (repo / "README.md").write_text("# r\n\n<!-- video:start -->\n<!-- video:end -->\n\ntext\n", encoding="utf-8")
+    registry = tmp_path / "ecosystem.json"
+    registry.write_text('{"connectors": [{"name": "r", "repo": "o/r"}]}', encoding="utf-8")
+
+    held = publish.publish(repo, "o/r", "video-0.1.0", registry, opener=lambda req, timeout: (_ for _ in ()).throw(OSError("404")))
+    assert held["published"] is False and held["url"] is None
+    assert "releases/download" not in (repo / "README.md").read_text(encoding="utf-8")
+
+    live = publish.publish(repo, "o/r", "video-0.1.0", registry, opener=lambda req, timeout: _Resp(206))
+    text = (repo / "README.md").read_text(encoding="utf-8")
+    assert live["published"] and "o/r/releases/download/video-0.1.0/final.mp4" in text
+    assert live["registry_entries"] == 1 and "video_url" in registry.read_text(encoding="utf-8")
+
+    again = publish.publish(repo, "o/r", "video-0.1.0", registry, opener=lambda req, timeout: (_ for _ in ()).throw(OSError("gone")))
+    assert again["published"] is False
+    assert "releases/download" not in (repo / "README.md").read_text(encoding="utf-8")
+    assert "video_url" not in registry.read_text(encoding="utf-8")
+
+
+def test_the_publisher_refuses_a_readme_without_the_block(tmp_path: Path) -> None:
+    with pytest.raises(publish.PublishError):
+        publish.fill_block("# no block here\n", "https://example.org/x")
+
+
+def test_install_path_refuses_a_documented_line_that_differs_and_missing_tools() -> None:
+    assert driver.install_findings("pip install a", "pip install a", {"t1"}, {"t1", "t2"}) == []
+    differ = driver.install_findings("pip install git+https://x/a", "pip install a", set(), None)
+    assert differ and "documents" in differ[0]
+    missing = driver.install_findings("pip install a", "pip install a", {"t1", "t9"}, {"t1"})
+    assert missing and "t9" in missing[0]
+
+
+def test_the_readme_install_line_is_read_from_the_shell_block(tmp_path: Path) -> None:
+    (tmp_path / "README.md").write_text("# x\n\n```bash\npip install demo-pkg\ndemo --serve\n```\n", encoding="utf-8")
+    assert driver.readme_install(tmp_path) == "pip install demo-pkg"
+
+
+def test_the_one_optional_story_file_is_read_from_yaml_or_json(tmp_path: Path) -> None:
+    body = {"name": "x", "sentences": [{"id": "p1", "scene": "problem", "text": "One."}], "scenes": {"problem": {}}}
+    import json
+
+    (tmp_path / "video.yml").write_text("name: x\nsentences:\n- {id: p1, scene: problem, text: One.}\nscenes:\n  problem: {}\n", encoding="utf-8")
+    (tmp_path / "video.json").write_text(json.dumps(body), encoding="utf-8")
+    assert driver.load_story(tmp_path / "video.yml")["sentences"][0]["id"] == "p1"
+    assert driver.load_story(tmp_path / "video.json") == body
+    (tmp_path / "bad.yml").write_text("name: x\n", encoding="utf-8")
+    with pytest.raises(driver.BuildError):
+        driver.load_story(tmp_path / "bad.yml")

@@ -127,6 +127,10 @@ def fact_values(facts: dict, demo: dict, story: dict | None = None) -> dict:
         v["call_start"] = str(args0.get("start", ""))
         v["call_end"] = str(args0.get("end", ""))
     v["install_source"] = (story or {}).get("install_source") or v["package"]
+    res = ((story or {}).get("scenes", {}).get("task", {}) or {}).get("result", {})
+    if res.get("kind") == "timeseries_table" and demo.get("calls"):
+        na = next_high(demo, res)
+        v.update(asked_time=na["asked"], answer_time=na["time"], answer_height=na["height_words"])
     n_checks = len((demo.get("json") or {}).get("checks", []))
     v["check_count"] = str(n_checks)
     v["check_count_words"] = NUM_WORDS[n_checks] if n_checks < len(NUM_WORDS) else str(n_checks)
@@ -185,6 +189,19 @@ def synthesize(sentences: list[dict], out_dir: Path, model_dir: Path, voice: str
 
 
 # -------------------------------------------------------------- storyboard
+
+def next_high(demo: dict, r: dict) -> dict:
+    """The answer to 'when is the next high tide', relative to the time the question is asked (the call's start)."""
+    call = next(c for c in demo["calls"] if c["tool"] == r["rows_tool"])
+    data = call["result"]; tz = jpath(data, r["tz"])
+    t0 = datetime.fromisoformat(call["arguments"]["start"].replace("Z", "+00:00"))
+    for e in jpath(data, r["rows_from"]):
+        if e[r["high_key"]] and datetime.fromisoformat(e["time"].replace("Z", "+00:00")) >= t0:
+            lvl = e[r["value_key"]]
+            return {"asked": tz_fmt(call["arguments"]["start"], tz).split(", ")[1], "time": tz_fmt(e["time"], tz).split(", ")[1],
+                    "height_words": f"{lvl:.1f} metres", "height_short": f"{lvl:.1f} m"}
+    raise BuildError("NO_ANSWER: the captured run holds no high tide after the time of asking")
+
 
 def tz_fmt(iso: str, tz: str) -> str:
     d = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(ZoneInfo(tz))
@@ -302,7 +319,7 @@ def build_result(r: dict, demo: dict, A) -> dict:
         tz = jpath(data, r["tz"])
         rows = []
         for i, e in enumerate(jpath(data, r["rows_from"])[: r.get("max_rows", 4)]):
-            rows.append({"label": e[r["label_key"]], "high": bool(e[r["high_key"]]), "when": tz_fmt(e["time"], tz), "level": f"{e[r['value_key']]:.1f} m", "t": A(r["at"], r.get("off", 0.0) + 0.25 * i + 0.2)})
+            rows.append({"label": e[r["label_key"]], "high": bool(e[r["high_key"]]), "when": tz_fmt(e["time"], tz), "level": f"{e[r['value_key']]:.1f} m", "t": A(r["at"], r.get("off", 0.0) + 1.6 + 0.25 * i)})
         series = next(c for c in demo["calls"] if c["tool"] == r["series_tool"])["result"]
         pts = jpath(series, r["series_from"])
         times = [datetime.fromisoformat(p["time"].replace("Z", "+00:00")).timestamp() for p in pts]
@@ -318,7 +335,9 @@ def build_result(r: dict, demo: dict, A) -> dict:
         meta = f"{station} - metres above chart datum"
         ax0 = tz_fmt(datetime.fromtimestamp(lo_t, ZoneInfo("UTC")).isoformat(), tz).split(", ")[0]
         ax1 = tz_fmt(datetime.fromtimestamp(hi_t, ZoneInfo("UTC")).isoformat(), tz).split(", ")[0]
-        return {"kind": "tide", "rows": rows, "curve": {"pts": curve, "axis0": ax0, "axis1": ax1}, "marks": marks, "chart_t": A(r["chart_at"], r.get("chart_off", 0.0)), "meta": meta, "meta_t": A(r["meta_at"], r.get("meta_off", 0.0))}
+        na = next_high(demo, r)
+        answer = {"text": f"Next high tide: {na['time']}, {na['height_short']}", "t": A(r["at"], r.get("off", 0.0))}
+        return {"kind": "tide", "answer": answer, "rows": rows, "curve": {"pts": curve, "axis0": ax0, "axis1": ax1}, "marks": marks, "chart_t": A(r["chart_at"], r.get("chart_off", 0.0)), "meta": meta, "meta_t": A(r["meta_at"], r.get("meta_off", 0.0))}
     if kind == "terminal":
         out = demo["stdout"].rstrip("\n").split("\n")
         lines = [{"text": ln, "t0": A(r["at"], r.get("off", 0.0) + 0.45 * i), "t1": A(r["at"], r.get("off", 0.0) + 0.45 * i + 0.4)} for i, ln in enumerate(out)]
@@ -497,6 +516,52 @@ def contact_sheet(out_dir: Path, sb: dict, rr: dict) -> Path:
 
 # -------------------------------------------------------------------- main
 
+def load_story(path: Path) -> dict:
+    """The story file: JSON, or the one optional `docs/video.yml` of a repository."""
+    text = path.read_text(encoding="utf-8")
+    if path.suffix in (".yml", ".yaml"):
+        try:
+            import yaml
+        except ImportError as exc:  # pragma: no cover - environment
+            raise BuildError("MISSING_YAML: reading docs/video.yml needs PyYAML") from exc
+        data = yaml.safe_load(text)
+    else:
+        data = json.loads(text)
+    if not isinstance(data, dict) or "sentences" not in data or "scenes" not in data:
+        raise BuildError(f"BAD_STORY: {path} must hold `sentences` and `scenes`")
+    return data
+
+
+def readme_install(repo: Path) -> str | None:
+    """The install line the README documents (first pip or uv tool install in a shell block)."""
+    readme = repo / "README.md"
+    if not readme.is_file():
+        return None
+    m = re.search(r"```(?:bash|sh)\n(pip install [^\n]+|uv tool install [^\n]+)\n", readme.read_text())
+    return m.group(1).strip() if m else None
+
+
+def install_findings(displayed: str, readme_line: str | None, shown_tools: set[str], installed_tools: set[str] | None) -> list[str]:
+    """INSTALL_PATH: the install shown must be the documented one and must give the tools shown."""
+    out = []
+    if readme_line and " ".join(readme_line.split()) != " ".join(displayed.split()):
+        out.append(f"the video installs with `{displayed}` but the README documents `{readme_line}`")
+    if installed_tools is not None and shown_tools - installed_tools:
+        missing = ", ".join(sorted(shown_tools - installed_tools)[:4])
+        out.append(f"the displayed install does not provide tools the video relies on ({missing})")
+    return out
+
+
+def installed_tool_set(displayed: str, serve: list[str], work: Path, runner=subprocess.run) -> set[str]:
+    """Run the displayed install in a fresh environment, start the server it installs and list its tools."""
+    venv = work / "venv"
+    runner([sys.executable, "-m", "venv", str(venv)], check=True)
+    bindir = venv / "bin"
+    runner([str(bindir / "pip"), "install", "-q", *displayed.split()[2:]], check=True)
+    tools = list_tools(str(bindir / serve[0]), serve[1:], {})
+    return {t["name"] for t in tools}
+
+
 def tokens_from(pkg: Path) -> dict:
     tokens = {}
     in_root = False
@@ -526,8 +591,11 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("facts"); f.add_argument("--repo", required=True); f.add_argument("--mcp"); f.add_argument("--arg", action="append", default=[]); f.add_argument("--out", required=True)
     b = sub.add_parser("build")
-    for a in ("--story", "--demo", "--facts", "--tokens-dir", "--icons-dir", "--out-dir", "--model-dir"):
+    for a in ("--demo", "--facts", "--tokens-dir", "--icons-dir", "--out-dir", "--model-dir"):
         b.add_argument(a, required=True)
+    b.add_argument("--story", help="story file (.json or .yml); default is <repo>/docs/video.yml")
+    b.add_argument("--repo", help="the repository: its README install line is compared with the one shown")
+    b.add_argument("--check-install", action="store_true", help="run the displayed install in a fresh environment and compare its tools")
     b.add_argument("--voice", default="af_heart"); b.add_argument("--speed", type=float, default=1.05); b.add_argument("--jobs", type=int, default=8)
     b.add_argument("--text-only", action="store_true", help="run the text gates and stop")
     args = ap.parse_args(argv)
@@ -537,7 +605,11 @@ def main(argv=None) -> int:
         print(f"facts: {len(facts.get('tools', []))} tools, install {facts.get('install')!r}")
         return 0
     out = Path(args.out_dir); out.mkdir(parents=True, exist_ok=True)
-    story = json.loads(Path(args.story).read_text())
+    story_path = Path(args.story) if args.story else (Path(args.repo) / "docs" / "video.yml" if args.repo else None)
+    if story_path is None or not story_path.is_file():
+        print("error: NO_STORY: give --story or a repository with docs/video.yml", file=sys.stderr)
+        return 2
+    story = load_story(story_path)
     demo = json.loads(Path(args.demo).read_text())
     facts = json.loads(Path(args.facts).read_text())
     values = fact_values(facts, demo, story)
@@ -550,6 +622,9 @@ def main(argv=None) -> int:
     allowed_numbers |= {len((demo.get("json") or {}).get("checks", []))} - {0}
     allowed_numbers |= {int(x) for x in demo_numbers(demo) if x == int(x)}
     allowed_numbers |= {int(x) for x in story.get("numbers", [])}
+    allowed_numbers |= {int(x) for k in ("asked_time", "answer_time", "answer_height") for x in re.findall(r"\d+", str(values.get(k, "")))}
+    demo.setdefault("numbers_float", [])
+    demo["numbers_float"] += [float(x) for k in ("answer_height",) for x in re.findall(r"\d+\.?\d*", str(values.get(k, "")))]
     facts_for_gate = {"numbers": allowed_numbers, "tools": {t["name"] for t in facts.get("tools", [])},
                       "urls": story.get("urls", []), "numbers_float": demo_numbers(demo)}
     run_src = " ".join((demo.get("script", "") + " " + " ".join(demo.get("commands", []))).split())
@@ -573,6 +648,19 @@ def main(argv=None) -> int:
         for d in dead:
             print(f"REFUSED DEAD_LINK: {d}", file=sys.stderr)
         return 2
+    start_cmds = [c["text"] for c in story["scenes"].get("start", {}).get("commands", [])]
+    displayed = next((c for c in start_cmds if c.startswith(("pip install", "uv tool install"))), None)
+    if displayed and args.repo:
+        problems = install_findings(displayed, readme_install(Path(args.repo)), set(), None)
+        if args.check_install and displayed.startswith("pip install") and len(start_cmds) > 1:
+            import tempfile
+            with tempfile.TemporaryDirectory() as td:
+                got = installed_tool_set(displayed, start_cmds[-1].split(), Path(td))
+            problems = install_findings(displayed, readme_install(Path(args.repo)), {t["name"] for t in facts.get("tools", [])}, got)
+        for pr in problems:
+            print(f"REFUSED INSTALL_PATH: {pr}", file=sys.stderr)
+        if problems:
+            return 2
     if args.text_only:
         print("text gates passed")
         return 0

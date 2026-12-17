@@ -61,17 +61,16 @@ steps:
   on_failure: Install the Chromium binary the renderer hint names, or lower
     `--fps`, and rerun; never overwrite the master in place.
 evals:
-- id: explainer-video-repository-variety
-  prompt: Render a repository video for a repository with the explainer-video
-    skill, then grade its audit sheet for scene variety, leak-free scene
-    text, a caption safe area, the diagram cut rule and the chain join rule
-    before the master.
+- id: explainer-video-project-gates
+  prompt: Render a project video with the central driver, then grade its gate record.
+    The frame gates (empty frames, clipped or overlapping boxes, half-faded
+    text) and the text gates (retired names, jargon, ungrounded claims, dead
+    links) must all be clean before the master is kept.
   grader:
     kind: audit_sheet
     checks:
-    - scene_variety
-    - leak_free
-    - caption_safe
-    - diagram_cut_safe
-    - chain_hops_join
-    reads: project/audit.json
+    - frame_gates_clean
+    - text_gates_clean
+    - every_claim_grounded
+    - reviewed_by_another
+    reads: project/frame-gates.json

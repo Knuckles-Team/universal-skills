@@ -54,7 +54,10 @@ body{font-family:"Adwaita Sans","Liberation Sans","DejaVu Sans",sans-serif;color
 .pre .nm{font-size:27px;line-height:1.75;color:#9fb3a7}
 .pre .tx{font-size:40px;line-height:1.3;font-weight:700}
 .pre .nd{font-size:28px;line-height:1.35;margin-top:26px;color:var(--status-info);font-weight:700}
-.pre.low{top:300px}.pre.low .tx{font-size:30px}.pre.low .nd{font-size:26px;margin-top:10px}.pre.low .bd{margin-top:10px;font-size:26px}
+.pre.low{top:384px}.pre.low .tx{font-size:30px}.pre.low .nd,.pre.low .pl{display:none}.pre.low .bd{margin-top:10px;font-size:26px}
+.res-answer{font-size:56px;line-height:1.1;font-weight:800;color:var(--primary);margin:2px 0 14px;letter-spacing:-1px}
+.ic{display:flex;align-items:center;justify-content:center}.ic svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.hot{border-color:var(--primary)!important;box-shadow:0 0 0 5px color-mix(in srgb,var(--primary) 40%,transparent)!important}
 .pre .pl{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px;margin-top:22px;font-size:30px;line-height:1.35;font-weight:700;color:var(--status-info)}
 .pre .bd{display:inline-block;margin-top:22px;font-size:30px;font-weight:800;padding:6px 20px;border-radius:999px;background:var(--status-success-surface);color:var(--status-success)}
 .rec-row{display:flex;align-items:center;gap:26px;font-size:54px;line-height:1.15;margin:0 0 44px}
@@ -63,7 +66,7 @@ body{font-family:"Adwaita Sans","Liberation Sans","DejaVu Sans",sans-serif;color
 .rec-bar{height:22px;border-radius:11px;background:var(--glass-line);flex:1;position:relative}.rec-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:11px;background:var(--primary)}
 .code-line{font-size:var(--code-size,31px);line-height:1.38;white-space:pre-wrap;word-break:break-word;}
 .code-line .k{color:#8fe3bf}.code-line .s{color:#ffd88a}.code-line .n{color:#9ccfff}.code-line .c{color:#9fb3a7}
-.res-row{display:flex;align-items:center;gap:20px;font-size:36px;height:50px;}
+.res-row{display:flex;align-items:center;gap:20px;font-size:34px;height:46px;}
 .res-row .pill{width:118px;text-align:center;border-radius:999px;padding:2px 0;font-weight:800;font-size:30px;color:#fff;}
 .pill.hi{background:var(--chart-2)}.pill.lo{background:var(--chart-3)}
 .res-row .tm{font-weight:700;flex:1}.res-row .lv{font-weight:800}
@@ -117,7 +120,37 @@ function addPiece(parent, node, scene, t, opts) {
   pieces.push(Object.assign({ node, scene, t }, opts || {}));
   return node;
 }
-function glyphBox(cls, color, ch) { return el('div', cls, esc(ch), { background: color }); }
+/* Outline icons, one family: 24 px grid, round strokes. A stand-in for the shared icon set until it is published. */
+const ICONS = {
+  ship: 'M3 15h18l-2.5 5h-13z M12 15V4 M12 5l6 8h-6',
+  wave: 'M2 9c2.5-3 4.5-3 7 0s4.5 3 7 0 3-2 6 0 M2 15c2.5-3 4.5-3 7 0s4.5 3 7 0 3-2 6 0',
+  flow: 'M3 8h14 M13 4l4 4-4 4 M21 16H7 M11 12l-4 4 4 4',
+  chat: 'M4 5h16v11H10l-6 4z M8 9.5h8 M8 12.5h5',
+  door: 'M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17 M4 21h16 M14.5 12v.01',
+  plug: 'M9 3v5 M15 3v5 M6 8h12v3a6 6 0 0 1-12 0z M12 17v4',
+  globe: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18',
+  code: 'M8 8l-5 4 5 4 M16 8l5 4-5 4 M14 5l-4 14',
+  map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14',
+  key: 'M4 15a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M11 12l9-9 M17 6l3 3',
+  db: 'M4 6c0-2 16-2 16 0s-16 2-16 0 M4 6v12c0 2 16 2 16 0V6 M4 12c0 2 16 2 16 0',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4',
+  file: 'M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6',
+  person: 'M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M4 21c0-4 4-7 8-7s8 3 8 7',
+  screen: 'M3 5h18v12H3z M8 21h8 M12 17v4',
+  book: 'M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z M20 5h-7 M20 5v13h-7',
+  list: 'M9 6h11 M9 12h11 M9 18h11 M4 6h.01 M4 12h.01 M4 18h.01',
+  folder: 'M3 6h6l2 2h10v11H3z',
+  archive: 'M3 4h18v4H3z M5 8v12h14V8 M10 12h4',
+  search: 'M4 10a6 6 0 1 0 12 0a6 6 0 1 0-12 0 M15 15l5 5',
+  check: 'M4 12l5 5 11-11'
+};
+function glyphBox(cls, color, ch) {
+  if (String(ch).startsWith('icon:')) {
+    const d = ICONS[String(ch).slice(5)] || ICONS.globe;
+    return el('div', cls + ' ic', `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, { color: color, background: `color-mix(in srgb, ${color} 14%, #ffffff)`, border: `3px solid ${color}` });
+  }
+  return el('div', cls, esc(ch), { background: color });
+}
 
 function colorFor(i) { return ['var(--chart-2)', 'var(--chart-1)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'][i % 5]; }
 
@@ -177,6 +210,7 @@ function buildTask(sc, si, root) {
   const body = el('div'); res.appendChild(body);
   const resPieces = [];
   if (sc.result.kind === 'tide') {
+    if (sc.result.answer) { const a = el('div', 'res-answer', esc(sc.result.answer.text)); a.style.opacity = 0; a.dataset.box = '1'; body.appendChild(a); resPieces.push({ el: a, t: sc.result.answer.t }); }
     sc.result.rows.forEach(r => { const d = el('div', 'res-row', `<span class="pill ${r.high ? 'hi' : 'lo'}">${esc(r.label)}</span><span class="tm">${esc(r.when)}</span><span class="lv">${esc(r.level)}</span>`); d.style.opacity = 0; body.appendChild(d); resPieces.push({ el: d, t: r.t }); });
     const svg = tideChart(sc.result.curve, sc.result.marks);
     svg.style.opacity = 0; body.appendChild(svg); resPieces.push({ el: svg, t: sc.result.chart_t });
@@ -187,7 +221,7 @@ function buildTask(sc, si, root) {
     sc.result.rows.forEach(r => { const d = el('div', 'rec-row'); d.innerHTML = `<span class="lb">${esc(r.label)}</span>` + (r.bar != null ? `<span class="rec-bar"><i style="width:${Math.round(r.bar * 100)}%"></i></span><span class="vl">${esc(r.value)}</span>` : `<span class="vl">${esc(r.value)}</span>`); d.style.opacity = 0; body.appendChild(d); resPieces.push({ el: d, t: r.t }); });
     const m = el('div', 'res-meta', esc(sc.result.meta)); m.style.opacity = 0; body.appendChild(m); resPieces.push({ el: m, t: sc.result.meta_t });
   }
-  addPiece(root, res, si, sc.start + 0.5, { inner: resPieces, pre: rpre, hideAt: sc.result.kind === 'tide' ? sc.result.chart_t : sc.result_t, lowAt: sc.result.kind === 'tide' ? sc.result.rows[0].t : null });
+  addPiece(root, res, si, sc.start + 0.5, { inner: resPieces, pre: rpre, hideAt: sc.result.kind === 'tide' ? sc.result.chart_t : sc.result_t, lowAt: sc.result.kind === 'tide' ? (sc.result.answer ? sc.result.answer.t : sc.result.rows[0].t) : null });
 }
 
 function tideChart(curve, marks) {
@@ -198,7 +232,12 @@ function tideChart(curve, marks) {
   const x = t => 20 + (W - 40) * t, y = v => H - 48 - (H - 96) * (v - lo) / (hi - lo);
   let d = ''; pts.forEach((p, i) => { d += (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1); });
   svg.innerHTML = `<path d="${d} L${x(1)} ${H - 6} L${x(0)} ${H - 6} Z" fill="var(--chart-2)" opacity=".16"/><path d="${d}" fill="none" stroke="var(--chart-2)" stroke-width="5" stroke-linejoin="round"/>` +
-    marks.map(m => { const px = x(m.at); const anc = m.at < 0.12 ? 'start' : (m.at > 0.88 ? 'end' : 'middle'); const tx = anc === 'start' ? px - 8 : (anc === 'end' ? px + 8 : px); const ty = m.high ? y(m.v) - 18 : y(m.v) + 40; return `<circle cx="${px}" cy="${y(m.v)}" r="10" fill="${m.high ? 'var(--chart-2)' : 'var(--chart-3)'}" stroke="#fff" stroke-width="3"/><text x="${tx}" y="${ty}" font-size="26" font-weight="800" text-anchor="${anc}" fill="var(--foreground)">${esc(m.text)}</text>`; }).join('');
+    (() => {
+      const L = marks.map(m => { const w = m.text.length * 15.5; const px = x(m.at); const cx = Math.min(W - 10 - w / 2, Math.max(10 + w / 2, px)); return { m, px, cx, w, ty: m.high ? y(m.v) - 18 : y(m.v) + 40 }; }).sort((a, b) => a.cx - b.cx);
+      for (let pass = 0; pass < 6; pass++) for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; if (a.m.high === b.m.high) { const gapx = b.cx - a.cx - (a.w + b.w) / 2 - 12; if (gapx < 0) { a.cx -= -gapx / 2; b.cx += -gapx / 2; } } }
+      L.forEach(l => { l.cx = Math.min(W - 10 - l.w / 2, Math.max(10 + l.w / 2, l.cx)); });
+      return L.map(l => `<circle cx="${l.px}" cy="${y(l.m.v)}" r="10" fill="${l.m.high ? 'var(--chart-2)' : 'var(--chart-3)'}" stroke="#fff" stroke-width="3"/><text x="${l.cx}" y="${l.ty}" font-size="26" font-weight="800" text-anchor="middle" fill="var(--foreground)" stroke="#fff" stroke-width="6" paint-order="stroke">${esc(l.m.text)}</text>`).join('');
+    })();
   return svg;
 }
 
@@ -210,7 +249,7 @@ function buildConnect(sc, si, root) {
     if (nd.icon) c.innerHTML = `<img src="${nd.icon}" alt="">`; else c.appendChild(glyphBox('ph', colorFor(i), nd.glyph || nd.title[0]));
     c.insertAdjacentHTML('beforeend', `<b>${esc(nd.title)}</b><span>${esc(nd.text)}</span>`);
     c.style.left = (x0 + i * (wN + gap)) + 'px'; c.style.top = '0px';
-    addPiece(root, c, si, sc.start + 0.2 + 0.2 * i);
+    addPiece(root, c, si, sc.start + 0.2 + 0.2 * i, { hot: [nd.t, i < n - 1 ? sc.nodes[i + 1].t : (sc.facts.length ? sc.facts[0].t : sc.end)] });
     if (i < n - 1) {
       const a = el('div', 'c-arrow'); a.innerHTML = `<i>&#8594;</i>`;
       a.style.left = (x0 + i * (wN + gap) + wN) + 'px'; a.style.top = '0px'; a.style.width = gap + 'px'; a.style.height = '400px';
@@ -222,7 +261,7 @@ function buildConnect(sc, si, root) {
     const cols = sc.facts.length; const w = (1792 - (cols - 1) * 28) / cols;
     c.style.width = w + 'px'; c.style.left = (i * (w + 28)) + 'px'; c.style.top = '432px'; c.style.height = '308px';
     c.innerHTML = `<div style="font-size:56px;font-weight:800;color:var(--primary);line-height:1">${esc(f.big)}</div><b style="margin-top:14px">${esc(f.title)}</b><span>${esc(f.text)}</span>`;
-    addPiece(root, c, si, sc.start + 0.8 + 0.2 * i);
+    addPiece(root, c, si, sc.start + 0.8 + 0.2 * i, { hot: [f.t, i < sc.facts.length - 1 ? sc.facts[i + 1].t : sc.end] });
   });
 }
 
@@ -234,7 +273,7 @@ function buildStart(sc, si, root) {
   const th = el('div', 'card s-then'); th.innerHTML = `<b>${esc(sc.then_title)}</b><p>${esc(sc.then)}</p>`;
   addPiece(root, th, si, sc.start + 0.5);
   const l = el('div', 'card s-links'); l.innerHTML = `<div class="s-big">${esc(sc.links_title)}</div>`;
-  const items = sc.links.map(k => { const d = el('div', 's-link'); d.innerHTML = `<div class="ph">${esc(k.glyph)}</div><div><b>${esc(k.label)}</b><span>${esc(k.url)}</span></div>`; d.style.opacity = 0; l.appendChild(d); return { el: d, t: sc.start + 0.9 }; });
+  const items = sc.links.map(k => { const d = el('div', 's-link'); d.appendChild(glyphBox('ph', 'var(--chart-1)', k.glyph)); d.insertAdjacentHTML('beforeend', `<div><b>${esc(k.label)}</b><span>${esc(k.url)}</span></div>`); d.style.opacity = 0; l.appendChild(d); return { el: d, t: sc.start + 0.9 }; });
   addPiece(root, l, si, sc.start + 0.7, { inner: items });
 }
 
@@ -265,6 +304,7 @@ function paint(t) {
     p.node.style.opacity = o; p.node.style.transform = `translateY(${Math.round((1 - o) * 14)}px)`;
     if (o > 0 && SB.scenes[p.scene]._root.style.display !== 'none') key.push(p.scene + '@' + p.t + ':' + o);
     if (p.typed) p.typed.forEach((ty, i) => { const s = Array.isArray(ty.text) ? null : (ty.text === undefined ? null : typed(ty.text, t, ty.t0, ty.t1)); if (s !== null) { const shown = (s.length < ty.text.length && s.length > 0 ? s + '\u258c' : s); ty.el.innerHTML = hl(shown); ty.el.style.display = (ty.hideAt != null && t >= ty.hideAt) ? 'none' : 'block'; key.push('ty' + p.scene + '.' + i + ':' + s.length); } });
+    if (p.hot) { const h = t >= p.hot[0] && t < p.hot[1]; p.node.classList.toggle('hot', h); if (h) key.push('hot' + p.scene + '@' + p.t); }
     if (p.pre && p.lowAt != null) { const lo = t >= p.lowAt; p.pre.classList.toggle('low', lo); key.push('lo' + p.scene + lo); }
     if (p.pre) { const po = q(1 - ease(clamp((t - p.hideAt) / 0.2, 0, 1)), 5); p.pre.style.opacity = po; key.push('pre' + p.scene + ':' + po); }
     if (p.inner) p.inner.forEach(ip => { const ik = clamp((t - ip.t) / ENTER, 0, 1), io = q(ease(ik), 6); ip.el.style.opacity = io; ip.el.style.transform = `translateY(${Math.round((1 - io) * 10)}px)`; key.push('i' + p.scene + '@' + ip.t + ':' + io); if (ip.typed) { const sh = ip.typed.map(ln => typedHtml(ln, t)).join('<br>'); ip.el.innerHTML = sh; key.push('it' + sh.length); } });

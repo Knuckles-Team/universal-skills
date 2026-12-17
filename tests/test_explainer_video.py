@@ -329,7 +329,6 @@ def test_templates_are_pure_and_brand_free() -> None:
     assert [t.name for t in templates] == [
         "explainer_scene.html",
         "map_scene.html",
-        "repo_scene.html",
         "story_scene.html",
     ]
     forbidden = [
@@ -790,44 +789,6 @@ def _fixture_tokens_package(tmp_path: Path) -> Path:
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R011")
-def test_repository_template_is_pure_and_token_driven(tmp_path: Path) -> None:
-    """T-011: nine kinds, tokens from the manifest, no vendored token copy."""
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    assert "window.renderAtTime" in text
-    assert "window.__ASSETS_READY" in text
-    kinds_block = text.split("const SCENE_KINDS = [", 1)[1].split("]", 1)[0]
-    for kind in (
-        "title",
-        "diagram",
-        "code",
-        "stat",
-        "chain",
-        "terminal",
-        "quote",
-        "endcard",
-        "canopy",
-    ):
-        assert f'"{kind}"' in kinds_block
-    # Colors and type arrive through manifest.tokens set on the root element.
-    assert "manifest.tokens" in text
-    assert "setProperty" in text
-    # The skill vendors no copy of the design tokens.
-    assert not list(SKILL_DIR.rglob("tokens.css"))
-    assert not list(SKILL_DIR.rglob("tokens.json"))
-    narrate = _load_module("narrate")
-    tokens = narrate.design_tokens(_fixture_tokens_package(tmp_path))
-    assert tokens == {
-        "--background": "#e9ede5",
-        "--foreground": "#111111",
-        "--primary": "#04bd88",
-    }
-    empty = tmp_path / "empty-package"
-    empty.mkdir()
-    with pytest.raises(narrate.NarrateError, match="MISSING_TOKENS"):
-        narrate.design_tokens(empty)
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R011")
 def test_design_tokens_read_the_root_theme_only(tmp_path: Path) -> None:
     """T-022: a dark theme override never leaks into the manifest tokens."""
     package = tmp_path / "pkg"
@@ -842,17 +803,6 @@ def test_design_tokens_read_the_root_theme_only(tmp_path: Path) -> None:
         "--background": "#e9ede5",
         "--card": "#f7f8f2",
     }
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R011")
-def test_repository_template_repaints_on_every_beat() -> None:
-    """T-021: consecutive beats of one kind repaint from their own data."""
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    # The scene rebuild keys on the beat, not the kind: two terminal beats in
-    # a row must not keep the first beat's window and output.
-    assert "if (state.beat === beat && state.box) return;" in text
-    assert "state.beat = beat;" in text
-    assert "const state = { manifest: null, beat: null," in text
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R014")
@@ -896,39 +846,13 @@ def test_stalled_screenshot_is_retried_once() -> None:
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R015")
 def test_skill_documents_the_repository_recipe() -> None:
-    """T-018: the skill teaches the repository video end to end."""
+    """T-018: the skill points to the central project-video driver."""
     text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    assert "## Repository videos" in text
-    section = text.split("## Repository videos", 1)[1].split("\n## ", 1)[0]
-    assert "--init --style repository" in section
-    assert "--repo" in section
-    assert "--usecases" in section
-    assert "repo_scene.html" in section
-    # The variety rule: kind cap, hash distance, mandatory audit record.
-    assert "--max-kind-seconds" in section
-    assert "--min-hash-distance" in section
-    assert "audit.json" in section
-    # A worked example anchors the recipe.
-    assert "Worked example" in section
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R015")
-def test_repository_eval_grades_scene_variety() -> None:
-    """T-019: the repository-video eval grades scene variety from the sheet."""
-    rows = [
-        json.loads(line)
-        for line in (SKILL_DIR / "evals" / "prompts.jsonl")
-        .read_text(encoding="utf-8")
-        .splitlines()
-        if line.strip()
-    ]
-    repo_rows = [row for row in rows if "repository" in row["id"]]
-    assert len(repo_rows) == 1
-    grader = repo_rows[0]["grader"]
-    assert grader["kind"] == "audit_sheet"
-    assert "scene_variety" in grader["checks"]
-    assert grader["reads"] == "project/audit.json"
-    assert "audit sheet" in repo_rows[0]["prompt"].lower()
+    assert "## Project videos from data" in text
+    section = text.split("## Project videos from data", 1)[1].split("\n## ", 1)[0]
+    assert "scripts/repo_video.py" in section
+    assert "references/project-video.md" in section
+    assert "repo_scene" not in text and "build_repo_video" not in text
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R016")
@@ -1000,70 +924,6 @@ def test_leak_gate_refuses_a_planted_leak() -> None:
         manifest, [], [], [], [clean_texts[0], "planted /home/example/x"], [], 12.0, 10
     )
     assert any("rendered frame 1" in finding for finding in wired)
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R017")
-def test_layout_check_refuses_caption_overlap() -> None:
-    """T-027: content never grows into the caption pill."""
-    render = _load_module("render_video")
-    caption = {"top": 876, "bottom": 1016, "left": 100, "right": 1800}
-    over = {"desc": "div.code-line", "top": 800, "bottom": 940, "left": 120, "right": 1800}
-    clear = {"desc": "div.code-line", "top": 700, "bottom": 840, "left": 120, "right": 1800}
-    findings = render.layout_findings([{"caption": caption, "content": [over]}])
-    assert findings
-    assert "frame 0" in findings[0]
-    assert "div.code-line" in findings[0]
-    assert render.layout_findings([{"caption": caption, "content": [clear]}]) == []
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    assert "reserveCaptionSpace" in text
-    # The scene rebuild comes first: the reservation must paint the box the
-    # frame actually carries, or a rebuilt box falls back to the CSS default.
-    assert text.index("setKind(beat);") < text.index("reserveCaptionSpace();")
-    # The probe measures the rect a viewer sees: an overflow-hidden ancestor
-    # clips its descendants, so the diagram viewport never reads as content
-    # growing under the caption.
-    assert "overflow" in render.AUDIT_PROBE_JS
-    assert "getBoundingClientRect" in render.AUDIT_PROBE_JS
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R018")
-def test_chain_scene_reads_at_1080p() -> None:
-    """T-028: edge labels under the line, MISSING dashed, hops in the lower frame."""
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    css = text.split("<style>", 1)[1].split("</style>", 1)[0]
-    assert ".chain-join span {" in css
-    assert "top: 14px" in css
-    assert ".chain-join.missing {" in css
-    assert "dashed" in css
-    assert ".chain-panel {" in css
-    assert "margin-top: auto" in css
-    assert "chain-question" in css
-    builder = text.split("function buildChain(data) {", 1)[1].split("function buildTerminal", 1)[0]
-    assert "hop.contribution" in builder
-    assert 'MISSING' in builder
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R019")
-def test_diagram_fills_and_zooms_to_named_labels() -> None:
-    """T-029: the diagram fills the safe area and zooms to the narrated part."""
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    css = text.split("<style>", 1)[1].split("</style>", 1)[0]
-    assert "#diagram-svg { position: absolute; inset: 0; overflow: hidden; }" in css
-    assert '#diagram-svg svg { width: 100%; height: 100%; display: block; }' in css
-    builder = text.split("function buildDiagram(data) {", 1)[1].split("function buildCode", 1)[0]
-    assert 'svg.setAttribute("width", "100%")' in builder
-    assert "focusBox" in builder
-    assert "Math.min(2.4" in builder
-    narrate = _load_module("narrate")
-    svg = (
-        "<svg><g><text class='t'>Connected data</text>"
-        "<text class='t'>Graph · RDF · relational</text></g>"
-        "<g><text class='t'>Durable store</text></g></svg>"
-    )
-    assert narrate.svg_focus_labels(
-        svg, "Graph and RDF records live in one engine."
-    ) == ["Graph · RDF · relational"]
-    assert narrate.svg_focus_labels(svg, "nothing shared here") == []
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R020")
@@ -1139,23 +999,6 @@ def test_code_excerpt_names_a_documented_symbol(tmp_path: Path) -> None:
         narrate.select_code_excerpt(repo, "pkg/api.py", "the weather this week")
 
 
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R021")
-def test_endcard_designs_its_links() -> None:
-    """T-031: the end card is a composed card, not empty panels."""
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    css = text.split("<style>", 1)[1].split("</style>", 1)[0]
-    assert ".end-wrap {" in css
-    assert ".end-repo {" in css
-    assert ".end-purpose {" in css
-    assert ".end-links {" in css
-    assert ".end-link svg {" in css
-    assert ".end-card" not in css
-    builder = text.split("function buildEndcard(data) {", 1)[1].split("const BUILDERS", 1)[0]
-    assert "data.repo" in builder
-    assert "data.purpose" in builder
-    assert "END_ICONS" in builder
-
-
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R022")
 def test_claim_findings_check_every_screen_number(tmp_path: Path) -> None:
     """T-032: every on-screen number is the repository's own at render time."""
@@ -1226,32 +1069,6 @@ def test_claim_findings_check_every_screen_number(tmp_path: Path) -> None:
     assert "connector contract declares 3" in joined
 
 
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R023")
-def test_repository_eval_grades_leak_and_caption() -> None:
-    """T-033: the graded eval covers the leak and caption gates."""
-    rows = [
-        json.loads(line)
-        for line in (SKILL_DIR / "evals" / "prompts.jsonl")
-        .read_text(encoding="utf-8")
-        .splitlines()
-        if line.strip()
-    ]
-    repo_rows = [row for row in rows if "repository" in row["id"]]
-    assert len(repo_rows) == 1
-    checks = repo_rows[0]["grader"]["checks"]
-    for check in ("scene_variety", "leak_free", "caption_safe"):
-        assert check in checks
-    spec = yaml.safe_load(
-        (SKILL_DIR / "skill.spec.yml").read_text(encoding="utf-8")
-    )
-    evals = [row for row in spec["evals"] if "repository" in row["id"]]
-    assert evals[0]["grader"]["checks"] == checks
-    skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    section = skill_text.split("## Repository videos", 1)[1]
-    assert "Leak-free scene text" in section
-    assert "Caption safe area" in section
-
-
 def _fixture_chains(tmp_path: Path) -> Path:
     """A catalogue fixture over the chain rule: one question per branch."""
     path = tmp_path / "chains.md"
@@ -1294,72 +1111,6 @@ def _fixture_chains(tmp_path: Path) -> Path:
     return path
 
 
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R024")
-def test_diagram_window_cuts_between_elements() -> None:
-    """T-034: the zoom window cuts between elements, never through one."""
-    render = _load_module("render_video")
-    holder = {"top": 90, "bottom": 870, "left": 120, "right": 1800}
-    straddling = {"desc": "g.card", "top": 300, "bottom": 500,
-                 "left": 1700, "right": 1900}
-    inside = {"desc": "g.card", "top": 200, "bottom": 400,
-              "left": 200, "right": 600}
-    outside = {"desc": "g.card", "top": 300, "bottom": 500,
-               "left": 1810, "right": 1900}
-    findings = render.diagram_findings(
-        [{"caption": {"top": 900, "bottom": 1000, "left": 180, "right": 1740},
-          "content": [], "diagram": {"holder": holder, "elements": [straddling]}}]
-    )
-    assert findings
-    assert "frame 0" in findings[0]
-    assert "g.card" in findings[0]
-    assert "cuts through" in findings[0]
-    for element in (inside, outside):
-        assert render.diagram_findings(
-            [{"caption": {"top": 900, "bottom": 1000, "left": 180, "right": 1740},
-              "content": [], "diagram": {"holder": holder, "elements": [element]}}]
-        ) == []
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    builder = text.split("function buildDiagram(data) {", 1)[1].split("function buildCode", 1)[0]
-    assert "function elementBoxes" in builder
-    assert "function cutCount" in builder
-    assert "function cutSafeTarget" in builder
-    # The window search walks the zooms down until nothing is cut, so a wide
-    # narrated part pans the window instead of being cropped through.
-    assert "z *= 0.85" in builder
-    assert builder.index("elementBoxes(holderRect)") < builder.index(
-        "svg.style.transform ="
-    )
-    assert "diagram" in render.AUDIT_PROBE_JS
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R025")
-def test_source_label_keeps_a_reserved_corner() -> None:
-    """T-035: the source label intersects nothing and keeps its corner."""
-    render = _load_module("render_video")
-    caption = {"top": 900, "bottom": 1000, "left": 180, "right": 1740}
-    label = {"desc": "div.diagram-source", "source": True, "top": 24,
-             "bottom": 74, "left": 120, "right": 700}
-    over = {"desc": "div.code-line", "source": False, "top": 60,
-            "bottom": 120, "left": 120, "right": 700}
-    clear = {"desc": "div.code-line", "source": False, "top": 200,
-             "bottom": 260, "left": 120, "right": 700}
-    findings = render.diagram_findings(
-        [{"caption": caption, "content": [label, over], "diagram": None}]
-    )
-    assert findings
-    assert "source label intersects" in findings[0]
-    assert "div.code-line" in findings[0]
-    assert render.diagram_findings(
-        [{"caption": caption, "content": [label, clear], "diagram": None}]
-    ) == []
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    css = text.split("<style>", 1)[1].split("</style>", 1)[0]
-    assert ".diagram-source {" in css
-    assert "top: -66px" in css
-    builder = text.split("function buildDiagram(data) {", 1)[1].split("function buildCode", 1)[0]
-    assert 'el("div", "diagram-source")' in builder
-
-
 def _fixture_chain_manifest(repo: str, hops: list[dict]) -> dict:
     return {
         "repo": repo,
@@ -1367,191 +1118,6 @@ def _fixture_chain_manifest(repo: str, hops: list[dict]) -> dict:
             {"scene": {"kind": "chain", "data": {"question": "UC-Q1", "hops": hops}}},
         ],
     }
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R026")
-def test_chain_selection_shows_only_joinable_chains(tmp_path: Path) -> None:
-    """T-036: chains are selected by the joinable-window rule, gaps dropped."""
-    driver = _load_module("build_repo_video")
-    render = _load_module("render_video")
-    catalogue = _fixture_chains(tmp_path)
-    selected = driver.select_chains(catalogue, "demo")
-    assert [chain["question"] for chain in selected] == ["UC-Q5", "UC-Q2"]
-    assert all(len(chain["hops"]) <= driver.CHAIN_CAP for chain in selected)
-    assert selected[0]["hops"][0]["node"] == "demo-engine"
-    # A window is joinable when the repository is in it and no painted join
-    # is missing, with at most one inferrable hop.
-    chain = {"hops": [{"node": "demo-a", "join": "EXISTS"}]}
-    assert driver.chain_window_ok({**chain, "hops": [
-        {"node": "demo-a", "join": "EXISTS"},
-        {"node": "demo-b", "join": "INFERRABLE"},
-        {"node": "demo-c", "join": "EXISTS"},
-    ]}, "demo")
-    assert not driver.chain_window_ok({"hops": [
-        {"node": "demo-a", "join": "EXISTS"},
-        {"node": "demo-b", "join": "MISSING"},
-    ]}, "demo")
-    assert not driver.chain_window_ok({"hops": [
-        {"node": "demo-a", "join": "INFERRABLE"},
-        {"node": "demo-b", "join": "INFERRABLE"},
-    ]}, "demo")
-    # A window without the repository in its own namespace does not qualify.
-    assert not driver.chain_window_ok({"hops": [
-        {"node": "widget-a", "join": "EXISTS"},
-    ]}, "demo")
-    # The repository's own namespace counts as the repository itself.
-    assert driver.chain_window_ok({"hops": [
-        {"node": "widget-a", "join": "EXISTS"},
-        {"node": "demo-finance", "join": "EXISTS"},
-    ]}, "demo")
-    # The audit re-checks the painted manifest.
-    clean = _fixture_chain_manifest("demo", [
-        {"node": "demo-a", "join": "EXISTS"},
-        {"node": "demo-b", "join": "INFERRABLE"},
-    ])
-    assert render.chain_findings(clean) == []
-    gapped = _fixture_chain_manifest("demo", [
-        {"node": "demo-a", "join": "EXISTS"},
-        {"node": "demo-b", "join": "MISSING"},
-    ])
-    findings = render.chain_findings(gapped)
-    assert findings
-    assert "MISSING" in findings[0]
-    foreign = _fixture_chain_manifest("demo", [
-        {"node": "other-mcp", "join": "EXISTS"},
-    ])
-    assert render.chain_findings(foreign)
-    assert any("demo as a hop" in finding for finding in render.chain_findings(foreign))
-    too_many = _fixture_chain_manifest("demo", [
-        {"node": "demo-a", "join": "EXISTS"} for _ in range(7)
-    ])
-    assert render.chain_findings(too_many)
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R027")
-def test_terminal_scene_shows_a_fresh_install(tmp_path: Path, monkeypatch) -> None:
-    """T-037: a real install from a fresh environment, trimmed and masked."""
-    driver = _load_module("build_repo_video")
-    lines = [
-        "Processing /staged/wheelhouse/demo-1.2.3-py3-none-any.whl",
-        "Installing collected packages: demo",
-        "  Attempting uninstall: demo",
-        "Successfully installed demo-1.2.3",
-    ]
-    trimmed = driver.trim_install_output(lines)
-    assert trimmed[0].startswith("Processing")
-    assert trimmed[-1] == "Successfully installed demo-1.2.3"
-    assert len(trimmed) == 4
-    short = driver.trim_install_output(["Successfully installed demo-1.0"])
-    assert short == ["Successfully installed demo-1.0"]
-    calls: list[list[str]] = []
-
-    class FakeResult:
-        returncode = 0
-        stdout = "\n".join(lines)
-        stderr = ""
-
-    def fake_run(command, capture_output=True, text=True, timeout=None, cwd=None):
-        calls.append(list(command))
-        return FakeResult()
-
-    monkeypatch.setattr(driver.subprocess, "run", fake_run)
-    work = tmp_path
-    wheel = work / "wheelhouse"
-    out = driver.install_capture(["demo"], wheel, work, 3, sys.executable)
-    assert out[-1] == "Successfully installed demo-1.2.3"
-    assert calls[0][1:3] == ["-m", "venv"]
-    assert str(wheel) in calls[1]
-    assert "--no-index" in calls[1]
-    assert "--find-links" in calls[1]
-    assert calls[1][-1] == "demo"
-    assert calls[1][1] == "install"
-    # A plain command keeps its capture but every host path run is masked.
-    monkeypatch.setattr(
-        driver.subprocess, "run",
-        lambda command, capture_output=True, text=True, timeout=None, cwd=None: type(
-            "R", (), {"returncode": 0, "stdout": "at /var/tmp/secret/thing/x.py", "stderr": ""}
-        )(),
-    )
-    data = driver.terminal_data(
-        "python -c \"print(1)\"", Path(sys.executable).parent, wheel, work, 1,
-        lambda text: text.replace("/var/tmp/secret/thing/x.py", "x.py"),
-    )
-    assert data["output"] == ["at x.py"]
-    assert data["command"] == "python -c \"print(1)\""
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R028")
-def test_build_driver_gates_claims_and_records_measurements(
-    tmp_path: Path, monkeypatch
-) -> None:
-    """T-038: the manifest assembles and stale claims refuse the build."""
-    from types import SimpleNamespace
-
-    driver = _load_module("build_repo_video")
-    repo = _fixture_repo(tmp_path)
-    catalogue = _fixture_chains(tmp_path)
-    beats = {
-        "duration": 10.0,
-        "sentences": [
-            {"start": 0.0, "end": 4.0, "text": "One chain.", "beat": "connect",
-             "scene": {"kind": "chain", "ref": "catalogue:UC-Q9"}},
-            {"start": 4.0, "end": 8.0, "text": "Install it.", "beat": "start",
-             "scene": {"kind": "terminal", "ref": "pip install demo-engine"}},
-            {"start": 8.0, "end": 10.0, "text": "Three rows.", "beat": "use",
-             "scene": {"kind": "stat", "ref": "specs"}},
-        ],
-    }
-    narrate = SimpleNamespace(
-        repo_readme_lead=lambda path: "Demo engine is a small example engine.",
-        repo_spec_counts=lambda path: {
-            "families": [{"family": "family-a", "rows": 3}], "total_rows": 3,
-        },
-        redact_local_paths=lambda text: text,
-        video_claim_findings=lambda path, manifest: [],
-    )
-    def fake_install(packages, wheel, work, index, exe):
-        # The build stages every install through the wheelhouse and work
-        # directory it names, one fresh environment per install scene.
-        assert packages == ["demo-engine"]
-        assert str(wheel) == str(tmp_path / "wh")
-        assert str(work) == str(tmp_path)
-        assert index == 1
-        assert Path(exe) == Path(sys.executable)
-        return ["Successfully installed demo-engine-0.1.0"]
-
-    monkeypatch.setattr(driver, "install_capture", fake_install)
-    manifest, dropped = driver.build_manifest(
-        repo, {"topic": "Demo"}, beats, narrate, {}, catalogue,
-        tmp_path / "wh", tmp_path, "demo",
-    )
-    assert manifest["repo"] == "demo"
-    assert manifest["duration"] == 11.0
-    chain = manifest["beats"][0]["scene"]
-    assert chain["kind"] == "chain"
-    assert chain["data"]["question"] == "UC-Q5"
-    assert len(chain["data"]["hops"]) <= driver.CHAIN_CAP
-    terminal = manifest["beats"][1]["scene"]
-    assert terminal["kind"] == "terminal"
-    assert terminal["data"]["command"] == "pip install demo-engine"
-    stat = manifest["beats"][2]["scene"]
-    assert stat["data"]["stats"][0]["value"] == 3
-    assert dropped == []
-    # A catalogue with no qualifying chain drops the chain scene.
-    empty = tmp_path / "empty.md"
-    empty.write_text("# Questions\n", encoding="utf-8")
-    manifest, dropped = driver.build_manifest(
-        repo, {"topic": "Demo"}, beats, narrate, {}, empty,
-        tmp_path / "wh", tmp_path, "demo",
-    )
-    assert manifest["beats"][0]["scene"]["kind"] == "quote"
-    assert dropped == ["catalogue:UC-Q9"]
-    # Stale claims refuse the build before the audit.
-    narrate.video_claim_findings = lambda path, manifest: [
-        "scene 2 (stat): spec rows on screen 3 but the spec tree holds 4"
-    ]
-    with pytest.raises(driver.BuildError):
-        driver.gate_claims(repo, manifest, narrate)
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R029")
@@ -1568,9 +1134,9 @@ def test_local_engine_seam_resolves_the_installed_class() -> None:
         narrate.engine_class(object())
 
 
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R030")
-def test_repository_eval_grades_cut_and_chain() -> None:
-    """T-040: the graded eval covers the cut rule and the chain rule."""
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R015")
+def test_project_video_eval_grades_the_gate_record() -> None:
+    """T-019: the project-video eval grades the gate record and a second reviewer."""
     rows = [
         json.loads(line)
         for line in (SKILL_DIR / "evals" / "prompts.jsonl")
@@ -1578,22 +1144,8 @@ def test_repository_eval_grades_cut_and_chain() -> None:
         .splitlines()
         if line.strip()
     ]
-    repo_rows = [row for row in rows if "repository" in row["id"]]
-    assert len(repo_rows) == 1
-    checks = repo_rows[0]["grader"]["checks"]
-    for check in ("scene_variety", "leak_free", "caption_safe",
-                  "diagram_cut_safe", "chain_hops_join"):
-        assert check in checks
-    spec = yaml.safe_load(
-        (SKILL_DIR / "skill.spec.yml").read_text(encoding="utf-8")
-    )
-    evals = [row for row in spec["evals"] if "repository" in row["id"]]
-    assert evals[0]["grader"]["checks"] == checks
-    skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    section = skill_text.split("## Repository videos", 1)[1]
-    assert "Diagram cut rule" in section
-    assert "Chain join rule" in section
-    render = _load_module("render_video")
-    source = (SCRIPTS / "render_video.py").read_text(encoding="utf-8")
-    assert '"diagram_cut_check"' in source
-    assert '"chain_check"' in source
+    assert [row["id"] for row in rows] == ["explainer-video-project-gates"]
+    checks = rows[0]["grader"]["checks"]
+    assert "frame_gates_clean" in checks and "reviewed_by_another" in checks
+    spec = yaml.safe_load((SKILL_DIR / "skill.spec.yml").read_text(encoding="utf-8"))
+    assert spec["evals"][0]["grader"]["checks"] == checks

@@ -66,12 +66,10 @@ holding any key.
 - **FR-005**: Rendering and scene templates are deterministic, local and safe. Rows: `US-EXPLAINER-VIDEO-R007`, `US-EXPLAINER-VIDEO-R008`.
 - **FR-006**: The scripts keep a safe posture. Rows: `US-EXPLAINER-VIDEO-R009`.
 - **FR-007**: The production path runs offline end to end. Rows: `US-EXPLAINER-VIDEO-R010`.
-- **FR-008**: The audit gate refuses leaking scene text and caption overlap. Rows: `US-EXPLAINER-VIDEO-R016`, `US-EXPLAINER-VIDEO-R017`.
-- **FR-009**: Repository scenes read at 1080p and paint what the narration names. Rows: `US-EXPLAINER-VIDEO-R018`, `US-EXPLAINER-VIDEO-R019`, `US-EXPLAINER-VIDEO-R020`, `US-EXPLAINER-VIDEO-R021`.
+- **FR-008**: The audit gate refuses leaking scene text and caption overlap. Rows: `US-EXPLAINER-VIDEO-R016`.
+- **FR-009**: Code scenes paint what the narration names. Rows: `US-EXPLAINER-VIDEO-R020`.
 - **FR-010**: Every on-screen number is grounded in the repository at render time. Rows: `US-EXPLAINER-VIDEO-R022`.
-- **FR-011**: The diagram zoom cuts only between elements and its source label keeps a reserved corner. Rows: `US-EXPLAINER-VIDEO-R024`, `US-EXPLAINER-VIDEO-R025`.
-- **FR-012**: A chain scene shows only joinable chains involving the repository, and a terminal scene shows a real install from a fresh environment. Rows: `US-EXPLAINER-VIDEO-R026`, `US-EXPLAINER-VIDEO-R027`.
-- **FR-013**: The build driver assembles the repository video and gates it before the audit. Rows: `US-EXPLAINER-VIDEO-R028`.
+- **FR-011**: One central driver renders every project video from the project's own data, and its text and frame gates refuse what a viewer would reject. Rows: `US-EXPLAINER-VIDEO-R031`, `US-EXPLAINER-VIDEO-R032`, `US-EXPLAINER-VIDEO-R033`, `US-EXPLAINER-VIDEO-R034`, `US-EXPLAINER-VIDEO-R035`, `US-EXPLAINER-VIDEO-R036`.
 
 ## Success Criteria
 
@@ -80,10 +78,8 @@ holding any key.
 - **SC-003**: No fetched media reaches a render without a license record. Rows: `US-EXPLAINER-VIDEO-R005`, `US-EXPLAINER-VIDEO-R006`.
 - **SC-004**: A frame is a pure function of time; the render replays identically. Rows: `US-EXPLAINER-VIDEO-R007`, `US-EXPLAINER-VIDEO-R008`.
 - **SC-005**: The offline CLI run writes a beat table with no network and no voice engine. Rows: `US-EXPLAINER-VIDEO-R010`.
-- **SC-006**: An audit sheet that passes carries no host path, home directory or private name, and no content under its caption. Rows: `US-EXPLAINER-VIDEO-R016`, `US-EXPLAINER-VIDEO-R017`, `US-EXPLAINER-VIDEO-R023`.
+- **SC-006**: An audit sheet that passes carries no host path, home directory or private name, and no content under its caption. Rows: `US-EXPLAINER-VIDEO-R016`.
 - **SC-007**: A repository video's code, counts and tool claims name real repository artifacts. Rows: `US-EXPLAINER-VIDEO-R020`, `US-EXPLAINER-VIDEO-R022`.
-- **SC-008**: A diagram frame never slices an element at its edge, its source label intersects nothing, and its chain frames show only joinable chains. Rows: `US-EXPLAINER-VIDEO-R024`, `US-EXPLAINER-VIDEO-R025`, `US-EXPLAINER-VIDEO-R026`.
-- **SC-009**: A terminal frame shows a real install with the published version from a fresh environment. Rows: `US-EXPLAINER-VIDEO-R027`.
 
 ## Assumptions
 

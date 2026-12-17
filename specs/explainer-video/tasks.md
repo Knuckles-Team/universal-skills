@@ -10,7 +10,7 @@
 - [x] T008 US-EXPLAINER-VIDEO-R008 Add the two scene templates and bind `test_templates_are_pure_and_brand_free`.
 - [x] T009 US-EXPLAINER-VIDEO-R009 Bind `test_scripts_have_safe_posture` over the script set.
 - [x] T010 US-EXPLAINER-VIDEO-R010 Bind `test_cli_pipeline_writes_beats_offline` at the CLI entry point.
-- [ ] T011 US-EXPLAINER-VIDEO-R011 Add `references/templates/repo_scene.html` and bind `test_repository_template_is_pure_and_token_driven`.
+- [ ] T011 US-EXPLAINER-VIDEO-R011 Add `references/templates/story_scene.html` and bind `test_repo_readers_ground_in_the_repository`.
 - [ ] T012 US-EXPLAINER-VIDEO-R011 Add the repo and token readers to `narrate.py` and bind `test_repo_readers_ground_in_the_repository`.
 - [ ] T013 US-EXPLAINER-VIDEO-R012 Add `--init --style repository --repo` scaffolding and bind `test_repository_scaffold_is_varied_and_scene_bound`.
 - [ ] T014 US-EXPLAINER-VIDEO-R012 Validate the scene schema in `normalize_sentences` and bind `test_scene_schema_is_validated`.
@@ -18,7 +18,7 @@
 - [ ] T016 US-EXPLAINER-VIDEO-R013 Gate the full render on the audit record and bind `test_audit_record_gates_the_render`.
 - [ ] T017 US-EXPLAINER-VIDEO-R014 Add parallel capture with `--jobs` and bind `test_capture_plan_is_ordered_and_capped`.
 - [ ] T018 US-EXPLAINER-VIDEO-R015 Document the repository recipe in SKILL.md and bind `test_skill_documents_the_repository_recipe`.
-- [ ] T019 US-EXPLAINER-VIDEO-R015 Add the repository eval row and bind `test_repository_eval_grades_scene_variety`.
+- [ ] T019 US-EXPLAINER-VIDEO-R015 Add the repository eval row and bind `test_project_video_eval_grades_the_gate_record`.
 - [ ] T020 US-EXPLAINER-VIDEO-R013 Fix the nested event loop in the audit capture and bind `test_audit_capture_runs_inside_one_event_loop`.
 - [ ] T021 US-EXPLAINER-VIDEO-R011 Repaint the repository scene on every beat and bind `test_repository_template_repaints_on_every_beat`.
 - [ ] T022 US-EXPLAINER-VIDEO-R011 Read only the `:root` theme in `design_tokens` and bind `test_design_tokens_read_the_root_theme_only`.
@@ -26,21 +26,12 @@
 - [ ] T024 US-EXPLAINER-VIDEO-R013 Sample the dHash grid as block means and bind `test_variety_gate_sees_thin_strokes`.
 - [ ] T025 US-EXPLAINER-VIDEO-R014 Retry a timed-out capture screenshot once and bind `test_stalled_screenshot_is_retried_once`.
 - [x] T026 US-EXPLAINER-VIDEO-R016 Add the leak gate to the audit and bind `test_leak_gate_refuses_a_planted_leak`.
-- [x] T027 US-EXPLAINER-VIDEO-R017 Reserve the caption safe area in the repository template and bind `test_layout_check_refuses_caption_overlap`.
-- [x] T028 US-EXPLAINER-VIDEO-R018 Redesign the chain scene and bind `test_chain_scene_reads_at_1080p`.
-- [x] T029 US-EXPLAINER-VIDEO-R019 Fill the diagram and zoom to the narrated labels and bind `test_diagram_fills_and_zooms_to_named_labels`.
 - [x] T030 US-EXPLAINER-VIDEO-R020 Select code excerpts by the documented-symbol rule and bind `test_code_excerpt_names_a_documented_symbol`.
-- [x] T031 US-EXPLAINER-VIDEO-R021 Design the end card and bind `test_endcard_designs_its_links`.
 - [x] T032 US-EXPLAINER-VIDEO-R022 Check every on-screen number against the repository and bind `test_claim_findings_check_every_screen_number`.
-- [x] T033 US-EXPLAINER-VIDEO-R023 Grade the eval on leak-free text and the caption safe area and bind `test_repository_eval_grades_leak_and_caption`.
-- [ ] T034 US-EXPLAINER-VIDEO-R024 Compute the diagram window from element boxes and bind `test_diagram_window_cuts_between_elements`.
-- [ ] T035 US-EXPLAINER-VIDEO-R025 Keep the diagram source label in a reserved corner and bind `test_source_label_keeps_a_reserved_corner`.
-- [ ] T036 US-EXPLAINER-VIDEO-R026 Select chain scenes by the joinable-window rule and bind `test_chain_selection_shows_only_joinable_chains`.
-- [ ] T037 US-EXPLAINER-VIDEO-R027 Install the terminal scene in a fresh empty environment and bind `test_terminal_scene_shows_a_fresh_install`.
-- [ ] T038 US-EXPLAINER-VIDEO-R028 Ship the build driver with its claim gate and bind `test_build_driver_gates_claims_and_records_measurements`.
 - [ ] T039 US-EXPLAINER-VIDEO-R029 Resolve the installed engine class in the local seam and bind `test_local_engine_seam_resolves_the_installed_class`.
-- [ ] T040 US-EXPLAINER-VIDEO-R030 Grade the eval on the cut rule and the chain rule and bind `test_repository_eval_grades_cut_and_chain`.
 - [ ] T041 US-EXPLAINER-VIDEO-R031 Add the central driver, the capture script and the scene page; bind `test_a_placeholder_that_is_not_a_repository_fact_is_refused`.
 - [ ] T042 US-EXPLAINER-VIDEO-R032 Add the text gates; bind `test_a_retired_name_is_refused_in_narration_and_on_screen`.
 - [ ] T043 US-EXPLAINER-VIDEO-R033 Add the frame gates; bind `test_an_empty_frame_is_measured_from_the_pixels`.
 - [ ] T044 US-EXPLAINER-VIDEO-R034 State the one optional story file and the marked README block in `references/project-video.md`; bind `test_the_scene_page_is_one_template_with_the_probe_contract`.
+- [ ] T045 US-EXPLAINER-VIDEO-R035 Add `scripts/video_publish.py`; bind `test_the_publisher_fills_the_block_only_when_the_asset_answers`.
+- [ ] T046 US-EXPLAINER-VIDEO-R036 Add the INSTALL_PATH gate to the driver; bind `test_install_path_refuses_a_documented_line_that_differs_and_missing_tools`.
