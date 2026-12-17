@@ -5,7 +5,6 @@ description: >-
 metadata:
   version: '1.9.0'
   spec_digest: '4defd78b15264674f69084b5efd77ad312d6e98964b2b92de3733ddee345f11e'
-  version: '1.9.0'
   author: Knuckles-Team
   concepts:
     - CONCEPT:ECO-4.6

@@ -5,7 +5,6 @@ description: >-
 metadata:
   version: '1.9.0'
   spec_digest: 'fd1145267f20a4e790fb0a5fa0e2204d6f8862932cbd2a2224dd836f1c8e29a1'
-  version: '1.9.0'
   skill_type: workflow
   domain: development-workflows
   agent: dev_ops_engineer

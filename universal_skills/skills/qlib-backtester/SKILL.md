@@ -4,7 +4,6 @@ description: Execute rigorous backtesting on alpha factors using Qlib.
 metadata:
   version: '1.9.0'
   spec_digest: '205d8febce3b9877cc04b599fe600d33562dd2ea1d03b52f43a4124563b594f9'
-  version: '1.9.0'
   domain: finance
   skill_type: skill
 ---

@@ -50,7 +50,7 @@ cargo test -p medulla-engine --lib -j 8 -- --test-threads=4
 
 
 **Disk budgeting, the Rust idioms this workspace has already paid for
-(bind-before-yield / E0597, crates.io-only, `bump-my-version` and never a
+(bind-before-yield / E0597, crates.io-only, `autoversioner` and never a
 hand-edited version string, loud feature-gating), and the reporting rules that
 govern how a number leaves your hands (no ratchets, the permitted reviewed-ledger
 shape, report the real number with its command and its composition) are in

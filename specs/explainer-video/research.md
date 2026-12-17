@@ -12,7 +12,7 @@
 - Steps and recovery: `scripts/check_skill_steps.py:93` (`lint_skill`) requires the steps region and the Failure/Cause/Recovery table, owned by `US-CONTENT-R010`.
 - Frontmatter: `scripts/check_frontmatter_portability.py:164` enforces the portable contract, owned by `US-CONTENT-R007.1`.
 - Catalog structure: `.pre-commit-config.yaml:151` wires the catalog auditor over `universal_skills` with `--fail-on error`.
-- Version parity: `scripts/gen_bumpversion.py:52` (`_normalize_version`) keeps one version per `SKILL.md`; the regenerated `.bumpversion.cfg` gains the new stanza.
+- Version parity: the `[[tool.autoversioner.extra]]` glob in `pyproject.toml` keeps one `metadata.version` per first-party `SKILL.md`; a new skill needs only its own version line.
 - Overlap: `universal_skills/skills/creative-media/SKILL.md:1` owns asset manipulation and `universal_skills/skills/hyperframes/SKILL.md:1` owns the vendored rendering framework; neither owns producing a finished narrated explainer from a topic.
 - Voice seam: `US-EXPLAINER-VIDEO-R003` keeps paid services outside the skill; no catalog skill serves text-to-speech today.
 

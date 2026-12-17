@@ -4,7 +4,6 @@ description: Full self-hosted or enterprise infrastructure discovery pipeline. S
 metadata:
   version: '1.9.0'
   spec_digest: 'e02b0d0e35854ad1cf1553e5f000f4781f7feb5392baf2d571307c69d7f629e6'
-  version: '1.9.0'
   skill_type: workflow
   domain: infrastructure-workflows
   tags: ['discovery', 'topology', 'inventory', 'self-hosted', 'enterprise']

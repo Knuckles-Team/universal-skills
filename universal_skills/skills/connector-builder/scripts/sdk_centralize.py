@@ -22,8 +22,10 @@ with ``tomllib``. Idempotent: a second run reports ``CLEAN`` / no diff.
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -634,20 +636,20 @@ def replace_driver_pins(text: str, res: Result) -> str:
 
 # --------------------------------------------------------------------------- version bump
 def bump_patch(repo: Path, res: Result, apply: bool) -> None:
-    """Patch-bump through the repo's ``.bumpversion.cfg`` (every configured file, incl. the Dockerfile pin).
+    """Patch-bump through ``autoversioner``, which edits every place that carries the version.
 
     Skips versions that are already tagged: a release for an existing tag fails
     ("existing release tag conflicts with frozen build source").
     """
-    import configparser
-
-    cfg_path = repo / ".bumpversion.cfg"
-    if not cfg_path.exists():
-        res.notes.append("no .bumpversion.cfg; version not bumped")
+    exe = [sys.executable, "-m", "autoversioner"] if importlib.util.find_spec("autoversioner") else [shutil.which("autoversioner") or ""]
+    if not exe[0]:
+        res.notes.append("autoversioner is not installed; version not bumped")
         return
-    cp = configparser.RawConfigParser()
-    cp.read(cfg_path)
-    cur = cp["bumpversion"]["current_version"]
+    shown = subprocess.run([*exe, "show", "--json", "--root", str(repo)], capture_output=True, text=True, check=False)
+    if shown.returncode != 0:
+        res.notes.append(f"autoversioner found no version; version not bumped: {shown.stdout.strip() or shown.stderr.strip()}")
+        return
+    cur = json.loads(shown.stdout)["version"]
     major, minor, patch = (int(x) for x in cur.split("."))
     tags = set(subprocess.run(["git", "-C", str(repo), "tag", "-l"], capture_output=True, text=True, check=False).stdout.split())
     while True:
@@ -655,20 +657,12 @@ def bump_patch(repo: Path, res: Result, apply: bool) -> None:
         new = f"{major}.{minor}.{patch}"
         if new not in tags and f"v{new}" not in tags:
             break
-    res.applied.append(f"version {cur} -> {new} via .bumpversion.cfg files (not tagged yet)")
+    res.applied.append(f"version {cur} -> {new} via autoversioner (not tagged yet)")
     if not apply:
         return
-    for section in cp.sections():
-        if not section.startswith("bumpversion:file"):
-            continue
-        target = repo / section.split(":", 2)[2]
-        search = cp[section].get("search", "{current_version}").replace("{current_version}", cur)
-        replace = cp[section].get("replace", "{new_version}").replace("{new_version}", new)
-        text = target.read_text()
-        if search not in text:
-            raise exc("bump-search-miss", f"{target.relative_to(repo)}: {search!r}")
-        target.write_text(text.replace(search, replace))
-    cfg_path.write_text(cfg_path.read_text().replace(f"current_version = {cur}", f"current_version = {new}", 1))
+    done = subprocess.run([*exe, "set", new, "--json", "--root", str(repo)], capture_output=True, text=True, check=False)
+    if done.returncode != 0:
+        raise exc("bump-failed", done.stdout.strip() or done.stderr.strip())
 
 
 # --------------------------------------------------------------------------- spec generation

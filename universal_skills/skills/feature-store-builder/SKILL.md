@@ -9,7 +9,6 @@ license: MIT
 metadata:
   version: '1.9.0'
   spec_digest: '5af4696bc959f7dc134d8cd890d505cf9d53f25a5975e6134458fb3502065d9c'
-  version: '1.9.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: finance-workflows

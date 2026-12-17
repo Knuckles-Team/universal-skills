@@ -556,8 +556,8 @@ Bump first, tag last. A tag whose commit still carries the previous version rebu
 old version under the new tag and PyPI refuses it; the shared `python_pipeline.yml` guard
 fails when the tag differs from the package version or the version is already on PyPI.
 
-1. Bump the version first: it lives in `pyproject.toml` (and `.bumpversion.cfg` when the
-   repo has one; then use `bump2version --config-file .bumpversion.cfg --allow-dirty --no-commit --no-tag <part>`).
+1. Bump the version first: it lives in `pyproject.toml`; run
+   `autoversioner bump <part>`, which also updates the lock file and the image pin.
    Refresh the lock and any recorded fixture that embeds the version in the same PR.
 2. Merge the bump PR.
 3. At the merged commit, check `git show <commit>:pyproject.toml` carries the intended

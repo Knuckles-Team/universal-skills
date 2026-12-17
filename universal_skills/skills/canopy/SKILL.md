@@ -6,7 +6,6 @@ license: MIT
 metadata:
   version: '1.9.0'
   spec_digest: 'e0d7781ae6fdaf6ac880b8f24b8db35100bf7b53412c781d6d418c464158323a'
-  version: '1.9.0'
   domain: core
   skill_type: skill
   tags: [arbora, door, mcp, intent-tools, workstream]

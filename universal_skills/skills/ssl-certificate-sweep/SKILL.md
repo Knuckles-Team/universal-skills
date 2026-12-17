@@ -9,7 +9,6 @@ license: MIT
 metadata:
   version: '1.9.0'
   spec_digest: '5597bf840eb785883e851224681647a0b85aaf7a3f9114679137295751ddb0f3'
-  version: '1.9.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: health-workflows

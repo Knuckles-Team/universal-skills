@@ -5,7 +5,6 @@ description: >-
 metadata:
   version: '1.9.0'
   spec_digest: 'b5a41f8c53b9d2ac500a5ce0c477f5cdbf08bf36584497580e814507d2f832c4'
-  version: '1.9.0'
   skill_type: workflow
   domain: health-workflows
   agent: health_wellness_coordinator

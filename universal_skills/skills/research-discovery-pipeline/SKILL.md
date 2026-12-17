@@ -5,7 +5,6 @@ description: >-
 metadata:
   version: '1.9.0'
   spec_digest: '3838911f3255dacf37b4cae15a2b8e927bef0639ba0f589a069f035e36ba7a11'
-  version: '1.9.0'
   skill_type: workflow
   domain: research-workflows
   agent: research_coordinator

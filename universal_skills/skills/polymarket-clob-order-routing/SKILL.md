@@ -5,7 +5,6 @@ description: Automated Polymarket CLOB v2 order creation, signature signing, and
 metadata:
   version: '1.9.0'
   spec_digest: 'd0d7cd799b1553108659ae81ff6c6a5e4cf2ee1e7212422307bd385505a5d0c2'
-  version: '1.9.0'
   skill_type: workflow
   domain: finance-workflows
   tags:

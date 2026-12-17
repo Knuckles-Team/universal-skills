@@ -42,7 +42,7 @@ generated; the pipeline takes them from `pipelines`. Refresh
 `scripts/templates/connector.yml` by copying the pipelines template, never by
 editing it.
 
-Do not add `mcp_server.py`, `_version.py`, `.bumpversion.cfg`, `docker/` files,
+Do not add `mcp_server.py`, `_version.py`, `docker/` files,
 `certification.json`, a shapes file, `mcp_config.json`, `conftest.py`,
 `kg_ingest.py` boilerplate or copies of SDK tests: the SDK and pipelines own
 them, and everything the connector offers is served over MCP.

@@ -4,7 +4,6 @@ description: Detect down services in Uptime Kuma and automatically restore them 
 metadata:
   version: '1.9.0'
   spec_digest: '863b3f2ffc87f5c00d01bc4adcde349f65c3671c1b787959313083feb48c3e99'
-  version: '1.9.0'
   domain: infrastructure-workflows
   skill_type: workflow
   tags:

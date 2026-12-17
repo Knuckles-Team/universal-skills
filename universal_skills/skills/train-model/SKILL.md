@@ -5,7 +5,6 @@ description: >-
 metadata:
   version: '1.9.0'
   spec_digest: '3eae2503485a5180c4eb5cfb1486bd1e01c197ee5e2cff4915b0778b56627ed8'
-  version: '1.9.0'
   skill_type: workflow
   domain: machine-learning-workflows
   agent: ml_orchestrator

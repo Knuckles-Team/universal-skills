@@ -10,7 +10,6 @@ license: MIT
 metadata:
   version: '1.9.0'
   spec_digest: '926810214a7853579a72754b4d99eb3ce3d1da826625f752258171a5271844b2'
-  version: '1.9.0'
   domain: development
   skill_type: skill
   tags: [pipelines, gates, complexity, kiss, clones, privacy, code-placement]

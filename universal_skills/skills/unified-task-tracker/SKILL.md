@@ -5,7 +5,6 @@ description: >-
 metadata:
   version: '1.9.0'
   spec_digest: 'c104c4da1afdb6ad9e10f742385e616e6f3bb443e3bccd8d1e562bdf3aa4263c'
-  version: '1.9.0'
   skill_type: workflow
   domain: ops-workflows
   agent: operations_coordinator

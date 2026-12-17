@@ -6,7 +6,6 @@ license: MIT
 metadata:
   version: '1.9.0'
   spec_digest: '43ee23f2f7ec4600725030f2996397cbda7a41b84d88f8c61fe930a8294df4e3'
-  version: '1.9.0'
   author: Knuckles-Team
   domain: infrastructure
   skill_type: skill

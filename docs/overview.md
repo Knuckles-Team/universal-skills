@@ -65,7 +65,7 @@ Use complementary checks because no one validator proves semantic quality:
 ```bash
 # Atomic/workflow contract and version parity
 python scripts/check_atomicity.py --strict
-python scripts/gen_bumpversion.py --check
+autoversioner check
 
 # Full structural and routing inventory
 python universal_skills/skills/skill-catalog-auditor/scripts/audit_catalog.py \

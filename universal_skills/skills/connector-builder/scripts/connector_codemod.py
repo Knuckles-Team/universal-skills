@@ -228,7 +228,7 @@ def main() -> int:
     ap.add_argument("--sdk-centralize", action="store_true", help="requests.Session -> SDK governed client migration (see sdk_centralize.py)")
     ap.add_argument("--apply", action="store_true", help="with --sdk-centralize: write the changes (default is a dry run)")
     ap.add_argument("--sdk-version", help="with --sdk-centralize: SDK floor (default: latest on PyPI)")
-    ap.add_argument("--bump", action="store_true", help="with --sdk-centralize --apply: patch-bump via the repo's bumpversion config")
+    ap.add_argument("--bump", action="store_true", help="with --sdk-centralize --apply: patch-bump through autoversioner")
     a = ap.parse_args()
     if a.sdk_centralize:
         sys.path.insert(0, str(Path(__file__).parent))

@@ -59,7 +59,6 @@ universal_skills/skills/explainer-video/references/templates/map_scene.html  new
 tests/test_explainer_video.py                new: bound tests
 tests/fixtures/explainer_video/              new: fixtures (JSON only)
 pyproject.toml                               existing: one extra
-.bumpversion.cfg                              existing: regenerated stanzas
 ```
 
 ## Phase 0: Research
@@ -93,7 +92,7 @@ fixtures. Fetched media never bypasses the license ledger.
 ## Phase 2: Task approach
 
 One task per row: the script or template, then its bound test. The spec family,
-the skill folder, the tests, the extra and the bumpversion inventory land in the
+the skill folder, the tests, the extra and the version line land in the
 same branch; the branch pushes for review, no merge.
 
 ## Complexity Tracking

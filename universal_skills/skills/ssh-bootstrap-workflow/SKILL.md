@@ -5,7 +5,6 @@ description: >-
 metadata:
   version: '1.9.0'
   spec_digest: '83d7aebe15fddd0792f952305b5ec0353dfe25642a1a140f9ac5ae80228e6544'
-  version: '1.9.0'
   skill_type: workflow
   domain: infrastructure-workflows
   agent: infrastructure_operator

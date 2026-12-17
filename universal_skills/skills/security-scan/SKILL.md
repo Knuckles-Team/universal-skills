@@ -9,7 +9,6 @@ license: MIT
 metadata:
   version: '1.9.0'
   spec_digest: '6dc611a5e0a94bafa9ad28af9591a82472194a380e940b96aff4d1d5d2fa7335'
-  version: '1.9.0'
   author: Knuckles-Team
   domain: security-tools
   skill_type: skill

@@ -6,7 +6,6 @@ description: >-
 metadata:
   version: '1.9.0'
   spec_digest: '0ed47ddf19df6e0bd740f958dede8995841945945f130947c89b633353e5fa40'
-  version: '1.9.0'
   author: Knuckles-Team
   concept: 'CONCEPT:ECO-4.7'
   domain: finance-workflows

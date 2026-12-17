@@ -5,8 +5,7 @@ description: >-
 license: MIT
 metadata:
   version: '1.9.0'
-  spec_digest: '668fef00f716eff637fb3039e29c250ca89e523230df39596fc532c1356b96f4'
-  version: '1.9.0'
+  spec_digest: '5fd027995eb8c68db00d6593f1b5b5971d0e2c829133f29026c8efdf283e85f4'
   author: Knuckles-Team
   domain: agent-tools
   skill_type: skill
@@ -58,11 +57,11 @@ Audit a skill catalog for routing quality, atomicity, workflow DAG integrity, pl
    - Verify: Every error is fixed or has a written reason.
 5. Re-run with `--fail-on warning` after fixes.
    - Run: `--fail-on warning`
-   - Verify: It exits 0, and regenerate `.bumpversion.cfg` if any `SKILL.md` was added or removed.
+   - Verify: It exits 0, and run `autoversioner check` if any `SKILL.md` was added or removed.
 
 ## Outputs
 
-- It exits 0, and regenerate `.bumpversion.cfg` if any `SKILL.md` was added or removed.
+- It exits 0, and run `autoversioner check` if any `SKILL.md` was added or removed.
 
 ## Tool actions
 
@@ -80,7 +79,7 @@ Forbidden:
 | Step 2 fails | The check did not hold: It prints a findings summary and exits 0 unless a structural error exists | Open the path in the finding, fix that contract, and re-run the audit |
 | Step 3 fails | The check did not hold: The file at `<path>` exists and lists findings per skill path | Open the path in the finding, fix that contract, and re-run the audit |
 | Step 4 fails | The check did not hold: Every error is fixed or has a written reason | Stop, read the output of `grep -n "error" <report path>`, fix the input it names and run the step again. |
-| Step 5 fails | The check did not hold: It exits 0, and regenerate `.bumpversion.cfg` if any `SKILL.md` was added or removed | Stop, read the output of `--fail-on warning`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: It exits 0, and run `autoversioner check` if any `SKILL.md` was added or removed | Stop, read the output of `--fail-on warning`, fix the input it names and run the step again. |
 <!-- spec:end -->
 
 ## Failure recovery
@@ -116,5 +115,5 @@ Forbidden:
 ## Verify changes
 
 Re-run the auditor, `python scripts/check_atomicity.py --strict`, the workflow
-compiler tests, and the cross-agent portability checks. Regenerate
-`.bumpversion.cfg` after adding or removing any `SKILL.md`.
+compiler tests, and the cross-agent portability checks. Run
+`autoversioner check` after adding or removing any `SKILL.md`.

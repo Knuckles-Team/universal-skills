@@ -5,7 +5,6 @@ description: >-
 metadata:
   version: '1.9.0'
   spec_digest: '46bb9ed8a670b05d0a05e31f30d4f1d8b4728223f6e4d6a5914c64a62d1ee625'
-  version: '1.9.0'
   author: Knuckles-Team
   skill_type: workflow
   domain: development-workflows
@@ -47,7 +46,6 @@ for the presence and correctness of each one.
 | `pyproject.toml` | Package metadata, deps, tools | Scaffold |
 | `requirements.txt` | Pinned deps for Docker | `uv pip compile` |
 | `.pre-commit-config.yaml` | Pre-commit hooks | Scaffold |
-| `.bumpversion.cfg` | Version bump config | Scaffold |
 | `.gitignore` | Git ignores | Scaffold |
 | `.gitattributes` | Git attributes | Scaffold |
 | `.dockerignore` | Docker build ignores | Scaffold |
@@ -324,7 +322,7 @@ Each project is scored 0–100 across 7 categories:
 
 | Category | Weight | What's Checked |
 |----------|--------|---------------|
-| Root Files | 15% | README, CHANGELOG, AGENTS.md, pyproject.toml, .pre-commit, .bumpversion, .gitignore, .gitattributes, .dockerignore, .env |
+| Root Files | 15% | README, CHANGELOG, AGENTS.md, pyproject.toml, .pre-commit, .gitignore, .gitattributes, .dockerignore, .env |
 | Documentation | 15% | docs/index.md, docs/overview.md, docs/concepts.md, NO legacy_readme.md |
 | Docker | 10% | docker/Dockerfile, docker/mcp.compose.yml |
 | Source Structure | 20% | __init__.py, __main__.py, agent_server.py, mcp_server.py, auth.py, mcp/ subdir, api/ subdir (if applicable) |

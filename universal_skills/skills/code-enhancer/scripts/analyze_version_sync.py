@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """FR-015: Version Synchronization Analysis for code-enhancer skill.
 
-Scans a target repository to ensure that version definitions in code
-and documentation (like pyproject.toml, SKILL.md, __init__.py) are
-properly tracked within .bumpversion.cfg to prevent version drift.
+Asks `autoversioner check` whether every place that carries the version of
+a target repository agrees with its one source, to prevent version drift.
 
 CONCEPT:CE-022 — Version Synchronization
 """
 
+import importlib.util
 import json
-import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
-import configparser
 
 
 def _score_to_grade(score: int) -> str:
@@ -28,216 +28,14 @@ def _score_to_grade(score: int) -> str:
     return "F"
 
 
-def analyze_version_sync(root_dir: str = ".") -> dict:
-    root = Path(root_dir).resolve()
-    findings: list[str] = []
-    justifications: list[dict] = []
-    score = 0
-    details: dict = {}
+def _command() -> list[str]:
+    if importlib.util.find_spec("autoversioner"):
+        return [sys.executable, "-m", "autoversioner"]
+    found = shutil.which("autoversioner")
+    return [found] if found else []
 
-    bump_cfg = root / ".bumpversion.cfg"
 
-    if not bump_cfg.exists():
-        return {
-            "domain": "Version Sync Analysis",
-            "score": 100,  # We don't penalize if they don't use bumpversion
-            "grade": "A",
-            "findings": ["No .bumpversion.cfg found. Skipping version sync analysis."],
-            "justifications": [
-                {
-                    "criterion": "bumpversion_exists",
-                    "points": 100,
-                    "evidence": str(bump_cfg),
-                    "reasoning": "Project does not use bumpversion.cfg.",
-                }
-            ],
-            "details": {"tracked_files": [], "drifted_files": []},
-        }
-
-    score += 20
-    justifications.append(
-        {
-            "criterion": "bumpversion_exists",
-            "points": 20,
-            "evidence": str(bump_cfg),
-            "reasoning": ".bumpversion.cfg found",
-        }
-    )
-
-    # Parse .bumpversion.cfg
-    config = configparser.ConfigParser()
-    try:
-        config.read(bump_cfg)
-    except Exception as e:
-        return {
-            "domain": "Version Sync Analysis",
-            "score": score,
-            "grade": "F",
-            "findings": [f"Failed to parse .bumpversion.cfg: {type(e).__name__}"],
-            "justifications": justifications,
-            "details": {"tracked_files": [], "drifted_files": []},
-        }
-
-    if "bumpversion" not in config:
-        return {
-            "domain": "Version Sync Analysis",
-            "score": score,
-            "grade": "F",
-            "findings": ["No [bumpversion] section found in .bumpversion.cfg"],
-            "justifications": justifications,
-            "details": {"tracked_files": [], "drifted_files": []},
-        }
-
-    current_version = config["bumpversion"].get("current_version")
-    if not current_version:
-        return {
-            "domain": "Version Sync Analysis",
-            "score": score,
-            "grade": "F",
-            "findings": ["current_version not defined in .bumpversion.cfg"],
-            "justifications": justifications,
-            "details": {"tracked_files": [], "drifted_files": []},
-        }
-
-    score += 20
-    justifications.append(
-        {
-            "criterion": "current_version_defined",
-            "points": 20,
-            "evidence": current_version,
-            "reasoning": f"Current version tracked is {current_version}",
-        }
-    )
-
-    # Find tracked files
-    tracked_files = []
-    for section in config.sections():
-        if section.startswith("bumpversion:file:"):
-            fname = section.split("bumpversion:file:", 1)[1]
-            tracked_files.append(fname)
-
-    details["tracked_files"] = tracked_files
-
-    if not tracked_files:
-        justifications.append(
-            {
-                "criterion": "files_tracked",
-                "points": 0,
-                "evidence": "0 tracked files",
-                "reasoning": "No files are being tracked for version bumping",
-            }
-        )
-        return {
-            "domain": "Version Sync Analysis",
-            "score": score,
-            "grade": "F",
-            "findings": ["No files are tracked in .bumpversion.cfg"],
-            "justifications": justifications,
-            "details": details,
-        }
-
-    score += 20
-    justifications.append(
-        {
-            "criterion": "files_tracked",
-            "points": 20,
-            "evidence": f"{len(tracked_files)} files tracked",
-            "reasoning": f"Found {len(tracked_files)} files tracked in .bumpversion.cfg",
-        }
-    )
-
-    # Search project for current_version
-    # We will look in common text files that typically contain versions
-    search_extensions = {".py", ".toml", ".md", ".json", ".yaml", ".yml"}
-    # Ignore dirs like .git, .venv, build, dist, node_modules
-    ignore_dirs = {
-        ".git",
-        ".venv",
-        "venv",
-        "env",
-        "build",
-        "dist",
-        "node_modules",
-        ".pytest_cache",
-        ".ruff_cache",
-        "__pycache__",
-    }
-
-    drifted_files = []
-    total_version_references = 0
-    tracked_file_paths = {Path(root / tf).resolve() for tf in tracked_files}
-
-    # Helper regex to check if a line has the version number likely as a version string
-    # e.g., version="1.2.3", version : '1.2.3', __version__ = '1.2.3'
-    # We use a broad regex matching the exact version near keywords.
-    version_pattern = re.compile(
-        rf"(version|VERSION)\b.*?['\"]?{re.escape(current_version)}['\"]?"
-    )
-
-    for path in root.rglob("*"):
-        if not path.is_file():
-            continue
-
-        # skip ignored dirs
-        if any(part in ignore_dirs for part in path.parts):
-            continue
-
-        if path.suffix not in search_extensions:
-            continue
-
-        try:
-            content = path.read_text(encoding="utf-8")
-        except Exception:
-            continue
-
-        # Look for the current_version string
-        if current_version in content:
-            # Only consider it a drift if it looks like a version declaration, not just a random mention
-            found = False
-            for line in content.splitlines():
-                if version_pattern.search(line):
-                    found = True
-                    break
-
-            if found:
-                total_version_references += 1
-                if path.resolve() not in tracked_file_paths:
-                    rel_path = path.relative_to(root).as_posix()
-                    drifted_files.append(rel_path)
-
-    details["drifted_files"] = drifted_files
-
-    if drifted_files:
-        findings.append(
-            f"Found {len(drifted_files)} file(s) with version '{current_version}' that are NOT tracked in .bumpversion.cfg:"
-        )
-        for df in drifted_files[:5]:
-            findings.append(f"  - {df}")
-        if len(drifted_files) > 5:
-            findings.append(f"  ... and {len(drifted_files) - 5} more.")
-
-        justifications.append(
-            {
-                "criterion": "version_drift_check",
-                "points": 0,
-                "evidence": f"{len(drifted_files)} untracked files",
-                "reasoning": "Version definitions found in codebase that are missing from .bumpversion.cfg",
-            }
-        )
-    else:
-        score += 40
-        findings.append(
-            f"All version '{current_version}' declarations appear to be tracked correctly."
-        )
-        justifications.append(
-            {
-                "criterion": "version_drift_check",
-                "points": 40,
-                "evidence": "0 drifted files",
-                "reasoning": "No version drift detected in codebase files",
-            }
-        )
-
+def _report(score: int, findings: list[str], justifications: list[dict], details: dict) -> dict:
     return {
         "domain": "Version Sync Analysis",
         "score": score,
@@ -248,7 +46,48 @@ def analyze_version_sync(root_dir: str = ".") -> dict:
     }
 
 
+def analyze_version_sync(root_dir: str = ".") -> dict:
+    root = Path(root_dir).resolve()
+    command = _command()
+    if not command:
+        return _report(
+            0,
+            ["autoversioner is not installed, so the version places were not checked."],
+            [{"criterion": "autoversioner_available", "points": 0, "evidence": str(root), "reasoning": "Install autoversioner to run this check."}],
+            {"tracked_files": [], "drifted_files": []},
+        )
+    done = subprocess.run([*command, "check", "--json", "--root", str(root)], capture_output=True, text=True, check=False)
+    try:
+        result = json.loads(done.stdout)
+    except json.JSONDecodeError:
+        return _report(0, [f"autoversioner printed no JSON (exit {done.returncode})."], [], {"tracked_files": [], "drifted_files": []})
+    if "error" in result:
+        error = result["error"]
+        if error.get("code") == "no-source":
+            return _report(
+                100,
+                ["No version source found. Skipping version sync analysis."],
+                [{"criterion": "version_source", "points": 100, "evidence": str(root), "reasoning": "The project declares no version."}],
+                {"tracked_files": [], "drifted_files": []},
+            )
+        return _report(0, [f"autoversioner refused: {error.get('code')}: {error.get('message')}"], [], {"tracked_files": [], "drifted_files": []})
+    tracked = [entry["place"]["path"] for entry in result["places"]]
+    drifted = [entry["place"]["path"] for entry in result["places"] if not entry["ok"]]
+    details = {"tracked_files": tracked, "drifted_files": drifted}
+    justifications = [
+        {"criterion": "current_version_defined", "points": 30, "evidence": result["version"], "reasoning": f"The one source says {result['version']}"},
+        {"criterion": "files_tracked", "points": 30, "evidence": f"{len(tracked)} places", "reasoning": f"{len(tracked)} places carry the version"},
+    ]
+    if drifted:
+        findings = [f"{len(drifted)} place(s) disagree with version '{result['version']}':", *(f"  - {path}" for path in drifted[:5])]
+        if len(drifted) > 5:
+            findings.append(f"  ... and {len(drifted) - 5} more.")
+        justifications.append({"criterion": "version_drift_check", "points": 0, "evidence": f"{len(drifted)} places disagree", "reasoning": "; ".join(result["problems"][:3])})
+        return _report(60, findings, justifications, details)
+    justifications.append({"criterion": "version_drift_check", "points": 40, "evidence": "0 drifted places", "reasoning": "Every place agrees with the source"})
+    return _report(100, [f"All {len(tracked)} places agree on version '{result['version']}'."], justifications, details)
+
+
 if __name__ == "__main__":
     target = sys.argv[1] if len(sys.argv) > 1 else "."
-    results = analyze_version_sync(target)
-    print(json.dumps(results, indent=2))
+    print(json.dumps(analyze_version_sync(target), indent=2))

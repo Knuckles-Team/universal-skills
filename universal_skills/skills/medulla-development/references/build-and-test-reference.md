@@ -34,8 +34,8 @@ consumes memory. Prefer a disk-backed `TMPDIR`.
   `store/ledger.rs`. (`src/raft/tests.rs:2081`/`:2132` cite E0597 for an unrelated
   shape in a different crate.)
 - **crates.io only.** No `git = ` source; no `path = ` outside the workspace.
-- **Never hand-edit a version string** — `bump-my-version bump {patch|minor|major}`
-  only, and every version-bearing file must be registered in `.bumpversion.cfg`.
+- **Never hand-edit a version string** — `autoversioner bump {patch|minor|major}`
+  only; it finds every version-bearing file itself.
   Re-lock (`uv lock`) in the same change as any Python dependency edit.
 - **Feature-gated code must fail loudly, never vacuously.** A gated-out `Method`
   keeps its enum variant and falls to the explicit "not built" catch-all.

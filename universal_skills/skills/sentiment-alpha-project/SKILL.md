@@ -7,7 +7,6 @@ description: >-
 metadata:
   version: '1.9.0'
   spec_digest: '96ae40a42b9e95f913de6ddccc082feb3a5ad9bc698245b917fcf029e0598c56'
-  version: '1.9.0'
   author: Knuckles-Team
   concept: 'CONCEPT:KG-2.6'
   skill_type: workflow

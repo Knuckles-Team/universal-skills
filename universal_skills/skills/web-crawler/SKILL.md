@@ -8,7 +8,6 @@ license: MIT
 metadata:
   version: '1.9.0'
   spec_digest: '8c8ea8a006b55f27c706337cacd8ec330b4ce1fd676148b7a080dc13033cd7ec'
-  version: '1.9.0'
   author: Knuckles-Team
   domain: research
   skill_type: skill

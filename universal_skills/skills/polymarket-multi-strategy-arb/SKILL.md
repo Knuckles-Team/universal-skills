@@ -5,7 +5,6 @@ description: Execute multiple Polymarket prediction strategies covering arbitrag
 metadata:
   version: '1.9.0'
   spec_digest: '1f38fe4419758b2195a0383861bddc6e5bd0056fc85bb8b0f4850e1beea2d3d7'
-  version: '1.9.0'
   skill_type: workflow
   domain: finance-workflows
   tags:

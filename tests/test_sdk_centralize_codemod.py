@@ -4,6 +4,8 @@ import filecmp
 import sys
 from pathlib import Path
 
+import os
+
 import pytest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "universal_skills/skills/connector-builder/scripts"
@@ -87,24 +89,37 @@ def test_generated_client_has_governed_shape(tmp_path):
     assert not filecmp.cmp(work / "pyproject.toml", FIXTURES / "lgtm-mcp/before/pyproject.toml", shallow=False)
 
 
-def test_bump_skips_already_tagged_versions(tmp_path):
+def test_bump_skips_already_tagged_versions(tmp_path, monkeypatch):
+    """The bump asks autoversioner for the version, skips tagged versions and sets the first free one."""
     import subprocess
+    import sys
 
     repo = tmp_path / "r"
     repo.mkdir()
-    (repo / ".bumpversion.cfg").write_text(
-        '[bumpversion]\ncurrent_version = 1.2.3\n\n[bumpversion:file:pyproject.toml]\nsearch = version = "{current_version}"\nreplace = version = "{new_version}"\n'
-        '\n[bumpversion:file(docker-img):docker/Dockerfile]\nsearch = =={current_version}"\nreplace = =={new_version}"\n'
+    (repo / "pyproject.toml").write_text('[project]\nname = "pkg"\nversion = "1.2.3"\n')
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    # A stand-in for the installed command: `show --json` prints the version, `set X` rewrites it.
+    fake = bin_dir / "autoversioner"
+    fake.write_text(
+        f"#!{sys.executable}\n"
+        "import json, pathlib, re, sys\n"
+        "args = sys.argv[1:]\n"
+        "root = pathlib.Path(args[args.index('--root') + 1])\n"
+        "path = root / 'pyproject.toml'\n"
+        "if args[0] == 'show':\n"
+        "    print(json.dumps({'version': re.search(r'version = \"(.+)\"', path.read_text())[1]}))\n"
+        "else:\n"
+        "    path.write_text(re.sub(r'version = \".+\"', f'version = \"{args[1]}\"', path.read_text()))\n"
     )
-    (repo / "pyproject.toml").write_text('version = "1.2.3"\n')
-    (repo / "docker").mkdir()
-    (repo / "docker/Dockerfile").write_text('RUN pip install "pkg==1.2.3"\n')
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}:{os.environ['PATH']}")
+    monkeypatch.setattr(sdk_centralize.importlib.util, "find_spec", lambda name: None)
     for cmd in (["init", "-q"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"], ["tag", "v1.2.4"]):
         subprocess.run(["git", "-C", str(repo), *cmd], check=True)
     res = sdk_centralize.Result("r")
     sdk_centralize.bump_patch(repo, res, apply=True)
     assert 'version = "1.2.5"' in (repo / "pyproject.toml").read_text()
-    assert '==1.2.5"' in (repo / "docker/Dockerfile").read_text()
 
 
 @pytest.mark.parametrize("distribution", ["scion-sdk", "scion-sdk"])

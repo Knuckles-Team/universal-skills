@@ -4,7 +4,6 @@ description: Ingest quantitative trading data via akshare into the Timeseries Me
 metadata:
   version: '1.9.0'
   spec_digest: '6be929f84f05a5a40ad14d6fa813d5d9315a9144b56a85fcfbc640a8f0e53a14'
-  version: '1.9.0'
   domain: finance
   skill_type: skill
 ---

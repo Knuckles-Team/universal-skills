@@ -18,7 +18,7 @@ An operator needs a unified ecosystem standardization workflow: audit all agent-
 
 **Acceptance Scanners**.
 
-1. **Given** an ecosystem to audit, ** When** the operator loads ecosystem-standardizer, ** Then** it audits all projects (repository-manager-mcp, checks for all 14 mandatory root files: README.md, CHANGELOG.md, AGENTS.md, pyproject.toml, requirements.txt, .pre-commit-config.yaml, .bumpversion.cfg, .gitignore, .gitattributes, etc.), generates missing files, migrates environment variables, extracts MCP subdirectories, creates standard test suites, and produces a drift report with per-project scorecards.
+1. **Given** an ecosystem to audit, ** When** the operator loads ecosystem-standardizer, ** Then** it audits all projects (repository-manager-mcp, checks for all 14 mandatory root files: README.md, CHANGELOG.md, AGENTS.md, pyproject.toml, requirements.txt, .pre-commit-config.yaml, .gitignore, .gitattributes, etc.), generates missing files, migrates environment variables, extracts MCP subdirectories, creates standard test suites, and produces a drift report with per-project scorecards.
 
 ## Edge Cases
 

@@ -5,7 +5,6 @@ description: >-
 metadata:
   version: '1.9.0'
   spec_digest: '962e9be825f3b81df5e48240042f16ef2ffdf98ffa14e4068a5330a5bf9241f9'
-  version: '1.9.0'
   skill_type: workflow
   domain: social-workflows
   agent: content_strategist

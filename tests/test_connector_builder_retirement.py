@@ -5,7 +5,6 @@ import re
 import subprocess
 import sys
 import tomllib
-from configparser import ConfigParser
 from pathlib import Path
 
 import pytest
@@ -45,13 +44,11 @@ def test_canonical_builder_is_discoverable_with_resolvable_references(monkeypatc
 
 def test_metadata_no_longer_advertises_retired_builders():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())
-    bump = ConfigParser()
-    bump.read(ROOT / ".bumpversion.cfg")
-    assert any("connector-builder/SKILL.md" in section for section in bump.sections())
+    assert (ROOT / "universal_skills" / "skills" / "connector-builder" / "SKILL.md").is_file()
     extras = project["project"]["optional-dependencies"]
     assert not RETIRED.intersection(extras)
     assert "universal-skills[connector-builder]>=1.0.0" in extras["all"]
-    for filename in ("pyproject.toml", "uv.lock", ".bumpversion.cfg"):
+    for filename in ("pyproject.toml", "uv.lock"):
         text = (ROOT / filename).read_text()
         assert not any(name in text for name in RETIRED), filename
 

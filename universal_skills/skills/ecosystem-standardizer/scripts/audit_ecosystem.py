@@ -28,7 +28,6 @@ ROOT_FILES = [
     "pyproject.toml",
     "requirements.txt",
     ".pre-commit-config.yaml",
-    ".bumpversion.cfg",
     ".gitignore",
     ".gitattributes",
     ".dockerignore",

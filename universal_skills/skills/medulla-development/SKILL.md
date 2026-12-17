@@ -6,7 +6,6 @@ license: MIT
 metadata:
   version: '1.9.0'
   spec_digest: '7a3993fcb0501723cbab28f438eb204620329496a8f9652f968b3680cf2c65db'
-  version: '1.9.0'
   author: Knuckles-Team
   domain: development
   skill_type: skill
@@ -504,7 +503,7 @@ Set `CARGO_INCREMENTAL=0`, start with `cargo check -p medulla-types` for the fas
 | [`references/gates-reference.md`](references/gates-reference.md) | Every architecture/contract/hygiene hook, its script and exactly what it refuses; the scope traps in the two non-Rust hooks; the per-hook measured PASS/FAIL state with each failure's real message; the arch-lint denominator with build-artifact contamination broken out. Open it before citing what any gate enforces (**G2**). |
 | [`references/mutation-batch-reference.md`](references/mutation-batch-reference.md) | The full MutationBatch v1 contract: three domain classes with the validator's accept/reject table, the three predicates and their call sites, the worked `rbac_persist.rs` implementation and commit sequence, all 17 `.database()` bypass sites, the recorded miswrites. Open it before compiling, committing or validating a batch. |
 | [`references/failure-patterns-reference.md`](references/failure-patterns-reference.md) | The seven failure patterns in full — the dated finding behind each, the `file:line` evidence re-verified on the current tree, and which are still open. Open it before acting on any rule in §7. |
-| [`references/build-and-test-reference.md`](references/build-and-test-reference.md) | The disk budget one EG target actually needs and why worktree *placement* (not `CARGO_TARGET_DIR`) is the lever; the Rust idioms this workspace has already paid for once (bind-before-yield / E0597, crates.io-only, `bump-my-version` and never a hand-edited version string, loud feature-gating); and the reporting rules — no ratchets, the permitted reviewed-ledger shape, report the real number with its command and its composition. Open it before a long build and before publishing a count. |
+| [`references/build-and-test-reference.md`](references/build-and-test-reference.md) | The disk budget one EG target actually needs and why worktree *placement* (not `CARGO_TARGET_DIR`) is the lever; the Rust idioms this workspace has already paid for once (bind-before-yield / E0597, crates.io-only, `autoversioner` and never a hand-edited version string, loud feature-gating); and the reporting rules — no ratchets, the permitted reviewed-ledger shape, report the real number with its command and its composition. Open it before a long build and before publishing a count. |
 
 ## Delivery practice
 

@@ -278,53 +278,18 @@ def _delivery_violations(root: Path) -> list[str]:
     return out
 
 
-def _bumpversion_violations(root: Path, project: dict, package_root: Path) -> list[str]:
-    cfg = root / ".bumpversion.cfg"
-    if not cfg.is_file():
-        return [".bumpversion.cfg: missing [US-CONNECTOR-BUILDER-R007]"]
-    parser = configparser.ConfigParser(interpolation=None)
-    parser.read(cfg, encoding="utf-8")
-    current = parser.get("bumpversion", "current_version", fallback="")
-    out, tracked = [], set()
-    for section in parser.sections():
-        match = re.match(r"bumpversion:file(?:\([^)]*\))?:(.+)$", section)
-        if not match:
-            continue
-        rel = match.group(1)
-        target = root / rel
-        if not target.is_file():
-            out.append(
-                f".bumpversion.cfg: lists {rel}, which does not exist [US-CONNECTOR-BUILDER-R007]"
-            )
-            continue
-        tracked.add(rel)
-        search = parser.get(section, "search", fallback="{current_version}").replace(
-            "{current_version}", current
-        )
-        if search not in target.read_text(encoding="utf-8"):
-            out.append(
-                f".bumpversion.cfg: {rel} does not contain {search!r} [US-CONNECTOR-BUILDER-R007]"
-            )
-    version_file = f"{package_root.name}/_version.py"
-    if version_file not in tracked:
-        out.append(f".bumpversion.cfg: must track {version_file} [US-CONNECTOR-BUILDER-R007]")
+def _version_violations(root: Path, project: dict, package_root: Path) -> list[str]:
+    """The version lives in pyproject.toml alone; a retired bump file or a diverging image pin is refused."""
+    out = []
+    if (root / ".bumpversion.cfg").is_file():
+        out.append(".bumpversion.cfg: retired, delete it; `autoversioner` reads pyproject.toml [US-CONNECTOR-BUILDER-R007]")
     dockerfile = root / "docker" / "Dockerfile"
     if dockerfile.is_file():
-        pins = re.findall(
-            r"==\s*([0-9][^\s\"']*)", dockerfile.read_text(encoding="utf-8")
-        )
-        if "docker/Dockerfile" not in tracked:
-            out.append(
-                ".bumpversion.cfg: must track docker/Dockerfile, the image version pin [US-CONNECTOR-BUILDER-R007]"
-            )
+        pins = re.findall(r"==\s*([0-9][^\s\"']*)", dockerfile.read_text(encoding="utf-8"))
         out.extend(
-            f"docker/Dockerfile: pins {pin}, bumpversion current_version is {current} [US-CONNECTOR-BUILDER-R007]"
+            f"docker/Dockerfile: pins {pin}, pyproject.toml version is {project.get('version')} [US-CONNECTOR-BUILDER-R007]"
             for pin in pins
-            if pin != current
-        )
-    if project.get("version") != current:
-        out.append(
-            f"pyproject.toml: version {project.get('version')} != bumpversion {current} [US-CONNECTOR-BUILDER-R007]"
+            if pin != project.get("version")
         )
     return out
 
@@ -516,7 +481,7 @@ def check_sdk_rules(root: Path, package: str) -> list[str]:
         *_source_violations(root, package_root),
         *_identity_violations(root, package_root, project),
         *_delivery_violations(root),
-        *_bumpversion_violations(root, project, package_root),
+        *_version_violations(root, project, package_root),
         *_hook_violations(root),
         *_ontology_violations(package_root),
         *_skill_violations(package_root),

@@ -4,7 +4,6 @@ description: Agent workflow for validating the workspace using repository-manage
 metadata:
   version: '1.9.0'
   spec_digest: '9aa5cd09a4340bb194f597430bd32e9b02f0ab1e939567ed6d64ed5c3b304e9c'
-  version: '1.9.0'
   skill_type: workflow
   domain: development-workflows
   tags: ['validation', 'workspace', 'repository-manager', 'bugfix', 'workflow', 'dev-workflows']

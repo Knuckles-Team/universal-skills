@@ -163,10 +163,10 @@ push with `git push -u origin <branch>`, and open the pull request against
 `main`. The `CI` workflow runs `scripts/bootstrap.sh` and then
 `.pre-commit-config.yaml`, including the full test suite.
 
-For each release-bearing change, regenerate the bump file inventory with
-`python scripts/gen_bumpversion.py` after adding or retiring skill paths, then
-execute `bump2version --config-file .bumpversion.cfg --allow-dirty --no-commit --no-tag patch`
-for an approved patch increment (use the approved minor or major part otherwise).
+For each release-bearing change, run `autoversioner plan patch` to see the files it
+would touch, then `autoversioner bump patch` for an approved patch increment (use the
+approved minor or major part otherwise). The tool rewrites the `metadata.version` line of
+every first-party skill through the one declaration in `pyproject.toml`.
 Do not edit version fields by hand. The no-commit/no-tag options leave the
 updated files for the normal checked PR commit; the release workflow creates
 the tag at its verified source commit after review. Report the planned version
@@ -177,8 +177,7 @@ and tag before publication. Never retry a published version or move its tag.
 Bump first, tag last. A tag whose commit still carries the previous version rebuilds
 the old version under the new tag and PyPI refuses it.
 
-1. Bump the version with `bump2version --config-file .bumpversion.cfg --allow-dirty --no-commit --no-tag <patch|minor|major>`
-   (run `python scripts/gen_bumpversion.py` first if skill paths changed). Refresh the lock
+1. Bump the version with `autoversioner bump <patch|minor|major>`. Refresh the lock
    and any recorded fixture that embeds the version in the same PR.
 2. Merge the bump PR.
 3. At the merged commit, check `git show <commit>:pyproject.toml` carries the intended
@@ -216,7 +215,7 @@ the old version under the new tag and PyPI refuses it.
 ## Code Style & Conventions
 **Always:**
 - Include a `SKILL.md` in every new skill directory.
-- Ensure any new `SKILL.md` is tracked in `.bumpversion.cfg` to maintain version parity.
+- Give any new first-party `SKILL.md` exactly one `  version: 'X.Y.Z'` line under `metadata:`, equal to the package version; `autoversioner check` refuses a skill that lacks it.
 - Use the standard `try/except ImportError` guardrail for all external library imports.
 - Verify TLS by default in every network script. Add an explicit, warned
   `--insecure`/`SSL_VERIFY` override only when the target protocol genuinely needs a

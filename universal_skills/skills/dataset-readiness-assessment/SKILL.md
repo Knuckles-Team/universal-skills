@@ -7,7 +7,6 @@ license: MIT
 metadata:
   version: '1.9.0'
   spec_digest: 'b8114791a3117802f40216391b53aa282184d71564366acfa968b56335311608'
-  version: '1.9.0'
   author: Knuckles-Team
   domain: data-workflows
   skill_type: workflow

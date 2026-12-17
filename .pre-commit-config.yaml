@@ -87,13 +87,6 @@ repos:
     language: system
     pass_filenames: false
     always_run: true
-  - id: check-bumpversion
-    name: validate bumpversion config
-    entry: bump2version patch --dry-run --allow-dirty
-    language: python
-    additional_dependencies: [bump2version==1.0.1]
-    pass_filenames: false
-    always_run: true
 - repo: local
   hooks:
   - id: pytest

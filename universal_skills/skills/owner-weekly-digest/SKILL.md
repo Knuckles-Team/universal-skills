@@ -8,7 +8,6 @@ license: MIT
 metadata:
   version: '1.9.0'
   spec_digest: '28d3eb4ea1b3be64747a156db173d8eaa76ed0751b7c2d5430124716eafe43f9'
-  version: '1.9.0'
   domain: business-roles
   skill_type: skill
   tags: [digest, reporting, kpi, weekly]

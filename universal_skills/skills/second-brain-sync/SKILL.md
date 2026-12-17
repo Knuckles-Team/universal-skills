@@ -6,7 +6,6 @@ license: MIT
 metadata:
   version: '1.9.0'
   spec_digest: 'fe33a5f9a2e4d57cdf697a830017853e73f5861dfe9df139f2d0206085fde811'
-  version: '1.9.0'
   author: Knuckles-Team
   concepts:
     - CONCEPT:MERISTEM-KG.enrichment.atomic-triple-extraction

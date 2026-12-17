@@ -153,6 +153,11 @@ universal-skills = "universal_skills"
 [[project.authors]]
 name = "Repository Maintainers"
 
+[[tool.autoversioner.extra]]
+glob = "universal_skills/skills/*/SKILL.md"
+template = "  version: '{version}'"
+reason = "The skill standard documents metadata.version, tests assert it equals the package version, and sync_upstream_skills stamps the same value on vendored skills."
+
 [tool.uv.workspace]
 members = ["."]
 

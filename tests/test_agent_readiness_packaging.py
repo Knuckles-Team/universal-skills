@@ -38,7 +38,5 @@ def test_readiness_resources_resolve_through_public_package_path() -> None:
 
 def test_retired_skill_trees_and_bump_entries_are_absent() -> None:
     catalog = ROOT / "universal_skills" / "agent-tools"
-    bump_config = (ROOT / ".bumpversion.cfg").read_text()
     for name in RETIRED_SKILLS:
         assert not (catalog / name).exists()
-        assert "/" + name + "/SKILL.md" not in bump_config

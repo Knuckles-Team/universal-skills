@@ -5,7 +5,6 @@ description: >-
 metadata:
   version: '1.9.0'
   spec_digest: 'fd44af87cd027fac82180687307a5e21f2e33e4c01224222da4fd6fe49685b14'
-  version: '1.9.0'
   skill_type: workflow
   domain: infrastructure-workflows
   tags:

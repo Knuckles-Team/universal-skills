@@ -8,7 +8,6 @@ license: MIT
 metadata:
   version: '1.9.0'
   spec_digest: 'a12414b62a5e5693799bc6c38affc2638ac513325ce721a9805098d7fb4f01b3'
-  version: '1.9.0'
   domain: business-roles
   skill_type: skill
   tags: [finance, month-end-close, reconciliation, ledger]

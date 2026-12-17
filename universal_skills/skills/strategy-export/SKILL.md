@@ -5,7 +5,6 @@ description: >-
 metadata:
   version: '1.9.0'
   spec_digest: '035021103c6bd621e0e5bdfe1798f3ae03509b9e01dc4cd73582c49ddb3906ca'
-  version: '1.9.0'
   skill_type: workflow
   domain: finance-workflows
   agent: quant_analyst

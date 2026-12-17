@@ -4,8 +4,6 @@
 [![Python](https://img.shields.io/pypi/pyversions/universal-skills)](https://pypi.org/project/universal-skills/)
 [![License](https://img.shields.io/github/license/Knuckles-Team/universal-skills)](LICENSE)
 
-*Version: 1.9.0*
-
 Universal Skills is a portable catalog of agent capabilities and dependency-ordered
 skill workflows. It supports Claude-compatible `SKILL.md` discovery and the
 meristem provider ecosystem.
@@ -106,8 +104,7 @@ python universal_skills/skills/skill-workflow-builder/scripts/build_workflow.py 
 Before opening a change:
 
 ```bash
-python scripts/gen_bumpversion.py
-bump2version --config-file .bumpversion.cfg --allow-dirty --no-commit --no-tag patch
+autoversioner check
 python scripts/check_atomicity.py --strict
 pytest -q
 pre-commit run --all-files

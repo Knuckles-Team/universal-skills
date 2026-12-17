@@ -8,7 +8,6 @@ license: MIT
 metadata:
   version: '1.9.0'
   spec_digest: '9b017cde742610f9a8a0de583572d222d07f998dbe3f020ad2fc7c63082da2c5'
-  version: '1.9.0'
   author: Knuckles-Team
   domain: web-development
   skill_type: skill

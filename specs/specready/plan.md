@@ -33,7 +33,6 @@ universal_skills/skills/spec-red-team/evals/prompts.jsonl new: compiled prompts
 universal_skills/overlays/speckit-plan/10-workspace.md   existing: readiness section
 universal_skills/skills/speckit-plan/SKILL.md            existing: re-rendered
 universal_skills/skills/speckit-plan/UPSTREAM.md         existing: overlay digest
-.bumpversion.cfg                                         existing: one stanza
 AGENTS.md                                                existing: flow table row
 tests/test_spec_red_team.py                              new: bound tests
 ```

@@ -7,7 +7,6 @@ description: >
 metadata:
   version: '1.9.0'
   spec_digest: '60c2b4826c611f6fb30f1a82982754b38eccff636238528f62d9225c29a281fc'
-  version: '1.9.0'
   skill_type: skill
   domain: infrastructure
   tags:
