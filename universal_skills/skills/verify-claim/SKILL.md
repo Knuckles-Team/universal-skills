@@ -31,7 +31,8 @@ A claim is proven only when a checker accepted a formal statement of it. This sk
 
 | Failure | Cause | Recovery |
 |---------|-------|----------|
-| `TOOLCHAIN_MISMATCH` refusal | The project pins a Lean toolchain the connector does not have | Align the `lean-toolchain` file in the project with the connector's toolchain version, then call `lean_check` again with the same arguments. |
+| `TOOLCHAIN_MISSING` refusal | The project's `lean-toolchain` names a Lean version the connector host has not installed | Report the install command from the refusal detail to the operator; the project's own pin decides the version, so do not edit it to match the host. Call `lean_check` again once the toolchain is installed. |
+| `TOOLCHAIN_MISMATCH` refusal | The connector host is limited to one Lean version and the project pins another | Report the refusal; either the operator lifts the limit or the project is aligned with the host's version. Then call `lean_check` again with the same arguments. |
 | `CHECK_TIMEOUT` refusal | The declaration is too heavy for the checker budget | Split the statement into smaller lemmas in `Claim.lean` and check the named final declaration. |
 | `has_sorry` is true | A proof step was left as `sorry` | Record the receipt as is, report the claim as unproven, and replace every `sorry` before re-checking. |
 | Operation id not found | The engine claim operation name differs in this deployment | Call `find` with `intent="claim propose"` to read the exact operation id and use it. |
