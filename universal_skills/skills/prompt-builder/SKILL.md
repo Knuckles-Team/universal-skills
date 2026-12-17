@@ -1,11 +1,11 @@
 ---
 name: prompt-builder
 description: >-
-  Author and validate canonical system-prompt JSON blueprints for meristem agents and agent-packages. Use when creating or fixing a main_agent.json / a prompts directory JSON system prompt, when an agent-package needs its system prompt, or when a prompt must conform to the StructuredPrompt canonical schema. Do NOT use for content-generation templates or for authoring skills (use skill-builder).
+  Author and validate canonical system-prompt JSON blueprints for meristem agents and connectors. Use when creating or fixing a main_agent.json / a prompts directory JSON system prompt, when an agent-package needs its system prompt, or when a prompt must conform to the StructuredPrompt canonical schema. Do NOT use for content-generation templates or for authoring skills (use skill-builder).
 license: MIT
 metadata:
   version: '1.9.0'
-  spec_digest: '8e36af375cc34e35c687e71603a6becf11ea5b4820a075a5967df53dd2f949ec'
+  spec_digest: '4092032a121611150ee29efd8291d68ff484fdacf29ddf6fa9b6d619b2464b1d'
   version: '1.9.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -15,7 +15,7 @@ metadata:
 
 # Prompt Builder
 
-Scope: Author and validate canonical system-prompt JSON blueprints for meristem agents and agent-packages. Use when creating or fixing a main_agent.json / a prompts directory JSON system prompt, when an agent-package needs its system prompt, or when a prompt must conform to the StructuredPrompt canonical schema. Produces schema-valid blueprints with the body in instructions.core_directive plus schema_version/source/skills/tools, and validates them against the one shared validator (validate_canonical). Do NOT use for content-generation templates or for authoring skills (use skill-builder).
+Scope: Author and validate canonical system-prompt JSON blueprints for meristem agents and connectors. Use when creating or fixing a main_agent.json / a prompts directory JSON system prompt, when an agent-package needs its system prompt, or when a prompt must conform to the StructuredPrompt canonical schema. Produces schema-valid blueprints with the body in instructions.core_directive plus schema_version/source/skills/tools, and validates them against the one shared validator (validate_canonical). Do NOT use for content-generation templates or for authoring skills (use skill-builder).
 
 Authors and validates **canonical system-prompt JSON blueprints** — the
 `StructuredPrompt` format (CONCEPT:MERISTEM-ORCH.routing.resolve-body-single-canonical) that meristem ingests into
@@ -71,7 +71,7 @@ per-package `test_prompt_parity.py`, so "valid here" means "valid in CI".
 <!-- spec:begin -->
 ## Goal
 
-Author and validate canonical system-prompt JSON blueprints for meristem agents and agent-packages.
+Author and validate canonical system-prompt JSON blueprints for meristem agents and connectors.
 
 ## Steps
 

@@ -1,5 +1,7 @@
-goal: 'Use when interacting with web pages: automate browser actions, run E2E web tests, fill forms, click,
-  take screenshots, scrape dynamic content, log in to a site, or start a local dev server to test against.'
+goal: 'Automate a web browser: click, fill forms, take screenshots, run end-to-end web tests, scrape dynamic
+  content and start a local dev server to test against. Use when interacting with web pages, including
+  logging in to a site. Do NOT use for static API JSON or simple HTTP requests; use web-search or web-crawler
+  for those.'
 outputs:
 - The command reports the browser closed.
 steps:

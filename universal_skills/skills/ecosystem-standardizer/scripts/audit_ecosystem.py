@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Comprehensive ecosystem drift audit for agent-packages.
+"""Comprehensive ecosystem drift audit for the Arbora ecosystem.
 
 Scans all projects for structural compliance against the ecosystem standard,
 producing a graded drift report with per-project scorecards.
@@ -613,7 +613,7 @@ def generate_markdown_report(audits: list[dict], output_path: Path | None) -> st
 def main():
     parser = argparse.ArgumentParser(description="Ecosystem drift audit")
     parser.add_argument(
-        "--agents-dir", default="agent-packages/agents", help="Path to agents directory"
+        "--agents-dir", default="arbora/connectors", help="Path to agents directory"
     )
     parser.add_argument("--output", default=None, help="Output markdown report path")
     parser.add_argument(

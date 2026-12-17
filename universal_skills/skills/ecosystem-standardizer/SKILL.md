@@ -1,10 +1,10 @@
 ---
 name: ecosystem-standardizer
 description: >-
-  Unified ecosystem standardization workflow for the agent-packages repository. Produces a comprehensive drift report with per-project scorecards. Use when onboarding a new agent, auditing ecosystem compliance, running "standardize the ecosystem", "check for drift", "onboard new agent", or "ecosystem audit".
+  Unified ecosystem standardization workflow for the Arbora ecosystem. Produces a comprehensive drift report with per-project scorecards. Use when onboarding a new agent, auditing ecosystem compliance, running "standardize the ecosystem", "check for drift", "onboard new agent", or "ecosystem audit".
 metadata:
   version: '1.9.0'
-  spec_digest: '46bb9ed8a670b05d0a05e31f30d4f1d8b4728223f6e4d6a5914c64a62d1ee625'
+  spec_digest: '7a8732ab73a19b64ff861fb58e819838ea0d333453e50bca174f3de188c8e4d4'
   version: '1.9.0'
   author: Knuckles-Team
   skill_type: workflow
@@ -15,10 +15,10 @@ metadata:
 
 # ecosystem-standardizer Workflow
 
-Scope: Unified ecosystem standardization workflow for the agent-packages repository. Audits all projects for structural drift, generates missing standardized files, migrates environment variables, extracts MCP subdirectories, and creates standard test suites. Produces a comprehensive drift report with per-project scorecards. Use when onboarding a new agent, auditing ecosystem compliance, running "standardize the ecosystem", "check for drift", "onboard new agent", or "ecosystem audit".
+Scope: Unified ecosystem standardization workflow for the Arbora ecosystem. Audits all projects for structural drift, generates missing standardized files, migrates environment variables, extracts MCP subdirectories, and creates standard test suites. Produces a comprehensive drift report with per-project scorecards. Use when onboarding a new agent, auditing ecosystem compliance, running "standardize the ecosystem", "check for drift", "onboard new agent", or "ecosystem audit".
 
 Autonomous workflow for auditing and enforcing structural standards across all
-agent-packages projects. Detects drift from the ecosystem conventions, generates
+Arbora ecosystem projects. Detects drift from the ecosystem conventions, generates
 missing files, and produces a graded compliance report.
 
 ## Trigger Phrases
@@ -136,7 +136,7 @@ Run the comprehensive drift audit script against all (or targeted) projects:
 
 ```bash
 python scripts/audit_ecosystem.py \
-    --agents-dir ${MERISTEM_WORKSPACE_ROOT}/agent-packages/agents \
+    --agents-dir ${MERISTEM_WORKSPACE_ROOT}/arbora/connectors \
     --output ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report.md
 ```
 
@@ -231,7 +231,7 @@ Run the drift audit again to verify all fixes were applied:
 
 ```bash
 python scripts/audit_ecosystem.py \
-    --agents-dir ${MERISTEM_WORKSPACE_ROOT}/agent-packages/agents \
+    --agents-dir ${MERISTEM_WORKSPACE_ROOT}/arbora/connectors \
     --output ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report-post-fix.md
 ```
 
@@ -252,11 +252,11 @@ Depends On: Step 9
 <!-- spec:begin -->
 ## Goal
 
-Unified ecosystem standardization workflow for the agent-packages repository.
+Unified ecosystem standardization workflow for the Arbora ecosystem.
 
 ## Steps
 
-1. Choose mode and scope (`audit`, `fix`, `onboard` or `report-only`) as in Step 0 below and run the audit with `python scripts/audit_ecosystem.py --agents-dir ${MERISTEM_WORKSPACE_ROOT}/agent-packages/agents --output ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report.md`.
+1. Choose mode and scope (`audit`, `fix`, `onboard` or `report-only`) as in Step 0 below and run the audit with `python scripts/audit_ecosystem.py --agents-dir ${MERISTEM_WORKSPACE_ROOT}/arbora/connectors --output ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report.md`.
    - Run: `audit`
    - Verify: `head -30 ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report.md` shows an overall score and per-project scorecards.
 2. Review the report with the user and stop here for `audit` or `report-only`.
@@ -265,8 +265,8 @@ Unified ecosystem standardization workflow for the agent-packages repository.
 3. For `fix` or `onboard`, run the generators in order: `python scripts/generate_concepts.py`, `python scripts/migrate_env_vars.py`, `python scripts/create_mcp_subdirs.py`, `python scripts/generate_standard_tests.py`, `python scripts/generate_changelogs.py` and `python scripts/cleanup_deprecated.py`.
    - Run: `fix`
    - Verify: Each script prints a created or applied count and that `git status --short` in the target project lists only the expected new files.
-4. Re-audit with `python scripts/audit_ecosystem.py --agents-dir ${MERISTEM_WORKSPACE_ROOT}/agent-packages/agents --output ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report-post-fix.md`.
-   - Run: `python scripts/audit_ecosystem.py --agents-dir ${MERISTEM_WORKSPACE_ROOT}/agent-packages/agents --output ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report-post-fix.md`
+4. Re-audit with `python scripts/audit_ecosystem.py --agents-dir ${MERISTEM_WORKSPACE_ROOT}/arbora/connectors --output ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report-post-fix.md`.
+   - Run: `python scripts/audit_ecosystem.py --agents-dir ${MERISTEM_WORKSPACE_ROOT}/arbora/connectors --output ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report-post-fix.md`
    - Verify: The post-fix score is higher than the pre-fix score and report the delta.
 5. If the user asked for validation, call the `rm_projects_validate` MCP tool with `type="all"`.
    - Run: `rm_projects_validate`
@@ -288,10 +288,10 @@ Forbidden:
 
 | Failure | Cause | Recovery |
 | --- | --- | --- |
-| Step 1 fails | The check did not hold: `head -30 ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report.md` shows an overall score and per-project scorecards | Run `echo $MERISTEM_WORKSPACE_ROOT`, export the workspace root, and verify `ls $MERISTEM_WORKSPACE_ROOT/agent-packages/agents` lists agents. |
-| Step 2 fails | The check did not hold: The lowest-scoring projects and most common drift categories were presented with `grep -n "^#" ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report.md` | Run `echo $MERISTEM_WORKSPACE_ROOT`, export the workspace root, and verify `ls $MERISTEM_WORKSPACE_ROOT/agent-packages/agents` lists agents. |
+| Step 1 fails | The check did not hold: `head -30 ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report.md` shows an overall score and per-project scorecards | Run `echo $MERISTEM_WORKSPACE_ROOT`, export the workspace root, and verify `ls $MERISTEM_WORKSPACE_ROOT/arbora/connectors` lists agents. |
+| Step 2 fails | The check did not hold: The lowest-scoring projects and most common drift categories were presented with `grep -n "^#" ${MERISTEM_WORKSPACE_ROOT}/reports/ecosystem-drift-report.md` | Run `echo $MERISTEM_WORKSPACE_ROOT`, export the workspace root, and verify `ls $MERISTEM_WORKSPACE_ROOT/arbora/connectors` lists agents. |
 | Step 3 fails | The check did not hold: Each script prints a created or applied count and that `git status --short` in the target project lists only the expected new files | Skip that project and record it as non-applicable in the report. |
-| Step 4 fails | The check did not hold: The post-fix score is higher than the pre-fix score and report the delta | Run `echo $MERISTEM_WORKSPACE_ROOT`, export the workspace root, and verify `ls $MERISTEM_WORKSPACE_ROOT/agent-packages/agents` lists agents. |
+| Step 4 fails | The check did not hold: The post-fix score is higher than the pre-fix score and report the delta | Run `echo $MERISTEM_WORKSPACE_ROOT`, export the workspace root, and verify `ls $MERISTEM_WORKSPACE_ROOT/arbora/connectors` lists agents. |
 | Step 5 fails | The check did not hold: Every project reports passing lint, tests and pre-commit | Read the per-project missing items in the post-fix report and create that file by hand or fix the layout, then re-audit. |
 <!-- spec:end -->
 
@@ -299,7 +299,7 @@ Forbidden:
 
 | Failure | Cause | Recovery |
 |---|---|---|
-| `audit_ecosystem.py` finds no projects | `MERISTEM_WORKSPACE_ROOT` unset or wrong | Run `echo $MERISTEM_WORKSPACE_ROOT`, export the workspace root, and verify `ls $MERISTEM_WORKSPACE_ROOT/agent-packages/agents` lists agents. |
+| `audit_ecosystem.py` finds no projects | `MERISTEM_WORKSPACE_ROOT` unset or wrong | Run `echo $MERISTEM_WORKSPACE_ROOT`, export the workspace root, and verify `ls $MERISTEM_WORKSPACE_ROOT/arbora/connectors` lists agents. |
 | Score does not improve after the fixes | A generator skipped a project that has a nonstandard layout | Read the per-project missing items in the post-fix report and create that file by hand or fix the layout, then re-audit. |
 | `create_mcp_subdirs.py` leaves `mcp_server.py` unchanged | The file has no `register_*_tools` functions to extract | Skip that project and record it as non-applicable in the report. |
 | CONCEPT ID collision reported | Two projects share a prefix | Change the prefix in the later project's `docs/concepts.md` to a unique value and re-audit. |

@@ -1,11 +1,15 @@
 ---
 name: browser-tools
 description: >-
-  Use when interacting with web pages: automate browser actions, run E2E web tests, fill forms, click, take screenshots, scrape dynamic content, log in to a site, or start a local dev server to test against. Do NOT use for static API JSON or simple HTTP requests; use web-search or web-crawler for those.
+  Automate a web browser: click, fill forms, take screenshots, run end-to-end
+  web tests, scrape dynamic content and start a local dev server to test
+  against. Use when interacting with web pages, including logging in to a site.
+  Do NOT use for static API JSON or simple HTTP requests; use web-search or web-
+  crawler for those.
 license: MIT
 metadata:
   version: '1.9.0'
-  spec_digest: 'b54583d42e9ca2ba92775b168804e41b306bb8db6797ae63cd7d98035c227ea7'
+  spec_digest: '93b2e21543c90bb106661496ab643179a7603d933d71e8566539767f52a58439'
   version: '1.9.0'
   author: Knuckles-Team
   domain: web-development
@@ -136,7 +140,7 @@ agent-browser find placeholder "Search" type "query"
 <!-- spec:begin -->
 ## Goal
 
-Use when interacting with web pages: automate browser actions, run E2E web tests, fill forms, click, take screenshots, scrape dynamic content, log in to a site, or start a local dev server to test against.
+Automate a web browser: click, fill forms, take screenshots, run end-to-end web tests, scrape dynamic content and start a local dev server to test against. Use when interacting with web pages, including logging in to a site. Do NOT use for static API JSON or simple HTTP requests; use web-search or web-crawler for those.
 
 ## Steps
 

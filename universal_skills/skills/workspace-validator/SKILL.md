@@ -41,7 +41,7 @@ This skill defines the autonomous workflow for systematically validating all pro
 
 > **CRITICAL:** Before starting any validation run, be aware of **workspace-level cascading failures**.
 
-The root `pyproject.toml` uses `uv` workspace globs (e.g. `agent-packages/agents/*`) to include all projects. If **any single project** in that glob has a malformed or missing `pyproject.toml`, the entire workspace resolution fails. This causes **every** project's pytest phase to report the same error:
+The root `pyproject.toml` uses `uv` workspace globs (e.g. `arbora/connectors/*`) to include all projects. If **any single project** in that glob has a malformed or missing `pyproject.toml`, the entire workspace resolution fails. This causes **every** project's pytest phase to report the same error:
 
 ```
 error: Workspace member `/path/to/broken-project` is missing a `pyproject.toml`
@@ -151,7 +151,7 @@ You will enter a continuous loop of fixing issues based on the JSON hook outputs
 
 ## Worktree & Git-State Hygiene Audit
 
-Many concurrent agent sessions work the `agent-packages/*` repos in their own git
+Many concurrent agent sessions work the `arbora/*` repos in their own git
 worktrees under `${AGENT_WORKTREE_ROOT}/<repo>/<branch>` (CONCEPT:RM-WORKTREE). Over
 time these accumulate: some are already merged into `main` and just clutter, some
 hold live in-flight work that must NOT be disturbed, and some go stale or dangling.

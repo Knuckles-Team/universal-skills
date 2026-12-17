@@ -1,4 +1,4 @@
-goal: Use this skill whenever the user wants to read, edit, analyze, or create document files.
+goal: Read, edit, analyze and create PDFs, spreadsheets (.xlsx, .csv), Word (.docx) and PowerPoint (.pptx) files, and convert Markdown to EPUB. Use this skill whenever the user wants to read, edit, analyze, or create document files.
 outputs:
 - The script reports zero formula errors (`#REF!`, `#DIV/0!`).
 steps:

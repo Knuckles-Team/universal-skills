@@ -769,7 +769,7 @@ def _run_interactive(detected: dict) -> tuple:
         for p in all_provs
     ]
     prov_keys = _prompt_choice(
-        "Install skills from which packages? (agent-packages ship their own skills)",
+        "Install skills from which packages? (connector packages ship their own skills)",
         prov_items,
     )
     providers = None if set(prov_keys) == set(all_provs) else set(prov_keys)

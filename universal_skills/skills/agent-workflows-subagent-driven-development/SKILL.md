@@ -1,12 +1,13 @@
 ---
 name: agent-workflows-subagent-driven-development
 description: >-
-  Use when executing implementation plans with independent tasks in the current
-  session
+  Carry out an implementation plan by giving each independent task to a fresh
+  subagent and reviewing its result. Use when executing implementation plans
+  with independent tasks in the current session.
 license: MIT
 metadata:
   version: '1.9.0'
-  spec_digest: 'df0b18750861c61071f3928af88b9465550dbd5aa11aaca1a7fe2cc313502b8b'
+  spec_digest: '13876b68583f6e4f1cd059da040bb8f42cb062ccde5e6fe12b0dafc8796f2d40'
   version: '1.9.0'
   author: Knuckles-Team
   domain: agent-tools
@@ -95,7 +96,7 @@ digraph process {
 <!-- spec:begin -->
 ## Goal
 
-Use when executing implementation plans with independent tasks in the current session
+Carry out an implementation plan by giving each independent task to a fresh subagent and reviewing its result. Use when executing implementation plans with independent tasks in the current session.
 
 ## Steps
 

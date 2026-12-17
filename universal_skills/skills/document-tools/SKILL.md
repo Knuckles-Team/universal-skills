@@ -1,11 +1,13 @@
 ---
 name: document-tools
 description: >-
-  Use this skill whenever the user wants to read, edit, analyze, or create document files. This includes PDFs (reading, merging, splitting, OCR, forms, watermarks), Spreadsheets (.xlsx, .csv, DataFrames, formulas with zero errors), Word Documents (.docx), PowerPoint Presentations (.pptx), and Markdown to EPUB conversion.
+  Read, edit, analyze and create PDFs, spreadsheets (.xlsx, .csv), Word (.docx)
+  and PowerPoint (.pptx) files, and convert Markdown to EPUB. Use this skill
+  whenever the user wants to read, edit, analyze, or create document files.
 license: MIT
 metadata:
   version: '1.9.0'
-  spec_digest: '3471a866b22cd216f547ab98b7e86318c8a2c3cfbd2a25f5853570cb6978c219'
+  spec_digest: '1eaab7db2970a7b6015f85a69383edfc673282ddcbfe7b1b1a450592c4691d28'
   version: '1.9.0'
   author: Knuckles-Team
   domain: docs
@@ -58,7 +60,7 @@ This skill consolidates capabilities for working with various document and offic
 <!-- spec:begin -->
 ## Goal
 
-Use this skill whenever the user wants to read, edit, analyze, or create document files.
+Read, edit, analyze and create PDFs, spreadsheets (.xlsx, .csv), Word (.docx) and PowerPoint (.pptx) files, and convert Markdown to EPUB. Use this skill whenever the user wants to read, edit, analyze, or create document files.
 
 ## Steps
 

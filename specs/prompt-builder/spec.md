@@ -14,7 +14,7 @@ Code: `tests/test_prompt_builder.py`
 
 ### User Story 1 - Author and validate StructuredPrompt JSON system prompts (Priority: P1)
 
-An operator needs to author and validate canonical system-prompt JSON blueprints for meristem agents and agent-packages: produce schema-valid JSON with body in instructions.core_directive, and validate against the shared validator (validate_canonical).
+An operator needs to author and validate canonical system-prompt JSON blueprints for meristem agents and connectors: produce schema-valid JSON with body in instructions.core_directive, and validate against the shared validator (validate_canonical).
 
 **Acceptance Scanners**.
 

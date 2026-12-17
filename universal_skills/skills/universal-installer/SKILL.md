@@ -182,7 +182,7 @@ install-universal --all-detected --symlink
 install-universal --tool claude --arbora remote --arbora-url https://arbora.example.com/mcp
 
 # Install directly from an unreleased agents/* checkout (skills+prompts+ontology)
-install-universal --tool claude --from-package ${MERISTEM_WORKSPACE_ROOT}/agent-packages/agents/gitlab-api
+install-universal --tool claude --from-package ${MERISTEM_WORKSPACE_ROOT}/arbora/connectors/gitlab-api
 ```
 
 > Invoke via the `install-universal` console entry point (installed with the
@@ -212,7 +212,7 @@ ontologies are picked up automatically through the standard entry-point
 discovery above — nothing new to invoke.
 
 When it is **not yet installed** (a checkout you're developing against, e.g.
-`agent-packages/agents/<pkg>`), pass `--from-package <path>`:
+`arbora/connectors/<pkg>`), pass `--from-package <path>`:
 `scripts/from_package.py` reads that package's `pyproject.toml` directly
 (stdlib `tomllib`, no network/pip needed) for its
 `[project.entry-points."scion_sdk.connector"]` table, resolves the package

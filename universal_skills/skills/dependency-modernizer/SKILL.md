@@ -60,7 +60,7 @@ python scripts/bump_dependencies.py <PATHS...> [--dry-run | --no-dry-run] [--com
 
 `PATHS` accepts any mix of repo directories (a `pyproject.toml` is expected
 directly inside each), explicit `pyproject.toml` file paths, and glob
-patterns (e.g. `agent-packages/agents/*`) — any set of repos.
+patterns (e.g. `arbora/connectors/*`) — any set of repos.
 
 **Modes** (`--dry-run` defaults on):
 

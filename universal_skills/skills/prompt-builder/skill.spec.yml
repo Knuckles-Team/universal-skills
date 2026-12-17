@@ -1,4 +1,4 @@
-goal: Author and validate canonical system-prompt JSON blueprints for meristem agents and agent-packages.
+goal: Author and validate canonical system-prompt JSON blueprints for meristem agents and connectors.
 outputs:
 - '`schema_version` is `1.0` and `type` is `prompt`.'
 steps:

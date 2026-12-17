@@ -486,12 +486,12 @@ Set `CARGO_INCREMENTAL=0`, start with `cargo check -p medulla-types` for the fas
 
 | Path | What it is |
 |---|---|
-| `agent-packages/medulla-engine/AGENTS.md` | Authoritative repo doc. Its "Module Structure" tree is stale (5 crates vs 48); its "Workspace & server dispatch conventions" section is current. |
-| `agent-packages/medulla-engine/Cargo.toml` | The 48-crate member list and the feature graph. `default = ["graph", "algorithms", "metrics", "full"]` — a **superset** of `full`, not equal to it. |
-| `agent-packages/medulla-engine/.pre-commit-config.yaml` | All 60 hooks. |
-| `agent-packages/medulla-engine/.repo-layout.toml` | Root-entry justification manifest read by `check_root_hygiene.py`. |
-| `agent-packages/medulla-engine/arch-lint.toml` | arch-lint policy. Declares `preset = "minimal"` + `fail_on = "error"` and disables AL001, but 0.5.0 ignores the preset and runs the other 7 rules — see §3. Its `exclude` does not cover `target-isolated/`. |
-| `agent-packages/medulla-engine/.importlinter` | Python client contracts. |
+| `arbora/medulla/AGENTS.md` | Authoritative repo doc. Its "Module Structure" tree is stale (5 crates vs 48); its "Workspace & server dispatch conventions" section is current. |
+| `arbora/medulla/Cargo.toml` | The 48-crate member list and the feature graph. `default = ["graph", "algorithms", "metrics", "full"]` — a **superset** of `full`, not equal to it. |
+| `arbora/medulla/.pre-commit-config.yaml` | All 60 hooks. |
+| `arbora/medulla/.repo-layout.toml` | Root-entry justification manifest read by `check_root_hygiene.py`. |
+| `arbora/medulla/arch-lint.toml` | arch-lint policy. Declares `preset = "minimal"` + `fail_on = "error"` and disables AL001, but 0.5.0 ignores the preset and runs the other 7 rules — see §3. Its `exclude` does not cover `target-isolated/`. |
+| `arbora/medulla/.importlinter` | Python client contracts. |
 | `medulla-engine/specs/` | Public repository-owned requirements, architecture, and acceptance evidence for current work. |
 | `medulla-engine/scripts/method_policy_inventory.py` | Re-derives the authorization method inventory discussed in §1. |
 

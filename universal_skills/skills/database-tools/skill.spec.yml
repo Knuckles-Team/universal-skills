@@ -1,5 +1,6 @@
-goal: Use this skill whenever the user wants to connect to, query, or manage databases, including PostgreSQL,
-  MySQL, and MS SQL Server (MSSQL).
+goal: Connect to PostgreSQL, MySQL and MS SQL Server (MSSQL) databases to run SQL queries, inspect schemas,
+  dump data and repair broken tables, depending on dialect. Use this skill whenever the user wants to
+  connect to, query, or manage databases. Requires a connections.json file with credentials.
 outputs:
 - A follow-up `SELECT` shows only the intended rows changed.
 steps:

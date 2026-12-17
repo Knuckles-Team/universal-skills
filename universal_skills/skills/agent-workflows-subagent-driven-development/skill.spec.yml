@@ -1,4 +1,5 @@
-goal: Use when executing implementation plans with independent tasks in the current session
+goal: Carry out an implementation plan by giving each independent task to a fresh subagent and reviewing its
+  result. Use when executing implementation plans with independent tasks in the current session.
 outputs:
 - Every plan task has a matching commit.
 steps:

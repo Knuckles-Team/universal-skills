@@ -17,7 +17,7 @@ def _agents_dir() -> Path:
     if package_root:
         return Path(package_root).expanduser().resolve() / "agents"
     workspace = Path(os.environ.get("MERISTEM_WORKSPACE_ROOT", Path.cwd()))
-    return workspace.expanduser().resolve() / "agent-packages" / "agents"
+    return workspace.expanduser().resolve() / "arbora" / "connectors"
 
 
 AGENTS_DIR = _agents_dir()

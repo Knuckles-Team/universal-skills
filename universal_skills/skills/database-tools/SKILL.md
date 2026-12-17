@@ -1,14 +1,14 @@
 ---
 name: database-tools
 description: >-
-  Use this skill whenever the user wants to connect to, query, or manage
-  databases, including PostgreSQL, MySQL, and MS SQL Server (MSSQL). Requires
-  setting up a connections.json file with credentials. Can execute SQL queries,
-  inspect schemas, dump data, and repair broken tables depending on dialect.
+  Connect to PostgreSQL, MySQL and MS SQL Server (MSSQL) databases to run SQL
+  queries, inspect schemas, dump data and repair broken tables, depending on
+  dialect. Use this skill whenever the user wants to connect to, query, or
+  manage databases. Requires a connections.json file with credentials.
 license: MIT
 metadata:
   version: '1.9.0'
-  spec_digest: '6666f980b970ece1c33ba1ed010e208ef7c453651a581973c68503c4695f8ce5'
+  spec_digest: '046af55d5075f9a8a176347ee1174fcf5a62b94c15695b6ca74b1fb029df7850'
   version: '1.9.0'
   author: Knuckles-Team
   domain: infrastructure
@@ -57,7 +57,7 @@ python scripts/mssql_query.py <connection_name> "<sql_query>" [--json] [--explai
 <!-- spec:begin -->
 ## Goal
 
-Use this skill whenever the user wants to connect to, query, or manage databases, including PostgreSQL, MySQL, and MS SQL Server (MSSQL).
+Connect to PostgreSQL, MySQL and MS SQL Server (MSSQL) databases to run SQL queries, inspect schemas, dump data and repair broken tables, depending on dialect. Use this skill whenever the user wants to connect to, query, or manage databases. Requires a connections.json file with credentials.
 
 ## Steps
 

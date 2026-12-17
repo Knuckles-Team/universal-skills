@@ -9,10 +9,10 @@ import re
 import tomllib
 from pathlib import Path
 
-AGENTS_DIR = Path("agent-packages/agents")
-UTILITIES_DIR = Path("agent-packages/meristem")
-TUI_DIR = Path("agent-packages/agent-terminal-ui")
-WEBUI_DIR = Path("agent-packages/agent-webui")
+AGENTS_DIR = Path("arbora/connectors")
+UTILITIES_DIR = Path("arbora/meristem")
+TUI_DIR = Path("arbora/tuig")
+WEBUI_DIR = Path("arbora/overstory")
 
 # Unique prefix assignments for each project
 PREFIX_MAP = {

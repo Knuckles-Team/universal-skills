@@ -12,9 +12,9 @@ Code: `tests/test_ecosystem_standardizer.py`
 
 ## User Scanners & Testing
 
-### User Story 1 - Audit agent-packages for structural drift with per-project scorecards (Priority: P1)
+### User Story 1 - Audit the Arbora ecosystem for structural drift with per-project scorecards (Priority: P1)
 
-An operator needs a unified ecosystem standardization workflow: audit all agent-packages projects for structural drift, generate missing standardized files, migrate environment variables, extract MCP subdirectories, and create standard test suites. Produces a comprehensive drift report with per-project scorecards.
+An operator needs a unified ecosystem standardization workflow: audit all Arbora ecosystem projects for structural drift, generate missing standardized files, migrate environment variables, extract MCP subdirectories, and create standard test suites. Produces a comprehensive drift report with per-project scorecards.
 
 **Acceptance Scanners**.
 
@@ -40,11 +40,11 @@ An operator needs a unified ecosystem standardization workflow: audit all agent-
 ## Assumptions
 
 - repository-manager-mcp is accessible.
-- The agent-packages repository is available.
+- The Arbora ecosystem checkout is available.
 
 ## Why a new spec
 
-No spec owns the ecosystem-standardizer skill that audits agent-packages for structural drift.
+No spec owns the ecosystem-standardizer skill that audits the Arbora ecosystem for structural drift.
 
 ## Scope and interfaces
 

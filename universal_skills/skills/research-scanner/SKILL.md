@@ -121,7 +121,7 @@ keys go in this skill.
 Use the provided `scripts/dynamic_scorer.py` to evaluate the fetched papers. The script will automatically auto-detect the meristem KG and construct a taxonomy dynamically without needing hardcoded files!
 
 ```bash
-python ${MERISTEM_WORKSPACE_ROOT}/agent-packages/skills/universal-skills/universal_skills/skills/research-scanner/scripts/dynamic_scorer.py \
+python ${MERISTEM_WORKSPACE_ROOT}/arbora/universal-skills/universal_skills/skills/research-scanner/scripts/dynamic_scorer.py \
     --papers papers.json \
     --min-score 3.0 \
     --output top_papers.json

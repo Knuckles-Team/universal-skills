@@ -1,13 +1,14 @@
 ---
 name: jupyter-notebook
 description: >-
-  Use when the user asks to create, scaffold, or edit Jupyter notebooks (`.ipynb`)
-  for experiments, explorations, or tutorials; prefer the bundled templates and
-  run the helper script `new_notebook.py` to generate a clean starting notebook.
+  Create, scaffold and edit Jupyter notebooks (`.ipynb`) for experiments,
+  explorations and tutorials. Use when the user asks for a notebook; prefer the
+  bundled templates and run the helper script `new_notebook.py` to generate a
+  clean starting notebook.
 license: MIT
 metadata:
   version: '1.9.0'
-  spec_digest: 'c6f985a7c7bf61dff8be6896aed2f5141185b0f952c6b642d975cf5dc00cf0ec'
+  spec_digest: '14157364ecc86c8b5af67223f29f30d32f1cd9886afc4ba2e1e40cd19ea56f2c'
   version: '1.9.0'
   author: Knuckles-Team
   domain: system
@@ -37,7 +38,7 @@ Prefer the bundled templates and the helper script for consistent structure and 
 <!-- spec:begin -->
 ## Goal
 
-Use when the user asks to create, scaffold, or edit Jupyter notebooks (`.ipynb`) for experiments, explorations, or tutorials; prefer the bundled templates and run the helper script `new_notebook.py` to generate a clean starting notebook.
+Create, scaffold and edit Jupyter notebooks (`.ipynb`) for experiments, explorations and tutorials. Use when the user asks for a notebook; prefer the bundled templates and run the helper script `new_notebook.py` to generate a clean starting notebook.
 
 ## Steps
 

@@ -137,7 +137,7 @@ evidence each one rests on, so a rule can be checked rather than believed.
 ### §4.1 — the empty-universe survey
 
 ```bash
-cd agent-packages/medulla-engine
+cd arbora/medulla
 for f in scripts/check_*.py; do
   echo "$(grep -cE 'found ZERO|if not (sites|matches|files|hits|found|candidates|rows)\b|len\(.*\) == 0' "$f") $f"
 done | sort -n
