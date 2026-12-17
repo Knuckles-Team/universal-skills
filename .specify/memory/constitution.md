@@ -27,23 +27,3 @@ Tracked paths stay within the path and name length limits below and hold no char
 **Enforced by:** Pre-commit hook `check-path-portability` (`scripts/check_path_portability.py`).
 
 **Plan check:** Do all new paths stay within the length limits?
-
-### R-III. The connector scaffold is the only connector generator
-
-The `connector-builder` scaffold writes new connectors: one SDK dependency, one tool per API operation, fastmcp-native skills, prompts and resources, and the connector constitution. A connector copies none of the SDK or pipelines files.
-
-**Enforced by:** `scripts/scaffold_connector.py` and `scripts/check_connector_contract.py` in the `connector-builder` skill; the connector gates of pipelines.
-
-**Plan check:** Does a new or regenerated connector come from the scaffold, with its constitution?
-
-## Repository limits
-
-The skill scaffold ships the organization KISS limits unchanged. These limits are specific to this repository.
-
-| Limit | Value | Source |
-|---|---|---|
-| Path length | 200 | `.pre-commit-config.yaml` (`check-path-portability`) |
-| File name length | 100 | `.pre-commit-config.yaml` (`check-path-portability`) |
-| Path violations allowed | 0 | `.pre-commit-config.yaml` |
-
-Amend this file in a reviewed change. State the impact in the pull request. When the organization constitution changes its version, update the **Inherits** line in the same change.

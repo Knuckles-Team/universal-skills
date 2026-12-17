@@ -5,7 +5,7 @@
 
 Tool-neutral rules for any AI agent or human working in this repository. This block is maintained by the fleet standard; edit outside the markers.
 
-- **Owner boundary:** this repository owns skill content and the connector scaffold (spec prefix `US-`). Feature routing across repositories: [ecosystem boundaries](https://github.com/Knuckles-Team/pipelines/blob/main/reference/ecosystem-boundaries.md).
+- **Owner boundary:** this repository owns skill content (spec prefix `US-`). Feature routing across repositories: [ecosystem boundaries](https://github.com/Knuckles-Team/pipelines/blob/main/reference/ecosystem-boundaries.md).
 - **Setup:** run `scripts/bootstrap.sh`. It is idempotent and non-interactive: it pins uv and Python, syncs the locked environment, installs the git hooks and prints the gate command.
 - **Gates:** `uvx pre-commit run --all-files` must pass before you push. Do not bypass hooks to get green.
 - **Commits:** one logical change per commit with a `Spec: <ID>` trailer (or `Spec: none (<reason>)`), plus a `Co-Authored-By:` trailer naming the assisting agent. Stage explicit paths only; never `git add -A` or `git add .`. Use your own configured Git identity, never a tool or bot name.
@@ -106,8 +106,8 @@ natively. So:
   that invokes a package-owned skill should list the owning package in its `requires:`
   frontmatter.
 - **System prompts** use the canonical `StructuredPrompt` format — author them with the
-  **`prompt-builder`** skill (CONCEPT:MERISTEM-ORCH.routing.resolve-body-single-canonical). `connector-builder` scaffolds the
-  prompt + a starter skill + the entry-points automatically.
+  **`prompt-builder`** skill (CONCEPT:MERISTEM-ORCH.routing.resolve-body-single-canonical). The `connector-builder` skill
+  of scion-sdk scaffolds the prompt + a starter skill + the entry-points automatically.
 
 ## Tech Stack & Architecture
 - **Language**: Python 3.10+

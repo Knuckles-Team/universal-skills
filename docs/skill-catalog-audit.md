@@ -1,6 +1,6 @@
 # Skill Catalog Audit
 
-Audited **254** skills: 111 skill, 143 workflow.
+Audited **253** skills: 110 skill, 143 workflow.
 
 This deterministic structural report excludes bundled `assets/` templates and generated `skill_graphs/`. Advisory findings require qualitative review; a clean row does not by itself prove domain correctness, safety, or freshness.
 
@@ -8,7 +8,7 @@ This deterministic structural report excludes bundled `assets/` templates and ge
 
 | Status | Count |
 |---|---:|
-| clean | 94 |
+| clean | 93 |
 | warning | 160 |
 
 ### Finding codes
@@ -38,7 +38,6 @@ This deterministic structural report excludes bundled `assets/` templates and ge
 | agent-tools | `subagent-driven-development` | skill | clean | No structural or advisory findings |
 | agent-tools | `agents-md-generator` | skill | warning | warning: `description-no-trigger` — description lacks an explicit trigger phrase |
 | agent-tools | `autonomous-research-loop` | skill | clean | No structural or advisory findings |
-| agent-tools | `connector-builder` | skill | clean | No structural or advisory findings |
 | agent-tools | `mcp-client` | skill | warning | warning: `description-no-trigger` — description lacks an explicit trigger phrase |
 | agent-tools | `mcp-installer` | skill | clean | No structural or advisory findings |
 | agent-tools | `prompt-builder` | skill | clean | No structural or advisory findings |

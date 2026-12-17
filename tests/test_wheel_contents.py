@@ -100,9 +100,9 @@ def test_wheel_contains_catalog_resources_without_build_junk(tmp_path: Path) -> 
         "build/nested/wheel_leak.py": "BUILD_JUNK = True\n",
         "dist/nested/wheel_leak.py": "DIST_JUNK = True\n",
         "egg-info/nested/wheel_leak.py": "EGG_INFO_JUNK = True\n",
-        "skills/connector-builder/build/nested/wheel_leak.py": "BUILD_JUNK = True\n",
-        "skills/connector-builder/dist/nested/wheel_leak.py": "DIST_JUNK = True\n",
-        "skills/connector-builder/generated.egg-info/nested/wheel_leak.py": "EGG_INFO_JUNK = True\n",
+        "skills/skill-builder/build/nested/wheel_leak.py": "BUILD_JUNK = True\n",
+        "skills/skill-builder/dist/nested/wheel_leak.py": "DIST_JUNK = True\n",
+        "skills/skill-builder/generated.egg-info/nested/wheel_leak.py": "EGG_INFO_JUNK = True\n",
     }
     for relative_path, contents in generated_package_junk.items():
         junk = project / "universal_skills" / relative_path
@@ -110,9 +110,9 @@ def test_wheel_contains_catalog_resources_without_build_junk(tmp_path: Path) -> 
         junk.write_text(contents, encoding="utf-8")
 
     near_miss_resources = {
-        "skills/connector-builder/build-tools/readiness_fixture.md": "BUILD_TOOL_RESOURCE\n",
-        "skills/connector-builder/dist-tools/readiness_fixture.md": "DIST_TOOL_RESOURCE\n",
-        "skills/connector-builder/egg-info-tools/readiness_fixture.md": "EGG_INFO_TOOL_RESOURCE\n",
+        "skills/skill-builder/build-tools/readiness_fixture.md": "BUILD_TOOL_RESOURCE\n",
+        "skills/skill-builder/dist-tools/readiness_fixture.md": "DIST_TOOL_RESOURCE\n",
+        "skills/skill-builder/egg-info-tools/readiness_fixture.md": "EGG_INFO_TOOL_RESOURCE\n",
     }
     for relative_path, contents in near_miss_resources.items():
         resource = project / "universal_skills" / relative_path
@@ -164,18 +164,10 @@ def test_wheel_contains_catalog_resources_without_build_junk(tmp_path: Path) -> 
     missing = sorted(expected - members)
     assert not missing, f"wheel omitted catalog resources: {missing[:20]}"
 
-    readiness_resources = {
-        "universal_skills/skills/connector-builder/SKILL.md",
-        "universal_skills/skills/connector-builder/scripts/scaffold_connector.py",
-        "universal_skills/skills/connector-builder/scripts/github_publish.py",
-        "universal_skills/skills/connector-builder/scripts/github_pages.py",
-        "universal_skills/skills/connector-builder/scripts/agent_readiness.py",
-        "universal_skills/skills/connector-builder/scripts/agent_readiness_schema.json",
-    }
-    assert readiness_resources <= members
-    assert (
-        "universal_skills/skills/connector-builder/scripts/github_template.py"
-        not in members
+    assert "universal_skills/skills/skill-builder/SKILL.md" in members
+    assert not any(
+        member.startswith("universal_skills/skills/connector-builder/")
+        for member in members
     )
     assert not any(
         member.startswith(
@@ -213,51 +205,6 @@ def test_wheel_contains_catalog_resources_without_build_junk(tmp_path: Path) -> 
         timeout=120,
     )
     assert installation.returncode == 0, installation.stdout + installation.stderr
-    installed_scripts = installed / "universal_skills/skills/connector-builder/scripts"
-    generated = tmp_path / "generated"
-    scaffold = subprocess.run(
-        [
-            sys.executable,
-            str(installed_scripts / "scaffold_connector.py"),
-            "installed-wheel",
-            "--output-dir",
-            str(generated),
-            "--catalog",
-            str(Path(__file__).resolve().parent / "connector_builder_catalog.json"),
-        ],
-        cwd=tmp_path,
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    assert scaffold.returncode == 0, scaffold.stdout + scaffold.stderr
-    assert (generated / "installed-wheel/pyproject.toml").is_file()
-    assert (generated / "installed-wheel/installed_wheel/connector_sources.py").is_file()
-    resource_check = subprocess.run(
-        [
-            sys.executable,
-            "-I",
-            "-c",
-            (
-                "import importlib, importlib.resources, json, sys; "
-                "sys.path.insert(0, sys.argv[1]); "
-                "package = 'universal_skills.skills.connector-builder.scripts'; "
-                "module = importlib.import_module(package + '.agent_readiness'); "
-                "assert callable(module.main); "
-                "schema = json.loads(importlib.resources.files(package)"
-                ".joinpath('agent_readiness_schema.json').read_text()); "
-                "assert schema['$schema']"
-            ),
-            str(installed),
-        ],
-        cwd=tmp_path,
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    assert resource_check.returncode == 0, resource_check.stdout + resource_check.stderr
     assert {f"universal_skills/{path}" for path in near_miss_resources} <= members
 
     packaged_junk = sorted(

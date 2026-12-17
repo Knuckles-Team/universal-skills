@@ -75,3 +75,4 @@ Governing spec: [spec.md](spec.md).
 | T-066 | `US-CONTENT-R015.1` | `tests/test_skill_eval_author_skill.py::test_steps_band_rules_and_codes` | Content (planned) |
 | T-067 | `US-CONTENT-R015.2` | `tests/test_skill_eval_author_skill.py::test_registration_and_linters` | Registration (planned) |
 | T-068 | `US-CONTENT-R016` | `tests/test_state_machine_census.py::test_census_policy_declares_existing_paths` | The table declares existing paths, a supported language and mode `staged`. |
+| T-069 | `US-CONTENT-R017` | `tests/test_connector_builder_moved.py::test_the_catalog_holds_no_connector_builder` | No skill directory, extra, package-data entry or audit row names the connector builder. |
