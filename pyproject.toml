@@ -64,7 +64,6 @@ react-development = []
 react-native-skills = []
 security-tools = ["networkx>=3.7", "requests>=2.34.2"]
 session-handoff = []
-canopy = []
 skill-builder = ["PyYAML>=6.0.4"]
 skill-catalog-auditor = ["PyYAML>=6.0.4"]
 universal-installer = []
@@ -112,7 +111,6 @@ all = [
     "universal-skills[react-native-skills]>=1.0.0",
     "universal-skills[security-tools]>=1.0.0",
     "universal-skills[session-handoff]>=1.0.0",
-    "universal-skills[canopy]>=1.0.0",
     "universal-skills[skill-builder]>=1.0.0",
     "universal-skills[skill-catalog-auditor]>=1.0.0",
     "universal-skills[skill-graph-builder]>=1.0.0",

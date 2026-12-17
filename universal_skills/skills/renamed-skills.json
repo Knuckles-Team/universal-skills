@@ -11,6 +11,7 @@
     "agent-connector-sdk-development": null,
     "agent-terminal-ui-development": null,
     "agent-webui-development": null,
-    "geniusbot-development": null
+    "geniusbot-development": null,
+    "canopy": "using-arbora"
   }
 }

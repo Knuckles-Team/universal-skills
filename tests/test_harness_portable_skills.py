@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import re
 import subprocess
@@ -33,21 +34,11 @@ def _portable(meta: dict, folder: str) -> None:
 
 
 @pytest.mark.spec("US-CONTENT-R007.2")
-def test_door_skill_states_the_rules_and_is_neutral() -> None:
-    meta, body = _frontmatter(SKILLS / "canopy" / "SKILL.md")
-    _portable(meta, "canopy")
-    for tool in ("find", "ask", "why", "write", "act", "manage"):
-        assert f"`{tool}`" in body
-    rules = [
-        body.index("Discover before concluding"),
-        body.index("Preview a write, then resubmit"),
-        body.index("`fleet.call`"),
-        body.index("`agents.run`"),
-    ]
-    assert rules == sorted(rules)
-    assert "plan_ref" in body
-    assert "arbora plugin statusline" in body
-    assert not re.search(r"\.arpa\b|\.lan\b|\.internal\b|/home/|/Users/|/var/tmp|https?://", body)
+def test_catalog_holds_no_door_skill_and_no_copy_of_an_owner_skill() -> None:
+    for owned in ("canopy", "arbora-development", "medulla-development"):
+        assert not (SKILLS / owned).exists(), owned
+    renamed = json.loads((SKILLS / "renamed-skills.json").read_text())["renamed"]
+    assert renamed["canopy"] == "using-arbora"
 
 
 @pytest.mark.spec("US-CONTENT-R007.3")
@@ -152,8 +143,10 @@ def test_install_removes_renamed_skills(tmp_path: Path) -> None:
     module = _installer()
     mapping = json.loads((SKILLS / "renamed-skills.json").read_text(encoding="utf-8"))["renamed"]
     assert mapping and all(old != new for old, new in mapping.items())
+    # A successor lives here, or in the repository that owns it (R007.2).
+    owned_elsewhere = {"using-arbora", "arbora-development", "medulla-development"}
     for successor in filter(None, mapping.values()):
-        assert (SKILLS / successor / "SKILL.md").is_file(), successor
+        assert successor in owned_elsewhere or (SKILLS / successor / "SKILL.md").is_file(), successor
     assert not set(mapping) & {p.name for p in SKILLS.iterdir()}
     target = tmp_path / "skills"
     target.mkdir()
@@ -167,3 +160,11 @@ def test_install_removes_renamed_skills(tmp_path: Path) -> None:
     (target / "old-a").mkdir()
     assert module.prune_renamed_skills(target, {"old-a"}, {"old-a": "new-a"}) == []
     assert (target / "old-a").is_dir()
+
+
+@pytest.mark.spec("US-CONTENT-R007.5")
+def test_both_installer_commands_import() -> None:
+    from universal_skills.core import skill_installer, universal_installer
+
+    assert callable(skill_installer.main)
+    assert callable(universal_installer.main)

@@ -36,6 +36,7 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. The task nu
 - [x] T030 [US5] US-CONTENT-R007.2 Write the door skill.
 - [x] T031 [US5] US-CONTENT-R007.3 State the workstream path first in the handoff skill.
 - [x] T032 [US5] US-CONTENT-R007.4 Stop the installer from wiring bundle profiles.
+- [x] T034 [US5] US-CONTENT-R007.5 Point the installer commands at the installer implementation.
 - [ ] T033 [US5] US-CONTENT-R007 Catalog content reaches coding harnesses through the arbora bundle.
 - [x] T034 [US2] US-CONTENT-R006 The codebase-untangle skill.
 - [ ] T035 [US5] US-CONTENT-R008 The verify-claim skill.

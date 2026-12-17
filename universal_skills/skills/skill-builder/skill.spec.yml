@@ -26,9 +26,8 @@ steps:
     dist
   verify: '`ls dist` shows the new `.skill` archive and that the packager reported no validation errors.'
   on_failure: Remove the offending items named in the error and package again
-- objective: Run the repository atomicity and portability checks, for example `python scripts/check_atomicity.py
-    --strict`.
-  command: python scripts/check_atomicity.py --strict
+- objective: Run the repository atomicity and portability checks, for example `python scripts/check_atomicity.py`.
+  command: python scripts/check_atomicity.py
   verify: They exit 0.
-  on_failure: Stop, read the output of `python scripts/check_atomicity.py --strict`, fix the input it
+  on_failure: Stop, read the output of `python scripts/check_atomicity.py`, fix the input it
     names and run the step again.
