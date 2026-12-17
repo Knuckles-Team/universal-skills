@@ -250,9 +250,15 @@ def resolve(story: dict, demo: dict, facts: dict, tokens: dict, icons: dict, sen
                 ln["hide_at"] = min(later) - 0.05 if later else None
             sc["code_t"] = sc["code"][0]["t0"]
             sc["code_size"] = d.get("code_size", 31)
+            note = d.get("code_note")
+            if note:
+                tool = next((t for t in facts.get("tools", []) if t["name"] == d.get("code_note_tool")), None)
+                if tool is None or not tool["read_only"]:
+                    raise BuildError("UNGROUNDED_NOTE: the code note claims a read-only call the connector does not mark read-only")
+                sc["code_note"] = note
             sc["code_pre"] = {"lines": pre_lines(d["code_pre"], facts)}
             rp = d["result_pre"]
-            sc["result_pre"] = {"text": desc_of(rp["text"], facts), "badge": rp["badge"], "needs": needs_of(rp.get("tool"), facts), "list": pre_list(rp.get("list_from"), demo)}
+            sc["result_pre"] = {"text": desc_of(rp["text"], facts), "badge": rp["badge"], "needs": needs_of(rp.get("tool"), facts), "list": pre_list(rp.get("list_from"), demo, facts)}
             sc["result_t"] = A(d["result"]["at"], d["result"].get("off", 0.0))
             sc["result"] = build_result(d["result"], demo, A)
         elif key == "connect":
@@ -280,10 +286,13 @@ def pre_lines(lines: list[str], facts: dict) -> list[str]:
     return out
 
 
-def pre_list(spec: str | None, demo: dict) -> list[str]:
+def pre_list(spec: str | None, demo: dict, facts: dict | None = None) -> list[str]:
     """Names the real run will show, read from the run itself: a JSON path or the keys of the last printed dict."""
     if not spec:
         return []
+    if spec.startswith("params:"):
+        tool = next(t for t in (facts or {}).get("tools", []) if t["name"] == spec[7:])
+        return [p + ("  (needed)" if p in tool["required"] else "") for p in tool["params"]]
     if spec == "keys:last_stdout_dict":
         import ast
         last = [ln for ln in demo["stdout"].strip().split("\n") if ln.strip()][-1]

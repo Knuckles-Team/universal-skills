@@ -55,8 +55,9 @@ body{font-family:"Adwaita Sans","Liberation Sans","DejaVu Sans",sans-serif;color
 .pre .tx{font-size:40px;line-height:1.3;font-weight:700}
 .pre .nd{font-size:28px;line-height:1.35;margin-top:26px;color:var(--status-info);font-weight:700}
 .pre.low{top:384px}.pre.low .tx{font-size:30px}.pre.low .nd,.pre.low .pl{display:none}.pre.low .bd{margin-top:10px;font-size:26px}
-.res-answer{font-size:56px;line-height:1.1;font-weight:800;color:var(--primary);margin:2px 0 14px;letter-spacing:-1px}
+.res-answer{height:68px;white-space:nowrap;font-size:56px;line-height:68px;font-weight:800;color:var(--primary);margin:2px 0 14px;letter-spacing:-1px}
 .ic{display:flex;align-items:center;justify-content:center}.ic svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.code-note{position:absolute;left:38px;right:38px;bottom:28px;font-size:30px;font-weight:800;padding:10px 22px;border-radius:999px;background:var(--status-success-surface);color:var(--status-success);display:inline-block;width:auto}
 .hot{border-color:var(--primary)!important;box-shadow:0 0 0 5px color-mix(in srgb,var(--primary) 40%,transparent)!important}
 .pre .pl{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px;margin-top:22px;font-size:30px;line-height:1.35;font-weight:700;color:var(--status-info)}
 .pre .bd{display:inline-block;margin-top:22px;font-size:30px;font-weight:800;padding:6px 20px;border-radius:999px;background:var(--status-success-surface);color:var(--status-success)}
@@ -200,12 +201,13 @@ function buildTask(sc, si, root) {
   code.style.setProperty('--code-size', (sc.code_size || 31) + 'px');
   const pre = el('div', 'pre'); pre.innerHTML = `<div class="nm">${sc.code_pre.lines.map(esc).join('<br>')}</div>`;
   code.appendChild(pre);
+  if (sc.code_note) code.appendChild(el('div', 'code-note', esc(sc.code_note)));
   const typedBox = el('div'); code.appendChild(typedBox);
   const lineEls = sc.code.map(l => { const d = el('div', 'code-line'); typedBox.appendChild(d); return d; });
   addPiece(root, code, si, sc.start + 0.25, { typed: sc.code.map((l, i) => ({ el: lineEls[i], text: l.text, t0: l.t0, t1: l.t1, hideAt: l.hide_at })), pre: pre, hideAt: sc.code_t });
   const res = el('div', 'card t-res');
   res.innerHTML = `<div class="pane-title">${esc(sc.result_title)}</div>`;
-  const rpre = el('div', 'pre'); rpre.innerHTML = `<div class="tx">${esc(sc.result_pre.text)}</div><div class="bd">${esc(sc.result_pre.badge)}</div><div class="nd">${esc(sc.result_pre.needs || '')}</div><div class="pl">${(sc.result_pre.list || []).map(x => '<span>' + esc(x) + '</span>').join('')}</div>`;
+  const rpre = el('div', 'pre'); rpre.innerHTML = `<div class="tx">${esc(sc.result_pre.text)}</div><div class="bd">${esc(sc.result_pre.badge)}</div>${(sc.result_pre.list || []).length ? '' : '<div class="nd">' + esc(sc.result_pre.needs || '') + '</div>'}<div class="pl">${(sc.result_pre.list || []).map(x => '<span>' + esc(x) + '</span>').join('')}</div>`;
   res.appendChild(rpre);
   const body = el('div'); res.appendChild(body);
   const resPieces = [];
@@ -225,7 +227,7 @@ function buildTask(sc, si, root) {
 }
 
 function tideChart(curve, marks) {
-  const W = 880, H = 190, ns = 'http:' + '//www.w3.org/2000/svg';
+  const W = 880, H = 168, ns = 'http:' + '//www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
   svg.style.display = 'block'; svg.style.marginTop = '10px'; svg.dataset.box = '1';
   const pts = curve.pts; const lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
