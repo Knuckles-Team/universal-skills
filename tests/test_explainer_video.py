@@ -330,6 +330,7 @@ def test_templates_are_pure_and_brand_free() -> None:
         "explainer_scene.html",
         "map_scene.html",
         "repo_scene.html",
+        "story_scene.html",
     ]
     forbidden = [
         r"Date\.now",
@@ -387,7 +388,7 @@ def test_templates_are_pure_and_brand_free() -> None:
 def test_scripts_have_safe_posture() -> None:
     """R009: no shell spawn, no eval, no TLS bypass, no embedded credential."""
     scripts = sorted(SCRIPTS.glob("*.py"))
-    assert len(scripts) == 6
+    assert len(scripts) == 9
     forbidden = [
         r"shell\s*=\s*True",
         r"os\.system",

@@ -194,6 +194,16 @@ stat, chain, terminal and endcard sentence; the build fills the manifest
 from the readers above; the audit sheet passes at `--jobs 4`; only then
 does the master render.
 
+## Project videos from data
+
+A project video for a repository, a connector or a core project renders from
+the project's own data with one central driver, `scripts/repo_video.py`: the
+tool list and read-only marks of the connector's MCP server, a captured real
+run (`scripts/capture_demo.py`) and at most one small story file. Its text
+gates and frame gates refuse empty frames, clipped or overlapping boxes, text
+caught half-faded, retired names, jargon and claims the repository does not
+support. See `references/project-video.md`.
+
 ## Voice: free and local by default
 
 The engine order never changes the beat-table contract:

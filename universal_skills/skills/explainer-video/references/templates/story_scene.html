@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project video scene</title>
+<style>
+/* One page, four scenes: problem, in action, connections, start.
+   Pure function of time: window.renderAtTime(t) returns the state key and
+   window.__probe() returns every painted box, so the gates measure the page
+   the frame came from. Colors and sizes come from the shared design tokens. */
+html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:var(--background);}
+body{font-family:"Adwaita Sans","Liberation Sans","DejaVu Sans",sans-serif;color:var(--foreground);position:relative;}
+*{box-sizing:border-box;}
+#bg{position:absolute;inset:0;background:
+  radial-gradient(1200px 700px at 12% 0%, var(--atmosphere-light) 0%, transparent 70%),
+  radial-gradient(1400px 800px at 100% 100%, var(--atmosphere-sage) 0%, transparent 70%),
+  var(--background);}
+#head{position:absolute;left:64px;right:64px;top:28px;height:84px;display:flex;align-items:center;gap:20px;}
+#head img{width:72px;height:72px;object-fit:contain;}
+#head .name{font-size:44px;font-weight:800;letter-spacing:-0.5px;}
+#head .kind{font-size:24px;font-weight:700;padding:6px 18px;border-radius:999px;background:var(--primary);color:var(--primary-foreground);}
+#steps{margin-left:auto;display:flex;gap:12px;}
+#steps .s{font-size:26px;font-weight:700;padding:8px 22px;border-radius:999px;background:var(--glass-chrome);border:2px solid var(--glass-line);color:var(--status-info);}
+#steps .s.on{color:var(--primary-foreground);background:var(--primary);color:var(--primary-foreground);border-color:var(--primary);}
+#stage{position:absolute;left:64px;right:64px;top:128px;height:740px;}
+#caption{position:absolute;left:64px;right:64px;top:892px;height:148px;border-radius:var(--radius-chrome);
+  background:var(--glass-chrome);border:2px solid var(--glass-line);box-shadow:var(--elevation-2);
+  display:flex;align-items:center;justify-content:center;text-align:center;padding:0 56px;
+  font-size:46px;line-height:1.22;font-weight:600;}
+#bar{position:absolute;left:64px;right:64px;top:1054px;height:8px;border-radius:4px;background:var(--glass-line);}
+#bar i{position:absolute;left:0;top:0;bottom:0;background:var(--primary);border-radius:4px;}
+.scene{position:absolute;inset:0;}
+.card{background:var(--card);border:2px solid var(--border);border-radius:var(--radius-chrome);box-shadow:var(--elevation-2);}
+.dark{background:#16211b;color:#e9f3ec;border-color:#2c4136;}
+.mono{font-family:"DejaVu Sans Mono","Liberation Mono",monospace;}
+.pc{position:absolute;}                /* a piece that enters at its time */
+/* problem */
+.p-head{left:0;top:0;width:900px;height:740px;display:flex;flex-direction:column;justify-content:center;}
+.p-head h1{font-size:92px;line-height:1.04;margin:0 0 28px;font-weight:800;letter-spacing:-2px;}
+.p-head p{font-size:40px;line-height:1.28;margin:0;color:var(--status-info);font-weight:600;}
+.p-card{width:820px;height:204px;padding:26px 34px;display:flex;align-items:center;gap:30px;}
+.p-card .glyph{width:112px;height:112px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:800;color:#fff;flex:none;}
+.p-card b{display:block;font-size:44px;line-height:1.1;}
+.p-card span{display:block;font-size:32px;margin-top:6px;color:var(--status-info);}
+.p-q{left:940px;top:660px;width:820px;height:80px;}
+/* task */
+.t-q{left:0;top:0;right:0;height:120px;padding:0 44px;display:flex;align-items:center;gap:30px;background:var(--primary);color:var(--primary-foreground);border-color:var(--primary);}
+.t-q small{font-size:28px;font-weight:800;letter-spacing:2px;text-transform:uppercase;opacity:.85;}
+.t-q b{font-size:54px;line-height:1.1;font-weight:800;}
+.t-code{left:0;top:144px;width:820px;height:596px;padding:30px 38px;}
+.t-res{left:848px;top:144px;right:0;height:596px;padding:30px 38px;}
+.pane-title{font-size:28px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;opacity:.8;margin-bottom:18px;}
+.pre{position:absolute;left:38px;right:38px;top:92px;}
+.pre .nm{font-size:27px;line-height:1.75;color:#9fb3a7}
+.pre .tx{font-size:40px;line-height:1.3;font-weight:700}
+.pre .nd{font-size:28px;line-height:1.35;margin-top:26px;color:var(--status-info);font-weight:700}
+.pre.low{top:300px}.pre.low .tx{font-size:30px}.pre.low .nd{font-size:26px;margin-top:10px}.pre.low .bd{margin-top:10px;font-size:26px}
+.pre .pl{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px;margin-top:22px;font-size:30px;line-height:1.35;font-weight:700;color:var(--status-info)}
+.pre .bd{display:inline-block;margin-top:22px;font-size:30px;font-weight:800;padding:6px 20px;border-radius:999px;background:var(--status-success-surface);color:var(--status-success)}
+.rec-row{display:flex;align-items:center;gap:26px;font-size:54px;line-height:1.15;margin:0 0 44px}
+.rec-row .lb{width:210px;flex:none;font-size:28px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--status-info)}
+.rec-row .vl{font-weight:800}
+.rec-bar{height:22px;border-radius:11px;background:var(--glass-line);flex:1;position:relative}.rec-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:11px;background:var(--primary)}
+.code-line{font-size:var(--code-size,31px);line-height:1.38;white-space:pre-wrap;word-break:break-word;}
+.code-line .k{color:#8fe3bf}.code-line .s{color:#ffd88a}.code-line .n{color:#9ccfff}.code-line .c{color:#9fb3a7}
+.res-row{display:flex;align-items:center;gap:20px;font-size:36px;height:50px;}
+.res-row .pill{width:118px;text-align:center;border-radius:999px;padding:2px 0;font-weight:800;font-size:30px;color:#fff;}
+.pill.hi{background:var(--chart-2)}.pill.lo{background:var(--chart-3)}
+.res-row .tm{font-weight:700;flex:1}.res-row .lv{font-weight:800}
+.res-meta{font-size:32px;margin-top:10px;color:var(--status-info);font-weight:600;}
+.term-out{font-size:33px;line-height:1.45;white-space:pre-wrap;}
+/* connect */
+.c-node{width:380px;height:400px;padding:28px 26px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+.c-node img{width:150px;height:150px;object-fit:contain;margin-bottom:22px;}
+.c-node .ph{width:150px;height:150px;border-radius:34px;margin-bottom:22px;display:flex;align-items:center;justify-content:center;font-size:80px;font-weight:800;color:#fff;}
+.c-node b{font-size:46px;line-height:1.1}
+.c-node span{font-size:33px;margin-top:10px;color:var(--status-info);line-height:1.22;font-weight:600}
+.c-arrow{height:400px;width:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:var(--chart-1);text-align:center;}
+.c-arrow i{display:block;font-style:normal;font-size:70px;line-height:1;}
+.c-fact{width:560px;height:170px;padding:22px 30px;}
+.c-fact b{font-size:44px;display:block;line-height:1.1}
+.c-fact span{font-size:34px;display:block;margin-top:8px;line-height:1.22;color:var(--status-info);font-weight:600}
+/* start */
+.s-term{left:0;top:0;width:900px;height:430px;padding:30px 40px;}
+.s-term .code-line{font-size:38px}
+.s-out{margin-top:26px;font-size:31px;line-height:1.4;color:#9fb3a7;white-space:pre-wrap}
+.s-then{left:0;top:458px;width:900px;height:282px;padding:30px 40px;}
+.s-then b{display:block;font-size:30px;letter-spacing:1.5px;text-transform:uppercase;opacity:.8;margin-bottom:14px}
+.s-then p{margin:0;font-size:42px;line-height:1.28;font-weight:700}
+.s-links{left:932px;top:0;right:0;height:740px;padding:36px 40px;display:flex;flex-direction:column;justify-content:space-around;}
+.s-link{display:flex;align-items:center;gap:26px;}
+.s-link .ph{width:104px;height:104px;border-radius:22px;flex:none;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:#fff;background:var(--chart-1)}
+.s-link b{font-size:50px;display:block;line-height:1.1}
+.s-link span{font-size:26px;overflow-wrap:anywhere;margin-top:6px;display:block;color:var(--status-info);font-weight:600;word-break:break-all;line-height:1.2}
+.s-big{font-size:52px;line-height:1.1;font-weight:800;letter-spacing:-1px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="head"></div>
+<div id="stage"></div>
+<div id="caption" data-caption="1"></div>
+<div id="bar"><i></i></div>
+<script>
+"use strict";
+let SB = null;
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, html, st) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (st) Object.assign(e.style, st); return e; };
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const ENTER = 0.28;   // seconds a piece takes to arrive
+const pieces = [];    // {node, scene, t, kind, ...}
+
+function addPiece(parent, node, scene, t, opts) {
+  node.classList.add('pc'); node.dataset.box = '1'; node.style.opacity = 0;
+  parent.appendChild(node);
+  pieces.push(Object.assign({ node, scene, t }, opts || {}));
+  return node;
+}
+function glyphBox(cls, color, ch) { return el('div', cls, esc(ch), { background: color }); }
+
+function colorFor(i) { return ['var(--chart-2)', 'var(--chart-1)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'][i % 5]; }
+
+function hl(line) {  // tiny, safe syntax colouring for python/json-like lines
+  let s = esc(line);
+  s = s.replace(/(#.*)$/, '<span class="c">$1</span>');
+  s = s.replace(/(&quot;[^&]*?&quot;|"[^"]*"|'[^']*')/g, '<span class="s">$1</span>');
+  s = s.replace(/\b(import|from|await|print|as|for|in|def|return|with|async)\b/g, '<span class="k">$1</span>');
+  s = s.replace(/\b(-?\d+\.?\d*)\b/g, '<span class="n">$1</span>');
+  return s;
+}
+
+function build(sb) {
+  SB = sb;
+  const root = document.documentElement;
+  for (const [k, v] of Object.entries(sb.tokens)) root.style.setProperty(k, v);
+  const head = $('#head');
+  head.innerHTML = `<img src="${sb.meta.icon}" alt=""><div class="name">${esc(sb.meta.name)}</div><div class="kind">${esc(sb.meta.label)}</div><div id="steps"></div>`;
+  const steps = $('#steps', head);
+  ['The problem', 'In action', 'How it fits', 'Start'].forEach((s, i) => steps.appendChild(el('div', 's', `${i + 1}  ${s}`)));
+  const stage = $('#stage');
+  sb.scenes.forEach((sc, si) => {
+    const root = el('div', 'scene'); root.dataset.scene = si; root.style.opacity = 0; stage.appendChild(root); sc._root = root;
+    if (sc.kind === 'problem') buildProblem(sc, si, root);
+    if (sc.kind === 'task') buildTask(sc, si, root);
+    if (sc.kind === 'connect') buildConnect(sc, si, root);
+    if (sc.kind === 'start') buildStart(sc, si, root);
+  });
+}
+
+function buildProblem(sc, si, root) {
+  const h = el('div', 'p-head'); h.innerHTML = `<h1>${esc(sc.headline)}</h1><p>${esc(sc.sub)}</p>`;
+  addPiece(root, h, si, sc.start);
+  sc.cards.forEach((c, i) => {
+    const n = el('div', 'card p-card');
+    n.appendChild(glyphBox('glyph', colorFor(i), c.glyph));
+    const t = el('div'); t.innerHTML = `<b>${esc(c.title)}</b><span>${esc(c.meta)}</span>`; n.appendChild(t);
+    n.style.left = '940px'; n.style.top = (i * 232) + 'px';
+    addPiece(root, n, si, sc.start + 0.3 + 0.3 * i);
+  });
+}
+
+function buildTask(sc, si, root) {
+  const q = el('div', 'card t-q'); q.innerHTML = `<small>${esc(sc.question_label)}</small><b>${esc(sc.question)}</b>`;
+  addPiece(root, q, si, sc.start);
+  const code = el('div', 'card dark t-code mono'); code.innerHTML = `<div class="pane-title">${esc(sc.code_title)}</div>`;
+  code.style.setProperty('--code-size', (sc.code_size || 31) + 'px');
+  const pre = el('div', 'pre'); pre.innerHTML = `<div class="nm">${sc.code_pre.lines.map(esc).join('<br>')}</div>`;
+  code.appendChild(pre);
+  const typedBox = el('div'); code.appendChild(typedBox);
+  const lineEls = sc.code.map(l => { const d = el('div', 'code-line'); typedBox.appendChild(d); return d; });
+  addPiece(root, code, si, sc.start + 0.25, { typed: sc.code.map((l, i) => ({ el: lineEls[i], text: l.text, t0: l.t0, t1: l.t1, hideAt: l.hide_at })), pre: pre, hideAt: sc.code_t });
+  const res = el('div', 'card t-res');
+  res.innerHTML = `<div class="pane-title">${esc(sc.result_title)}</div>`;
+  const rpre = el('div', 'pre'); rpre.innerHTML = `<div class="tx">${esc(sc.result_pre.text)}</div><div class="bd">${esc(sc.result_pre.badge)}</div><div class="nd">${esc(sc.result_pre.needs || '')}</div><div class="pl">${(sc.result_pre.list || []).map(x => '<span>' + esc(x) + '</span>').join('')}</div>`;
+  res.appendChild(rpre);
+  const body = el('div'); res.appendChild(body);
+  const resPieces = [];
+  if (sc.result.kind === 'tide') {
+    sc.result.rows.forEach(r => { const d = el('div', 'res-row', `<span class="pill ${r.high ? 'hi' : 'lo'}">${esc(r.label)}</span><span class="tm">${esc(r.when)}</span><span class="lv">${esc(r.level)}</span>`); d.style.opacity = 0; body.appendChild(d); resPieces.push({ el: d, t: r.t }); });
+    const svg = tideChart(sc.result.curve, sc.result.marks);
+    svg.style.opacity = 0; body.appendChild(svg); resPieces.push({ el: svg, t: sc.result.chart_t });
+    const m = el('div', 'res-meta', esc(sc.result.meta)); m.style.opacity = 0; body.appendChild(m); resPieces.push({ el: m, t: sc.result.meta_t });
+  } else if (sc.result.kind === 'lines') {
+    sc.result.lines.forEach(l => { const d = el('div', 'res-row', `<span class="tm" style="font-weight:600">${l.html}</span>`); d.style.height = '46px'; d.style.fontSize = '34px'; d.style.opacity = 0; body.appendChild(d); resPieces.push({ el: d, t: l.t }); });
+  } else if (sc.result.kind === 'record') {
+    sc.result.rows.forEach(r => { const d = el('div', 'rec-row'); d.innerHTML = `<span class="lb">${esc(r.label)}</span>` + (r.bar != null ? `<span class="rec-bar"><i style="width:${Math.round(r.bar * 100)}%"></i></span><span class="vl">${esc(r.value)}</span>` : `<span class="vl">${esc(r.value)}</span>`); d.style.opacity = 0; body.appendChild(d); resPieces.push({ el: d, t: r.t }); });
+    const m = el('div', 'res-meta', esc(sc.result.meta)); m.style.opacity = 0; body.appendChild(m); resPieces.push({ el: m, t: sc.result.meta_t });
+  }
+  addPiece(root, res, si, sc.start + 0.5, { inner: resPieces, pre: rpre, hideAt: sc.result.kind === 'tide' ? sc.result.chart_t : sc.result_t, lowAt: sc.result.kind === 'tide' ? sc.result.rows[0].t : null });
+}
+
+function tideChart(curve, marks) {
+  const W = 880, H = 190, ns = 'http:' + '//www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.style.display = 'block'; svg.style.marginTop = '10px'; svg.dataset.box = '1';
+  const pts = curve.pts; const lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
+  const x = t => 20 + (W - 40) * t, y = v => H - 48 - (H - 96) * (v - lo) / (hi - lo);
+  let d = ''; pts.forEach((p, i) => { d += (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1); });
+  svg.innerHTML = `<path d="${d} L${x(1)} ${H - 6} L${x(0)} ${H - 6} Z" fill="var(--chart-2)" opacity=".16"/><path d="${d}" fill="none" stroke="var(--chart-2)" stroke-width="5" stroke-linejoin="round"/>` +
+    marks.map(m => { const px = x(m.at); const anc = m.at < 0.12 ? 'start' : (m.at > 0.88 ? 'end' : 'middle'); const tx = anc === 'start' ? px - 8 : (anc === 'end' ? px + 8 : px); const ty = m.high ? y(m.v) - 18 : y(m.v) + 40; return `<circle cx="${px}" cy="${y(m.v)}" r="10" fill="${m.high ? 'var(--chart-2)' : 'var(--chart-3)'}" stroke="#fff" stroke-width="3"/><text x="${tx}" y="${ty}" font-size="26" font-weight="800" text-anchor="${anc}" fill="var(--foreground)">${esc(m.text)}</text>`; }).join('');
+  return svg;
+}
+
+function buildConnect(sc, si, root) {
+  const n = sc.nodes.length; const gap = 92; const wN = 380;
+  const total = n * wN + (n - 1) * gap, x0 = (1792 - total) / 2;
+  sc.nodes.forEach((nd, i) => {
+    const c = el('div', 'card c-node');
+    if (nd.icon) c.innerHTML = `<img src="${nd.icon}" alt="">`; else c.appendChild(glyphBox('ph', colorFor(i), nd.glyph || nd.title[0]));
+    c.insertAdjacentHTML('beforeend', `<b>${esc(nd.title)}</b><span>${esc(nd.text)}</span>`);
+    c.style.left = (x0 + i * (wN + gap)) + 'px'; c.style.top = '0px';
+    addPiece(root, c, si, sc.start + 0.2 + 0.2 * i);
+    if (i < n - 1) {
+      const a = el('div', 'c-arrow'); a.innerHTML = `<i>&#8594;</i>`;
+      a.style.left = (x0 + i * (wN + gap) + wN) + 'px'; a.style.top = '0px'; a.style.width = gap + 'px'; a.style.height = '400px';
+      addPiece(root, a, si, sc.start + 0.3 + 0.2 * i);
+    }
+  });
+  sc.facts.forEach((f, i) => {
+    const c = el('div', 'card c-fact'); c.innerHTML = `<b>${esc(f.title)}</b><span>${esc(f.text)}</span>`;
+    const cols = sc.facts.length; const w = (1792 - (cols - 1) * 28) / cols;
+    c.style.width = w + 'px'; c.style.left = (i * (w + 28)) + 'px'; c.style.top = '432px'; c.style.height = '308px';
+    c.innerHTML = `<div style="font-size:56px;font-weight:800;color:var(--primary);line-height:1">${esc(f.big)}</div><b style="margin-top:14px">${esc(f.title)}</b><span>${esc(f.text)}</span>`;
+    addPiece(root, c, si, sc.start + 0.8 + 0.2 * i);
+  });
+}
+
+function buildStart(sc, si, root) {
+  const t = el('div', 'card dark s-term mono'); t.innerHTML = `<div class="pane-title">${esc(sc.term_title)}</div>`;
+  const lines = sc.commands.map(c => { const d = el('div', 'code-line'); t.appendChild(d); return d; });
+  const out = el('div', 's-out'); out.textContent = sc.install_output || ''; out.style.opacity = 0; t.appendChild(out);
+  addPiece(root, t, si, sc.start + 0.2, { typed: sc.commands.map((c, i) => ({ el: lines[i], text: c.text, t0: c.t0, t1: c.t1 })), inner: [{ el: out, t: sc.commands[sc.commands.length - 1].t1 + 0.2 }] });
+  const th = el('div', 'card s-then'); th.innerHTML = `<b>${esc(sc.then_title)}</b><p>${esc(sc.then)}</p>`;
+  addPiece(root, th, si, sc.start + 0.5);
+  const l = el('div', 'card s-links'); l.innerHTML = `<div class="s-big">${esc(sc.links_title)}</div>`;
+  const items = sc.links.map(k => { const d = el('div', 's-link'); d.innerHTML = `<div class="ph">${esc(k.glyph)}</div><div><b>${esc(k.label)}</b><span>${esc(k.url)}</span></div>`; d.style.opacity = 0; l.appendChild(d); return { el: d, t: sc.start + 0.9 }; });
+  addPiece(root, l, si, sc.start + 0.7, { inner: items });
+}
+
+function typed(text, t, t0, t1) {
+  if (t <= t0) return ''; if (t >= t1) return text;
+  return text.slice(0, Math.floor(text.length * (t - t0) / (t1 - t0)));
+}
+function ease(x) { return x * x * (3 - 2 * x); }
+const SCENE_FADE = 0.25;
+let lastKey = null;
+const q = (x, n) => Math.round(x * n) / n;
+
+function sceneOpacity(sc, t) {
+  const a = clamp((t - sc.start) / SCENE_FADE, 0, 1), b = clamp((sc.end - t) / SCENE_FADE, 0, 1);
+  if (sc.start === 0) return Math.min(1, b);
+  return Math.min(a, b);
+}
+
+function paint(t) {
+  const key = [];
+  let active = -1;
+  SB.scenes.forEach((sc, i) => { if (t >= sc.start && t < sc.end) active = i; });
+  SB.scenes.forEach((sc, i) => { const o = q(sceneOpacity(sc, t), 5); sc._root.style.opacity = o; sc._root.style.display = o > 0 ? 'block' : 'none'; if (o > 0) key.push('s' + i + ':' + o); });
+  document.querySelectorAll('#steps .s').forEach((s, i) => s.classList.toggle('on', SB.scenes[active] && SB.scenes[active].step === i));
+  key.push('a' + active);
+  for (const p of pieces) {
+    const k = clamp((t - p.t) / ENTER, 0, 1), o = q(ease(k), 6);
+    p.node.style.opacity = o; p.node.style.transform = `translateY(${Math.round((1 - o) * 14)}px)`;
+    if (o > 0 && SB.scenes[p.scene]._root.style.display !== 'none') key.push(p.scene + '@' + p.t + ':' + o);
+    if (p.typed) p.typed.forEach((ty, i) => { const s = Array.isArray(ty.text) ? null : (ty.text === undefined ? null : typed(ty.text, t, ty.t0, ty.t1)); if (s !== null) { const shown = (s.length < ty.text.length && s.length > 0 ? s + '\u258c' : s); ty.el.innerHTML = hl(shown); ty.el.style.display = (ty.hideAt != null && t >= ty.hideAt) ? 'none' : 'block'; key.push('ty' + p.scene + '.' + i + ':' + s.length); } });
+    if (p.pre && p.lowAt != null) { const lo = t >= p.lowAt; p.pre.classList.toggle('low', lo); key.push('lo' + p.scene + lo); }
+    if (p.pre) { const po = q(1 - ease(clamp((t - p.hideAt) / 0.2, 0, 1)), 5); p.pre.style.opacity = po; key.push('pre' + p.scene + ':' + po); }
+    if (p.inner) p.inner.forEach(ip => { const ik = clamp((t - ip.t) / ENTER, 0, 1), io = q(ease(ik), 6); ip.el.style.opacity = io; ip.el.style.transform = `translateY(${Math.round((1 - io) * 10)}px)`; key.push('i' + p.scene + '@' + ip.t + ':' + io); if (ip.typed) { const sh = ip.typed.map(ln => typedHtml(ln, t)).join('<br>'); ip.el.innerHTML = sh; key.push('it' + sh.length); } });
+  }
+  const cap = SB.captions.find(c => t >= c.start && t < c.end + 0.02);
+  const capText = cap ? cap.text : '';
+  const ce = $('#caption'); if (ce.dataset.t !== capText) { ce.textContent = capText; ce.dataset.t = capText; }
+  ce.style.visibility = capText ? 'visible' : 'hidden';
+  key.push('c' + (cap ? cap.i : -1));
+  $('#bar i').style.width = (q(t / SB.duration, 60) * 100) + '%'; key.push('b' + q(t / SB.duration, 60));
+  return key.join('|');
+}
+function typedHtml(ln, t) { const s = typed(ln.text, t, ln.t0 == null ? ln.t : ln.t0, ln.t1 == null ? ln.t + 0.01 : ln.t1); return esc(s); }
+
+/* Every painted box, for the gates: rect, text, opacity chain, clipping. */
+function __probe() {
+  const out = [];
+  document.querySelectorAll('[data-box],#caption,#head,#head img,#steps .s').forEach(n => {
+    const cs = getComputedStyle(n), r = n.getBoundingClientRect();
+    let op = 1, vis = true; for (let a = n; a && a !== document.body; a = a.parentElement) { const c = getComputedStyle(a); op *= parseFloat(c.opacity); if (c.display === 'none' || c.visibility === 'hidden') vis = false; }
+    if (!vis || op <= 0 || r.width === 0) return;
+    out.push({ id: n.id || n.className || n.tagName, x: r.left, y: r.top, w: r.width, h: r.height, op: +op.toFixed(3), text: (n.innerText || '').slice(0, 120), sw: n.scrollWidth, cw: n.clientWidth, sh: n.scrollHeight, ch: n.clientHeight, cap: n.id === 'caption', box: !!n.dataset.box, img: n.tagName === 'IMG' });
+  });
+  return out;
+}
+window.__ASSETS_READY = Promise.resolve(window.__SB).then(sb => { if (!sb) throw new Error('MISSING_STORYBOARD'); build(sb); return true; });
+window.renderAtTime = t => paint(t);
+window.__probe = __probe;
+</script>
+</body>
+</html>

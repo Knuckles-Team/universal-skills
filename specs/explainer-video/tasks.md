@@ -40,3 +40,7 @@
 - [ ] T038 US-EXPLAINER-VIDEO-R028 Ship the build driver with its claim gate and bind `test_build_driver_gates_claims_and_records_measurements`.
 - [ ] T039 US-EXPLAINER-VIDEO-R029 Resolve the installed engine class in the local seam and bind `test_local_engine_seam_resolves_the_installed_class`.
 - [ ] T040 US-EXPLAINER-VIDEO-R030 Grade the eval on the cut rule and the chain rule and bind `test_repository_eval_grades_cut_and_chain`.
+- [ ] T041 US-EXPLAINER-VIDEO-R031 Add the central driver, the capture script and the scene page; bind `test_a_placeholder_that_is_not_a_repository_fact_is_refused`.
+- [ ] T042 US-EXPLAINER-VIDEO-R032 Add the text gates; bind `test_a_retired_name_is_refused_in_narration_and_on_screen`.
+- [ ] T043 US-EXPLAINER-VIDEO-R033 Add the frame gates; bind `test_an_empty_frame_is_measured_from_the_pixels`.
+- [ ] T044 US-EXPLAINER-VIDEO-R034 State the one optional story file and the marked README block in `references/project-video.md`; bind `test_the_scene_page_is_one_template_with_the_probe_contract`.
