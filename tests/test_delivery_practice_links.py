@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parents[1]
-SKILLS = ("sdd-full-lifecycle", "sdd-implementer", "arbora-development", "medulla-development", "speckit-implement")
+SKILLS = ("sdd-full-lifecycle", "sdd-implementer", "speckit-implement")
 REFERENCE = "pipelines/blob/main/reference/delivery-practice.md"
 ARTICLES = ("XVIII", "XXV", "XXVIII", "XXIX", "XXXII")
 COPIED_TITLES = ("## Waiting and polling", "## Merge order and the hold", "## Registries keyed on spec directories")

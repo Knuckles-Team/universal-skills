@@ -14,7 +14,11 @@ import importlib.util
 from pathlib import Path
 
 _impl_path = (
-    Path(__file__).resolve().parent / "universal-installer" / "scripts" / "install.py"
+    Path(__file__).resolve().parent.parent
+    / "skills"
+    / "universal-installer"
+    / "scripts"
+    / "install.py"
 )
 _spec = importlib.util.spec_from_file_location(
     "universal_skills._universal_installer_impl", _impl_path

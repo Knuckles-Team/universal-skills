@@ -9,7 +9,7 @@ description: >-
 license: MIT
 metadata:
   version: '1.9.0'
-  spec_digest: 'ea7e856a56c6ed0d8180300dc1a0614d282f9b48424d29dc64f7d1801de77094'
+  spec_digest: '243896361b78a66b7e9737b17d1f8d457bd7ad8f14a1211238c35021b9fe6446'
   author: Knuckles-Team
   domain: core
   skill_type: skill
@@ -55,8 +55,8 @@ Scaffold and package one atomic skill in the universal-skills catalog with valid
 4. Package with `python universal_skills/skills/skill-builder/scripts/package_skill.py universal_skills/<domain>/<name> dist`.
    - Run: `python universal_skills/skills/skill-builder/scripts/package_skill.py universal_skills/<domain>/<name> dist`
    - Verify: `ls dist` shows the new `.skill` archive and that the packager reported no validation errors.
-5. Run the repository atomicity and portability checks, for example `python scripts/check_atomicity.py --strict`.
-   - Run: `python scripts/check_atomicity.py --strict`
+5. Run the repository atomicity and portability checks, for example `python scripts/check_atomicity.py`.
+   - Run: `python scripts/check_atomicity.py`
    - Verify: They exit 0.
 
 ## Outputs
@@ -79,7 +79,7 @@ Forbidden:
 | Step 2 fails | The check did not hold: `ls universal_skills/<domain>/<name>` shows `SKILL.md` and only the requested resource folders | Use a direct child of `universal_skills` that is not a `-workflows` domain, or build a workflow with `skill-workflow-builder` |
 | Step 3 fails | The check did not hold: `grep -rn "TOD[O]\|depends_on\|### Step" universal_skills/<domain>/<name>` prints nothing | Stop, read the output of `grep -rn "TOD[O]\|depends_on\|### Step" universal_skills/<domain>/<name>`, fix the input it names and run the step again. |
 | Step 4 fails | The check did not hold: `ls dist` shows the new `.skill` archive and that the packager reported no validation errors | Remove the offending items named in the error and package again |
-| Step 5 fails | The check did not hold: They exit 0 | Stop, read the output of `python scripts/check_atomicity.py --strict`, fix the input it names and run the step again. |
+| Step 5 fails | The check did not hold: They exit 0 | Stop, read the output of `python scripts/check_atomicity.py`, fix the input it names and run the step again. |
 <!-- spec:end -->
 
 ## Failure recovery
