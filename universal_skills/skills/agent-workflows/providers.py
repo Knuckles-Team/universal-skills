@@ -3,8 +3,6 @@ Provider configuration system for agent-manager.
 This module defines the behavior and patterns for different agent launchers (providers).
 """
 
-from typing import List, Optional
-
 
 def get_provider_key(launcher: str) -> str:
     """Get the canonical provider key for a given launcher command."""
@@ -27,7 +25,7 @@ def resolve_launcher_command(launcher: str) -> str:
     return str(launcher)
 
 
-def get_prompt_patterns(launcher: str) -> List[str]:
+def get_prompt_patterns(launcher: str) -> list[str]:
     """Get regex patterns that identify the CLI prompt for this provider."""
     key = get_provider_key(launcher)
     if key == "codex":
@@ -39,7 +37,7 @@ def get_prompt_patterns(launcher: str) -> List[str]:
     return [r"\$", r">", r"#"]
 
 
-def get_context_left_patterns(launcher: str) -> List[str]:
+def get_context_left_patterns(launcher: str) -> list[str]:
     """Get regex patterns that identify 'context left' or 'tokens remaining' messages."""
     key = get_provider_key(launcher)
     if key == "codex":
@@ -61,7 +59,7 @@ def get_session_restore_mode(launcher: str) -> str:
     return "none"
 
 
-def get_session_restore_flag(launcher: str) -> Optional[str]:
+def get_session_restore_flag(launcher: str) -> str | None:
     """Get the CLI flag used for session restoration (e.g. 'resume')."""
     key = get_provider_key(launcher)
     if key == "codex":
@@ -77,7 +75,7 @@ def get_system_prompt_mode(launcher: str) -> str:
     return "tmux_paste"
 
 
-def get_system_prompt_flag(launcher: str) -> Optional[str]:
+def get_system_prompt_flag(launcher: str) -> str | None:
     """Get the CLI flag for system prompt injection."""
     key = get_provider_key(launcher)
     if key == "codex":
@@ -85,7 +83,7 @@ def get_system_prompt_flag(launcher: str) -> Optional[str]:
     return None
 
 
-def get_system_prompt_key(launcher: str) -> Optional[str]:
+def get_system_prompt_key(launcher: str) -> str | None:
     """Get the config key for system prompt injection (for cli_config_kv mode)."""
     return None
 
@@ -103,7 +101,7 @@ def get_mcp_config_mode(launcher: str) -> str:
     return "none"
 
 
-def get_mcp_config_flag(launcher: str) -> Optional[str]:
+def get_mcp_config_flag(launcher: str) -> str | None:
     """Get the CLI flag for MCP config injection."""
     key = get_provider_key(launcher)
     if key == "codex":
