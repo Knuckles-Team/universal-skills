@@ -377,3 +377,7 @@ Success criteria must be:
 | The template resolver fails | `.specify/scripts/` is absent or a preset layer is broken | Derive the directory from the repository root and the stable ID, and copy the section list from `.specify/templates/spec-template.md` |
 | More than 3 clarification markers remain | Gaps were left open instead of guessed | Replace each low-impact marker with a reasonable default recorded under Assumptions, and keep only scope, security and user-experience questions |
 | The spec names frameworks or databases | Implementation detail leaked into success criteria | Rewrite each hit as a measurable, technology-agnostic outcome and re-check with the quality checklist |
+
+## Readiness formula (US-SPECREADY-R001.3)
+
+Before you write any row, run steps 1 to 8 of the `spec-readiness` skill in order: grounding inventory, row shape, failure-mode matrix, lifecycles, assumption ledger, gap sweep, contradiction sweep, alternatives. Every row carries `Trigger:`, `Outcome:`, `Refuses:` and `Depends:` and a bound test. Write the results to `research.md` and `test-spec.md`. Then hand the spec to a different agent with `spec-red-team`.

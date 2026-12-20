@@ -244,3 +244,7 @@ Write each task as `- [ ] T001 [P] [US1] <ROW-ID> description`. The task number 
 | `setup-tasks.sh` is absent | `.specify/scripts/` is missing | Derive `FEATURE_DIR` from the repository root and the stable ID, and read `.specify/templates/tasks-template.md` directly |
 | A task has no requirement row ID | The task was written from the plan alone | Add the owning `<ROW-ID>` from `spec.md`, or delete the task if no row owns it |
 | A task has no file path | The description was left abstract | Name the exact file the task edits, as in `src/<path>`, and mark `[P]` only when files differ |
+
+## Refuse a spec that is not READY (US-SPECREADY-R001.4)
+
+Before you plan, run `PIPELINES_READINESS_BLOCKING=1 pipelines-hook spec-standard` and read the `READY-*` lines for this spec. If any line names this spec, stop and refuse: print the lines, name the `spec-readiness` step that closes each, and write no `tasks.md`.
