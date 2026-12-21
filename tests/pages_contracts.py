@@ -123,12 +123,7 @@ def test_shared_pages_workflow_contract():
         == "Knuckles-Team/pipelines/.github/workflows/pages_pipeline.yml@main"
     ]
     assert len(pages_jobs) == 1
-    assert pages_jobs[0]["with"] == {
-        "content_source": "docs",
-        "shared_theme_enabled": True,
-        "spec_dashboard_enabled": True,
-        "spec_dashboard_config": ".config/spec-dashboard.json",
-    }
+    assert pages_jobs[0]["with"] == {"content_source": "docs"}
     assert json.loads(
         (ROOT / ".config/spec-dashboard.json").read_text(encoding="utf-8")
     ) == {
