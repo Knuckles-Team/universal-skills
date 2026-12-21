@@ -106,7 +106,7 @@ CONTRACTS = (
     ),
     ToolUseContract(
         "read-refusal-codes",
-        (ToolStep("connector_refusal_codes", result=("code",)),),
+        (ToolStep("connector_refusal_codes", result=("codes",)),),
     ),
     ToolUseContract(
         "switch-upstream",
@@ -179,6 +179,7 @@ from typing import Any
 
 from fastmcp.server.middleware import Middleware, MiddlewareContext
 from fastmcp.tools import ToolResult
+from pydantic import BaseModel
 from scion_sdk.config import setting
 from scion_sdk.mcp.confirmation import ctx_confirm_destructive
 
@@ -226,6 +227,14 @@ SCOPE_ARGUMENTS: tuple[str, ...] = {scope_args}
 ALLOWED_SCOPES_SETTING = "{upper}_ALLOWED_SCOPES"
 TOKEN_ENV = "{upper}_TOKEN"
 _SECRET_WORDS = ("token", "secret", "password", "key", "authorization")
+
+
+class RefusalContract(BaseModel):
+    \"\"\"What the governance refuses with and what it checks; no setting value.\"\"\"
+
+    codes: list[str]
+    write_verbs: list[str]
+    scope_arguments: list[str]
 
 
 def is_write(name: str, annotations: Any = None) -> bool:
@@ -326,9 +335,13 @@ def register_governance(ctx: Any) -> None:
     server.add_middleware(GovernanceMiddleware())
 
     @server.tool(name="connector_refusal_codes", annotations={{"readOnlyHint": True}})
-    def refusal_codes() -> list[str]:
+    def refusal_codes() -> RefusalContract:
         \"\"\"List the typed refusal codes the {Display} governance returns.\"\"\"
-        return list(REFUSAL_CODES)
+        return RefusalContract(
+            codes=list(REFUSAL_CODES),
+            write_verbs=list(WRITE_VERBS),
+            scope_arguments=list(SCOPE_ARGUMENTS),
+        )
 
     @server.resource("{short_snake}://refusal-codes")
     def refusal_codes_resource() -> list[str]:

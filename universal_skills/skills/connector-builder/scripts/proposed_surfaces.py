@@ -34,16 +34,19 @@ def op(
     return row
 
 
-def _records(plural: str, singular: str, path: str, *, query: tuple[str, ...] = PAGE) -> list[dict[str, Any]]:
-    """The list and get operations of one record type."""
-    return [op(f"list_{plural}", "GET", path, query), op(f"get_{singular}", "GET", f"{path}/{{id}}")]
+def _records(
+    plural: str, singular: str, path: str, *, query: tuple[str, ...] = PAGE, read: str = "get"
+) -> list[dict[str, Any]]:
+    """The list and single-record operations of one record type. A record name that holds a write
+    word (`link`) reads with `lookup`: the fleet effect gate takes such a `get` name for a write."""
+    return [op(f"list_{plural}", "GET", path, query), op(f"{read}_{singular}", "GET", f"{path}/{{id}}")]
 
 
 PAYMENTS = [
     *_records("products", "product", "/v1/products", query=(*PAGE, "active:boolean")),
     *_records("prices", "price", "/v1/prices", query=(*PAGE, "product", "active:boolean")),
     *_records("customers", "customer", "/v1/customers", query=(*PAGE, "email")),
-    *_records("payment_links", "payment_link", "/v1/payment_links", query=(*PAGE, "active:boolean")),
+    *_records("payment_links", "payment_link", "/v1/payment_links", query=(*PAGE, "active:boolean"), read="lookup"),
     *_records("checkout_sessions", "checkout_session", "/v1/checkout/sessions", query=(*PAGE, "payment_link")),
     op("list_checkout_session_line_items", "GET", "/v1/checkout/sessions/{id}/line_items", PAGE),
     *_records("payment_intents", "payment_intent", "/v1/payment_intents", query=(*PAGE, "customer")),

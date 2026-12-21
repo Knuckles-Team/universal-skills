@@ -9,6 +9,7 @@ The server, auth, ontology and release files are not touched.
 
 from __future__ import annotations
 
+import ast
 import json
 from typing import Any
 
@@ -107,7 +108,7 @@ def _method(operation: Operation, send: bool = False) -> str:
     """One public method. `send` routes the request through the brief flow's `_send` helper, which maps
     the transport failures and the error replies to the typed refusals (US-CONNECTOR-BUILDER-R020.11)."""
     lines = []
-    if operation.risk == "destructive":
+    if operation.risk != "read":
         lines.append("    @destructive_operation")
     lines += _def(operation) + [f'        """{operation.method} {operation.path}: {_clean(operation.summary)}."""']
     lines += [f'        _require_id({p.name}, "{p.name}")' for p in operation.params if p.place == "path"]
@@ -133,13 +134,48 @@ def _method(operation: Operation, send: bool = False) -> str:
     return "\n".join(lines)
 
 
+#: Each generated client module and the module under `<pkg>/api/` that declares its classes.
+CLIENT_MODULES = {"api_client": "api_client_operations", "cli_client": "api_client_cli"}
+
+_COMPOSED = '''"""The {Display} client. Its operations are declared in `api/{module}.py`."""
+
+{imports}
+
+__all__ = [{names}]
+'''
+
+
+def declare_in_api_package(n: dict[str, str], out: dict[str, str]) -> None:
+    """Declare every client class under `<pkg>/api/` (US-CONNECTOR-BUILDER-R015.3).
+
+    The fleet effect gate reads each operation's `destructive_operation` declaration
+    from the modules of `<pkg>.api`; the client module keeps its import path and
+    composes the classes from there."""
+    pkg = n["pkg"]
+    for stem, module in CLIENT_MODULES.items():
+        path = f"{pkg}/{stem}.py"
+        if path not in out:
+            continue
+        body = out[path]
+        names = sorted(node.name for node in ast.parse(body).body if isinstance(node, ast.ClassDef))
+        line = f"from .api.{module} import {', '.join(names)}"
+        if len(line) > 88:
+            line = f"from .api.{module} import (\n" + "".join(f"    {name},\n" for name in names) + ")"
+        quoted = ", ".join(f'"{name}"' for name in names)
+        if len(quoted) > 76:
+            quoted = "\n" + "".join(f'    "{name}",\n' for name in names)
+        out[f"{pkg}/api/__init__.py"] = f'"""The declared {n["Display"]} API operations."""\n'
+        out[f"{pkg}/api/{module}.py"] = body
+        out[path] = _COMPOSED.format(Display=n["Display"], module=module, imports=line, names=quoted)
+
+
 def api_client(n: dict[str, str], operations: list[Operation], source: str) -> str:
     """The `Api` class: one public method per operation."""
     n = {**refusal_fields(), **n}
-    destructive = any(o.risk == "destructive" for o in operations)
+    writes = any(o.risk != "read" for o in operations)
     guarded = any(p.place == "path" for o in operations for p in o.params)
     imports = "from typing import Any" + (n["refusal_import"] if guarded else "") + "\n"
-    if destructive:
+    if writes:
         imports += ("" if guarded and n["refusal_import"] else "\n") + "from scion_sdk.mcp.destructive import destructive_operation\n"
     guard = (
         'def _require_id(value: Any, name: str = "id") -> None:\n'
@@ -153,7 +189,7 @@ def api_client(n: dict[str, str], operations: list[Operation], source: str) -> s
     return (
         f'"""The {n["Display"]} API operations, generated from {source}. The SDK serves one MCP tool per public method.\n\n'
         "The HTTP verb in each docstring sets the tool's risk class: GET is read-only,\n"
-        "PUT and POST write, DELETE is destructive and asks the caller to confirm.\n"
+        "every other operation is declared destructive and asks the caller to confirm.\n"
         '"""\n\n'
         f"{imports}\n\n"
         "def _compact(values: dict[str, Any]) -> dict[str, Any]:\n"

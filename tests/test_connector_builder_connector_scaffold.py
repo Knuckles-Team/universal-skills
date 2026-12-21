@@ -52,6 +52,8 @@ EXPECTED = {
     "README.md",
     "demo_mcp/__init__.py",
     "demo_mcp/__main__.py",
+    "demo_mcp/api/__init__.py",
+    "demo_mcp/api/api_client_operations.py",
     "demo_mcp/api_client.py",
     "demo_mcp/auth.py",
     "demo_mcp/connector_contracts.py",
@@ -349,8 +351,8 @@ def test_one_tool_per_operation_with_risk_annotations(probe):
     for name, tool in tools.items():
         assert "action" not in tool["args"] and "params_json" not in tool["args"], name
     assert tools["demo_get_item"]["read"] and not tools["demo_get_item"]["destructive"]
-    assert not tools["demo_create_item"]["read"]
-    assert tools["demo_delete_item"]["destructive"]
+    for op in ("create", "update", "delete"):
+        assert not tools[f"demo_{op}_item"]["read"] and tools[f"demo_{op}_item"]["destructive"], op
 
 
 # spec: US-CONNECTOR-BUILDER-R011.6
@@ -540,7 +542,7 @@ def _declarations(connector: Path, rel: str = "demo_mcp/connector_contracts.py")
 
 # spec: US-CONNECTOR-BUILDER-R011.15
 def test_contracts_links_and_locations_name_generated_surface(connector):
-    api = ast.parse((connector / "demo_mcp/api_client.py").read_text(encoding="utf-8"))
+    api = ast.parse((connector / "demo_mcp/api/api_client_operations.py").read_text(encoding="utf-8"))
     methods = {
         f.name for c in api.body if isinstance(c, ast.ClassDef) and c.name == "Api"
         for f in c.body if isinstance(f, ast.FunctionDef) and not f.name.startswith("_")
@@ -885,7 +887,7 @@ def _proposal(fleet: str, base: Path) -> Path:
 
 
 def _methods(connector: Path, package: str) -> list[ast.FunctionDef]:
-    tree = ast.parse((connector / package / "api_client.py").read_text(encoding="utf-8"))
+    tree = ast.parse((connector / package / "api/api_client_operations.py").read_text(encoding="utf-8"))
     (api,) = [n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Api"]
     return [f for f in api.body if isinstance(f, ast.FunctionDef) and not f.name.startswith("_")]
 
@@ -916,7 +918,7 @@ def _check_proposal(row_id: str, fleet: str, base: Path) -> None:
         assert not {"action", "params_json"} & {a.arg for a in method.args.args}, method.name
         marked = any(isinstance(d, ast.Name) and d.id == "destructive_operation" for d in method.decorator_list)
         docstring = ast.get_docstring(method) or ""
-        assert marked == (method.name in destructive), method.name
+        assert marked == (method.name in destructive or not docstring.startswith("GET ")), method.name
         assert docstring.split(" ", 1)[0] in {"GET", "POST", "PUT", "PATCH", "DELETE"}, method.name
     # A credential is a reference, and the repository holds no host.
     for path, body in _files(connector).items():
@@ -959,7 +961,7 @@ def test_every_proposed_operation_is_one_method_and_one_tool(tmp_path):
         assert _surface_diff([f"{prefix}_{row['name']}" for row in rows], list(tools)) == (set(), set()), fleet
         for operation in api_surface.extract_recorded(rows):
             tool = tools[f"{prefix}_{operation.name}"]
-            assert tool["destructive"] == (operation.risk == "destructive"), operation.name
+            assert tool["destructive"] == (operation.risk != "read"), operation.name
             assert tool["read"] == (operation.risk == "read"), operation.name
         connector_builder_support.assert_passes_gates(python, connector, base)
 
@@ -1135,7 +1137,7 @@ def test_readme_tables_follow_the_generated_tree(variant):
     tools = {row[0].strip("`") for row in _table(text, "Tools")}
     settings = {row[0].strip("`") for row in _table(text, "Configuration")}
     if serves_api:
-        api = ast.parse((root / pkg / "api_client.py").read_text(encoding="utf-8"))
+        api = ast.parse((root / pkg / "api/api_client_operations.py").read_text(encoding="utf-8"))
         methods = {
             f.name
             for c in api.body
@@ -1264,7 +1266,7 @@ def test_the_id_guard_raises_the_code_the_contract_declares(name, tmp_path):
     under the pinned SDK proves the refusal at runtime (no socket, no request sent)."""
     root = _variant(name, tmp_path)
     pkg = root.name.replace("-", "_")
-    source = (root / pkg / "api_client.py").read_text(encoding="utf-8")
+    source = (root / pkg / "api/api_client_operations.py").read_text(encoding="utf-8")
     contracts = (root / pkg / "connector_contracts.py").read_text(encoding="utf-8")
     tests = (root / "tests/test_api_client.py").read_text(encoding="utf-8")
     assert 'Refusal("NOT_FOUND"' in contracts
@@ -1286,7 +1288,7 @@ def test_the_typed_refusal_switch_generates_refusal_error(tmp_path):
     for fleet, arguments in (("demo-mcp", {}), ("shop-mcp", {"surface": _surface_file(tmp_path)})):
         files = scaffold_connector.tree(fleet, catalog=CATALOG, **arguments)
         pkg = fleet.replace("-", "_")
-        client = files[f"{pkg}/api_client.py"]
+        client = files[f"{pkg}/api/api_client_operations.py"]
         assert "from scion_sdk.exceptions import RefusalError" in client
         assert 'raise RefusalError("NOT_FOUND", ' in client
         assert "ValueError" not in client

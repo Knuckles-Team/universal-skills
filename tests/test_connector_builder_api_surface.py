@@ -194,7 +194,7 @@ def _api(tmp_path: Path):
     """The generated `Api` class, imported from a generated repository, and its operations."""
     out = tmp_path / "gen"
     _generate(out, "--openapi", str(_document(tmp_path)))
-    source = (out / FLEET / PKG / "api_client.py").read_text(encoding="utf-8")
+    source = (out / FLEET / PKG / "api/api_client_operations.py").read_text(encoding="utf-8")
     namespace: dict = {}
     exec(compile(source, "api_client.py", "exec"), namespace)  # noqa: S102 - generated client under test
     return namespace["Api"], source, out
@@ -222,7 +222,7 @@ def test_generated_api_sends_each_operation_and_is_deterministic(tmp_path):
         assert docstring.startswith(f"{operation.method} {operation.path}: "), docstring
         assert '"' not in docstring and "{braces}" not in docstring
         decorated = [d.id for d in method.decorator_list if isinstance(d, ast.Name)]
-        assert (decorated == ["destructive_operation"]) == (operation.risk == "destructive"), method.name
+        assert (decorated == ["destructive_operation"]) == (operation.risk != "read"), method.name
     http = MagicMock()
     client = api(http)
     client.list_orders(limit=5)
@@ -262,7 +262,7 @@ def test_openapi_connector_serves_one_tool_per_operation_and_passes_the_gates(tm
     connector = out / FLEET
     files = set(_files(connector))
     # Every file that named the sample operations now names the extracted ones.
-    for rel in (f"{PKG}/api_client.py", f"{PKG}/connector_contracts.py", f"{PKG}/connector_sources.py",
+    for rel in (f"{PKG}/api/api_client_operations.py", f"{PKG}/connector_contracts.py", f"{PKG}/connector_sources.py",
                 "tests/test_api_client.py", f"{PKG}/skills/shop-operations/SKILL.md",
                 f"{PKG}/prompts/shop-operator.json", f"{PKG}/prompts/shop-steward.json"):
         assert rel in files, rel
@@ -278,7 +278,7 @@ def test_openapi_connector_serves_one_tool_per_operation_and_passes_the_gates(tm
         tool = tools[f"shop_{operation.name}"]
         assert "action" not in tool["args"] and "params_json" not in tool["args"], operation.name
         assert tool["read"] == (operation.risk == "read"), operation.name
-        assert tool["destructive"] == (operation.risk == "destructive"), operation.name
+        assert tool["destructive"] == (operation.risk != "read"), operation.name
     connector_builder_support.assert_passes_gates(python, connector, tmp_path)
 
 
@@ -326,7 +326,7 @@ def test_upstream_proxy_is_off_by_default_and_switches_per_connector(tmp_path, m
     assert declared.name == on.NAMESPACE and declared.url == url and declared.credential == "env://SHOP_TOKEN"
     assert _import_upstreams(repo, monkeypatch, SHOP_UPSTREAM_PROXY="false", SHOP_UPSTREAM_URL=url)[0].UPSTREAMS == ()
     # The proxy only adds an upstream to the API tools; it never replaces the client.
-    assert [m.name for m in _methods((repo / PKG / "api_client.py").read_text(encoding="utf-8"))] == NAMES
+    assert [m.name for m in _methods((repo / PKG / "api/api_client_operations.py").read_text(encoding="utf-8"))] == NAMES
 
     both = _generate(tmp_path / "both", "--wrap-mcp", "https://upstream.invalid/mcp", "--upstream-proxy", check=False)
     assert both.returncode != 0 and "--upstream-proxy" in both.stderr

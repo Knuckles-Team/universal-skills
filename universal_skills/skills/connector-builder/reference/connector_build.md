@@ -20,7 +20,8 @@ table and the delivery rules live in `connector_contracts.md` and
       docs/index.md                   minimal source for the Pages job of the connector pipeline (published on a `v*` tag)
       <pkg>/__init__.py              connector = Connector(...) — one prefix per upstream through `verbose_targets`
       <pkg>/__main__.py              from scion_sdk import run; run()
-      <pkg>/api_client.py             one public method per operation (REST) or per vector (CLI)
+      <pkg>/api/api_client_*.py       one public method per operation (REST) or per vector (CLI)
+      <pkg>/api_client.py             composes the client classes declared under api/
       <pkg>/auth.py                    one `client_factory` declaration per upstream (REST); the settings the CLI reads (CLI)
       <pkg>/connector_sources.py      SOURCES = (source_meta(tool=...), ...)
       <pkg>/connector_contracts.py    CONTRACTS, LINKS, LOCATIONS, ROLES — the aggregator, from the start
@@ -54,8 +55,9 @@ them, and everything the connector offers is served over MCP.
    of `Api`. The SDK serves one tool per method, named `<prefix>_<method>`
    (`Connector(tool_prefix=...)` and `verbose_targets` set the prefix). The
    HTTP verb in the method docstring (`GET /items/{id}: ...`) sets the
-   annotations: GET is read-only, PUT and POST write, DELETE is destructive
-   and asks the caller to confirm. A CLI tool is read-only when its first name
+   annotations: GET is read-only; every POST, PUT, PATCH and DELETE carries
+   `@destructive_operation`, is served destructive and asks the caller to
+   confirm. A CLI tool is read-only when its first name
    token is one of the SDK read tokens (`get`, `list`, `search`, `read`,
    `fetch`, `find`, `query`, `count`, `ping`); the generated prompt
    guardrails mirror that rule. Never condense operations into `action` or

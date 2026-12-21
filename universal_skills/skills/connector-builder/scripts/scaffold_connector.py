@@ -171,10 +171,12 @@ def get_client() -> Api:
 API_CLIENT = """\"\"\"The {Display} API operations. The SDK serves one MCP tool per public method.
 
 The HTTP verb in each docstring sets the tool's risk class: GET is read-only,
-PUT and POST write, DELETE is destructive and asks the caller to confirm.
+every POST, PUT, PATCH and DELETE is declared destructive and asks the caller to
+confirm.
 \"\"\"
 
 from typing import Any{refusal_import}
+from scion_sdk.mcp.destructive import destructive_operation
 
 
 def _require_id(value: str, name: str = "id") -> None:
@@ -194,15 +196,18 @@ class Api:
         _require_id(item_id, "item_id")
         return self._http.get(f"/items/{{item_id}}").json()
 
+    @destructive_operation
     def create_item(self, name: str) -> dict[str, Any]:
         \"\"\"POST /items: create an item.\"\"\"
         return self._http.post("/items", json={{"name": name}}).json()
 
+    @destructive_operation
     def update_item(self, item_id: str, name: str) -> dict[str, Any]:
         \"\"\"PUT /items/{{item_id}}: replace an item by id.\"\"\"
         _require_id(item_id, "item_id")
         return self._http.put(f"/items/{{item_id}}", json={{"name": name}}).json()
 
+    @destructive_operation
     def delete_item(self, item_id: str) -> dict[str, Any]:
         \"\"\"DELETE /items/{{item_id}}: delete an item by id.\"\"\"
         _require_id(item_id, "item_id")
@@ -546,7 +551,8 @@ The generated spec is already thick (`research.md`, the Trigger, Outcome, Refuse
 
 ## Connector
 
-{Display} connector. The operations are the methods of `{pkg}/api_client.py`; the SDK
+{Display} connector. The operations are the methods declared in
+`{pkg}/api/api_client_operations.py` and composed in `{pkg}/api_client.py`; the SDK
 serves one tool per method. `{pkg}/auth.py` builds the client, `{pkg}/connector_sources.py`
 declares the data sources. Everything else is an SDK component or a shared pipelines file.
 
@@ -916,7 +922,9 @@ def tree(
             "The generated methods are reviewed source, not a build artifact.",
         ))
     import scaffold_complete
+    import scaffold_surface
 
+    scaffold_surface.declare_in_api_package(n, out)
     for key in [k for k in out if k.startswith(f"{pkg}/prompts/")]:
         doc = json.loads(out[key])
         agent = doc.pop("agent")
