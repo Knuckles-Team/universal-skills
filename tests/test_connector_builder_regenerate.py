@@ -316,7 +316,7 @@ def _load_client(repo: Path):
     """The generated `api_client.py`, imported on its own (it needs only httpx and the SDK)."""
     import importlib.util
 
-    path = repo / "noaa_hazards_connector/api_client.py"
+    path = repo / "noaa_hazards_connector/api/api_client_operations.py"
     spec = importlib.util.spec_from_file_location(f"generated_client_{abs(hash(repo))}", path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -387,7 +387,7 @@ def test_a_constant_on_a_get_rides_the_query_string_and_one_on_a_post_rides_the_
 # spec: US-CONNECTOR-BUILDER-R025
 def test_generated_constants_and_calls_are_format_clean_as_emitted(tmp_path):
     repo = _generate(tmp_path, _wire_brief())
-    source = (repo / "noaa_hazards_connector/api_client.py").read_text(encoding="utf-8")
+    source = (repo / "noaa_hazards_connector/api/api_client_operations.py").read_text(encoding="utf-8")
     assert '"f": "json"' in source
     assert '"inline": "it\'s"' in source
     assert "'a\"b'" in source
@@ -498,10 +498,13 @@ def _runner_brief() -> dict[str, object]:
     return brief
 
 
+_CLIENT_MODULES = {"api_client": "api_client_operations", "cli_client": "api_client_cli"}
+
+
 def _cli_module(repo: Path, name: str = "api_client"):
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location(f"generated_cli_{name}_{abs(hash(repo))}", repo / f"noaa_hazards_connector/{name}.py")
+    spec = importlib.util.spec_from_file_location(f"generated_cli_{name}_{abs(hash(repo))}", repo / f"noaa_hazards_connector/api/{_CLIENT_MODULES[name]}.py")
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)

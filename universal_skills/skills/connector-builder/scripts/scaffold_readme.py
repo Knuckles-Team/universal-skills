@@ -84,8 +84,8 @@ def render(n: dict[str, str], out: dict[str, str], *, wrap: bool, proxy: bool) -
         )
         settings = WRAP_SETTINGS
     else:
-        tool_rows = [(f"`{name}`", _cell(text)) for name, text in api_tools(out[f"{pkg}/api_client.py"], prefix)]
-        tools_intro = f"The SDK serves one tool per `Api` method of `{pkg}/api_client.py`, named `<prefix>_<method>`. The HTTP verb sets the risk class: GET reads, PUT and POST write, DELETE asks for confirmation."
+        tool_rows = [(f"`{name}`", _cell(text)) for name, text in api_tools(out[f"{pkg}/api/api_client_operations.py"], prefix)]
+        tools_intro = f"The SDK serves one tool per `Api` method of `{pkg}/api/api_client_operations.py`, named `<prefix>_<method>`. The HTTP verb sets the risk class: GET reads; every POST, PUT, PATCH and DELETE is served destructive and asks for confirmation."
         overview = (
             f"The connector serves the {n['Display']} API over MCP, one tool per operation. The SDK serves everything over MCP: "
             "tools, prompts, skills, ontology resources and the data-source declaration (`connector://resources`)."

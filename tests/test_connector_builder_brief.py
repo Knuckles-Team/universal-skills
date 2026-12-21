@@ -324,7 +324,7 @@ def test_check_name_refuses_when_the_lookup_cannot_complete(monkeypatch):
 # spec: US-CONNECTOR-BUILDER-R020.3
 def test_a_rest_brief_generates_one_sdk_client_per_upstream(tmp_path):
     files = _rest_tree(tmp_path)
-    client = files["noaa_hazards_connector/api_client.py"]
+    client = files["noaa_hazards_connector/api/api_client_operations.py"]
     assert "class NdbcApi:" in client
     assert "class NceiApi:" in client
     auth = files["noaa_hazards_connector/auth.py"]
@@ -365,7 +365,7 @@ def test_the_generated_rest_tests_run_over_mock_transport_with_real_assertions(t
 # spec: US-CONNECTOR-BUILDER-R020.4
 def test_a_cli_brief_generates_bounded_sandboxed_vectors_with_artifacts(tmp_path):
     files = _cli_tree(tmp_path)
-    client = files["ngspice_batch_connector/api_client.py"]
+    client = files["ngspice_batch_connector/api/api_client_operations.py"]
     assert "class Api:" in client
     assert "def run_batch(self, circuit: str, output: str)" in client
     assert "def list_models(self)" in client
@@ -600,12 +600,12 @@ def test_every_contract_step_declares_the_refusals_its_call_can_produce(tmp_path
     assert cli["ngspice_batch_run_batch"] == ["INVALID_ARGUMENT", "CLI_NOT_FOUND", "TIMEOUT"]
     assert cli["ngspice_batch_list_models"] == ["CLI_NOT_FOUND", "TIMEOUT"]
     # The REST client produces every code the steps declare: the `_send` mapping and the id guard.
-    client = files["noaa_hazards_connector/api_client.py"]
+    client = files["noaa_hazards_connector/api/api_client_operations.py"]
     assert "def _send(" in client
     for code in ("AUTH_FAILED", "UPSTREAM_UNAVAILABLE", "RATE_LIMITED", "TIMEOUT", "NOT_FOUND", "INVALID_ARGUMENT"):
         assert f'"{code}"' in client
     # The CLI client produces its codes: the argument guard, the executable check and the bound.
-    cli_client = cli_tree["ngspice_batch_connector/api_client.py"]
+    cli_client = cli_tree["ngspice_batch_connector/api/api_client_operations.py"]
     assert "def _require_argument(" in cli_client
     assert 'RefusalError("INVALID_ARGUMENT"' in cli_client
     # The generated tests bind the mappings, the guards and the declaration of every step.
@@ -829,7 +829,7 @@ def test_a_generated_tree_with_long_upstream_names_is_hook_clean_and_ignores_its
     assert f"from {pkg}.api_client import (\n" in texts["tests/test_api_client.py"]
     # The long query list reaches the other two shapes that wrap past the limit:
     # the `_compact({...})` call the client sends and the row literal the tests hold.
-    assert "params=_compact(\n" in texts[f"{pkg}/api_client.py"]
+    assert "params=_compact(\n" in texts[f"{pkg}/api/api_client_operations.py"]
     assert '"network": "x",\n' in texts["tests/test_api_client.py"]
     # The artifacts the repository's own install, test and lint runs leave behind
     # are outside the index, so no hook of its own rewrites a build artifact.

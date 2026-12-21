@@ -1027,7 +1027,7 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
     class. Every request goes through `_send`, which maps the transport failures and the error
     replies to the typed refusals the contracts declare (US-CONNECTOR-BUILDER-R020.11)."""
     guarded = any(param.place == "path" for upstream in upstreams for operation in upstream.operations for param in operation.params)
-    destructive = any(operation.risk == "destructive" for upstream in upstreams for operation in upstream.operations)
+    writes = any(operation.risk != "read" for upstream in upstreams for operation in upstream.operations)
     operations = [operation for upstream in upstreams for operation in upstream.operations]
     csv_used = any(operation.media == "csv" for operation in operations)
     text_used = any(operation.media == "text" for operation in operations)
@@ -1039,8 +1039,8 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         f'"""The {n["Display"]} API operations, generated from the connector brief.',
         "",
         "The SDK serves one MCP tool per public method, one prefix per upstream. The HTTP",
-        "verb in each docstring sets the tool's risk class: GET is read-only, PUT and POST",
-        "write, DELETE is destructive and asks the caller to confirm.",
+        "verb in each docstring sets the tool's risk class: GET is read-only; every other",
+        "operation is declared destructive and asks the caller to confirm.",
         '"""',
         "",
         *[f"import {module}" for module in ("csv", "io", "re") if csv_used and (module != "re" or header_used)],
@@ -1049,7 +1049,7 @@ def _rest_api_client(n: dict[str, str], upstreams: list[_Upstream]) -> str:
         "import httpx",
         "from scion_sdk.exceptions import RefusalError",
     ]
-    if destructive:
+    if writes:
         parts.append("from scion_sdk.mcp.destructive import destructive_operation")
     parts += [
         "",
@@ -1176,6 +1176,11 @@ def _report_helpers(kinds: set[str]) -> list[str]:
     return out
 
 
+def _writes(vector: _Vector) -> bool:
+    """A vector writes unless its first name token is one of the SDK read tokens."""
+    return vector.name.split("_", 1)[0] not in READ_TOKENS
+
+
 def _cli_api_client(n: dict[str, str], vectors: list[_Vector], class_name: str = "Api") -> str:
     """One method per vector: the vector is built from the arguments, the run is bounded and sandboxed.
 
@@ -1201,6 +1206,7 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector], class_name: str =
         *(["from defusedxml import ElementTree"] if "junit" in reports else []),
         "from scion_sdk.config import setting",
         "from scion_sdk.exceptions import RefusalError",
+        *(["from scion_sdk.mcp.destructive import destructive_operation"] if any(map(_writes, vectors)) else []),
         "",
         "",
     ]
@@ -1301,7 +1307,7 @@ def _cli_api_client(n: dict[str, str], vectors: list[_Vector], class_name: str =
         f'    """One method per {n["Display"]} CLI vector."""',
     ]
     for vector in vectors:
-        parts += ["", _def_line(vector.name, ["self"] + [f"{argument}: str" for argument in vector.arguments], "-> dict[str, Any]:")]
+        parts += ["", *(["    @destructive_operation"] if _writes(vector) else []), _def_line(vector.name, ["self"] + [f"{argument}: str" for argument in vector.arguments], "-> dict[str, Any]:")]
         parts.append(f'        """{_clean(vector.summary)}."""')
         for argument in vector.arguments:
             parts += _argument_call("        ", argument)
@@ -2329,7 +2335,7 @@ def _prompt_docs(n: dict[str, str], model: dict[str, Any]) -> dict[str, str]:
     approval += [
         f"{tool_name(n['short_snake'], vector.name)}"
         for vector in model["vectors"]
-        if vector.name.split("_", 1)[0] not in READ_TOKENS
+        if _writes(vector)
     ]
     reads = [source_id for source_id, _tool, _cls, _instance in model["located"]]
     serves = model["records"][0].cls
@@ -2413,7 +2419,7 @@ def _readme(n: dict[str, str], model: dict[str, Any]) -> str:
         data = f"This connector declares no ingest stream; map a read in `{n['pkg']}/connector_sources.py` to declare one."
     tools_intro = (
         "The SDK serves one tool per operation, named `<prefix>_<method>`, one prefix per upstream. "
-        "The HTTP verb sets the risk class: GET reads, PUT and POST write, DELETE asks for confirmation."
+        "The HTTP verb sets the risk class: GET reads; every POST, PUT, PATCH and DELETE is served destructive and asks for confirmation."
         if model["upstreams"]
         else f"The SDK serves one tool per vector, named `{n['short_snake']}_<vector>`."
     )
@@ -2600,6 +2606,9 @@ def tree(brief: dict[str, Any], catalog: Path | None = None, workspace: Path | N
     out["pytest.ini"] = PYTEST_INI
     out.update(_prompt_docs(n, model))
     import scaffold_complete
+    import scaffold_surface
+
+    scaffold_surface.declare_in_api_package(n, out)
 
     for key in [k for k in out if k.startswith(f"{pkg}/prompts/")]:
         doc = json.loads(out[key])
