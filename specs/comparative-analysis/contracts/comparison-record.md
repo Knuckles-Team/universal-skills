@@ -1,6 +1,16 @@
 # Seam: the skill fills and reads the engine comparison record
 
 Governing spec: [spec.md](../spec.md).
+Provider: medulla MEDULLA-DECISION-ENGINE-R707.7.1
+Provider: medulla MEDULLA-DECISION-ENGINE-R707.7.2
+Provider: medulla MEDULLA-DECISION-ENGINE-R707.7.3
+Provider: medulla MEDULLA-DECISION-ENGINE-R707.7.5
+Provider: medulla MEDULLA-DECISION-ENGINE-R707.7.6
+Provider: medulla MEDULLA-DECISION-ENGINE-R707.7.7
+Provider: medulla MEDULLA-DECISION-ENGINE-R707.7.8
+Provider: medulla MEDULLA-DECISION-ENGINE-R707.7.9
+Provider: medulla MEDULLA-DECISION-ENGINE-R707.7.10
+Provider: medulla MEDULLA-DECISION-ENGINE-R707.7.11
 Provider: medulla MEDULLA-REPO-INGEST-R600
 Consumer: universal-skills US-COMPARATIVE-ANALYSIS-R001.1
 Consumer: universal-skills US-COMPARATIVE-ANALYSIS-R001.2

@@ -103,3 +103,4 @@ An agent loads `universal_skills/skills/comparative-analysis/SKILL.md` and follo
 ## Cross-repo seams
 
 - The call budget of a run: `MERISTEM-HARNESS-CYCLE-R023.1` provides, `US-COMPARATIVE-ANALYSIS-R008` consumes. Contract: [contracts/comparison-run.md](contracts/comparison-run.md).
+- The comparison record: `MEDULLA-DECISION-ENGINE-R707.7.1` to `R707.7.11` provide, `US-COMPARATIVE-ANALYSIS-R001.1` to `R006` consume. Contract: [contracts/comparison-record.md](contracts/comparison-record.md).

@@ -127,6 +127,7 @@ Entry point: an operator or agent follows universal_skills/skills/connector-buil
 - The SDK prompt-agent rules (`SCION-CONNECTOR-CONTROL-R916.8`) govern `US-CONNECTOR-BUILDER-R011.18`. Contract: [contracts/prompt-agents.md](contracts/prompt-agents.md).
 - The pipelines surface gate (`PIPE-GATES-R014`) checks the generated repository (`US-CONNECTOR-BUILDER-R011.16`). Contract: [contracts/surface-gate.md](contracts/surface-gate.md).
 - The SDK upstream registry (`SCION-CONNECTOR-CONTROL-R914`) mounts the optional upstream of `US-CONNECTOR-BUILDER-R015.5` and the wrapped mode of `US-CONNECTOR-BUILDER-R012`. Contract: [contracts/upstream-registry.md](contracts/upstream-registry.md).
+- The SDK is the builder's one home (`SCION-CONNECTOR-BUILDER-R015.6`). Contract: [contracts/builder-home.md](contracts/builder-home.md).
 
 The SDK and pipelines own their other contracts (SCION-CONNECTOR-CONTROL-R019.1, SCION-CONNECTOR-CONTROL-R028.4 and SCION-QUALITY-RELEASE-R005.1); the scaffold only emits calls to them.
 

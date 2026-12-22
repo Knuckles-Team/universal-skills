@@ -49,7 +49,7 @@ The decisions are in [research.md](research.md).
 - **State.** None in the skill. The proposal is the state.
 - **Environment.** The scripts read arguments only.
 
-The path of a finding: the engine files the proposal, a person approves it, an editor makes the change, the hooks and a reviewer check it, the merge is recorded on the proposal. The engine then compares the next window with the old one (a row of medulla that lands next).
+The path of a finding: the engine files the proposal, a person approves it, an editor makes the change, the hooks and a reviewer check it, the merge is recorded on the proposal. The engine then compares the next window with the old one (`MEDULLA-DECISION-ENGINE-R817.6`).
 
 ## Phase 2: Task approach
 
@@ -75,4 +75,4 @@ An agent loads `universal_skills/skills/skill-builder/SKILL.md` and follows its 
 
 ## Cross-repo seams
 
-none
+- Skill findings: `MEDULLA-DECISION-ENGINE-R817.8` and `MEDULLA-DECISION-ENGINE-R817.6` provide, `US-SKILL-BUILDER-R004` consumes. Contract: [contracts/skill-finding.md](contracts/skill-finding.md).

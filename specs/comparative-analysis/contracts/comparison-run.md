@@ -1,6 +1,7 @@
 # Seam: parallel agents share one engine comparison
 
 Governing spec: [spec.md](../spec.md).
+Provider: medulla MEDULLA-DECISION-ENGINE-R707.7.2
 Provider: meristem MERISTEM-HARNESS-CYCLE-R023.1
 Consumer: universal-skills US-COMPARATIVE-ANALYSIS-R007.1
 Consumer: universal-skills US-COMPARATIVE-ANALYSIS-R007.5
