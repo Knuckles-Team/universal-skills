@@ -46,8 +46,9 @@ natural-language `intent="..."` with `op` empty.
    search words, call `ask(op="fleet.servers")` (name, reachable, tool count,
    pack status) and then `ask(op="fleet.tools", params={"server": "<name>"})`
    (tool name, description, verb, schema fingerprint).
-4. **Run a registered agent through `act` with `agents.run`.** Pass the agent
-   profile and the task as `input`; report the run result as it is.
+4. **Run a registered agent through `act` with `agents.run`.** Pass the task as
+   `message` (`role`, `messageId`, `parts`) and the agent profile as
+   `assistant_profile_ref`; report the run result as it is.
 
 <!-- spec:begin -->
 ## Goal

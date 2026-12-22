@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Skills `knowledge-flag`, `skill-friction`, `find-skills`, `knowledge-curator` and `skill-eval-author` (US-CONTENT-R012 to R015).
 
 ### Fixed
+- The `canopy` skill names the real fields of `agents.run`: `message` and `assistant_profile_ref`.
 - The A2A client of `agent-workflows` works with agents that refuse a waiting `message/send`: it sends `blocking: false` with an `Idempotency-Key`, polls until the task ends or `--max-wait` seconds have passed, and prints a reply that arrives as an artifact (US-AGENT-WORKFLOWS-R003).
 
 ### Changed
