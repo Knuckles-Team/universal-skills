@@ -436,18 +436,7 @@ def test_pipelines_connector_gates_pass(connector, installed, tmp_path):
             text=True,
         )
         assert done.returncode == 0, module + done.stdout + done.stderr
-    standard = subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            "import sys; from pipelines_hooks.connector import standard; sys.exit(standard.main([]))",
-        ],
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        # connector-standard builds the served server in the connector's own interpreter.
-        env={**os.environ, "PIPELINES_CONNECTOR_PYTHON": str(installed)},
-    )
+    standard = connector_builder_support.connector_standard(installed, repo)
     assert standard.returncode == 0, "connector-standard" + standard.stdout + standard.stderr
 
 
@@ -785,14 +774,14 @@ def test_wrapped_repo_passes_its_own_gates(wrapped, tmp_path):
     assert "len(served) >= upstream_count" in coverage and "all(_typed(tool.inputSchema) for tool in served)" in coverage
     run = _hooks("connector-name", "--root", str(repo), "--strict", cwd=repo)
     assert run.returncode == 0, run.stdout + run.stderr
-    for module in ("files", "codespell", "standard"):
+    for module in ("files", "codespell"):
         done = subprocess.run(
             [sys.executable, "-c", f"import sys; from pipelines_hooks.connector import {module}; sys.exit({module}.main([]))"],
             cwd=repo, capture_output=True, text=True,
-            # connector-standard builds the served server in the connector's own interpreter.
-            env={**os.environ, "PIPELINES_CONNECTOR_PYTHON": str(py)},
         )
         assert done.returncode == 0, module + done.stdout + done.stderr
+    standard = connector_builder_support.connector_standard(py, repo)
+    assert standard.returncode == 0, "connector-standard" + standard.stdout + standard.stderr
 
 
 # spec: US-CONNECTOR-BUILDER-R013.1

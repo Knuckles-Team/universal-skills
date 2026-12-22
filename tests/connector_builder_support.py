@@ -55,6 +55,26 @@ def committed_copy(connector: Path, base: Path, name: str = "repo") -> Path:
     return repo
 
 
+#: ``connector-standard`` as the gate runs it, but with a package index that knows no name: a generated
+#: connector is not published yet, and who owns its example name on the live index is not its property.
+_STANDARD = """
+import sys
+from pipelines_hooks.connector import standard
+from pipelines_hooks.docs import install_names
+judge = install_names.refusals
+install_names.refusals = lambda root: judge(root, lambda index, name: None)
+sys.exit(standard.main([]))
+"""
+
+
+def connector_standard(python: Path, repo: Path) -> subprocess.CompletedProcess:
+    """The connector standard on ``repo``; the served server is built in the connector's own interpreter."""
+    return subprocess.run(
+        [sys.executable, "-c", _STANDARD],
+        cwd=repo, capture_output=True, text=True, env={**os.environ, "PIPELINES_CONNECTOR_PYTHON": str(python)},
+    )
+
+
 def assert_passes_gates(python: Path, connector: Path, base: Path) -> None:
     """The generated repository passes its own tests, the SDK surface check and the shared gates."""
     pytest.importorskip("pipelines_hooks")
@@ -69,8 +89,5 @@ def assert_passes_gates(python: Path, connector: Path, base: Path) -> None:
     for gate in (["connector-name", "--root", str(repo), "--strict"], ["connector-surface-audit", "--root", str(repo), "--strict"]):
         done = subprocess.run([*hooks, *gate], cwd=repo, capture_output=True, text=True)
         assert done.returncode == 0, gate[0] + done.stdout + done.stderr
-    standard = subprocess.run(
-        [sys.executable, "-c", "import sys; from pipelines_hooks.connector import standard; sys.exit(standard.main([]))"],
-        cwd=repo, capture_output=True, text=True, env={**os.environ, "PIPELINES_CONNECTOR_PYTHON": str(python)},
-    )
+    standard = connector_standard(python, repo)
     assert standard.returncode == 0, standard.stdout + standard.stderr
