@@ -45,7 +45,7 @@ This tool allows the agent to act as a client and communicate with other A2A-com
 Run the script with the target agent's explicitly provided URL or the target agent's Name (from `AGENTS.md`), along with your query and the desired action.
 
 **Available Actions:**
-- `chat` (default): Send a message and wait for the result.
+- `chat` (default): Send a message without waiting (`blocking: false`), then poll the task until it ends. `--max-wait` limits the wait (default 600 seconds); without a result the script exits with status 1.
 - `get-card`: Retrieve and display the agent's full capability card.
 - `list-tasks`: Monitor the agent's active task queue.
 
@@ -107,10 +107,12 @@ All requests are sent as `POST` to the agent's A2A base URL with `Content-Type: 
       "parts": [{ "kind": "text", "text": "<your query>" }],
       "messageId": "<uuid>"
     },
-    "configuration": { }
+    "configuration": { "blocking": false }
   }
 }
 ```
+
+Send an `Idempotency-Key` header with a value of your own for each message; some agents require it. With `blocking: false` the agent answers with the task at once, and the reply is read with `tasks/get`, usually from `artifacts`. An agent may refuse a send that waits.
 
 **`message/stream` payload shape** — same as `message/send` but set `Accept: text/event-stream`. The server responds with SSE lines (`data: {...}`), ending with `[DONE]`.
 

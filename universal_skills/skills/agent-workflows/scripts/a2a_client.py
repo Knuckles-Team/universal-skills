@@ -20,6 +20,11 @@ import re
 
 from typing import Optional
 
+# Seconds between two polls, and the longest wait for a task by default.
+POLL_INTERVAL_S = 2.0
+DEFAULT_MAX_WAIT_S = 600.0
+PENDING_STATES = ("submitted", "running", "working")
+
 
 def parse_agents_md(agents_file_path: str, target_agent_name: str) -> Optional[str]:
     """
@@ -133,9 +138,13 @@ async def list_tasks(client, agent_url):
 
 async def send_message(client, agent_url, message_text) -> Optional[str]:
     """
-    Sends a message to the agent via JSON-RPC.
+    Sends a message to the agent via JSON-RPC and returns the task id at once.
+
+    The send does not wait for the reply: a run can outlive one request, and an
+    agent may refuse a send that waits. The caller polls the task.
     """
     print("\nSending a message to the configured agent.")
+    message_id = str(uuid.uuid4())
 
     payload = {
         "jsonrpc": "2.0",
@@ -145,15 +154,21 @@ async def send_message(client, agent_url, message_text) -> Optional[str]:
                 "kind": "message",
                 "role": "user",
                 "parts": [{"kind": "text", "text": message_text}],
-                "messageId": str(uuid.uuid4()),
-            }
+                "messageId": message_id,
+            },
+            "configuration": {"blocking": False},
         },
         "id": 1,
     }
 
     try:
         resp = await client.post(
-            agent_url, json=payload, headers={"Content-Type": "application/json"}
+            agent_url,
+            json=payload,
+            headers={
+                "Content-Type": "application/json",
+                "Idempotency-Key": message_id,
+            },
         )
 
         if resp.status_code != 200:
@@ -182,14 +197,24 @@ async def send_message(client, agent_url, message_text) -> Optional[str]:
         return None
 
 
-async def poll_task(client, agent_url, task_id):
+async def poll_task(client, agent_url, task_id, max_wait=DEFAULT_MAX_WAIT_S):
     """
-    Polls the task status until completion.
+    Polls the task status until the task ends, for at most ``max_wait`` seconds.
     """
+    try:
+        async with asyncio.timeout(max_wait):
+            return await _poll_until_ended(client, agent_url, task_id)
+    except TimeoutError:
+        print(f"No result after {max_wait:g} seconds; the task may still be running.")
+        print(f"Task ID: {task_id}")
+        return None
+
+
+async def _poll_until_ended(client, agent_url, task_id):
     print("Polling for the configured task result.")
 
     while True:
-        await asyncio.sleep(2)
+        await asyncio.sleep(POLL_INTERVAL_S)
         poll_payload = {
             "jsonrpc": "2.0",
             "method": "tasks/get",
@@ -223,7 +248,7 @@ async def poll_task(client, agent_url, task_id):
                 state = status.get("state")
                 print(f"Task State: {state}")
 
-                if state not in ["submitted", "running", "working"]:
+                if state not in PENDING_STATES:
                     print(f"\nTask Finished with state: {state}")
                     return poll_data["result"]
             else:
@@ -238,7 +263,7 @@ async def poll_task(client, agent_url, task_id):
             break
 
 
-async def stream_task(client, agent_url, task_id):
+async def stream_task(client, agent_url, task_id, max_wait=DEFAULT_MAX_WAIT_S):
     """
     Streams Server-Sent Events (SSE) updates for the task.
     """
@@ -265,7 +290,7 @@ async def stream_task(client, agent_url, task_id):
                     print(
                         "Streaming not supported on backend, falling back to polling."
                     )
-                    return await poll_task(client, agent_url, task_id)
+                    return await poll_task(client, agent_url, task_id, max_wait)
                 return None
 
             print("--- Stream Connected ---")
@@ -292,11 +317,23 @@ async def stream_task(client, agent_url, task_id):
                         print("Stream event was not valid JSON; body omitted.")
 
         print("\nStream finished, fetching final result...")
-        return await poll_task(client, agent_url, task_id)
+        return await poll_task(client, agent_url, task_id, max_wait)
 
     except httpx.RequestError as e:
         print(f"Connection failed during streaming ({type(e).__name__})")
         return None
+
+
+def artifact_texts(result):
+    """
+    Returns the text parts of the task's artifacts, where an agent puts its output.
+    """
+    return [
+        part["text"]
+        for artifact in result.get("artifacts") or []
+        for part in artifact.get("parts") or []
+        if part.get("text")
+    ]
 
 
 def print_result(result):
@@ -304,6 +341,13 @@ def print_result(result):
     Prints the final result from the agent.
     """
     if not result:
+        return
+
+    texts = artifact_texts(result)
+    if texts:
+        print("\n--- Agent Response ---")
+        for text in texts:
+            print(text)
         return
 
     history = result.get("history", [])
@@ -368,6 +412,12 @@ async def main():
         help="Use Server-Sent Events (SSE) streaming instead of polling for task status.",
     )
     parser.add_argument(
+        "--max-wait",
+        type=float,
+        default=DEFAULT_MAX_WAIT_S,
+        help="Longest wait for the result in seconds (default: 600).",
+    )
+    parser.add_argument(
         "--insecure",
         action="store_true",
         help="Disable SSL certificate verification for httpx requests.",
@@ -427,12 +477,14 @@ async def main():
 
             # 3. Stream or Poll for Result
             if args.stream:
-                result = await stream_task(client, agent_url, task_id)
+                result = await stream_task(client, agent_url, task_id, args.max_wait)
             else:
-                result = await poll_task(client, agent_url, task_id)
+                result = await poll_task(client, agent_url, task_id, args.max_wait)
 
             # 4. Print Result
             print_result(result)
+            if result is None:
+                sys.exit(1)
 
 
 if __name__ == "__main__":
