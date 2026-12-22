@@ -30,7 +30,7 @@ An operator needs to manage, dispatch, and orchestrate other agents: control run
 
 - **FR-001**: The workflow invokes three tool groups: manager CLI, A2A client, scheduler. Rows: `US-AGENT-WORKFLOWS-R001`, `US-AGENT-WORKFLOWS-R001.1` to `.5`.
 - **FR-002**: The workflow enforces agent-card.json discovery before A2A communication. Rows: `US-AGENT-WORKFLOWS-R002`.
-- **FR-003**: The workflow supports task queue monitoring and result polling/SSE. The A2A client sends `blocking: false` with an `Idempotency-Key`, polls until the task ends or a time limit passes, and reads the reply from the artifacts or the history. Rows: `US-AGENT-WORKFLOWS-R003`.
+- **FR-003**: The workflow supports task queue monitoring and result polling/SSE. The A2A client sends `blocking: false` with an `Idempotency-Key`, polls until the task ends or a time limit passes, and reads the reply from the artifacts or the history. It takes a bearer token from an environment variable or a file, never from an argument, and sends it only over verified TLS or to the same machine. Rows: `US-AGENT-WORKFLOWS-R003`.
 
 ## Success Criteria
 

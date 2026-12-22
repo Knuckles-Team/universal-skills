@@ -49,6 +49,8 @@ Run the script with the target agent's explicitly provided URL or the target age
 - `get-card`: Retrieve and display the agent's full capability card.
 - `list-tasks`: Monitor the agent's active task queue.
 
+**Sign in:** An agent that needs a sign-in takes a bearer token. Set `A2A_BEARER_TOKEN`, or set `A2A_BEARER_TOKEN_FILE` to the path of a file that holds the token. The file is read again for each request, so a token that is renewed during a long task is used. There is no command-line option, because other processes can read a command line. The script sends the token only over `https` with certificate verification, or to this machine. Set the token of one agent only for the call to that agent.
+
 **Examples:**
 ```bash
 # 1. Ask an agent to search the web (polling)

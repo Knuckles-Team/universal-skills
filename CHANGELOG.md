@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - The `canopy` skill names the real fields of `agents.run`: `message` and `assistant_profile_ref`.
 - The A2A client of `agent-workflows` works with agents that refuse a waiting `message/send`: it sends `blocking: false` with an `Idempotency-Key`, polls until the task ends or `--max-wait` seconds have passed, and prints a reply that arrives as an artifact (US-AGENT-WORKFLOWS-R003).
+- The A2A client signs in with a bearer token from `A2A_BEARER_TOKEN` or `A2A_BEARER_TOKEN_FILE`, and `--stream` follows a task with the standard method `tasks/resubscribe` (US-AGENT-WORKFLOWS-R003).
 
 ### Changed
 - Renamed the `mcp-builder` skill to `connector-builder`. The skill directory, frontmatter name, pyproject extra, CI job, test files and docs carry the new name. The spec IDs migrate from `US-MCP-BUILDER-*` to `US-CONNECTOR-BUILDER-*`. The keys of `.config/spec-legacy-landings.json` migrate with their landing commits. Citations in this file migrate to the new IDs. The retired name joins the retirement set in `tests/test_connector_builder_retirement.py`. No scaffold behavior changes (US-CONNECTOR-BUILDER-R011).

@@ -25,6 +25,62 @@ POLL_INTERVAL_S = 2.0
 DEFAULT_MAX_WAIT_S = 600.0
 PENDING_STATES = ("submitted", "running", "working")
 
+# The caller's bearer token, or a file that holds it. There is no option for it: a
+# command line is readable by other processes and stays in the shell history.
+TOKEN_ENV = "A2A_BEARER_TOKEN"
+TOKEN_FILE_ENV = "A2A_BEARER_TOKEN_FILE"
+LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+
+class TokenError(Exception):
+    """The configured token cannot be used; the text never holds the token."""
+
+
+class BearerAuth(httpx.Auth):
+    """Signs each request; a token file is read again, so a renewed token is used."""
+
+    def __init__(self, token="", path=""):
+        self._token = token
+        self._path = path
+
+    def token(self):
+        value = self._token
+        if self._path:
+            try:
+                with open(self._path, encoding="utf-8") as f:
+                    value = f.read()
+            except (OSError, UnicodeDecodeError) as e:
+                raise TokenError(
+                    f"{TOKEN_FILE_ENV} cannot be read ({type(e).__name__})"
+                ) from None
+        value = value.strip()
+        if not value or not value.isascii() or not value.isprintable() or " " in value:
+            raise TokenError("The bearer token is empty or malformed")
+        return value
+
+    def auth_flow(self, request):
+        request.headers["Authorization"] = f"Bearer {self.token()}"
+        yield request
+
+
+def bearer_auth(agent_url, insecure):
+    """
+    Returns the caller's credentials for the agent, or None without a token.
+
+    A token goes only over verified TLS or to this machine.
+    """
+    token, path = os.environ.get(TOKEN_ENV, ""), os.environ.get(TOKEN_FILE_ENV, "")
+    if not token and not path:
+        return None
+    if token and path:
+        raise TokenError(f"Set {TOKEN_ENV} or {TOKEN_FILE_ENV}, not both")
+    url = httpx.URL(agent_url)
+    if url.host not in LOOPBACK_HOSTS and (url.scheme != "https" or insecure):
+        raise TokenError("A bearer token needs https with certificate verification")
+    auth = BearerAuth(token, path)
+    auth.token()
+    return auth
+
 
 def parse_agents_md(agents_file_path: str, target_agent_name: str) -> Optional[str]:
     """
@@ -265,63 +321,48 @@ async def _poll_until_ended(client, agent_url, task_id):
 
 async def stream_task(client, agent_url, task_id, max_wait=DEFAULT_MAX_WAIT_S):
     """
-    Streams Server-Sent Events (SSE) updates for the task.
+    Follows the task's events (SSE) until it ends, then reads its result.
+
+    Without a usable stream the client polls.
     """
     print("Streaming updates for the configured task.\n")
+    try:
+        async with asyncio.timeout(max_wait):
+            await _follow_events(client, agent_url, task_id)
+    except TimeoutError:
+        print(f"The stream did not end within {max_wait:g} seconds.")
+    except httpx.RequestError as e:
+        print(f"Connection failed during streaming ({type(e).__name__})")
 
+    print("\nFetching the final result...")
+    return await poll_task(client, agent_url, task_id, max_wait)
+
+
+async def _follow_events(client, agent_url, task_id):
     payload = {
         "jsonrpc": "2.0",
-        "method": "tasks/subscribe",
+        "method": "tasks/resubscribe",
         "params": {"id": task_id},
         "id": 2,
     }
-
-    try:
-        async with client.stream(
-            "POST",
-            agent_url,
-            json=payload,
-            headers={"Content-Type": "application/json", "Accept": "text/event-stream"},
-        ) as response:
-            if response.status_code != 200:
-                print(f"Subscription Failed. Status Code: {response.status_code}")
-                # Fallback to polling if streaming isn't supported
-                if response.status_code in [404, 406]:
-                    print(
-                        "Streaming not supported on backend, falling back to polling."
-                    )
-                    return await poll_task(client, agent_url, task_id, max_wait)
-                return None
-
-            print("--- Stream Connected ---")
-            async for line in response.aiter_lines():
-                line = line.strip()
-                if not line:
-                    continue
-
-                if line.startswith("data:"):
-                    data_str = line[5:].strip()
-                    if data_str == "[DONE]":
-                        print("\nStream closed by server.")
-                        break
-
-                    try:
-                        event_data = json.loads(data_str)
-                        # Minimal rendering of incoming events
-                        print(f"Event type: {event_data.get('type', 'update')}")
-
-                        if event_data.get("type") == "completed":
-                            print("\nTask marked completed via stream.")
-                            break
-                    except json.JSONDecodeError:
-                        print("Stream event was not valid JSON; body omitted.")
-
-        print("\nStream finished, fetching final result...")
-        return await poll_task(client, agent_url, task_id, max_wait)
-
-    except httpx.RequestError as e:
-        print(f"Connection failed during streaming ({type(e).__name__})")
-        return None
+    headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
+    async with client.stream(
+        "POST", agent_url, json=payload, headers=headers
+    ) as response:
+        if response.status_code != 200:
+            print(f"No stream (HTTP {response.status_code}); polling instead.")
+            return
+        async for line in response.aiter_lines():
+            if not line.startswith("data:"):
+                continue
+            try:
+                event = json.loads(line[5:]).get("result") or {}
+            except json.JSONDecodeError:
+                print("Stream event was not valid JSON; body omitted.")
+                continue
+            print(f"Event: {event.get('kind', 'update')}")
+            if event.get("final"):
+                return
 
 
 def artifact_texts(result):
@@ -451,7 +492,13 @@ async def main():
     # httpx config
     verify_ssl = not args.insecure
 
-    async with httpx.AsyncClient(timeout=60.0, verify=verify_ssl) as client:
+    try:
+        auth = bearer_auth(agent_url, args.insecure)
+    except TokenError as e:
+        print(f"Error: {e}")
+        sys.exit(1)
+
+    async with httpx.AsyncClient(timeout=60.0, verify=verify_ssl, auth=auth) as client:
         if args.action == "get-card":
             await validate_agent_card(client, agent_url, print_card=True)
             sys.exit(0)
@@ -488,4 +535,8 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except TokenError as error:
+        print(f"Error: {error}")
+        sys.exit(1)
