@@ -29,11 +29,13 @@ jobs:
     permissions:
       contents: read
     uses: Knuckles-Team/pipelines/.github/workflows/gates_pipeline.yml@main
+    secrets:
+      PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
     with:
       config: .pre-commit-config.yaml
       skip-hooks: ${{ github.event.pull_request.head.repo.fork && 'tracked-privacy' || '' }}
       # The prohibited-identity catalog is operator-owned and never committed: it comes from the
-      # PROHIBITED_IDENTITY_CATALOG Actions variable. A fork pull request cannot read it.
+      # PROHIBITED_IDENTITY_CATALOG Actions secret. A fork pull request cannot read it.
       setup-command: |
         if [ -n "${PROHIBITED_IDENTITY_CATALOG:-}" ]; then
           mkdir -p "$HOME/.config/arbora/governance"
@@ -47,11 +49,13 @@ jobs:
     permissions:
       contents: read
     uses: Knuckles-Team/pipelines/.github/workflows/gates_pipeline.yml@main
+    secrets:
+      PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
     with:
       config: .pre-commit-config.yaml
       all-files: true
       # The prohibited-identity catalog is operator-owned and never committed: it comes from the
-      # PROHIBITED_IDENTITY_CATALOG Actions variable. A fork pull request cannot read it.
+      # PROHIBITED_IDENTITY_CATALOG Actions secret. A fork pull request cannot read it.
       setup-command: |
         if [ -n "${PROHIBITED_IDENTITY_CATALOG:-}" ]; then
           mkdir -p "$HOME/.config/arbora/governance"
@@ -65,6 +69,8 @@ jobs:
     permissions:
       contents: read
     uses: Knuckles-Team/pipelines/.github/workflows/main_pipeline.yml@main
+    secrets:
+      PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
     with:
       backward-python: '3.12'
       setup-command: scripts/bootstrap.sh
