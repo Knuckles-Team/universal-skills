@@ -45,11 +45,13 @@ The skill declares failure recovery cases.
 - **FR-001**: The skill validates workspace health across multiple dimensions. Rows: `US-WORKSPACE-VALIDATOR-R001`, `US-WORKSPACE-VALIDATOR-R001.1` to `.8`.
 - **FR-002**: The skill reports actionable recommendations. Rows: `US-WORKSPACE-VALIDATOR-R002`.
 - **FR-003**: The skill has failure recovery cases. Rows: `US-WORKSPACE-VALIDATOR-R003`.
+- **FR-004**: The skill audits worktrees with the read `rm_worktree_audit`, deletes merged ones only with `rm_worktree_prune_merged` after approval, and names only tools the repository-manager connector serves. Rows: `US-WORKSPACE-VALIDATOR-R004`.
 
 ## Success Criteria
 
 - **SC-001**: All workspace dimensions are checked. Rows: `US-WORKSPACE-VALIDATOR-R001.1` through `.8`.
 - **SC-002**: Recommendations are actionable. Rows: `US-WORKSPACE-VALIDATOR-R002`.
+- **SC-003**: No step names a tool that is not served. Rows: `US-WORKSPACE-VALIDATOR-R004`.
 
 ## Assumptions
 

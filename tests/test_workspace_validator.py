@@ -1,5 +1,6 @@
 """workspace-validator: automated test for spec rows."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -42,3 +43,36 @@ def test_workspace_validator_row_4(skill_text) -> None:
     """Error handling is present."""
     error_kw = ["fail", "retry", "error", "check", "verify", "confirm"]
     assert any(kw in skill_text.lower() for kw in error_kw)
+
+
+#: The repository-manager tools the two validation skills use.
+SERVED_TOOLS = {
+    "rm_git_commit_code",
+    "rm_git_pre_commit",
+    "rm_projects_validate",
+    "rm_projects_validate_status",
+    "rm_workspace_list_branches",
+    "rm_worktree_audit",
+    "rm_worktree_prune_merged",
+    "rm_worktree_remove",
+}
+
+
+# spec: US-WORKSPACE-VALIDATOR-R004
+@pytest.mark.spec("US-WORKSPACE-VALIDATOR-R004")
+@pytest.mark.parametrize("skill", ["workspace-validator", "workspace-validator-workflow"])
+def test_the_skill_names_only_served_tools(skill: str) -> None:
+    """Merged worktrees go through the prune tool, and every named tool is served."""
+    for name in ("SKILL.md", "skill.spec.yml"):
+        text = (SKILL.parents[1] / skill / name).read_text(encoding="utf-8")
+        named = set(re.findall(r"\brm_[a-z_]*[a-z]\b(?!\*)", text))
+        assert named <= SERVED_TOOLS, named - SERVED_TOOLS
+        assert "prune_merged=" not in text
+
+
+# spec: US-WORKSPACE-VALIDATOR-R004
+@pytest.mark.spec("US-WORKSPACE-VALIDATOR-R004")
+def test_deleting_worktrees_needs_approval(skill_text) -> None:
+    """The audit only reads; the one-shot sweep names its tool and the approval."""
+    assert "`rm_worktree_prune_merged()`" in skill_text
+    assert "run only after approval" in skill_text

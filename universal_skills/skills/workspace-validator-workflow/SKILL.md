@@ -3,7 +3,7 @@ name: workspace-validator-workflow
 description: Agent workflow for validating the workspace using repository-manager MCP tools, fixing issues concurrently across all projects until 0 errors remain, and optionally bumping versions and pushing. Use when the user asks to validate projects, run repository-manager validation, fix all project errors, or ensure all projects are valid.
 metadata:
   version: '1.9.0'
-  spec_digest: '9aa5cd09a4340bb194f597430bd32e9b02f0ab1e939567ed6d64ed5c3b304e9c'
+  spec_digest: '6ff2da1f606f3bf50759f194839986eadb2e15f3b2f25ef775a28beb0d6e5eb7'
   version: '1.9.0'
   skill_type: workflow
   domain: development-workflows
@@ -51,7 +51,7 @@ Expected: final_regression_sweep_passed
 Depends On: Step 3
 
 ### Step 5: publish-approved-changes [skill: repository-manager-mcp]
-If bumping and pushing was approved, verify that every project is on the `main` branch, run a minor version bump via `rm_workspace_maintain`, and push via `rm_git_phased_push`.
+If bumping and pushing was approved, verify that every project is on the `main` branch, then bump and push with `rm_projects_validate(auto_bump=true, auto_push=true)`.
 Expected: push_and_publish_results
 Depends On: Step 4
 
@@ -77,8 +77,8 @@ Agent workflow for validating the workspace using repository-manager MCP tools, 
 5. Run the final regression sweep with `rm_projects_validate` on all repositories with no filtering.
    - Run: `rm_projects_validate`
    - Verify: The report shows 0 failures.
-6. When approved, call `rm_workspace_maintain` for the bump and `rm_git_phased_push` for the push.
-   - Run: `rm_workspace_maintain`
+6. When approved, call `rm_projects_validate` with `auto_bump=true` and `auto_push=true` for the bump and the phased push.
+   - Run: `rm_projects_validate(auto_bump=true, auto_push=true)`
    - Verify: The push results list every project and that all were on `main` beforehand.
 
 ## Outputs

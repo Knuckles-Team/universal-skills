@@ -31,9 +31,9 @@ steps:
   verify: The report shows 0 failures.
   on_failure: Read `failed_details`, fix the dependent, rerun with `failed_only=true`, then repeat the
     full sweep.
-- objective: When approved, call `rm_workspace_maintain` for the bump and `rm_git_phased_push` for the
-    push.
-  command: rm_workspace_maintain
+- objective: When approved, call `rm_projects_validate` with `auto_bump=true` and `auto_push=true` for
+    the bump and the phased push.
+  command: rm_projects_validate(auto_bump=true, auto_push=true)
   verify: The push results list every project and that all were on `main` beforehand.
   on_failure: List branches with `rm_workspace_list_branches`, ask the user how to proceed, and only then
     rerun the release.
