@@ -1,0 +1,120 @@
+# Tasks — US-COMPARATIVE-ANALYSIS
+
+Governing spec: [spec.md](spec.md). Each task closes one row.
+
+- [ ] T001 [US1] US-COMPARATIVE-ANALYSIS-R001 One skill compares one subject with one or with many at the levels that apply (rollup). Deliver through its children.
+- [ ] T002 [US1] US-COMPARATIVE-ANALYSIS-R001.1 The run states its subjects, revisions and levels before it collects anything.
+  - Files: `universal_skills/skills/comparative-analysis/SKILL.md`, `universal_skills/skills/comparative-analysis/scripts/pin_source.py`.
+  - Refusal triggers: INVALID_ARGUMENT: no local subject or more than 32 others.
+  - Limits: 32 other subjects.
+  - Out of scope: choosing which products matter.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T003 [US1] US-COMPARATIVE-ANALYSIS-R001.2 An open-source project is compared from its own ingested code.
+  - Files: `universal_skills/skills/comparative-analysis/SKILL.md`, `universal_skills/skills/comparative-analysis/scripts/analyze_architecture_diff.py`.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Limits: 32 ingests a run; each ingest may take 30 min.
+  - Out of scope: parsing code.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T004 [US1] US-COMPARATIVE-ANALYSIS-R001.3 The specification level lists their features against our rows.
+  - Files: `universal_skills/skills/comparative-analysis/scripts/extract_innovations.py`, `universal_skills/skills/comparative-analysis/SKILL.md`.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Limits: 500 findings a call.
+  - Out of scope: editing a spec.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T005 [US1] US-COMPARATIVE-ANALYSIS-R001.4 Performance is compared by our own runs under equal conditions.
+  - Files: `universal_skills/skills/comparative-analysis/scripts/analyze_performance.py`, `universal_skills/skills/comparative-analysis/SKILL.md`.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Limits: one receipt pair for each capability.
+  - Out of scope: running benchmarks and buying hardware time.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T006 [US1] US-COMPARATIVE-ANALYSIS-R002 Every claim names its source and its date.
+  - Files: `universal_skills/skills/comparative-analysis/scripts/verify_claims.py`.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Limits: sample 20 percent, at least 10 claims.
+  - Out of scope: judging whether a vendor is honest.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T007 [US1] US-COMPARATIVE-ANALYSIS-R003 Ideas may be absorbed, and code only when its licence allows it.
+  - Files: `universal_skills/skills/comparative-analysis/scripts/generate_comparison_report.py`, `universal_skills/skills/comparative-analysis/references/license_compatibility.md`.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Limits: 200 gaps a report.
+  - Out of scope: legal review.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T008 [US1] US-COMPARATIVE-ANALYSIS-R004 The run seals one record and renders the report from it.
+  - Files: `universal_skills/skills/comparative-analysis/scripts/generate_comparison_report.py`, `universal_skills/skills/comparative-analysis/references/report_template.md`.
+  - Refusal triggers: COMPARISON_LEVEL_PENDING: a level has neither a finding nor a reason.
+  - Limits: a report of at most 2,000 capabilities.
+  - Out of scope: publishing the report.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T009 [US1] US-COMPARATIVE-ANALYSIS-R005 A person reviews the gaps before any spec row is proposed.
+  - Files: `universal_skills/skills/comparative-analysis/SKILL.md`, `universal_skills/skills/comparative-analysis/scripts/ledger_to_sdd.py`.
+  - Refusal triggers: ACCESS_DENIED: the reviewer is an agent.
+  - Limits: 200 decisions a review.
+  - Out of scope: landing the proposal.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T010 [US1] US-COMPARATIVE-ANALYSIS-R006 A later run shows what changed.
+  - Files: `universal_skills/skills/comparative-analysis/SKILL.md`.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Limits: one predecessor for each run; one scheduled run of a subject in 7 days.
+  - Out of scope: scheduling (`ARBORA-OPS-R022.2.14`).
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T011 [US2] US-COMPARATIVE-ANALYSIS-R007 Many subjects are compared in parallel over one record (rollup). Deliver through its children.
+- [ ] T012 [US2] US-COMPARATIVE-ANALYSIS-R007.1 Intake splits the work into parts and passes one comparison id to each.
+  - Files: `universal_skills/skills/comparative-analysis/SKILL.md`, `tests/test_comparative_analysis.py`.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Limits: 32 other subjects, 6 levels.
+  - Out of scope: the rules of a level.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T013 [US2] US-COMPARATIVE-ANALYSIS-R007.2 Each repository is ingested once by its own part.
+  - Files: `universal_skills/skills/comparative-analysis/SKILL.md`, `tests/test_comparative_analysis.py`.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Limits: 6 agents at a time; 30 min for one ingest.
+  - Out of scope: parsing code.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T014 [US2] US-COMPARATIVE-ANALYSIS-R007.3 Features, specification and architecture are read subject by subject.
+  - Files: `universal_skills/skills/comparative-analysis/SKILL.md`, `tests/test_comparative_analysis.py`.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Limits: 6 agents at a time; 200 pages for one subject.
+  - Out of scope: judging the findings.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T015 [US2] US-COMPARATIVE-ANALYSIS-R007.4 Performance and licence facts are collected once for all subjects.
+  - Files: `universal_skills/skills/comparative-analysis/SKILL.md`, `tests/test_comparative_analysis.py`.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Limits: 32 other subjects.
+  - Out of scope: running a benchmark.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T016 [US2] US-COMPARATIVE-ANALYSIS-R007.5 The seal waits for every part.
+  - Files: `universal_skills/skills/comparative-analysis/SKILL.md`, `tests/test_comparative_analysis.py`.
+  - Refusal triggers: COMPARISON_LEVEL_PENDING: a part has not ended.
+  - Limits: 60 min for one part.
+  - Out of scope: publishing the report.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T017 [US2] US-COMPARATIVE-ANALYSIS-R007.6 A run without a person leaves the gaps open and no files behind.
+  - Files: `universal_skills/skills/comparative-analysis/SKILL.md`, `tests/test_comparative_analysis.py`.
+  - Refusal triggers: ACCESS_DENIED: the reviewer is an agent.
+  - Limits: 200 decisions.
+  - Out of scope: landing a proposal.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T018 [US2] US-COMPARATIVE-ANALYSIS-R007.7 Hot-path proof: one run with three other subjects ends in one report.
+  - Files: `tests/test_comparative_analysis.py`.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Limits: 60 s.
+  - Out of scope: a real ingest.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T019 [US2] US-COMPARATIVE-ANALYSIS-R008 A failed part never hides.
+  - Files: `universal_skills/skills/comparative-analysis/SKILL.md`, `tests/test_comparative_analysis.py`.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Limits: 6 agents; one retry; the call budget of the plan.
+  - Out of scope: raising the budget.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T020 [US2] US-COMPARATIVE-ANALYSIS-R009 The number of agents changes nothing in the report.
+  - Files: `universal_skills/skills/comparative-analysis/scripts/generate_comparison_report.py`, `tests/test_comparative_analysis.py`.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Limits: 2,000 capabilities.
+  - Out of scope: equal findings from two different readings.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.
+- [ ] T021 [US2] US-COMPARATIVE-ANALYSIS-R010 The catalog holds one comparison skill, and nothing of the second one is lost.
+  - Files: `universal_skills/skills/comparative-analysis/SKILL.md`, `universal_skills/skills/comparative-analysis/skill.spec.yml`, `universal_skills/skills/comparative-analysis/evals/prompts.jsonl`, `.bumpversion.cfg`, `docs/skill-catalog-audit.md`, `tests/test_comparative_analysis.py`.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Limits: one skill.
+  - Out of scope: other workflow skills.
+  - Accept: `uv run pytest tests/test_comparative_analysis.py`.

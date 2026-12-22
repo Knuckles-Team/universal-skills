@@ -83,6 +83,16 @@ The repository pre-commit hooks and `tests/test_connector_builder_sdk_standard.p
 
 Alternative: link the rules from `SKILL.md` only. Rejected: prose does not stop a generated connector from drifting, and the audit shows the drift. The static check runs in every generated project instead.
 
+### One home for the builder (US-CONNECTOR-BUILDER-R038)
+
+- **Owner:** the connector SDK owns the builder, its command and its skill. This repository owns the removal of its copy.
+- **Cohesion:** one change removes the skill, its scripts, its tests, its dependency group and its version entries.
+- **Dependency direction:** the skills here link the SDK's skill by address and import nothing from it.
+- **Interface depth:** none. No function is added.
+- **Special cases:** none. No alias and no stub stays.
+- **State:** none.
+- **Environment:** none.
+
 ## Phase 2: Task approach
 
 Order the work producer first: the generator templates, then the generated-tree tests. Rows on different templates run in parallel. Each task line in tasks.md names one row.
@@ -117,7 +127,8 @@ Entry point: an operator or agent follows universal_skills/skills/connector-buil
 - The SDK prompt-agent rules (`SCION-CONNECTOR-CONTROL-R916.8`) govern `US-CONNECTOR-BUILDER-R011.18`. Contract: [contracts/prompt-agents.md](contracts/prompt-agents.md).
 - The pipelines surface gate (`PIPE-GATES-R014`) checks the generated repository (`US-CONNECTOR-BUILDER-R011.16`). Contract: [contracts/surface-gate.md](contracts/surface-gate.md).
 - The SDK upstream registry (`SCION-CONNECTOR-CONTROL-R914`) mounts the optional upstream of `US-CONNECTOR-BUILDER-R015.5` and the wrapped mode of `US-CONNECTOR-BUILDER-R012`. Contract: [contracts/upstream-registry.md](contracts/upstream-registry.md).
-- The SDK and pipelines own their other contracts (SCION-CONNECTOR-CONTROL-R019.1, SCION-CONNECTOR-CONTROL-R028.4 and SCION-QUALITY-RELEASE-R005.1); the scaffold only emits calls to them.
+
+The SDK and pipelines own their other contracts (SCION-CONNECTOR-CONTROL-R019.1, SCION-CONNECTOR-CONTROL-R028.4 and SCION-QUALITY-RELEASE-R005.1); the scaffold only emits calls to them.
 
 ## Connector surface contracts (US-CONNECTOR-BUILDER-R011.15 to R011.18)
 

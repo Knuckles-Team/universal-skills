@@ -90,3 +90,4 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T086 US-CONNECTOR-BUILDER-R035 A source emits its id field as the response path.
 - [ ] T087 US-CONNECTOR-BUILDER-R036 Regeneration removes the generated files it no longer renders.
 - [ ] T088 US-CONNECTOR-BUILDER-R037 The generator emits `data-model.md`.
+- [ ] T089 [US1] US-CONNECTOR-BUILDER-R038 The connector builder has one home, the connector SDK.

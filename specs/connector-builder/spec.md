@@ -70,6 +70,14 @@ A maintainer generates a connector and gets the files and content the fleet conv
 2. Given a generated connector, When the pipelines spec gate runs, Then only the pending reviewer is reported.
 3. Given a generated tool that takes an id, When it is called with an empty id, Then it refuses with `NOT_FOUND` before any request.
 
+### User Story 7 - Find one builder (Priority: P2)
+
+A maintainer looks for the connector builder and finds one skill and one command, both in the connector SDK (`US-CONNECTOR-BUILDER-R038`).
+
+**Acceptance scenarios**
+
+1. **Given** this package is installed, **When** a person lists its skills, **Then** no connector builder is listed and `prompt-builder` names the SDK's skill.
+
 ## Edge Cases
 
 - `complete` never overwrites a file; an `owl:imports` of the core ontology yields a printed suggestion only.

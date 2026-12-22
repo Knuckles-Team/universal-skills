@@ -30,7 +30,8 @@ A knowledge coordinator needs to turn a notes, PDF, git, and web corpus into a q
 
 - **FR-001**: The workflow invokes multi-source ingestion, fact extraction, claim extraction, and contradiction detection. Rows: `US-SECOND-BRAIN-SYNC-R001`, `US-SECOND-BRAIN-SYNC-R001.1` to `.5`.
 - **FR-002**: The workflow enforces evidence spans and confidence on all extracted facts. Rows: `US-SECOND-BRAIN-SYNC-R002`.
-- **FR-003**: The workflow never auto-resolves contradictions (propose-only). Rows: `US-SECOND-BRAIN-SYNC-R003`.
+- **FR-003**: The workflow never auto-resolves contradictions (propose-only). Rows: `US-SECOND-BRAIN-SYNC-R004`.
+- **FR-004**: The skill handles errors. Rows: `US-SECOND-BRAIN-SYNC-R003`.
 
 ## Success Criteria
 
