@@ -16,7 +16,7 @@ metadata:
 
 Scope: Agent workflow for validating the workspace using repository-manager MCP tools, fixing issues concurrently across all projects until 0 errors remain, and optionally bumping versions and pushing. Also audits worktree and git state — classifying which worktrees are merged (safe to prune), in-flight (do not disturb), or dangling, and which projects have unmerged/unpushed changes. Use when the user asks to validate projects, run repository-manager validation, fix all project errors, ensure all projects are valid, or check which worktrees/projects are dangling, in flight, or safe to prune.
 
-This skill defines the autonomous workflow for systematically validating all projects in the workspace, reviewing and fixing the identified issues concurrently, and optionally publishing updates. Validation runs as a **background job** per repository using `rm_projects`. The tool returns a job dictionary immediately, and you poll for results using `action="validate_status"`.
+This skill defines the autonomous workflow for systematically validating all projects in the workspace, reviewing and fixing the identified issues concurrently, and optionally publishing updates. Validation runs as a **background job** per repository using `rm_projects_validate`. The tool returns a job dictionary immediately, and you poll for results with `rm_projects_validate_status`.
 
 ## ⚠️ Requirements
 - Ensure the `repository-manager` MCP server is active so you have access to `rm_projects_*`, `rm_git_*`, and `rm_workspace_*` tools.
@@ -47,7 +47,7 @@ The root `pyproject.toml` uses `uv` workspace globs (e.g. `agent-packages/agents
 error: Workspace member `/path/to/broken-project` is missing a `pyproject.toml`
 ```
 
-**Detection:** If the `rm_projects` JSON results show the exact same error message across many or all projects pointing at a single workspace member, that project is the "poison pill".
+**Detection:** If the `rm_projects_validate` JSON results show the exact same error message across many or all projects pointing at a single workspace member, that project is the "poison pill".
 
 **Resolution:**
 1. Navigate to the broken project directory.
@@ -146,7 +146,7 @@ You will enter a continuous loop of fixing issues based on the JSON hook outputs
     - **Committing feature code (not just version bumps):** when uncommitted/new feature code is in the working tree, add `commit_code=true` + `commit_message="..."`. The backend then runs a concurrent **stage (`git add -A`) → pre-commit → commit** pass across all targeted repos AFTER validation passes and BEFORE the bump, so untracked/new files are committed (the bump and push no longer rely on a tracked-only `git add -u` safety net). The bump waits on this step. This is the tool-driven equivalent of "add all of our code, pre-commit, then bump." Standalone equivalents exist as `rm_git_pre_commit()` and `rm_git_commit_code(message=...)`.
     - **Worktree hygiene (automatic, report-only):** whenever `auto_bump`/`auto_push` is set, the release chains a final `worktree_hygiene` job after the bump/push and returns its `worktree_hygiene_job_id`. By **default it only reports** — its result carries the same audit classification (`safe_to_prune`, `do_not_disturb`, `summary`) so you can see which session worktrees are already merged into `main` without anything being deleted. Add `prune_worktrees=true` to make that step actually remove the `merged` worktrees (and `dangling` admin pointers) — it **never** touches `active`/in-flight work or orphaned directories. This is the audit-aware cleanup that replaces blind reaping; surface the `safe_to_prune` list to the user before opting in.
 12. **CRITICAL:** Before running any validation with `auto_bump=true`, call the `rm_workspace_list_branches` tool. Verify that every single project is currently on the `main` branch. If any project is on a different branch, you MUST stop and ask the user how to proceed, or align them back to `main` before validating with the bump flag.
-13. The backend will now orchestrate the entire sequence in a single background job. Poll `action="validate_status"` until the job completes. The results will contain the validation summary, and if successful, the `bump` and `push` release results plus the `worktree_hygiene_job_id` (poll it for the worktree audit/prune outcome). The bump and push **auto-start at the lowest phase that changed** (see Change-aware start above), so a release touching only later-phase repos will not replay earlier phases or their waits; if no repo changed, the bump/push reports a no-op.
+13. The backend will now orchestrate the entire sequence in a single background job. Poll `rm_projects_validate_status` until the job completes. The results will contain the validation summary, and if successful, the `bump` and `push` release results plus the `worktree_hygiene_job_id` (poll it for the worktree audit/prune outcome). The bump and push **auto-start at the lowest phase that changed** (see Change-aware start above), so a release touching only later-phase repos will not replay earlier phases or their waits; if no repo changed, the bump/push reports a no-op.
 14. If the full sweep passes and the release occurs, you are done. If new validation regressions are revealed, the bump/push will be safely aborted by the backend, and you must repeat the remediation loop.
 
 ## Worktree & Git-State Hygiene Audit
@@ -159,10 +159,9 @@ Use the audit to see the whole picture before pruning or releasing — it answer
 "which projects have unmerged/unpushed changes, and which worktrees are safe to
 remove vs actively developed."
 
-### Running the audit (read-only by default)
+### Running the audit (read-only)
 
-Call `rm_worktree_audit()`. It is **non-destructive** unless you pass
-`prune_merged=true`. It returns:
+Call `rm_worktree_audit()`. It only reads. It returns:
 
 - `summary` — counts per class (`merged`, `active`, `stale`, `dangling`, `orphans`,
   `unpushed_repos`).
@@ -193,16 +192,16 @@ is still prunable.
 
 After surfacing `safe_to_prune` to the user, prune either way:
 
-- **One-shot:** `rm_worktree_audit(prune_merged=true)` — removes every
+- **One-shot:** `rm_worktree_prune_merged()` — removes every
   `merged` worktree (and deletes its branch) and prunes `dangling` admin pointers in
   a single call. It **never** touches `active`/`stale` work or `orphans`, and never
   force-removes a dirty tree. The result includes `pruned` and `kept` (with reasons).
 - **Per item:** `rm_worktree_remove(repo=..., branch=..., delete_branch=true)`
   when you want to remove worktrees individually.
 
-Because `prune_merged=true` deletes worktrees and branches, the repository-manager
-Universal Tool Guard treats it as a sensitive call — confirm the `safe_to_prune`
-list with the user before running the one-shot sweep.
+Both tools delete worktrees and branches, so they run only after approval. Confirm
+the `safe_to_prune` list with the user first. An unattended caller passes
+`confirm=true`. The validate, commit, push and clone tools need the same approval.
 
 ### Tie-in with releases (Phase 4)
 
