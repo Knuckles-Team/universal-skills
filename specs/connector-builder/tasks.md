@@ -30,6 +30,7 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T026 US-CONNECTOR-BUILDER-R011.17 Complete an existing connector.
 - [ ] T027 US-CONNECTOR-BUILDER-R011.18 Generated prompts are complete agent definitions.
 - [ ] T028 US-CONNECTOR-BUILDER-R011.19 The connector gate refuses what the engine refuses at onboarding.
+- [ ] T090 US-CONNECTOR-BUILDER-R011.20 The scaffold names the condensed resource tools of the SDK in every generated file.
 - [ ] T029 US-CONNECTOR-BUILDER-R014 Planned connectors are generated from a recorded operation surface (rollup).
 - [ ] T030 US-CONNECTOR-BUILDER-R014.1 Payments connector.
 - [ ] T031 US-CONNECTOR-BUILDER-R014.2 Cloud-hosting connector.
