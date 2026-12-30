@@ -586,9 +586,26 @@ function buildChain(data) {
   });
   panel.appendChild(hopList);
   box.append(kicker, row, panel);
+  let fitted = false;
   return {
     box: box,
     update: function (p) {
+      if (!fitted) {
+        fitted = true;
+        // The hop row fits the scene box: measure it with the joins at their
+        // painted width, then scale the row down so every hop sits inside
+        // the frame, never sliced at its edge (US-EXPLAINER-VIDEO-R032).
+        parts.forEach((part) => {
+          if (part.join) part.node.style.width = "130px";
+        });
+        const avail = box.clientWidth;
+        const need = row.scrollWidth;
+        if (avail > 0 && need > avail) {
+          row.style.width = need + "px";
+          row.style.transformOrigin = "top left";
+          row.style.transform = "scale(" + avail / need + ")";
+        }
+      }
       parts.forEach((part) => {
         const k = ease((p - part.delay) * 4);
         part.node.style.opacity = String(k);
@@ -793,6 +810,32 @@ window.__ASSETS_READY = (async function () {
   Object.keys(tokens).forEach((name) => {
     document.documentElement.style.setProperty(name, String(tokens[name]));
   });
+  // The committed scene palette overrides the token theme, so the brand a
+  // repository commits is the brand that renders; without one the tokens
+  // paint the default theme.
+  const palette = state.manifest.palette || null;
+  if (palette && palette.bg1) {
+    const mix = (first, second, percent) =>
+      "color-mix(in srgb, " + first + " " + percent + "%, " + second + ")";
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty("--background", palette.bg1);
+    rootStyle.setProperty("--secondary", palette.bg2);
+    rootStyle.setProperty("--foreground", palette.text);
+    rootStyle.setProperty("--primary", palette.accent);
+    rootStyle.setProperty("--primary-foreground", palette.bg1);
+    rootStyle.setProperty("--card", mix(palette.bg1, palette.bg2, 70));
+    rootStyle.setProperty("--card-foreground", palette.text);
+    rootStyle.setProperty("--popover", mix(palette.bg1, palette.bg2, 78));
+    rootStyle.setProperty("--popover-foreground", palette.text);
+    rootStyle.setProperty("--accent", mix(palette.accent, palette.bg1, 30));
+    rootStyle.setProperty("--accent-foreground", palette.text);
+    rootStyle.setProperty("--border", mix(palette.bg2, palette.text, 35));
+    rootStyle.setProperty("--muted-foreground", mix(palette.text, palette.bg1, 72));
+    rootStyle.setProperty("--ring", palette.accent);
+    rootStyle.setProperty("--chart-1", palette.accent);
+    rootStyle.setProperty("--chart-2", palette.subject);
+    rootStyle.setProperty("--chart-3", mix(palette.subject, palette.accent, 50));
+  }
   window.renderAtTime(0);
 })();
 </script>

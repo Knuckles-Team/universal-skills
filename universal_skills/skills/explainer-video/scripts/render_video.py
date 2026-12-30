@@ -107,6 +107,20 @@ LEAK_RULES: list[tuple[str, "re.Pattern[str]"]] = [
     ("localhost", re.compile(r"(?<![\w.-])localhost(?![\w.-])")),
 ]
 
+# On-screen text quality rules (US-EXPLAINER-VIDEO-R034): a frame carries
+# reading text, never source markup and never a failure message.
+MARKDOWN_RULES: list[tuple[str, "re.Pattern[str]"]] = [
+    ("inline-code", re.compile(r"`")),
+    ("emphasis", re.compile(r"\*\*[^*\n]+\*\*")),
+    ("link-syntax", re.compile(r"\[[^\]\n]+\]\([^)\n]*\)")),
+    ("heading-mark", re.compile(r"(?m)^#{1,6}\s+\S")),
+]
+ERROR_TEXT_RULES: list[tuple[str, "re.Pattern[str]"]] = [
+    ("traceback", re.compile(r"Traceback \(most recent call last\)")),
+    ("exception", re.compile(r"\b[A-Za-z_]+(?:Error|Exception):")),
+    ("error-line", re.compile(r"(?mi)^\s*error:")),
+]
+
 
 class RenderError(RuntimeError):
     """A refusal with a recovery hint for the person running the CLI."""
@@ -519,6 +533,74 @@ def leak_findings(manifest: dict, dom_texts: list[str]) -> list[str]:
     return findings
 
 
+def text_findings(manifest: dict, dom_texts: list[str]) -> list[str]:
+    """The on-screen text refusals: markdown marks and error strings.
+
+    A frame paints reading text: the brand and reading surfaces carry no
+    markdown artifacts and no failure message, while a code scene keeps its
+    source (code is code) but still refuses an error it carries. The rendered
+    frames refuse a traceback or an error line wherever it appears, so a
+    failed terminal command can never reach the master.
+    """
+    findings: list[str] = []
+    seen: set[str] = set()
+
+    def scan(where: str, text: str, markdown: bool) -> None:
+        rules = list(MARKDOWN_RULES) if markdown else []
+        rules = rules + ERROR_TEXT_RULES
+        for rule, pattern in rules:
+            for match in pattern.finditer(text):
+                finding = f"{where}: {rule} hit {match.group(0)!r}"
+                if finding not in seen:
+                    seen.add(finding)
+                    findings.append(finding)
+
+    scan("manifest title", str(manifest.get("title") or ""), True)
+    scan("manifest tagline", str(manifest.get("tagline") or ""), True)
+    for index, beat in enumerate(manifest.get("beats") or []):
+        scene = beat.get("scene") if isinstance(beat.get("scene"), dict) else {}
+        kind = str(scene.get("kind") or "")
+        scan(
+            f"scene {index} ({kind})",
+            json.dumps(scene.get("data") or {}),
+            kind != "code",
+        )
+    for index, text in enumerate(dom_texts):
+        scan(f"rendered frame {index}", text, False)
+    return findings
+
+
+def chain_frame_findings(frames: list[dict]) -> list[str]:
+    """The off-frame refusals: every painted hop sits inside the stage.
+
+    The hop row fits itself to the scene box in the template; this check is
+    the refusal when a hop still crosses the frame edge, naming the frame and
+    the painted span so the fix is the row fit, never a guess.
+    """
+    findings: list[str] = []
+    for index, frame in enumerate(frames):
+        chain = frame.get("chain") or {}
+        stage = chain.get("stage") or {}
+        if not stage:
+            continue
+        for node in chain.get("nodes") or []:
+            inside = (
+                node["left"] >= stage["left"] - 1
+                and node["right"] <= stage["right"] + 1
+                and node["top"] >= stage["top"] - 1
+                and node["bottom"] <= stage["bottom"] + 1
+            )
+            if not inside:
+                findings.append(
+                    f"frame {index}: a chain hop is painted outside the frame "
+                    f"({node['left']:.0f}-{node['right']:.0f}px against a stage "
+                    f"{stage['left']:.0f}-{stage['right']:.0f}px); fit the hop "
+                    "row to the scene box"
+                )
+                break
+    return findings
+
+
 def _boxes_overlap(left: dict, right: dict) -> bool:
     """True when two rectangles share more than a pixel on both axes."""
     x = min(left["right"], right["right"]) - max(left["left"], right["left"])
@@ -652,13 +734,16 @@ def audit_findings(
     cap: float,
     min_distance: int,
 ) -> list[str]:
-    """Every audit refusal in one list: variety, leaks, layout, diagram and chain."""
+    """Every audit refusal in one list: variety, leaks, text, layout, diagram
+    and chain."""
     return (
         variety_findings(spans, times, stills, cap, min_distance)
         + leak_findings(manifest, dom_texts)
+        + text_findings(manifest, dom_texts)
         + layout_findings(frames)
         + diagram_findings(frames)
         + chain_findings(manifest)
+        + chain_frame_findings(frames)
     )
 
 
@@ -792,6 +877,25 @@ AUDIT_PROBE_JS = """(t) => {
       elements: elements,
     };
   }
+  // The chain hops as painted, raw rects against the stage: a hop sliced
+  // off the frame edge refuses the sheet (the hop row fits itself in the
+  // template; this is the refusal when it still does not).
+  let chain = null;
+  const chainNodes = Array.from(document.querySelectorAll(".chain-node"));
+  if (chainNodes.length) {
+    const sr = document.getElementById("stage").getBoundingClientRect();
+    chain = {
+      stage: {
+        top: sr.top, bottom: sr.bottom, left: sr.left, right: sr.right,
+      },
+      nodes: chainNodes.map((node) => {
+        const r = node.getBoundingClientRect();
+        return {
+          top: r.top, bottom: r.bottom, left: r.left, right: r.right,
+        };
+      }),
+    };
+  }
   return {
     text: document.body.innerText,
     caption: {
@@ -800,6 +904,7 @@ AUDIT_PROBE_JS = """(t) => {
     },
     content: content,
     diagram: diagram,
+    chain: chain,
   };
 }"""
 

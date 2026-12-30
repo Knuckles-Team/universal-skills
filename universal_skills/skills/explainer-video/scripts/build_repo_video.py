@@ -54,6 +54,31 @@ CHAIN_CAP = 6
 INSTALL_HEAD_LINES = 3
 JOINABLE = ("EXISTS", "INFERRABLE")
 
+# A capture carrying any of these is a failure, never a frame: an error on
+# screen is the build refusing, not a scene painting (US-EXPLAINER-VIDEO-R031).
+ERROR_CAPTURE = re.compile(
+    r"Traceback \(most recent call last\)|"
+    r"\b(?:[A-Za-z_]+\.)?(?:ModuleNotFound|Import|Runtime|Value|Key|Attribute)Error|"
+    r"^\s*error:|^\s*ERROR:|\bFAILED\b",
+    re.MULTILINE,
+)
+
+
+def strip_markdown(text: str) -> str:
+    """The plain reading text a frame carries: markdown marks removed.
+
+    A frame paints reading text, not source: inline code backticks, emphasis
+    markers, link syntax and heading marks never reach a painted surface
+    (US-EXPLAINER-VIDEO-R034).
+    """
+    out = str(text)
+    out = out.replace("`", "")
+    out = re.sub(r"\*\*(.+?)\*\*", r"\1", out)
+    out = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"\1", out)
+    out = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", out)
+    out = re.sub(r"(?m)^#{1,6}\s+", "", out)
+    return out.strip()
+
 
 class BuildError(RuntimeError):
     """A build refusal: the scene source the findings name is the fix."""
@@ -249,18 +274,38 @@ def terminal_data(
     work_dir: Path,
     index: int,
     redact,
+    fresh: Path | None = None,
 ) -> dict:
-    """Run the declared command for real and capture its public output lines."""
+    """Run the declared command for real and capture its public output lines.
+
+    A non-install command runs its interpreter inside the fresh virtual
+    environment the install scene created when the build names one, so a
+    command importing the installed package shows its real result instead of
+    the build interpreter's failure; a capture carrying a traceback or an
+    error line refuses the build naming the scene (US-EXPLAINER-VIDEO-R031).
+    """
     argv = shlex.split(ref)
     if argv and argv[0] in ("pip", "pip3") and len(argv) > 1 and argv[1] == "install":
         lines = install_capture(argv[2:], wheelhouse, work_dir, index, sys.executable)
         return {"command": ref, "output": [redact(line) for line in lines]}
     if argv and argv[0] in ("python", "python3", "pip"):
-        argv[0] = str(venv_bin / argv[0])
+        runner = (
+            fresh / argv[0]
+            if fresh is not None and (fresh / argv[0]).exists()
+            else venv_bin / argv[0]
+        )
+        argv[0] = str(runner)
     result = subprocess.run(
         argv, capture_output=True, text=True, timeout=120, cwd=str(work_dir)
     )
     lines = (result.stdout + result.stderr).strip().splitlines()
+    for line in lines:
+        if ERROR_CAPTURE.search(line):
+            raise BuildError(
+                f"build_repo_video: the terminal scene {ref!r} captured an error "
+                f"({line.strip()[:120]}); an error never reaches a frame — fix "
+                "the command or the scene source"
+            )
     if not lines:
         lines = ["(the command printed nothing)"]
     return {"command": ref, "output": [redact(line) for line in lines[:8]]}
@@ -276,6 +321,8 @@ def resolve_scene(
     work_dir: Path,
     repo_name: str,
     install_index: int,
+    tagline: str = "",
+    fresh: Path | None = None,
 ) -> dict:
     """Resolve one declared scene ref into the data the template paints."""
     if kind == "title":
@@ -312,6 +359,7 @@ def resolve_scene(
             work_dir,
             install_index,
             narrate.redact_local_paths,
+            fresh,
         )
     if kind == "canopy":
         counts = narrate.repo_spec_counts(repo)
@@ -325,14 +373,34 @@ def resolve_scene(
             }
         }
     if kind == "endcard":
+        # The end card is a composed card: the repository name, its one-line
+        # purpose and the entry links as large text with icons (R021), never
+        # two empty boxes with the same icon.
         return {
+            "repo": repo_name,
+            "purpose": strip_markdown(tagline),
             "links": [
-                {"label": "repository", "href": f"Knuckles-Team/{repo_name}"},
+                {
+                    "label": "repository",
+                    "href": f"Knuckles-Team/{repo_name}",
+                    "icon": "github",
+                },
                 {
                     "label": "spec tree",
                     "href": f"Knuckles-Team/{repo_name}/tree/main/specs",
+                    "icon": "github",
                 },
-            ]
+                {
+                    "label": "pages",
+                    "href": f"https://knuckles-team.github.io/{repo_name}/",
+                    "icon": "pages",
+                },
+                {
+                    "label": "org",
+                    "href": "https://github.com/Knuckles-Team",
+                    "icon": "org",
+                },
+            ],
         }
     raise BuildError(f"build_repo_video: unknown scene kind {kind!r}")
 
@@ -350,43 +418,96 @@ def build_manifest(
 ) -> tuple[dict, list[str]]:
     """One beat per sentence, every declared scene resolved from the repository.
 
-    Chain beats take the qualifying chains in order; a chain beat with no
-    unused qualifying chain is dropped and repainted as its own sentence.
-    Returns the manifest and the refs of the dropped chain scenes.
+    The committed scene source (`docs/video/scene.json`) supplies the palette
+    and the optional tagline the manifest carries (R033), so the brand the
+    repository commits is the brand that renders. A chain beat paints the
+    catalogue chain its sentence declares when that chain qualifies (R035);
+    only a declared chain that does not qualify falls back to the longest
+    qualifying chain, and a chain beat with no unused qualifying chain is
+    dropped and repainted as its own sentence. Returns the manifest and the
+    refs of the dropped chain scenes.
     """
+    scene_file = repo / "docs" / "video" / "scene.json"
+    scene_source: dict = {}
+    if scene_file.is_file():
+        scene_source = json.loads(scene_file.read_text(encoding="utf-8"))
+    tagline = strip_markdown(
+        str(scene_source.get("tagline") or "") or narrate.repo_readme_lead(repo)
+    )
     manifest = {
         "title": script["topic"],
-        "tagline": narrate.repo_readme_lead(repo),
+        "tagline": tagline,
         "tokens": tokens,
+        "palette": scene_source.get("palette") or None,
         "repo": repo_name,
         "duration": round(beats["duration"] + 1.0, 4),
         "beats": [],
     }
     chains = select_chains(catalogue, repo_name) if catalogue else []
-    chain_index = 0
+    declared = {
+        chain["question"]: chain
+        for chain in (parse_catalogue(catalogue) if catalogue else [])
+        if chain_window_ok(chain, repo_name)
+    }
+    chain_queue = list(chains)
     install_index = 0
+    last_install = 0
     dropped: list[str] = []
+    substituted: list[dict] = []
     for beat in beats["sentences"]:
         scene = beat["scene"]
         kind = scene["kind"]
         entry = dict(beat)
         if kind == "chain":
-            if chain_index < len(chains):
-                data = chains[chain_index]
-                chain_index += 1
-            else:
-                dropped.append(str(scene.get("ref") or ""))
+            ref = str(scene.get("ref") or "")
+            declared_id = ref.split(":", 1)[1] if ref.startswith("catalogue:") else ""
+            chosen = declared.pop(declared_id, None) if declared_id else None
+            if chosen is not None:
+                # A painted declared chain leaves the queue: successive chain
+                # scenes never paint the same chain twice.
+                chain_queue = [
+                    item for item in chain_queue
+                    if item["question"] != chosen["question"]
+                ]
+            if chosen is None and chain_queue:
+                chosen = chain_queue.pop(0)
+                if declared_id:
+                    substituted.append(
+                        {"declared": declared_id, "painted": chosen["question"]}
+                    )
+            if chosen is None:
+                dropped.append(ref)
                 kind = "quote"
                 data = {"text": beat.get("text") or ""}
+            else:
+                data = {
+                    "question": chosen["question"],
+                    "title": chosen["title"],
+                    "hops": chosen["hops"][:CHAIN_CAP],
+                }
         else:
             if kind == "terminal":
-                install_index += 1
-            data = resolve_scene(
-                kind, scene["ref"], beat, repo, narrate, wheelhouse, work_dir,
-                repo_name, install_index,
-            )
+                is_install = scene["ref"].startswith(("pip install", "pip3 install"))
+                if is_install:
+                    install_index += 1
+                    last_install = install_index
+                data = resolve_scene(
+                    kind, scene["ref"], beat, repo, narrate, wheelhouse, work_dir,
+                    repo_name, install_index, tagline,
+                    fresh=(
+                        None
+                        if is_install or not last_install
+                        else work_dir / f"fresh-env-{last_install:02d}"
+                    ),
+                )
+            else:
+                data = resolve_scene(
+                    kind, scene["ref"], beat, repo, narrate, wheelhouse, work_dir,
+                    repo_name, install_index, tagline,
+                )
         entry["scene"] = {"kind": kind, "data": data}
         manifest["beats"].append(entry)
+    manifest["chain_substitutions"] = substituted
     return manifest, dropped
 
 
@@ -616,6 +737,7 @@ def main(argv: list[str] | None = None) -> int:
         if beat["scene"]["kind"] == "chain"
     ]
     timings["dropped_chain_scenes"] = dropped
+    timings["chain_substitutions"] = manifest.get("chain_substitutions") or []
     final = out / "final.mp4"
     timings["video_bytes"] = final.stat().st_size
     timings["kinds"] = sorted({beat["scene"]["kind"] for beat in manifest["beats"]})

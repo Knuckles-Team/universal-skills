@@ -220,10 +220,16 @@ def load_beats_duration(beats_path: Path) -> float:
         raise MixError(f"the beat table is unreadable: {beats_path}: {exc}") from exc
 
 
-def mix_with_ffmpeg(vo: Path, bed: Path, out: Path, filter_chain: str, bed_gain_db: float) -> None:
+def mix_with_ffmpeg(
+    vo: Path, bed: Path, out: Path, filter_chain: str, bed_gain_db: float,
+    target_lufs: float = -16.0,
+) -> None:
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         raise MixError("ffmpeg is missing; install it and rerun")
+    # The master lands at a delivery loudness, not at whatever the sum of the
+    # stages measures: a mix at -22 LUFS reads as dead quiet to a viewer, so
+    # the chain normalizes to the target with a true-peak bound (R036).
     command = [
         ffmpeg, "-y", "-v", "error",
         "-i", str(vo),
@@ -231,7 +237,8 @@ def mix_with_ffmpeg(vo: Path, bed: Path, out: Path, filter_chain: str, bed_gain_
         "-filter_complex",
         f"[0:a]{filter_chain}[vo];[1:a]volume={bed_gain_db:.1f}dB[bed];"
         "[vo][bed]amix=inputs=2:duration=first:normalize=0,"
-        "alimiter=limit=0.97:level=false[out]",
+        f"alimiter=limit=0.97:level=false,loudnorm=I={target_lufs:.1f}"
+        ":TP=-1.5:LRA=11[out]",
         "-map", "[out]",
         "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(out),
     ]
@@ -260,13 +267,18 @@ def run(args: argparse.Namespace) -> int:
     bed_gain = float(args.bed_gain)
     if not isinstance(bed_gain, (int, float)) or isinstance(bed_gain, bool) or not -30.0 <= bed_gain <= 0.0:
         raise MixError(f"--bed-gain={bed_gain} is out of range -30..0 dB")
+    target_lufs = float(args.target_lufs)
+    if not isinstance(target_lufs, (int, float)) or isinstance(target_lufs, bool) or not -32.0 <= target_lufs <= -6.0:
+        raise MixError(
+            f"--target-lufs={target_lufs} is out of range -32..-6 LUFS"
+        )
     samples = synth_bed(duration, args.seed, float(args.bpm), checked_events, bed_samples_rate)
     out_dir = Path(args.out)
     out_dir.parent.mkdir(parents=True, exist_ok=True)
     bed_path = out_dir.parent / "bed.wav"
     write_bed_wav(bed_path, samples, bed_samples_rate)
     chain = pace_filter(float(args.vo_gain), float(args.cut), float(args.presence))
-    mix_with_ffmpeg(vo, bed_path, out_dir, chain, bed_gain)
+    mix_with_ffmpeg(vo, bed_path, out_dir, chain, bed_gain, target_lufs)
     print(f"bed -> {bed_path}", file=sys.stderr)
     print(f"mix -> {out_dir}", file=sys.stderr)
     return 0
@@ -285,6 +297,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sample-rate", type=int, default=48000, help="8000-96000")
     parser.add_argument("--vo-gain", type=float, default=0.0, help="-24..24 dB")
     parser.add_argument("--bed-gain", type=float, default=-14.0, help="-30..0 dB")
+    parser.add_argument("--target-lufs", type=float, default=-16.0,
+                        help="delivery loudness the mix normalizes to, -32..-6 LUFS")
     parser.add_argument("--cut", type=float, default=90.0, help="rumble cut 40-400 Hz")
     parser.add_argument("--presence", type=float, default=3200.0,
                         help="presence lift 500-12000 Hz")

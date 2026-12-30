@@ -40,10 +40,10 @@
 - [ ] T038 US-EXPLAINER-VIDEO-R028 Ship the build driver with its claim gate and bind `test_build_driver_gates_claims_and_records_measurements`.
 - [ ] T039 US-EXPLAINER-VIDEO-R029 Resolve the installed engine class in the local seam and bind `test_local_engine_seam_resolves_the_installed_class`.
 - [ ] T040 US-EXPLAINER-VIDEO-R030 Grade the eval on the cut rule and the chain rule and bind `test_repository_eval_grades_cut_and_chain`.
-- [ ] T041 US-EXPLAINER-VIDEO-R031 Run a non-install terminal command in the fresh environment and refuse an error capture, and bind `test_terminal_command_runs_in_the_fresh_env_and_refuses_errors`.
-- [ ] T042 US-EXPLAINER-VIDEO-R032 Fit the chain row to the scene box and refuse a painted-out node at the audit, and bind `test_chain_row_fits_the_frame_and_the_audit_refuses_a_cut`.
-- [ ] T043 US-EXPLAINER-VIDEO-R033 Bind the committed scene palette and tagline into the render, and bind `test_committed_palette_binds_into_the_render`.
-- [ ] T044 US-EXPLAINER-VIDEO-R034 Strip markdown from derived frame text and refuse markdown or error strings at the audit, and bind `test_markdown_and_error_text_refuses_the_sheet`.
-- [ ] T045 US-EXPLAINER-VIDEO-R035 Honor a declared chain ref that qualifies, and bind `test_a_declared_chain_ref_paints_its_own_chain`.
-- [ ] T046 US-EXPLAINER-VIDEO-R036 Normalize the mix to the delivery loudness, and bind `test_the_mix_normalizes_to_the_delivery_loudness`.
-- [ ] T047 US-EXPLAINER-VIDEO-R021 Paint the end card's purpose and icon links from the build driver, and bind the existing `test_endcard_designs_its_links`.
+- [x] T041 US-EXPLAINER-VIDEO-R031 Run a non-install terminal command in the fresh environment and refuse an error capture, and bind `test_terminal_command_runs_in_the_fresh_env_and_refuses_errors`.
+- [x] T042 US-EXPLAINER-VIDEO-R032 Fit the chain row to the scene box and refuse a painted-out node at the audit, and bind `test_chain_row_fits_the_frame_and_the_audit_refuses_a_cut`.
+- [x] T043 US-EXPLAINER-VIDEO-R033 Bind the committed scene palette and tagline into the render, and bind `test_committed_palette_binds_into_the_render`.
+- [x] T044 US-EXPLAINER-VIDEO-R034 Strip markdown from derived frame text and refuse markdown or error strings at the audit, and bind `test_markdown_and_error_text_refuses_the_sheet`.
+- [x] T045 US-EXPLAINER-VIDEO-R035 Honor a declared chain ref that qualifies, and bind `test_a_declared_chain_ref_paints_its_own_chain`.
+- [x] T046 US-EXPLAINER-VIDEO-R036 Normalize the mix to the delivery loudness, and bind `test_the_mix_normalizes_to_the_delivery_loudness`.
+- [x] T047 US-EXPLAINER-VIDEO-R021 Paint the end card's purpose and icon links from the build driver, and bind the existing `test_endcard_designs_its_links`.

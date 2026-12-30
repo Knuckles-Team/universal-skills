@@ -12,12 +12,15 @@ import hashlib
 import importlib.util
 import io
 import json
+import math
 import re
+import subprocess
 import sys
 import tomllib
 import urllib.parse
 import wave
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -1596,3 +1599,239 @@ def test_repository_eval_grades_cut_and_chain() -> None:
     source = (SCRIPTS / "render_video.py").read_text(encoding="utf-8")
     assert '"diagram_cut_check"' in source
     assert '"chain_check"' in source
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R031")
+def test_terminal_command_runs_in_the_fresh_env_and_refuses_errors(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """T-041: a non-install command runs where the package is installed.
+
+    With a fresh environment the build names, the command's interpreter is
+    the fresh one, so a command importing the installed package shows its
+    real result; a capture carrying a traceback refuses the build instead
+    of painting an error.
+    """
+    driver = _load_module("build_repo_video")
+    calls: list[list[str]] = []
+
+    class Ok:
+        returncode = 0
+        stdout = "server binary at /opt/medulla/server\n"
+        stderr = ""
+
+    def fake_run(command, capture_output=True, text=True, timeout=None, cwd=None):
+        calls.append(list(command))
+        return Ok()
+
+    monkeypatch.setattr(driver.subprocess, "run", fake_run)
+    work = tmp_path
+    wheel = work / "wheelhouse"
+    wheel.mkdir()
+    fresh = work / "fresh-env-01"
+    fresh.mkdir()
+    fake_python = fresh / "python"
+    fake_python.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    fake_python.chmod(0o755)
+    data = driver.terminal_data(
+        "python -c \"print(1)\"", Path(sys.executable).parent, wheel, work, 1,
+        lambda text: text, fresh,
+    )
+    assert calls[0][0] == str(fake_python)
+    assert data["output"] == ["server binary at /opt/medulla/server"]
+    # Without a fresh environment the build interpreter is the fallback.
+    calls.clear()
+    driver.terminal_data(
+        "python -c \"print(1)\"", Path(sys.executable).parent, wheel, work, 1,
+        lambda text: text, None,
+    )
+    assert calls[0][0] == str(Path(sys.executable).parent / "python")
+
+    class Bad:
+        returncode = 0
+        stdout = "Traceback (most recent call last):\n  File \"<string>\", line 1\nModuleNotFoundError: No module named 'medulla'\n"
+        stderr = ""
+
+    monkeypatch.setattr(driver.subprocess, "run", lambda *a, **k: Bad())
+    with pytest.raises(driver.BuildError) as raised:
+        driver.terminal_data(
+            "python -c \"import medulla\"", Path(sys.executable).parent, wheel,
+            work, 1, lambda text: text, fresh,
+        )
+    assert "traceback" in str(raised.value).lower() or "error" in str(raised.value).lower()
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R032")
+def test_chain_row_fits_the_frame_and_the_audit_refuses_a_cut() -> None:
+    """T-042: the hop row fits the scene box and the audit refuses a cut."""
+    driver = _load_module("render_video")
+    template = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
+    assert "row.style.width = need" in template
+    assert "transformOrigin" in template
+    assert ".chain-node" in driver.AUDIT_PROBE_JS
+    stage = {"top": 0, "bottom": 1080, "left": 0, "right": 1920}
+    clean = [{"chain": {"stage": stage, "nodes": [
+        {"top": 100, "bottom": 200, "left": 120, "right": 400},
+    ]}}]
+    assert driver.chain_frame_findings(clean) == []
+    cut = [{"chain": {"stage": stage, "nodes": [
+        {"top": 100, "bottom": 200, "left": 1700, "right": 2100},
+    ]}}]
+    findings = driver.chain_frame_findings(cut)
+    assert findings
+    assert "outside the frame" in findings[0]
+    # A frame without a chain scene is not judged.
+    assert driver.chain_frame_findings([{"chain": None}]) == []
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R033")
+def test_committed_palette_binds_into_the_render(tmp_path: Path) -> None:
+    """T-043: the committed scene palette paints the video."""
+    driver = _load_module("build_repo_video")
+    repo = _fixture_repo(tmp_path)
+    (repo / "docs" / "video").mkdir(parents=True)
+    (repo / "docs" / "video" / "scene.json").write_text(
+        json.dumps({
+            "title": "Demo",
+            "palette": {"bg1": "#0b1026", "bg2": "#1b2a6b", "accent": "#ffd166",
+                        "subject": "#ff9f43", "text": "#f5f7ff"},
+            "tagline": "The `demo-engine` distribution **provides** Demo.",
+        }),
+        encoding="utf-8",
+    )
+    beats = {"duration": 4.0, "sentences": [
+        {"start": 0.0, "end": 4.0, "text": "One line.", "beat": "hook",
+         "scene": {"kind": "title", "ref": "repo"}},
+    ]}
+    narrate = _load_module("narrate")
+    manifest, _ = driver.build_manifest(
+        repo, {"topic": "Demo"}, beats, narrate, {}, None,
+        tmp_path / "wh", tmp_path, "demo",
+    )
+    assert manifest["palette"]["bg1"] == "#0b1026"
+    assert manifest["tagline"] == "The demo-engine distribution provides Demo."
+    template = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
+    assert "manifest.palette" in template
+    assert "color-mix" in template
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R034")
+def test_markdown_and_error_text_refuses_the_sheet() -> None:
+    """T-044: markdown artifacts and error strings refuse the sheet."""
+    render = _load_module("render_video")
+    driver = _load_module("build_repo_video")
+    assert driver.strip_markdown(
+        "The `medulla` distribution **provides** Medulla; [docs](https://x/y) here."
+    ) == "The medulla distribution provides Medulla; docs here."
+    manifest = {
+        "title": "Medulla",
+        "tagline": "The `medulla` distribution provides Medulla.",
+        "beats": [
+            {"scene": {"kind": "quote", "data": {"text": "clean line"}}},
+            {"scene": {"kind": "terminal", "data": {
+                "command": "python -c", "output": [
+                    "Traceback (most recent call last):",
+                    "ModuleNotFoundError: No module named 'medulla'",
+                ]}}},
+            {"scene": {"kind": "code", "data": {"lines": ["`quoted` in code"]}}},
+        ],
+    }
+    findings = render.text_findings(manifest, ["frame text with a traceback:\nModuleNotFoundError: x"])
+    assert any("inline-code" in finding for finding in findings)
+    assert any("traceback" in finding for finding in findings)
+    assert any("exception" in finding for finding in findings)
+    # A code scene keeps its source: no markdown refusal for its lines, but
+    # an error it carries still refuses.
+    code_only = {
+        "title": "T", "tagline": "t",
+        "beats": [{"scene": {"kind": "code", "data": {"lines": ["`x`", "**y**"]}}}],
+    }
+    code_findings = render.text_findings(code_only, [])
+    assert code_findings == []
+    assert render.text_findings({"title": "T", "tagline": "t", "beats": []}, []) == []
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R035")
+def test_a_declared_chain_ref_paints_its_own_chain(tmp_path: Path) -> None:
+    """T-045: a qualifying declared chain is never replaced by a longer one."""
+    driver = _load_module("build_repo_video")
+    catalogue = _fixture_chains(tmp_path)
+    beats = {"duration": 8.0, "sentences": [
+        {"start": 0.0, "end": 4.0, "text": "One.", "beat": "connect",
+         "scene": {"kind": "chain", "ref": "catalogue:UC-Q5"}},
+        {"start": 4.0, "end": 8.0, "text": "Two.", "beat": "connect",
+         "scene": {"kind": "chain", "ref": "catalogue:UC-Q1"}},
+    ]}
+    narrate = SimpleNamespace(
+        repo_readme_lead=lambda path: "Demo engine.",
+        repo_spec_counts=lambda path: {"families": [], "total_rows": 0},
+        redact_local_paths=lambda text: text,
+        video_claim_findings=lambda path, manifest: [],
+    )
+    manifest, dropped = driver.build_manifest(
+        _fixture_repo(tmp_path), {"topic": "Demo"}, beats, narrate, {},
+        catalogue, tmp_path / "wh", tmp_path, "demo",
+    )
+    assert manifest["beats"][0]["scene"]["data"]["question"] == "UC-Q5"
+    # UC-Q1 carries a missing join, so it does not qualify: the fallback
+    # paints the longest remaining qualifying chain and names the swap.
+    assert manifest["beats"][1]["scene"]["data"]["question"] == "UC-Q2"
+    assert manifest["chain_substitutions"] == [
+        {"declared": "UC-Q1", "painted": "UC-Q2"}
+    ]
+    assert dropped == []
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R036")
+def test_the_mix_normalizes_to_the_delivery_loudness(tmp_path: Path) -> None:
+    """T-046: the master lands at a delivery loudness, not dead quiet."""
+    mixer = _load_module("mix_audio")
+    vo = tmp_path / "vo.wav"
+    rate = 24000
+    with wave.open(str(vo), "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(rate)
+        frames = bytearray()
+        for index in range(rate * 3):
+            tone = math.sin(2.0 * math.pi * 220.0 * index / rate)
+            frames += int(tone * 9000).to_bytes(2, "little", signed=True)
+        handle.writeframes(bytes(frames))
+    beats_path = tmp_path / "beats.json"
+    beats_path.write_text(
+        json.dumps({"duration": 3.0, "sentences": [
+            {"start": 0.0, "end": 3.0, "text": "One line."}
+        ]}),
+        encoding="utf-8",
+    )
+    out = tmp_path / "mix.wav"
+    assert mixer.main(["--vo", str(vo), "--beats", str(beats_path),
+                       "--out", str(out)]) == 0
+    measured = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", str(out), "-af", "ebur128", "-f",
+         "null", "-"],
+        capture_output=True, text=True,
+    )
+    tail = measured.stderr.split("Integrated loudness:")[-1]
+    loudness = float(tail.split()[1])
+    assert -19.0 <= loudness <= -13.0
+    # An out-of-range target refuses by name.
+    assert mixer.main(["--vo", str(vo), "--beats", str(beats_path),
+                       "--out", str(out), "--target-lufs", "0"]) == 1
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R021")
+def test_the_driver_composes_the_endcard(tmp_path: Path) -> None:
+    """T-047: the end card carries purpose and distinct icon links."""
+    driver = _load_module("build_repo_video")
+    narrate = _load_module("narrate")
+    data = driver.resolve_scene(
+        "endcard", "links", {"text": "closing"}, _fixture_repo(tmp_path),
+        narrate, tmp_path / "wh", tmp_path, "demo", 0,
+        tagline="Demo engine is a small example engine.",
+    )
+    assert data["repo"] == "demo"
+    assert data["purpose"] == "Demo engine is a small example engine."
+    icons = {link["icon"] for link in data["links"]}
+    assert {"github", "pages", "org"} <= icons
+    assert len(data["links"]) == 4

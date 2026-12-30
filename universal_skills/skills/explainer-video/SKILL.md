@@ -188,6 +188,26 @@ The audit gate carries three more rules, each refusing by name:
   "Successfully installed" line — the version actually published — with
   every host path run masked, so the frame shows a real install instead of
   an already-satisfied line from the build environment.
+- **Terminal scenes run where the package is installed.** A non-install
+  terminal command runs its interpreter inside the fresh environment the
+  install scene created, never the build interpreter, and a capture
+  carrying a traceback or an error line refuses the build
+  (`TERMINAL_ERROR_CAPTURE`), so an error can never reach a frame.
+- **The hop row fits the frame.** The chain scene scales its hop row to the
+  scene box and the audit refuses any frame whose chain nodes cross the
+  frame edge (`CHAIN_OFF_FRAME`).
+- **The committed palette paints the video.** The build reads the
+  repository's `docs/video/scene.json`: its palette and optional tagline
+  ride the manifest and the template paints the background, text and accent
+  surfaces from them, so the brand a repository commits is the brand that
+  renders; without a committed palette the design tokens paint the frame.
+- **Reading text stays clean.** Derived frame text (tagline, card
+  description, end-card purpose) is stripped of markdown, and the audit
+  refuses markdown artifacts and error strings in scene and frame text
+  (`MARKDOWN_ON_SCREEN`, `ERROR_ON_SCREEN`); a code scene keeps its source.
+- **The mix lands at a delivery loudness.** The mixer normalizes to
+  `--target-lufs` (default -16 LUFS, true-peak bounded) so the master does
+  not ship at a level viewers hear as dead quiet.
 
 Worked example: a scaffolded repository script holds a title, diagram,
 stat, chain, terminal and endcard sentence; the build fills the manifest
