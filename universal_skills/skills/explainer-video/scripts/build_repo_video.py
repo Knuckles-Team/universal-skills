@@ -73,6 +73,86 @@ class BuildError(RuntimeError):
     """A build refusal: the scene source the findings name is the fix."""
 
 
+# The per-block ceiling (US-EXPLAINER-VIDEO-R052): a painted block carries
+# keywords and short phrases, never prose. The audit measures the same
+# ceiling on the rendered frames (render_video.py).
+BLOCK_WORD_CAP = 24
+
+# A sentence end: terminal punctuation followed by a break or the end. A
+# block reading with several of them is a paragraph, never a keyword card.
+SENTENCE_END = re.compile(r"[.!?](?:\s|$)")
+
+
+def sentence_count(text: str) -> int:
+    """How many sentences a painted block reads as: a wall tells by its ends."""
+    return len(SENTENCE_END.findall(str(text)))
+
+
+def cap_block_text(text: str, ceiling: int = BLOCK_WORD_CAP) -> str:
+    """The reading text a frame block may carry: the first sentence, capped.
+
+    Derived prose — a README lead, a tagline — never reaches the screen as
+    a paragraph: the cap keeps the first sentence and trims it to the
+    per-block ceiling at a word boundary (US-EXPLAINER-VIDEO-R052).
+    """
+    out = " ".join(str(text).split())
+    if not out:
+        return out
+    first = re.split(r"(?<=[.!?])\s+", out)[0]
+    words = first.split()
+    if len(words) > ceiling:
+        first = " ".join(words[:ceiling])
+    return first
+
+
+# The keys whose value is a file's own content, never a painted keyword.
+_SVG_CONTENT_KEYS = frozenset({"svg", "detail"})
+
+
+def scene_text_blocks(data: object) -> list[str]:
+    """Every string a scene paints, one per painted block."""
+    blocks: list[str] = []
+    if isinstance(data, dict):
+        for key, value in data.items():
+            if key in _SVG_CONTENT_KEYS:
+                continue
+            blocks += scene_text_blocks(value)
+    elif isinstance(data, list):
+        for value in data:
+            blocks += scene_text_blocks(value)
+    elif isinstance(data, str) and data.strip():
+        blocks.append(data.strip())
+    return blocks
+
+
+def block_text_findings(manifest: dict) -> list[str]:
+    """The build-side walls (R052): a painted block carries keywords, not prose.
+
+    Every string a scene paints is measured against the per-block ceiling;
+    a block that runs past the ceiling or reads as a paragraph refuses the
+    build naming the scene, so full sentences live in the narration while
+    the screen shows the skeleton.
+    """
+    findings: list[str] = []
+    for index, beat in enumerate(manifest.get("beats") or []):
+        scene = beat.get("scene") or {}
+        kind = scene.get("kind")
+        for block in scene_text_blocks(scene.get("data")):
+            words = len(block.split())
+            sentences = sentence_count(block)
+            if words > BLOCK_WORD_CAP or (sentences > 1 and words >= 10):
+                detail = (
+                    f" across {sentences} sentences" if sentences > 1 else ""
+                )
+                findings.append(
+                    f"scene {index} ({kind}): TEXT_WALL — the block "
+                    f"{block[:60]!r} carries {words} words{detail}; the "
+                    f"ceiling is {BLOCK_WORD_CAP} words — keep the screen to "
+                    "keywords and phrases, the narration to sentences"
+                )
+    return findings
+
+
 def run_step(name: str, command: list[str], timings: dict, env: dict | None = None) -> None:
     print(f"== {name}: {' '.join(command[:4])} ...", file=sys.stderr)
     started = time.monotonic()
@@ -362,6 +442,21 @@ def resolve_scene(
         stats += [{"label": item["family"], "value": item["rows"]} for item in top]
         return {"stats": stats}
     if kind == "terminal":
+        # R052: a terminal scene carries its install command and nothing
+        # else — an import or a REPL excerpt is code on screen, refused.
+        argv = shlex.split(ref)
+        is_install = (
+            bool(argv)
+            and argv[0] in ("pip", "pip3")
+            and len(argv) > 1
+            and argv[1] == "install"
+        )
+        if not is_install:
+            raise BuildError(
+                f"build_repo_video: the terminal scene {ref!r} is TEXT_WALL — "
+                "a terminal scene carries only its install command, never an "
+                "import or a REPL excerpt; the film ends with pip install"
+            )
         return terminal_data(
             ref,
             Path(sys.executable).parent,
@@ -378,7 +473,9 @@ def resolve_scene(
                 "repo": repo_name,
                 # A card paints reading text: the markdown marks never
                 # reach the painted surface (R034).
-                "description": strip_markdown(narrate.repo_readme_lead(repo)),
+                "description": cap_block_text(
+                    strip_markdown(narrate.repo_readme_lead(repo))
+                ),
                 "families": sorted(
                     counts["families"], key=lambda item: item["rows"], reverse=True
                 )[:4],
@@ -390,7 +487,7 @@ def resolve_scene(
         # two empty boxes with the same icon.
         return {
             "repo": repo_name,
-            "purpose": strip_markdown(tagline),
+            "purpose": cap_block_text(strip_markdown(tagline)),
             "links": [
                 {
                     "label": "repository",
@@ -522,6 +619,9 @@ def build_manifest(
     reused = visual_reuse_findings(manifest)
     if reused:
         raise BuildError("build_repo_video: " + "; ".join(reused))
+    walled = block_text_findings(manifest)
+    if walled:
+        raise BuildError("build_repo_video: " + "; ".join(walled))
     manifest["chain_substitutions"] = substituted
     return manifest, dropped
 

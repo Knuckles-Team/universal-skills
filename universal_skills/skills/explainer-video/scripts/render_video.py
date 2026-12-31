@@ -134,6 +134,13 @@ ERROR_TEXT_RULES: list[tuple[str, "re.Pattern[str]"]] = [
     ("error-line", re.compile(r"(?mi)^\s*error:")),
 ]
 
+# On-screen text density (US-EXPLAINER-VIDEO-R052): the screen carries
+# keywords and short phrases, never prose. build_repo_video.py caps the
+# derived text at the same per-block ceiling before the manifest assembles.
+BLOCK_WORD_CAP = 24
+SCENE_WORD_CAP = 160
+TEXT_SENTENCE_END = re.compile(r"[.!?](?:\s|$)")
+
 
 class RenderError(RuntimeError):
     """A refusal with a recovery hint for the person running the CLI."""
@@ -698,6 +705,45 @@ def overflow_findings(frames: list[dict]) -> list[str]:
     return findings
 
 
+def text_density_findings(frames: list[dict]) -> list[str]:
+    """The density refusals (R052): the screen carries keywords, never a wall.
+
+    Each finding names the frame and the block whose words run past the
+    per-block ceiling, the block that reads as a paragraph, or the frame
+    whose scene text runs past the scene ceiling, so full sentences live in
+    the narration and captions while the screen shows the skeleton.
+    """
+    findings: list[str] = []
+    for frame_index, frame in enumerate(frames):
+        blocks = frame.get("density") or []
+        total = 0
+        for block in blocks:
+            words = int(block.get("words") or 0)
+            total += words
+            text = str(block.get("text") or "")
+            if words > BLOCK_WORD_CAP:
+                findings.append(
+                    f"rendered frame {frame_index}: TEXT_WALL — "
+                    f"{block.get('desc')} paints {text!r} carrying {words} "
+                    f"words past the {BLOCK_WORD_CAP}-word ceiling; keep the "
+                    "block to keywords and phrases"
+                )
+            elif words >= 10 and len(TEXT_SENTENCE_END.findall(text)) > 1:
+                findings.append(
+                    f"rendered frame {frame_index}: TEXT_WALL — "
+                    f"{block.get('desc')} paints {text!r} reading as a "
+                    "paragraph; full sentences live in the narration, the "
+                    "screen shows the skeleton"
+                )
+        if total > SCENE_WORD_CAP:
+            findings.append(
+                f"rendered frame {frame_index}: TEXT_WALL — the scene paints "
+                f"{total} words past the {SCENE_WORD_CAP}-word scene ceiling; "
+                "cut the busiest block or move it to the narration"
+            )
+    return findings
+
+
 def leak_findings(manifest: dict, dom_texts: list[str]) -> list[str]:
     """The leak refusals: host roots, home dirs, private names in scene text.
 
@@ -949,6 +995,7 @@ def audit_findings(
         + text_findings(manifest, dom_texts)
         + contrast_findings(frames)
         + overflow_findings(frames)
+        + text_density_findings(frames)
         + layout_findings(frames)
         + diagram_findings(frames)
         + chain_findings(manifest)
@@ -1298,6 +1345,38 @@ AUDIT_PROBE_JS = r"""(t) => {
       }
     }
   }
+  // R052: on-screen text density. Each painted block counts the words it
+  // carries as its own text nodes — an HTML block by its direct text, an
+  // SVG string by its content — so the ceiling measures the skeleton the
+  // screen carries, not the containers that wrap it. Hidden blocks do not
+  // count: a deep-dive at rest paints nothing.
+  const density = [];
+  const sceneRoot = document.getElementById("scene");
+  if (sceneRoot) {
+    const ownText = (node) => {
+      let text = "";
+      Array.from(node.childNodes).forEach((child) => {
+        if (child.nodeType === 3) text += " " + String(child.textContent ?? "");
+      });
+      return text.trim().replace(/\s+/g, " ");
+    };
+    sceneRoot.querySelectorAll("*").forEach((node) => {
+      const tag = node.tagName.toLowerCase();
+      if (tag === "title" || tag === "desc" || tag === "metadata"
+          || tag === "style" || tag === "script") return;
+      const style = getComputedStyle(node);
+      if (style.visibility === "hidden" || style.display === "none"
+          || parseFloat(style.opacity) <= 0.05) return;
+      const text = ownText(node);
+      if (!text) return;
+      const className = node.getAttribute("class") || "";
+      density.push({
+        desc: tag + (className ? "." + className.split(" ")[0] : ""),
+        words: text.split(" ").length,
+        text: text.slice(0, 80),
+      });
+    });
+  }
   return {
     text: document.body.innerText,
     caption: {
@@ -1309,6 +1388,7 @@ AUDIT_PROBE_JS = r"""(t) => {
     chain: chain,
     contrast: contrast,
     overflow: overflow,
+    density: density,
   };
 }"""
 

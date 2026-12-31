@@ -2538,3 +2538,114 @@ def test_the_scene_zooms_into_a_detail_sheet_and_back(tmp_path: Path) -> None:
     # The audit measures every painted string in the scene — the deep-dive
     # sheet included — so both levels are gated by the same refusals.
     assert '#scene svg text' in render.AUDIT_PROBE_JS
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R052")
+def test_the_build_refuses_a_wall_of_on_screen_text(tmp_path: Path, monkeypatch) -> None:
+    """T-060: the screen carries keywords and short phrases, never a wall."""
+    driver = _load_module("build_repo_video")
+    render = _load_module("render_video")
+    # Derived prose caps to its first sentence; a long single sentence caps
+    # at the word boundary.
+    prose = (
+        "Medulla is a knowledge engine for agents. It provides spec families "
+        "behind one planner. It reasons over graphs and remembers."
+    )
+    assert driver.cap_block_text(prose) == (
+        "Medulla is a knowledge engine for agents."
+    )
+    long_run = " ".join(["word"] * 40)
+    assert len(driver.cap_block_text(long_run).split()) == driver.BLOCK_WORD_CAP
+    # The build-side scan names the scene and the block past the ceiling.
+    wall_text = " ".join(["the engine holds every fact"] * 5 + ["the fleet could ask of it"])
+    wall_manifest = {
+        "beats": [
+            {
+                "scene": {
+                    "kind": "quote",
+                    "data": {"text": wall_text},
+                }
+            },
+            {
+                "scene": {
+                    "kind": "stat",
+                    "data": {"stats": [{"label": "spec rows", "value": 6274}]},
+                }
+            },
+        ]
+    }
+    findings = driver.block_text_findings(wall_manifest)
+    assert findings
+    assert "TEXT_WALL" in findings[0]
+    assert "scene 0 (quote)" in findings[0]
+    # A manifest of keyword blocks passes.
+    clean_manifest = {
+        "beats": [wall_manifest["beats"][1]],
+    }
+    assert driver.block_text_findings(clean_manifest) == []
+    # The SVG file content never counts as a painted block.
+    assert driver.scene_text_blocks(
+        {"svg": "<svg>" + "word " * 500 + "</svg>", "labels": ["docs/a.svg"]}
+    ) == ["docs/a.svg"]
+    # A terminal scene carries only its install command: an import or a
+    # REPL excerpt refuses the build; the install passes through.
+    narrate = SimpleNamespace(redact_local_paths=lambda text: text)
+    beat = {"text": "x", "scene": {"kind": "terminal", "ref": "python -c import"}}
+    with pytest.raises(driver.BuildError, match="TEXT_WALL"):
+        driver.resolve_scene(
+            "terminal", "python -c \"import medulla\"", beat, tmp_path,
+            narrate, tmp_path / "wh", tmp_path, "demo", 0,
+        )
+    monkeypatch.setattr(
+        driver, "terminal_data", lambda *a, **k: {"command": "pip install demo"}
+    )
+    install_beat = {
+        "text": "x",
+        "scene": {"kind": "terminal", "ref": "pip install demo"},
+    }
+    data = driver.resolve_scene(
+        "terminal", "pip install demo", install_beat, tmp_path,
+        narrate, tmp_path / "wh", tmp_path, "demo", 0,
+    )
+    assert data == {"command": "pip install demo"}
+    # The audit measures the rendered density: a block past the ceiling, a
+    # block reading as a paragraph and a scene past the ceiling refuse; a
+    # keyword frame passes.
+    wide = [{"density": [{"desc": "div.note", "words": 30, "text": "w " * 30}]}]
+    assert render.text_density_findings(wide)
+    paragraph = [
+        {
+            "density": [
+                {
+                    "desc": "div.lead",
+                    "words": 14,
+                    "text": "One reads as a paragraph. Two reads the same way.",
+                }
+            ]
+        }
+    ]
+    assert any("paragraph" in finding for finding in render.text_density_findings(paragraph))
+    scene_over = [
+        {
+            "density": [
+                {"desc": "text.label", "words": 8, "text": "eight words here"}
+                for _ in range(25)
+            ]
+        }
+    ]
+    assert any("scene ceiling" in finding for finding in render.text_density_findings(scene_over))
+    assert render.text_density_findings(
+        [{"density": [{"desc": "text.label", "words": 3, "text": "Graph database"}]}]
+    ) == []
+    # The probe measures the density of every painted block, and the audit
+    # wiring carries the scan into the refusal list.
+    assert "density" in render.AUDIT_PROBE_JS
+    wired_frame = {
+        "caption": {"top": 876, "bottom": 1016, "left": 100, "right": 1800},
+        "content": [],
+        "density": [{"desc": "div.note", "words": 30, "text": "w " * 30}],
+    }
+    wired = render.audit_findings(
+        {"beats": []}, [], [], [], [], [wired_frame], 12.0, 10,
+    )
+    assert any("TEXT_WALL" in finding for finding in wired)
