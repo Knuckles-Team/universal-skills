@@ -321,11 +321,9 @@ def resolve_scene(
     if kind == "diagram":
         svg_path = repo / ref
         svg_text = svg_path.read_text(encoding="utf-8")
-        light = [
-            str(item)
-            for item in ((beat.get("scene") or {}).get("light") or [])
-        ]
-        return {
+        scene_decl = beat.get("scene") or {}
+        light = [str(item) for item in (scene_decl.get("light") or [])]
+        data = {
             "svg": svg_text,
             "labels": [ref],
             # The zoom lands on the part the sentence names (R019): the
@@ -337,6 +335,16 @@ def resolve_scene(
             # scene persists across the act and these stay at full paint.
             "light": light,
         }
+        # R049: a declared detail sheet is the deep-dive diagram the camera
+        # zooms into for the part this sentence names. The detail resolves to
+        # a leaf SVG — never a nested scene — so a zoom never passes two
+        # levels; the template animates the overview in and out around it.
+        detail_ref = scene_decl.get("detail")
+        if detail_ref:
+            detail_path = repo / str(detail_ref)
+            data["detail"] = detail_path.read_text(encoding="utf-8")
+            data["detail_ref"] = str(detail_ref)
+        return data
     if kind == "code":
         # The repository video is conceptual (R039): a code excerpt paints
         # source where a viewer needs an explanation, so the kind refuses.

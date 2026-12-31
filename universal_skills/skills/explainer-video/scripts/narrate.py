@@ -166,6 +166,19 @@ def validate_scene(scene: object, index: int) -> dict | None:
                 "of labels"
             )
         validated["light"] = [item.strip() for item in light]
+    # R049: a diagram sentence may declare a detail sheet — the deep-dive
+    # diagram the camera zooms into for the part it names. The detail is a
+    # leaf ref to one SVG, so a zoom never nests past two levels; a detail
+    # that is not a non-empty string refuses.
+    detail = scene.get("detail")
+    if detail is not None:
+        if not isinstance(detail, str) or not detail.strip():
+            raise NarrateError(
+                f"sentence {index} declares a scene detail deeper than the "
+                "two zoom levels (ZOOM_DEPTH_EXCEEDED): the detail must be a "
+                "leaf ref string, never a nested scene"
+            )
+        validated["detail"] = detail.strip()
     return validated
 
 

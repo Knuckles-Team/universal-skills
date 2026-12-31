@@ -2466,3 +2466,75 @@ def test_the_audit_refuses_text_that_spills_its_container() -> None:
     assert "containerBox" in render.AUDIT_PROBE_JS
     assert "data-backdrop" in render.AUDIT_PROBE_JS
     assert "overflow" in render.AUDIT_PROBE_JS
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R049")
+def test_the_scene_zooms_into_a_detail_sheet_and_back(tmp_path: Path) -> None:
+    """T-057: the act zooms into a detail sheet and back, never deeper."""
+    narrate = _load_module("narrate")
+    driver = _load_module("build_repo_video")
+    render = _load_module("render_video")
+    # A detail declared as a nested scene is deeper than the two zoom
+    # levels and refuses the build by name.
+    with pytest.raises(narrate.NarrateError, match="ZOOM_DEPTH_EXCEEDED"):
+        narrate.normalize_sentences(
+            [
+                {
+                    "text": "x",
+                    "scene": {
+                        "kind": "diagram",
+                        "ref": "docs/assets/a.svg",
+                        "detail": {"kind": "diagram", "ref": "docs/assets/b.svg"},
+                    },
+                }
+            ]
+        )
+    # A leaf detail rides the sentence into the beat table.
+    sentences = narrate.normalize_sentences(
+        [
+            {
+                "text": "x",
+                "scene": {
+                    "kind": "diagram",
+                    "ref": "docs/assets/a.svg",
+                    "detail": "docs/assets/b.svg",
+                },
+            }
+        ]
+    )
+    assert sentences[0]["scene"]["detail"] == "docs/assets/b.svg"
+    # The build resolves the declared detail into the scene: the sheet the
+    # camera zooms into is the deep-dive SVG, and the ref rides along.
+    repo = tmp_path / "zoom-demo"
+    (repo / "docs" / "assets").mkdir(parents=True)
+    (repo / "docs" / "assets" / "a.svg").write_text(
+        "<svg><g><text>Engine hub</text></g></svg>", encoding="utf-8"
+    )
+    (repo / "docs" / "assets" / "b.svg").write_text(
+        "<svg><g><text>Deep dive</text></g></svg>", encoding="utf-8"
+    )
+    beat = {
+        "text": "Inside the engine hub.",
+        "scene": {
+            "kind": "diagram",
+            "ref": "docs/assets/a.svg",
+            "detail": "docs/assets/b.svg",
+        },
+    }
+    data = driver.resolve_scene(
+        "diagram", "docs/assets/a.svg", beat, repo,
+        narrate, tmp_path / "wh", tmp_path, "demo", 0,
+    )
+    assert data["detail"] == "<svg><g><text>Deep dive</text></g></svg>"
+    assert data["detail_ref"] == "docs/assets/b.svg"
+    # The template animates the two levels: the detail sheet settles into
+    # frame from a slight over-scale and zooms back out when the narration
+    # moves on, hidden at rest so the audit never measures a deep-dive that
+    # is not on screen.
+    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
+    assert "diagram-detail" in text
+    assert "zoomLevel" in text
+    assert "paintDetail" in text
+    # The audit measures every painted string in the scene — the deep-dive
+    # sheet included — so both levels are gated by the same refusals.
+    assert '#scene svg text' in render.AUDIT_PROBE_JS

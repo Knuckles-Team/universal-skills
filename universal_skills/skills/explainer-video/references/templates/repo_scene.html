@@ -540,6 +540,66 @@ function buildDiagram(data) {
       win: windowAt(1, hw / 2, hh / 2, hw, hh),
     };
   }
+  // R049: the two-level zoom. A sentence may declare a detail sheet — the
+  // deep-dive diagram for the part the narration names. The camera zooms
+  // in: the sheet fades up over the overview while it settles into frame
+  // from a slight over-scale; when the narration moves on it zooms back
+  // out. The detail resolves to a leaf SVG, so a zoom never passes two
+  // levels. The sheet is opaque and covers the overview whole, and it stays
+  // hidden at rest so the audit never measures a deep-dive that is not on
+  // screen; the sampled frames land on the settled level, never mid-cut.
+  const detailHolder = el("div");
+  detailHolder.id = "diagram-detail";
+  detailHolder.style.position = "absolute";
+  detailHolder.style.inset = "0";
+  detailHolder.style.visibility = "hidden";
+  detailHolder.style.opacity = "0";
+  detailHolder.style.pointerEvents = "none";
+  detailHolder.style.background = "var(--background, #e9ede5)";
+  holder.style.position = "relative";
+  holder.appendChild(detailHolder);
+  let detailPainted = null;
+  function paintDetail(svgText) {
+    detailHolder.innerHTML = String(svgText || "");
+    const detailSvg = detailHolder.querySelector("svg");
+    if (detailSvg) {
+      detailSvg.setAttribute("width", "100%");
+      detailSvg.setAttribute("height", "100%");
+    }
+  }
+  function zoomLevel(p) {
+    const want = String((state.sceneData || {}).detail || "");
+    const settle = ease(Math.min(1, p / 0.45));
+    if (want && want !== detailPainted) {
+      // Zoom in: the deep-dive paints and settles into frame.
+      paintDetail(want);
+      detailPainted = want;
+    }
+    if (!detailPainted) {
+      detailHolder.style.visibility = "hidden";
+      detailHolder.style.opacity = "0";
+      return;
+    }
+    if (want === detailPainted) {
+      // The narration still names the detail: hold the settled sheet.
+      detailHolder.style.visibility = "visible";
+      detailHolder.style.opacity = String(settle);
+      detailHolder.style.transform = "scale(" + lerp(1.12, 1, settle) + ")";
+      return;
+    }
+    // Zoom out: the narration moved on; the sheet fades back down over the
+    // overview and the level returns to rest.
+    const out = 1 - settle;
+    if (out <= 0.02) {
+      detailPainted = null;
+      detailHolder.style.visibility = "hidden";
+      detailHolder.style.opacity = "0";
+      return;
+    }
+    detailHolder.style.visibility = "visible";
+    detailHolder.style.opacity = String(out);
+    detailHolder.style.transform = "scale(" + lerp(1, 1.12, 1 - out) + ")";
+  }
   return {
     box: box,
     update: function (p) {
@@ -586,6 +646,7 @@ function buildDiagram(data) {
       });
       applyLight(p);
       applyFlow(p);
+      zoomLevel(p);
     },
   };
 }
