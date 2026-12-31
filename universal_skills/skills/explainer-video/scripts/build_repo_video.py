@@ -331,7 +331,14 @@ def resolve_scene(
         return {"text": beat["text"]}
     if kind == "diagram":
         svg_path = repo / ref
-        return {"svg": svg_path.read_text(encoding="utf-8"), "labels": [ref]}
+        svg_text = svg_path.read_text(encoding="utf-8")
+        return {
+            "svg": svg_text,
+            "labels": [ref],
+            # The zoom lands on the part the sentence names (R019): the
+            # labels whose words the narration shares.
+            "focus": narrate.svg_focus_labels(svg_text, str(beat.get("text") or "")),
+        }
     if kind == "code":
         path, _, span = ref.partition("#")
         lines = (repo / path).read_text(encoding="utf-8").splitlines()
@@ -366,7 +373,9 @@ def resolve_scene(
         return {
             "card": {
                 "repo": repo_name,
-                "description": narrate.repo_readme_lead(repo),
+                # A card paints reading text: the markdown marks never
+                # reach the painted surface (R034).
+                "description": strip_markdown(narrate.repo_readme_lead(repo)),
                 "families": sorted(
                     counts["families"], key=lambda item: item["rows"], reverse=True
                 )[:4],

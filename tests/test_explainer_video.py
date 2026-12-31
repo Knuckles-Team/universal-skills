@@ -1835,3 +1835,49 @@ def test_the_driver_composes_the_endcard(tmp_path: Path) -> None:
     icons = {link["icon"] for link in data["links"]}
     assert {"github", "pages", "org"} <= icons
     assert len(data["links"]) == 4
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R019")
+def test_the_driver_wires_the_diagram_zoom(tmp_path: Path) -> None:
+    """T-048: the diagram scene zooms to the labels the narration names."""
+    driver = _load_module("build_repo_video")
+    narrate = _load_module("narrate")
+    repo = tmp_path / "demo-engine"
+    (repo / "docs" / "assets").mkdir(parents=True)
+    (repo / "docs" / "assets" / "demo.svg").write_text(
+        "<svg><g><text>Graph · RDF · relational</text></g>"
+        "<g><text>Nothing here</text></g></svg>",
+        encoding="utf-8",
+    )
+    beat = {"text": "Graph and RDF records live in one engine."}
+    data = driver.resolve_scene(
+        "diagram", "docs/assets/demo.svg", beat, repo,
+        narrate, tmp_path / "wh", tmp_path, "demo", 0,
+    )
+    assert data["focus"] == ["Graph · RDF · relational"]
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R034")
+def test_the_canopy_card_carries_plain_reading_text(tmp_path: Path) -> None:
+    """T-049: the canopy card's description is stripped of markdown marks."""
+    driver = _load_module("build_repo_video")
+    narrate = _load_module("narrate")
+    repo = tmp_path / "demo-engine"
+    repo.mkdir()
+    (repo / "README.md").write_text(
+        "# Demo Engine\n\n"
+        "The `demo-engine` distribution **provides** Demo; import it as `demo`.\n",
+        encoding="utf-8",
+    )
+    (repo / "specs" / "family-a").mkdir(parents=True)
+    (repo / "specs" / "family-a" / "requirements.md").write_text(
+        "# rows\n\n| ID | Requirement | Acceptance |\n|---|---|---|\n"
+        "| `DEMO-R001` | one | two |\n",
+        encoding="utf-8",
+    )
+    data = driver.resolve_scene(
+        "canopy", "canopy:demo", {"text": "x"}, repo,
+        narrate, tmp_path / "wh", tmp_path, "demo", 0,
+    )
+    description = data["card"]["description"]
+    assert description == "The demo-engine distribution provides Demo; import it as demo."
