@@ -8,6 +8,7 @@ voice engine.
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import importlib.util
 import io
@@ -2740,3 +2741,69 @@ def test_every_hard_term_carries_a_note_or_an_onramp() -> None:
     assert "updateNoteCard" in text
     assert "note-term" in text
     assert "note-line" in text
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R051")
+def test_the_brand_logo_paints_title_endcard_and_corner(tmp_path: Path) -> None:
+    """T-059: the repository's brand mark wears the film."""
+    driver = _load_module("build_repo_video")
+    repo = tmp_path / "brand-demo"
+    (repo / "docs" / "video").mkdir(parents=True)
+    (repo / "docs" / "assets").mkdir(parents=True)
+    brand = b"\x89PNG\r\n\x1a\nfake-bytes"
+    (repo / "docs" / "assets" / "brand.png").write_bytes(brand)
+    (repo / "docs" / "video" / "scene.json").write_text(
+        json.dumps(
+            {
+                "title": "Demo",
+                "tagline": "A demo engine.",
+                "logo": "docs/assets/brand.png",
+            }
+        ),
+        encoding="utf-8",
+    )
+    beats = {
+        "duration": 2.0,
+        "sentences": [
+            {
+                "start": 0.0,
+                "end": 2.0,
+                "text": "One.",
+                "beat": "hook",
+                "scene": {"kind": "title", "ref": "repo"},
+            },
+        ],
+    }
+    narrate = SimpleNamespace(
+        repo_readme_lead=lambda path: "Demo engine.",
+        repo_spec_counts=lambda path: {"families": [], "total_rows": 0},
+        redact_local_paths=lambda text: text,
+        video_claim_findings=lambda path, manifest: [],
+    )
+    manifest, _ = driver.build_manifest(
+        repo, {"topic": "Demo"}, beats, narrate, {}, None,
+        tmp_path / "wh", tmp_path, "demo",
+    )
+    assert manifest["logo"] == (
+        "data:image/png;base64," + base64.b64encode(brand).decode("ascii")
+    )
+    # A repository without a logo paints no brand.
+    bare = tmp_path / "bare-demo"
+    (bare / "docs" / "video").mkdir(parents=True)
+    (bare / "docs" / "video" / "scene.json").write_text(
+        json.dumps({"title": "Bare", "tagline": "No mark."}),
+        encoding="utf-8",
+    )
+    bare_manifest, _ = driver.build_manifest(
+        bare, {"topic": "Bare"}, beats, narrate, {}, None,
+        tmp_path / "wh", tmp_path, "bare",
+    )
+    assert bare_manifest["logo"] is None
+    # The template paints the mark on the title and the end card and wears
+    # it in the quiet corner across the acts, never over title or end card.
+    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
+    assert "title-logo" in text
+    assert "end-logo" in text
+    assert "updateCornerMark" in text
+    assert 'kind === "title"' in text
+    assert 'kind === "endcard"' in text

@@ -27,6 +27,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import base64
 import importlib.util
 import json
 import re
@@ -540,14 +541,33 @@ def build_manifest(
     scene_source: dict = {}
     if scene_file.is_file():
         scene_source = json.loads(scene_file.read_text(encoding="utf-8"))
-    tagline = strip_markdown(
-        str(scene_source.get("tagline") or "") or narrate.repo_readme_lead(repo)
+    tagline = cap_block_text(
+        strip_markdown(
+            str(scene_source.get("tagline") or "") or narrate.repo_readme_lead(repo)
+        )
     )
+    # R051: the repository's brand mark wears the film. The logo the scene
+    # source names rides the manifest as a data URI, so the template paints
+    # it on the title, the end card and the quiet corner without a fetch.
+    logo_ref = str(scene_source.get("logo") or "").strip()
+    logo_uri: str | None = None
+    if logo_ref:
+        logo_path = repo / logo_ref
+        mime = (
+            "image/svg+xml"
+            if logo_ref.lower().endswith(".svg")
+            else "image/png"
+        )
+        logo_uri = (
+            f"data:{mime};base64,"
+            + base64.b64encode(logo_path.read_bytes()).decode("ascii")
+        )
     manifest = {
         "title": script["topic"],
         "tagline": tagline,
         "tokens": tokens,
         "palette": scene_source.get("palette") or None,
+        "logo": logo_uri,
         "repo": repo_name,
         "duration": round(beats["duration"] + 1.0, 4),
         "beats": [],
