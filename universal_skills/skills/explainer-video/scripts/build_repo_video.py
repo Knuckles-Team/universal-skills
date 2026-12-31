@@ -79,6 +79,12 @@ class BuildError(RuntimeError):
 # ceiling on the rendered frames (render_video.py).
 BLOCK_WORD_CAP = 24
 
+# The prefix of the resolved-version line pip ends an install with, and the
+# words the counted tail spends beside it: "and", the count, "more",
+# "packages" (US-EXPLAINER-VIDEO-R052).
+SUCCESS_PREFIX = "Successfully installed"
+MORE_TAIL_WORDS = 4
+
 # A sentence end: terminal punctuation followed by a break or the end. A
 # block reading with several of them is a paragraph, never a keyword card.
 SENTENCE_END = re.compile(r"[.!?](?:\s|$)")
@@ -269,7 +275,38 @@ def install_plumbing(line: str) -> bool:
     return stripped.startswith("Looking in links") or "(from " in stripped
 
 
-def trim_install_output(lines: list[str]) -> list[str]:
+def cap_success_line(line: str, targets: list[str] | None) -> str:
+    """The ``Successfully installed`` line kept inside the block ceiling.
+
+    A wide closure lists every resolved package on the one final line,
+    and the line alone can run past the ceiling. Past it the frame keeps
+    the installed targets' resolved versions and counts the rest, so the
+    version on screen is the one the install resolved and the block stays
+    keywords and phrases (US-EXPLAINER-VIDEO-R052).
+    """
+    words = line.split()
+    if len(words) <= BLOCK_WORD_CAP:
+        return line
+    listed = line[len(SUCCESS_PREFIX):].split()
+    named: list[str] = []
+    if targets:
+        wanted = {name.lower() for name in targets}
+        named = [pkg for pkg in listed if pkg.split("-")[0].lower() in wanted]
+    if not named:
+        named = listed
+    keep = BLOCK_WORD_CAP - len(SUCCESS_PREFIX.split()) - MORE_TAIL_WORDS
+    if len(named) > keep:
+        named = named[:keep]
+    hidden = len(listed) - len(named)
+    out = f"{SUCCESS_PREFIX} {' '.join(named)}"
+    if hidden > 0:
+        out += f" and {hidden} more packages"
+    return out
+
+
+def trim_install_output(
+    lines: list[str], targets: list[str] | None = None
+) -> list[str]:
     """The install capture trimmed to its meaningful lines.
 
     A fresh-environment install prints its steps and ends with the
@@ -277,7 +314,9 @@ def trim_install_output(lines: list[str]) -> list[str]:
     the frame keeps the first meaningful lines of the run plus that final
     line, so the version on screen is the one the install resolved. Pip
     plumbing — the links it looked in, the dependencies it processed along
-    the way — falls away, so the block stays keywords and phrases.
+    the way — falls away, and a wide closure's resolved-version line is
+    capped at the installed targets, so the block stays keywords and
+    phrases.
     """
     head = [
         line
@@ -294,7 +333,7 @@ def trim_install_output(lines: list[str]) -> list[str]:
     )
     trimmed = list(head)
     if tail is not None and tail not in trimmed:
-        trimmed.append(tail)
+        trimmed.append(cap_success_line(tail.strip(), targets))
     return trimmed
 
 
@@ -350,7 +389,7 @@ def install_capture(
             f"rc={result.returncode} for {packages}: {detail}"
         )
     lines = (result.stdout + result.stderr).strip().splitlines()
-    return trim_install_output(lines)
+    return trim_install_output(lines, packages)
 
 
 def terminal_data(

@@ -1619,6 +1619,30 @@ def test_terminal_scene_shows_a_fresh_install(tmp_path: Path, monkeypatch) -> No
     assert data["command"] == "python -c \"print(1)\""
 
 
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R052")
+def test_the_success_line_caps_at_the_installed_targets() -> None:
+    """T-061: a wide closure's resolved-version line stays inside the
+    ceiling, keeping the installed target's own version on screen."""
+    driver = _load_module("build_repo_video")
+    closure = [f"pkg{i:02d}-1.0.0" for i in range(92)]
+    line = "Successfully installed arbora-0.1.11 " + " ".join(closure)
+    capped = driver.cap_success_line(line, ["arbora"])
+    assert len(capped.split()) <= driver.BLOCK_WORD_CAP
+    assert "arbora-0.1.11" in capped
+    assert "and 92 more packages" in capped
+    assert "pkg00" not in capped
+    # A line inside the ceiling passes through untouched; with no target
+    # named the frame keeps the list head plus the count.
+    assert (
+        driver.cap_success_line("Successfully installed demo-1.2.3", None)
+        == "Successfully installed demo-1.2.3"
+    )
+    fallback = driver.cap_success_line(line, None)
+    assert len(fallback.split()) <= driver.BLOCK_WORD_CAP
+    assert "pkg00-1.0.0" in fallback
+    assert "and 75 more packages" in fallback
+
+
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R028")
 def test_build_driver_gates_claims_and_records_measurements(
     tmp_path: Path, monkeypatch
