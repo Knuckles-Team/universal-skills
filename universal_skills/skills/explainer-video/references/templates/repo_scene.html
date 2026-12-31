@@ -125,12 +125,18 @@
     color: var(--muted-foreground, #738170); }
   .chain-join { width: 0; height: 6px; background: var(--border, #c5cfc1);
     position: relative; flex: none; }
+  /* The join label carries its own chip face: the connector strip is a line,
+     not a card, so the label that straddles it must be its own carried box
+     (R048 measures every painted string against a face that carries it). */
   .chain-join span { position: absolute; top: 14px; left: 50%;
     transform: translateX(-50%); font-size: 22px; font-weight: 700;
-    color: var(--muted-foreground, #738170); white-space: nowrap; }
+    color: var(--muted-foreground, #738170); white-space: nowrap;
+    background: var(--card, #f7f8f2); border: 1px solid var(--border, #c5cfc1);
+    border-radius: var(--radius-chrome, 10px); padding: 2px 12px; }
   .chain-join.missing { height: 0; background: none;
     border-top: 5px dashed var(--destructive, #963f37); }
-  .chain-join.missing span { color: var(--destructive, #963f37); }
+  .chain-join.missing span { color: var(--destructive, #963f37);
+    border-color: var(--destructive, #963f37); }
   .chain-panel { margin-top: auto; border-top: 3px solid var(--border, #c5cfc1);
     padding-top: 22px; }
   .chain-question { font-size: 42px; font-weight: 800;
