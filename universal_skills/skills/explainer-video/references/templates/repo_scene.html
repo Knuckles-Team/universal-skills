@@ -579,7 +579,10 @@ function buildDiagram(data) {
   detailHolder.style.opacity = "0";
   detailHolder.style.pointerEvents = "none";
   detailHolder.style.background = "var(--background, #e9ede5)";
-  holder.style.position = "relative";
+  // The holder is absolutely positioned by its own id rule (inset 0, clipped
+  // to the scene box), so it is already the containing block for the sheet;
+  // an inline relative would let the holder grow to the diagram's intrinsic
+  // height and spill under the caption.
   holder.appendChild(detailHolder);
   let detailPainted = null;
   function paintDetail(svgText) {
