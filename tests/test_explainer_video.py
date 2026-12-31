@@ -2649,3 +2649,94 @@ def test_the_build_refuses_a_wall_of_on_screen_text(tmp_path: Path, monkeypatch)
         {"beats": []}, [], [], [], [], [wired_frame], 12.0, 10,
     )
     assert any("TEXT_WALL" in finding for finding in wired)
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R050")
+def test_every_hard_term_carries_a_note_or_an_onramp() -> None:
+    """T-058: a hard term is defined in voice or on the quiet note."""
+    narrate = _load_module("narrate")
+    driver = _load_module("build_repo_video")
+    # The note validates: a map of term to one plain line.
+    sentences = narrate.normalize_sentences(
+        [
+            {
+                "text": "The engine applies Ebbinghaus decay to memory.",
+                "scene": {"kind": "diagram", "ref": "docs/assets/decay.svg"},
+                "note": {"Ebbinghaus decay": "memory fades unless revisited"},
+            }
+        ]
+    )
+    assert sentences[0]["note"] == {
+        "Ebbinghaus decay": "memory fades unless revisited"
+    }
+    with pytest.raises(narrate.NarrateError, match="note"):
+        narrate.normalize_sentences(
+            [
+                {
+                    "text": "x",
+                    "scene": {"kind": "quote", "ref": "r"},
+                    "note": "not a map",
+                }
+            ]
+        )
+    with pytest.raises(narrate.NarrateError, match="note"):
+        narrate.normalize_sentences(
+            [
+                {
+                    "text": "x",
+                    "scene": {"kind": "quote", "ref": "r"},
+                    "note": {"RowSet": " "},
+                }
+            ]
+        )
+    # The note rides the beat table so the template paints it with the
+    # sentence that speaks the term.
+    beats = narrate.build_beats(sentences, [(0.0, 3.0)])
+    assert beats["sentences"][0]["note"] == {
+        "Ebbinghaus decay": "memory fades unless revisited"
+    }
+    # A term with neither an on-ramp nor a note refuses the build; either
+    # channel alone carries it.
+    bare = {
+        "sentences": [
+            {
+                "text": "The RowSet count tells the story.",
+                "scene": {"kind": "stat", "ref": "specs"},
+                "terms": ["RowSet"],
+            }
+        ]
+    }
+    findings = narrate.term_helper_findings(bare)
+    assert len(findings) == 1
+    assert "TERM_WITHOUT_HELPER" in findings[0]
+    assert "RowSet" in findings[0]
+    with pytest.raises(driver.BuildError):
+        driver.gate_content(bare, narrate)
+    noted = {
+        "sentences": [
+            {
+                "text": "The RowSet count tells the story.",
+                "scene": {"kind": "stat", "ref": "specs"},
+                "terms": ["RowSet"],
+                "note": {"RowSet": "the table of results the engine returns"},
+            }
+        ]
+    }
+    assert narrate.term_helper_findings(noted) == []
+    ramped = {
+        "sentences": [
+            {
+                "text": "The RowSet means the table of results the engine returns.",
+                "scene": {"kind": "stat", "ref": "specs"},
+                "terms": ["RowSet"],
+            }
+        ]
+    }
+    assert narrate.term_helper_findings(ramped) == []
+    # The template paints the quiet note card in the reserved band, timed
+    # to the sentence that speaks the term.
+    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
+    assert "note-card" in text
+    assert "updateNoteCard" in text
+    assert "note-term" in text
+    assert "note-line" in text

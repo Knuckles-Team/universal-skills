@@ -93,6 +93,16 @@
     border-radius: var(--radius-control, 8px); font-size: 24px;
     background: var(--accent, #dde9d8); color: var(--accent-foreground, #111111);
     border: 1px solid var(--border, #c5cfc1); }
+  /* R050: the quiet on-screen note — the reserved band above the scene box,
+     right of the source label: the term the sentence speaks, defined in one
+     plain line while the voice says it. */
+  #note-card { position: absolute; right: 120px; top: 16px; max-width: 1060px;
+    display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline;
+    padding: 8px 16px; border-radius: var(--radius-control, 8px);
+    background: var(--card, #f7f8f2); border: 1px solid var(--border, #c5cfc1); }
+  #note-card .note-term { font-size: 18px; font-weight: 800;
+    color: var(--foreground, #111111); }
+  #note-card .note-line { font-size: 18px; color: var(--foreground, #111111); }
   .stat-grid { display: flex; gap: 48px; align-items: flex-end; height: 100%; }
   .stat-cell { flex: 1; }
   .stat-value { font-size: 150px; font-weight: 800; line-height: 1;
@@ -936,6 +946,33 @@ function reserveCaptionSpace() {
   });
 }
 
+// R050: the quiet on-screen note. A sentence may declare a note for the
+// term it introduces; the card paints it in the reserved band above the
+// scene box, timed to the sentence that speaks the term, so the viewer
+// reads the jargon while hearing it. The card lives and dies with the
+// beat: a beat without its note paints no card.
+function updateNoteCard(beat) {
+  const sceneRoot = document.getElementById("scene");
+  if (!sceneRoot) return;
+  const note = beat.note || {};
+  const terms = Object.keys(note);
+  let card = document.getElementById("note-card");
+  if (!terms.length) {
+    if (card) card.remove();
+    return;
+  }
+  if (!card) {
+    card = el("div", undefined);
+    card.id = "note-card";
+    sceneRoot.appendChild(card);
+  }
+  card.textContent = "";
+  terms.forEach((term) => {
+    card.appendChild(el("span", "note-term", term));
+    card.appendChild(el("span", "note-line", String(note[term])));
+  });
+}
+
 window.renderAtTime = function renderAtTime(t) {
   if (!state.manifest) {
     throw new Error("renderAtTime called before __ASSETS_READY resolved");
@@ -947,6 +984,7 @@ window.renderAtTime = function renderAtTime(t) {
   // frame actually carries, or a rebuilt box falls back to the CSS default
   // bottom and grows into the caption pill.
   setKind(beat);
+  updateNoteCard(beat);
   reserveCaptionSpace();
   state.update(beatProgress(beat, t), t);
 };

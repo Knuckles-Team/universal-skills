@@ -691,6 +691,7 @@ def gate_content(script: dict, narrate) -> None:
         narrate.lazy_enumerator_findings(script)
         + narrate.summary_findings(script)
         + narrate.term_onramp_findings(script)
+        + narrate.term_helper_findings(script)
     )
     if findings:
         for finding in findings:

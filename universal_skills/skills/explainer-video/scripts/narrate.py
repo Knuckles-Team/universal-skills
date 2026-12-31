@@ -99,6 +99,32 @@ def allocate_span(
     return pieces
 
 
+def validate_note(note: object, index: int) -> dict | None:
+    """Validate one sentence's term note (R050): the quiet on-screen helper.
+
+    A note maps each term it defines to the one plain line that defines it;
+    a note that is not a map of non-empty terms and lines refuses the script.
+    """
+    if note is None:
+        return None
+    if not isinstance(note, dict):
+        raise NarrateError(
+            f"sentence {index} declares a note that is not a map of term to "
+            "plain line"
+        )
+    validated: dict[str, str] = {}
+    for term, line in note.items():
+        term_text = str(term).strip()
+        line_text = str(line).strip()
+        if not term_text or not line_text:
+            raise NarrateError(
+                f"sentence {index} declares a note entry without a term or a "
+                "plain line"
+            )
+        validated[term_text] = line_text
+    return validated or None
+
+
 def normalize_sentences(raw: object, require_scene: bool = False) -> list[dict]:
     """Accept ``["text", ...]`` or ``[{"beat": ..., "text": ..., "scene": ...}, ...]``.
 
@@ -120,6 +146,7 @@ def normalize_sentences(raw: object, require_scene: bool = False) -> list[dict]:
             text = str(item.get("text") or "").strip()
             beat = str(item.get("beat") or "").strip() or None
             scene = validate_scene(item.get("scene"), index)
+            note = validate_note(item.get("note"), index)
             if require_scene and scene is None:
                 raise NarrateError(
                     f"sentence {index} declares no scene; every sentence of a "
@@ -132,6 +159,8 @@ def normalize_sentences(raw: object, require_scene: bool = False) -> list[dict]:
         entry: dict = {"beat": beat, "text": text}
         if scene is not None:
             entry["scene"] = scene
+        if note is not None:
+            entry["note"] = note
         sentences.append(entry)
     return sentences
 
@@ -212,6 +241,10 @@ def build_beats(sentences: list[dict], spans: list[tuple[float, float]]) -> dict
         }
         if sentence.get("scene") is not None:
             entry["scene"] = sentence["scene"]
+        # R050: the note rides the beat so the template paints the quiet
+        # on-screen helper while the sentence that speaks the term plays.
+        if sentence.get("note") is not None:
+            entry["note"] = sentence["note"]
         table_sentences.append(entry)
     duration = table_sentences[-1]["end"] if table_sentences else 0.0
     return {
@@ -1084,6 +1117,39 @@ def term_onramp_findings(script: dict) -> list[str]:
                     f"TERM_WITHOUT_ONRAMP: act {number} ({ref}) introduces "
                     f"{term!r} without a plain-language sentence defining it"
                 )
+    return findings
+
+
+def term_helper_findings(script: dict) -> list[str]:
+    """Every declared term without its helper (R050): a term the narration
+    speaks carries a plain-language on-ramp or a quiet on-screen note, so
+    every hard term is defined on the channel the viewer needs."""
+    findings: list[str] = []
+    sentences = script.get("sentences") or []
+    terms: list[str] = []
+    for sentence in sentences:
+        for term in sentence.get("terms") or []:
+            if term not in terms:
+                terms.append(term)
+    noted = {
+        str(term).lower()
+        for sentence in sentences
+        for term in (sentence.get("note") or {})
+    }
+    for term in terms:
+        lowered = term.lower()
+        onramp = any(
+            not sentence.get("summary")
+            and lowered in str(sentence.get("text") or "").lower()
+            and any(cue in str(sentence.get("text") or "").lower() for cue in PLAIN_CUES)
+            for sentence in sentences
+        )
+        if not onramp and lowered not in noted:
+            findings.append(
+                f"TERM_WITHOUT_HELPER: the script introduces {term!r} without "
+                "a plain-language on-ramp or an on-screen note; define the "
+                "term in the narration or declare its note"
+            )
     return findings
 
 
