@@ -46,6 +46,12 @@ DEFAULT_MIN_HASH_DISTANCE = 10
 # audit refuses any beat shorter than it and any frame with no painted
 # scene content.
 MIN_BEAT_SECONDS = 2.5
+# R040: the WCAG AA floors — normal text needs 4.5:1, large text (24px
+# or 18.66px bold and up) needs 3:1 to read against its backdrop.
+CONTRAST_NORMAL_MIN = 4.5
+CONTRAST_LARGE_MIN = 3.0
+CONTRAST_LARGE_PX = 24.0
+CONTRAST_BOLD_PX = 18.66
 MAX_JOBS = 16
 
 # The leak rules of the audit gate. Public media carries no internal host,
@@ -544,6 +550,75 @@ def blank_findings(frames: list[dict]) -> list[str]:
     return findings
 
 
+def _parse_rgb(text) -> tuple[float, float, float] | None:
+    """The channels of an ``rgb(...)``/``rgba(...)`` computed color, or None."""
+    match = re.search(
+        r"rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)", str(text or "")
+    )
+    if match is None:
+        return None
+    return (float(match.group(1)), float(match.group(2)), float(match.group(3)))
+
+
+def _relative_luminance(rgb: tuple[float, float, float]) -> float:
+    """The WCAG relative luminance of an sRGB triple."""
+
+    def channel(value: float) -> float:
+        scaled = value / 255.0
+        return scaled / 12.92 if scaled <= 0.04045 else ((scaled + 0.055) / 1.055) ** 2.4
+
+    return (
+        0.2126 * channel(rgb[0])
+        + 0.7152 * channel(rgb[1])
+        + 0.0722 * channel(rgb[2])
+    )
+
+
+def contrast_ratio(foreground, background) -> float:
+    """The WCAG contrast ratio of two sRGB triples (1.0 to 21.0)."""
+    lighter = max(_relative_luminance(foreground), _relative_luminance(background))
+    darker = min(_relative_luminance(foreground), _relative_luminance(background))
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def contrast_findings(frames: list[dict]) -> list[str]:
+    """The contrast refusals (R040): painted text that does not read.
+
+    Each finding names the node, the two colors and the ratio it falls
+    short by. A node whose backdrop cannot be measured — a gradient, a
+    missing background — is skipped rather than guessed.
+    """
+    findings: list[str] = []
+    seen: set[tuple] = set()
+    for frame_index, frame in enumerate(frames):
+        for node in frame.get("contrast") or []:
+            if not node.get("painted"):
+                continue
+            foreground = _parse_rgb(node.get("fg"))
+            background = _parse_rgb(node.get("bg"))
+            if foreground is None or background is None:
+                continue
+            key = (node.get("desc"), node.get("fg"), node.get("bg"))
+            if key in seen:
+                continue
+            seen.add(key)
+            ratio = contrast_ratio(foreground, background)
+            size = float(node.get("size") or 0)
+            bold = bool(node.get("bold"))
+            large = size >= CONTRAST_LARGE_PX or (bold and size >= CONTRAST_BOLD_PX)
+            floor = CONTRAST_LARGE_MIN if large else CONTRAST_NORMAL_MIN
+            if ratio < floor:
+                findings.append(
+                    f"rendered frame {frame_index}: CONTRAST_LOW — "
+                    f"{node.get('desc')} paints {node.get('fg')} on "
+                    f"{node.get('bg')}, contrast {ratio:.2f}:1, under the "
+                    f"{floor:.1f}:1 floor for "
+                    f"{'large' if large else 'normal'} text; repaint the "
+                    "text or give it a readable backdrop"
+                )
+    return findings
+
+
 def leak_findings(manifest: dict, dom_texts: list[str]) -> list[str]:
     """The leak refusals: host roots, home dirs, private names in scene text.
 
@@ -785,13 +860,14 @@ def audit_findings(
     min_distance: int,
 ) -> list[str]:
     """Every audit refusal in one list: variety, duration, blanks, leaks,
-    text, layout, diagram and chain."""
+    text, contrast, layout, diagram and chain."""
     return (
         variety_findings(spans, times, stills, cap, min_distance)
         + beat_findings(manifest)
         + blank_findings(frames)
         + leak_findings(manifest, dom_texts)
         + text_findings(manifest, dom_texts)
+        + contrast_findings(frames)
         + layout_findings(frames)
         + diagram_findings(frames)
         + chain_findings(manifest)
@@ -953,6 +1029,98 @@ AUDIT_PROBE_JS = """(t) => {
       }),
     };
   }
+  // R040: every painted string against the backdrop behind it. The
+  // backdrop of SVG text is the nearest earlier shape that actually
+  // covers it — a gradient fill is unmeasurable and skipped — or,
+  // failing that, the sheet background the SVG asset carries for
+  // itself; the backdrop of HTML text is the nearest opaque ancestor.
+  const SHAPE_TAGS = new Set([
+    "rect", "circle", "ellipse", "path", "polygon", "polyline", "line",
+    "use", "image", "text",
+  ]);
+  const colorOf = (value) => {
+    const match = String(value || "").match(/rgba?\([^)]+\)/);
+    return match ? match[0] : null;
+  };
+  const opaqueOf = (value) => {
+    const color = colorOf(value);
+    if (!color) return null;
+    const parts = color.match(/[\d.]+/g).map(parseFloat);
+    const alpha = parts.length > 3 ? parts[3] : 1;
+    return alpha >= 0.95 ? color : null;
+  };
+  const covers = (shape, box) => {
+    // A backdrop only counts when it actually sits behind the text: the
+    // shape's box must overlap at least half of the text box. Stacked
+    // header texts therefore fall through to the sheet, not to each other.
+    const s = shape.getBoundingClientRect();
+    const w = Math.min(s.right, box.right) - Math.max(s.left, box.left);
+    const h = Math.min(s.bottom, box.bottom) - Math.max(s.top, box.top);
+    if (w <= 0 || h <= 0) return false;
+    const area = box.width * box.height;
+    return area > 0 && (w * h) / area >= 0.5;
+  };
+  const backdropOf = (node) => {
+    if (node.ownerSVGElement) {
+      const box = node.getBoundingClientRect();
+      let sibling = node.previousElementSibling;
+      while (sibling) {
+        if (SHAPE_TAGS.has(sibling.tagName.toLowerCase()) && covers(sibling, box)) {
+          const fill = getComputedStyle(sibling).fill;
+          if (fill && fill !== "none") {
+            if (/url\(/.test(fill)) return null;
+            return opaqueOf(fill);
+          }
+        }
+        sibling = sibling.previousElementSibling;
+      }
+      return opaqueOf(getComputedStyle(node.ownerSVGElement).backgroundColor);
+    }
+    let el = node;
+    while (el) {
+      const style = getComputedStyle(el);
+      if (style.backgroundImage && style.backgroundImage !== "none") {
+        return null;
+      }
+      const opaque = opaqueOf(style.backgroundColor);
+      if (opaque) return opaque;
+      el = el.parentElement;
+    }
+    return null;
+  };
+  const contrast = [];
+  ["#scene", "#caption"].forEach((selector) => {
+    const root = document.querySelector(selector);
+    if (!root) return;
+    [root]
+      .concat(Array.from(root.querySelectorAll("*")))
+      .forEach((node) => {
+        const text = String(node.innerText ?? node.textContent ?? "").trim();
+        if (!text) return;
+        const style = getComputedStyle(node);
+        const bg = backdropOf(node);
+        if (!bg) return;
+        const fg = node.ownerSVGElement
+          ? getComputedStyle(node).fill !== "none"
+            ? getComputedStyle(node).fill
+            : style.color
+          : style.color;
+        const className = node.getAttribute("class") || "";
+        contrast.push({
+          desc:
+            node.tagName.toLowerCase() +
+            (className.split(" ")[0] ? "." + className.split(" ")[0] : ""),
+          fg: colorOf(fg) || String(fg || ""),
+          bg: bg,
+          size: parseFloat(style.fontSize) || 0,
+          bold:
+            style.fontWeight === "bold" || parseInt(style.fontWeight, 10) >= 600,
+          painted:
+            style.visibility !== "hidden" && style.display !== "none" &&
+            parseFloat(style.opacity) > 0.05,
+        });
+      });
+  });
   return {
     text: document.body.innerText,
     caption: {
@@ -962,6 +1130,7 @@ AUDIT_PROBE_JS = """(t) => {
     content: content,
     diagram: diagram,
     chain: chain,
+    contrast: contrast,
   };
 }"""
 
@@ -1254,6 +1423,7 @@ def audit(args: argparse.Namespace) -> int:
             "min_hash_distance": min_distance,
             "leak_scan": "passed",
             "layout_check": "passed",
+            "contrast_check": "passed",
             "diagram_cut_check": "passed",
             "chain_check": "passed",
             "scanned_frames": len(times),

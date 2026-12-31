@@ -1970,3 +1970,103 @@ def test_the_build_refuses_a_code_scene(tmp_path: Path) -> None:
     template = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
     assert "buildCode" not in template
     assert '"code"' not in template
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R040")
+def test_every_painted_string_contrasts_with_its_background() -> None:
+    """T-053: low-contrast text refuses the sheet; readable text passes."""
+    renderer = _load_module("render_video")
+    # The WCAG ratio math on the very pair the video got wrong: dark
+    # header text on the committed navy page.
+    assert renderer.contrast_ratio((21, 36, 58), (11, 25, 48)) < 2.0
+    assert renderer.contrast_ratio((248, 250, 252), (11, 25, 48)) > 10.0
+    assert round(renderer.contrast_ratio((255, 255, 255), (255, 255, 255)), 6) == 1.0
+
+    low = [
+        {
+            "contrast": [
+                {
+                    "desc": "text.title",
+                    "fg": "rgb(21, 36, 58)",
+                    "bg": "rgb(11, 25, 48)",
+                    "size": 34,
+                    "bold": True,
+                    "painted": True,
+                }
+            ]
+        }
+    ]
+    findings = renderer.contrast_findings(low)
+    assert len(findings) == 1
+    assert "CONTRAST_LOW" in findings[0]
+    assert "text.title" in findings[0]
+
+    # The same text on the light sheet the diagram asset carries reads.
+    high = [
+        {
+            "contrast": [
+                {
+                    "desc": "text.title",
+                    "fg": "rgb(21, 36, 58)",
+                    "bg": "rgb(244, 247, 251)",
+                    "size": 34,
+                    "bold": True,
+                    "painted": True,
+                }
+            ]
+        }
+    ]
+    assert renderer.contrast_findings(high) == []
+
+    # Unpainted and unmeasurable nodes never refuse, and a repeat of the
+    # same string in another frame refuses once.
+    repeats = renderer.contrast_findings(
+        [
+            {
+                "contrast": [
+                    {
+                        "desc": "text.x",
+                        "fg": "rgb(21, 36, 58)",
+                        "bg": "rgb(11, 25, 48)",
+                        "size": 20,
+                        "bold": False,
+                        "painted": False,
+                    },
+                    {
+                        "desc": "text.y",
+                        "fg": None,
+                        "bg": None,
+                        "size": 20,
+                        "bold": False,
+                        "painted": True,
+                    },
+                ]
+            },
+            {
+                "contrast": [
+                    {
+                        "desc": "text.x",
+                        "fg": "rgb(21, 36, 58)",
+                        "bg": "rgb(11, 25, 48)",
+                        "size": 20,
+                        "bold": False,
+                        "painted": True,
+                    }
+                ]
+            },
+            {
+                "contrast": [
+                    {
+                        "desc": "text.x",
+                        "fg": "rgb(21, 36, 58)",
+                        "bg": "rgb(11, 25, 48)",
+                        "size": 20,
+                        "bold": False,
+                        "painted": True,
+                    }
+                ]
+            },
+        ]
+    )
+    assert len(repeats) == 1
+    assert "text.x" in repeats[0]
