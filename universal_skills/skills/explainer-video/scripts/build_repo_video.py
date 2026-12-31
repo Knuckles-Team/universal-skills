@@ -568,6 +568,28 @@ def gate_claims(repo: Path, manifest: dict, narrate) -> None:
         )
 
 
+def gate_content(script: dict, narrate) -> None:
+    """Refuse the committed narration source before a word is synthesized.
+
+    The content gates (R044-R046) check the committed sentences themselves:
+    no lazy enumerators, every concept act closes with its plain summary,
+    every declared term has its on-ramp. A refusal names the sentences to
+    fix, so the repository's source stays the single fix surface.
+    """
+    findings = (
+        narrate.lazy_enumerator_findings(script)
+        + narrate.summary_findings(script)
+        + narrate.term_onramp_findings(script)
+    )
+    if findings:
+        for finding in findings:
+            print(f"build_repo_video: {finding}", file=sys.stderr)
+        raise BuildError(
+            "build_repo_video: the build refuses the committed narration "
+            "source; fix the sentences the findings name"
+        )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repo-name", required=True)
@@ -600,6 +622,11 @@ def main(argv: list[str] | None = None) -> int:
     shutil.copyfile(skill / "references/templates/repo_scene.html", out / "scene.html")
     narrate = load_narrate(skill)
 
+    # 1b. the committed narration source passes its content gates before a
+    # single word is synthesized (R044-R046).
+    script = json.loads((repo / "docs/video/script.json").read_text(encoding="utf-8"))
+    gate_content(script, narrate)
+
     timings: dict = {"repo": args.repo_name, "jobs": args.jobs}
     overall_start = time.monotonic()
 
@@ -624,7 +651,6 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     beats = json.loads((assets / "beats.json").read_text(encoding="utf-8"))
-    script = json.loads((repo / "docs/video/script.json").read_text(encoding="utf-8"))
     video_duration = round(beats["duration"] + 1.0, 4)
 
     # 3. manifest: tokens from the installed design-token package, one beat

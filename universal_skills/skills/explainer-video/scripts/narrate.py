@@ -279,6 +279,10 @@ PRONUNCIATION_PHONEMES: dict[str, str] = {
     # letters (yoo-kyoo-ell), which is the form it uses once UQL sits inside a
     # sentence, so the acronym is never spoken as a word.
     "ˈʌkəl": "jˌuːkjˌuːˈɛl",
+    # The phonemizer reads "lives" as the noun's sound (LYVZ); the narration
+    # uses the verb — memory lives, facts live — so the map keeps the living
+    # sound (LIVZ) the authors mean.
+    "lˈaɪvz": "lˈɪvz",
 }
 
 
@@ -289,11 +293,30 @@ def apply_pronunciation(phonemes: str) -> str:
     return phonemes
 
 
+# R037: an uppercase acronym is spelled as its letters, never as a word, so
+# the voice says R-A-M while the caption reads RAM.
+SPOKEN_ACRONYMS = ("RAM",)
+
+
+def expand_acronyms(text: str) -> str:
+    """The text the phonemizer reads: declared acronyms as dotted letters.
+
+    The phonemizer reads spaced capitals inconsistently ("R A M" puts a schwa
+    where the letter A belongs); dotted initials ("R. A. M.") spell every
+    letter by its name, which is how the authors hear the acronym.
+    """
+    for acronym in SPOKEN_ACRONYMS:
+        text = re.sub(rf"\b{acronym}\b", ". ".join(acronym) + ".", text)
+    return text
+
+
 def synthesize_with_engine(engine, text: str, voice: str | None, speed: int):
     """The engine speaks corrected phonemes (R037): phonemize the text,
     apply the pronunciation map, synthesize the corrected phonemes. The
     on-screen strings never pass through here — they keep their spelling."""
-    phonemes = apply_pronunciation(engine.tokenizer.phonemize(text, "en-us"))
+    phonemes = apply_pronunciation(
+        engine.tokenizer.phonemize(expand_acronyms(text), "en-us")
+    )
     return engine.create(
         phonemes,
         voice=voice or "af_heart",
@@ -898,6 +921,120 @@ def svg_focus_labels(svg_text: str, narration: str) -> list[str]:
         if wanted & tokens_of(label):
             labels.append(label)
     return labels[:6]
+
+
+# R044: the lazy terminators a committed source never carries. An unfinished
+# list teaches the viewer nothing, so every set is named member by member.
+LAZY_ENUMERATOR_PATTERN = re.compile(
+    r"\b(?:and many more|and more|etc\.?|among others|and so on)\b",
+    re.IGNORECASE,
+)
+
+
+def lazy_enumerator_findings(script: dict) -> list[str]:
+    """Every lazy enumerator by sentence index (R044): the build names the
+    sentence that pads its list instead of finishing it."""
+    findings: list[str] = []
+    for index, sentence in enumerate(script.get("sentences") or []):
+        text = str(sentence.get("text") or "")
+        match = LAZY_ENUMERATOR_PATTERN.search(text)
+        if match is None:
+            continue
+        excerpt = (text[:48] + "...") if len(text) > 48 else text
+        findings.append(
+            f"LAZY_ENUMERATOR: sentence {index} ({excerpt!r}) lists lazily "
+            f"with {match.group(0)!r}; name every member of the set"
+        )
+    return findings
+
+
+# R046: the plain-language cues that turn a term into knowledge at first use.
+PLAIN_CUES = ("means", "that is", "in other words", "simply", "in plain words")
+
+
+def _diagram_acts(script: dict) -> list[list[dict]]:
+    """The contiguous runs of sentences painting one diagram visual (R043)."""
+    acts: list[list[dict]] = []
+    current: list[dict] = []
+    current_ref: str | None = None
+    for sentence in script.get("sentences") or []:
+        scene = sentence.get("scene") or {}
+        if scene.get("kind") != "diagram":
+            if current:
+                acts.append(current)
+                current = []
+                current_ref = None
+            continue
+        ref = str(scene.get("ref") or "")
+        if current and ref == current_ref:
+            current.append(sentence)
+        else:
+            if current:
+                acts.append(current)
+            current = [sentence]
+            current_ref = ref
+    if current:
+        acts.append(current)
+    return acts
+
+
+def _act_terms(act: list[dict]) -> list[str]:
+    """The technical terms the act's sentences declare, in order."""
+    terms: list[str] = []
+    for sentence in act:
+        for term in sentence.get("terms") or []:
+            if term not in terms:
+                terms.append(term)
+    return terms
+
+
+def summary_findings(script: dict) -> list[str]:
+    """Every concept act without its marked closing summary (R045), and every
+    summary that names none of the terms the act introduced: a deep dive
+    leaves the viewer with a plain takeaway or the build refuses."""
+    findings: list[str] = []
+    for number, act in enumerate(_diagram_acts(script)):
+        ref = str(act[0].get("scene", {}).get("ref") or "")
+        last = act[-1]
+        terms = _act_terms(act)
+        if not last.get("summary"):
+            findings.append(
+                f"MISSING_ACT_SUMMARY: act {number} ({ref}) ends without a "
+                "\"summary\": true sentence; close the deep dive with the "
+                "plain takeaway"
+            )
+            continue
+        spoken = str(last.get("text") or "").lower()
+        missing = [term for term in terms if term.lower() not in spoken]
+        if missing:
+            findings.append(
+                f"MISSING_ACT_SUMMARY: act {number} ({ref}) summary does not "
+                "restate " + ", ".join(repr(term) for term in missing)
+            )
+    return findings
+
+
+def term_onramp_findings(script: dict) -> list[str]:
+    """Every declared term without its on-ramp (R046): within its act a term
+    needs a plain-language sentence defining it at first use, so a viewer with
+    no prior knowledge walks out knowing every term the film spoke."""
+    findings: list[str] = []
+    for number, act in enumerate(_diagram_acts(script)):
+        ref = str(act[0].get("scene", {}).get("ref") or "")
+        for term in _act_terms(act):
+            lowered = term.lower()
+            defined = any(
+                not sentence.get("summary")
+                and lowered in str(sentence.get("text") or "").lower()
+                and any(cue in str(sentence.get("text") or "").lower() for cue in PLAIN_CUES)
+                for sentence in act
+            )
+            if not defined:
+                findings.append(
+                    f"TERM_WITHOUT_ONRAMP: act {number} ({ref}) introduces "
+                    f"{term!r} without a plain-language sentence defining it"
+                )
+    return findings
 
 
 def video_claim_findings(repo: Path, manifest: dict) -> list[str]:

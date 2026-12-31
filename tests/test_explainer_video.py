@@ -1998,6 +1998,9 @@ def test_the_voice_speaks_the_name_as_the_authors_pronounce_it() -> None:
     )
     # Unmapped phonemes pass through untouched.
     assert narrate.apply_pronunciation("ˈheloʊ wˈɜːld") == "ˈheloʊ wˈɜːld"
+    # The map keeps the verb's living sound where the phonemizer says the
+    # noun's (R037): "lives" is spoken LIVZ, never LYVZ.
+    assert narrate.apply_pronunciation("memory lˈaɪvz here") == "memory lˈɪvz here"
 
     class FakeTokenizer:
         def phonemize(self, text, lang):
@@ -2020,6 +2023,30 @@ def test_the_voice_speaks_the_name_as_the_authors_pronounce_it() -> None:
     assert phonemes == "dˈɛmɛdˈuːlə ɪz hɪə"
     assert kwargs["is_phonemes"] is True
     assert kwargs["voice"] == "af_heart"
+
+    # The engine path spells a declared acronym as its letters, so the voice
+    # says R-A-M while the caption reads RAM (R037).
+    assert narrate.expand_acronyms("offloads to RAM or disk") == (
+        "offloads to R. A. M. or disk"
+    )
+
+    class EchoTokenizer:
+        def phonemize(self, text, lang):
+            assert lang == "en-us"
+            return text
+
+    class EchoEngine:
+        def __init__(self):
+            self.tokenizer = EchoTokenizer()
+            self.calls = []
+
+        def create(self, phonemes, **kwargs):
+            self.calls.append((phonemes, kwargs))
+            return None, 24000
+
+    echo = EchoEngine()
+    narrate.synthesize_with_engine(echo, "It offloads to RAM", None, 165)
+    assert echo.calls[0][0] == "It offloads to R. A. M."
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R038")
@@ -2173,3 +2200,130 @@ def test_every_painted_string_contrasts_with_its_background() -> None:
     )
     assert len(repeats) == 1
     assert "text.x" in repeats[0]
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R044")
+def test_the_build_refuses_a_lazy_enumerator() -> None:
+    """T-041: a lazy terminator refuses the build by sentence index."""
+    narrate = _load_module("narrate")
+    driver = _load_module("build_repo_video")
+    script = {
+        "sentences": [
+            {
+                "text": "The roles are the graph database and the reasoning engine.",
+            },
+            {
+                "text": "And many more: vectors, time and provenance.",
+            },
+        ]
+    }
+    findings = narrate.lazy_enumerator_findings(script)
+    assert len(findings) == 1
+    assert "LAZY_ENUMERATOR" in findings[0]
+    assert "sentence 1" in findings[0]
+    with pytest.raises(driver.BuildError):
+        driver.gate_content(script, narrate)
+    # A fully enumerated set passes the gate.
+    clean = {
+        "sentences": [
+            {
+                "text": "The roles are the graph database, the reasoning "
+                "engine, the agent memory store and the context engine.",
+            },
+        ]
+    }
+    assert narrate.lazy_enumerator_findings(clean) == []
+    driver.gate_content(clean, narrate)
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R045")
+def test_every_concept_act_closes_with_a_plain_summary() -> None:
+    """T-042: an act without its marked summary refuses the build."""
+    narrate = _load_module("narrate")
+    driver = _load_module("build_repo_video")
+    scene = {"kind": "diagram", "ref": "docs/assets/reasoning.svg"}
+    act = [
+        {
+            "text": "The reasoning engine derives what the data implies.",
+            "scene": scene,
+            "terms": ["reasoning engine"],
+        },
+    ]
+    findings = narrate.summary_findings({"sentences": act})
+    assert len(findings) == 1
+    assert "MISSING_ACT_SUMMARY" in findings[0]
+    with pytest.raises(driver.BuildError):
+        driver.gate_content({"sentences": act}, narrate)
+    # The closing summary restates the act's terms in plain words, and the
+    # act's own cue sentence defines the term at first use.
+    closed = act + [
+        {
+            "text": "The reasoning engine means the part that spells out "
+            "what was only implied.",
+            "scene": scene,
+        },
+        {
+            "text": "In plain words, the reasoning engine spells out what "
+            "was only implied, and keeps the trail of how.",
+            "scene": scene,
+            "summary": True,
+        },
+    ]
+    assert narrate.summary_findings({"sentences": closed}) == []
+    driver.gate_content({"sentences": closed}, narrate)
+    # A summary that names none of the act's terms refuses.
+    hollow = act + [
+        {
+            "text": "In plain words, it remembers what connects to what.",
+            "scene": scene,
+            "summary": True,
+        },
+    ]
+    findings = narrate.summary_findings({"sentences": hollow})
+    assert len(findings) == 1
+    assert "MISSING_ACT_SUMMARY" in findings[0]
+    assert "reasoning engine" in findings[0]
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R046")
+def test_a_term_without_its_onramp_refuses() -> None:
+    """T-043: a declared term needs its plain-language cue in its act."""
+    narrate = _load_module("narrate")
+    driver = _load_module("build_repo_video")
+    scene = {"kind": "diagram", "ref": "docs/assets/uql-funnel.svg"}
+    act = [
+        {
+            "text": "The plan pipeline turns the question into a plan.",
+            "scene": scene,
+            "terms": ["plan pipeline"],
+        },
+        {
+            "text": "Every hop carries its provenance.",
+            "scene": scene,
+        },
+    ]
+    findings = narrate.term_onramp_findings({"sentences": act})
+    assert len(findings) == 1
+    assert "TERM_WITHOUT_ONRAMP" in findings[0]
+    assert "plan pipeline" in findings[0]
+    with pytest.raises(driver.BuildError):
+        driver.gate_content({"sentences": act}, narrate)
+    # The cue sentence defines the term at first use, in plain words, and
+    # the act still closes with its summary.
+    ramped = [
+        {
+            "text": "The plan pipeline means the ordered steps a question "
+            "travels; it turns the question into a plan.",
+            "scene": scene,
+            "terms": ["plan pipeline"],
+        },
+        act[1],
+        {
+            "text": "In plain words, the plan pipeline is the ordered path "
+            "your question walks, and every hop keeps its trail.",
+            "scene": scene,
+            "summary": True,
+        },
+    ]
+    assert narrate.term_onramp_findings({"sentences": ramped}) == []
+    driver.gate_content({"sentences": ramped}, narrate)

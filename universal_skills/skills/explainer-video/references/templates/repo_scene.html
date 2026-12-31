@@ -318,12 +318,56 @@ function buildDiagram(data) {
       anchor.style.opacity = String(anchor._em);
     });
   }
-  // Draw-on motion: a connector marked data-flow paints its stroke across
-  // the opening of the beat and holds drawn, so a path through the visual
-  // (a query funneling through a system) arrives as motion, not a static
-  // line, and every sampled frame still carries the drawn path.
+  // Draw-on motion (R019): a connector marked data-flow names its endpoints
+  // by the node boxes its stroke touches. It paints only in the beats whose
+  // focus or light names an endpoint — once per act, held drawn after — so
+  // the drawn line follows the narration through the visual instead of
+  // arriving all at once. A stroke with no node box at either end cannot
+  // follow the narration, so it arrives with the act's first beat.
   const flowNodes = svg ? Array.from(svg.querySelectorAll("[data-flow]")) : [];
+  let flowAnchors = null;
+  let flowFirstBeat = null;
+  function nodeAnchors() {
+    return Array.from(svg.querySelectorAll("[data-node]")).map((g) => {
+      const labels = Array.from(g.querySelectorAll("text"))
+        .map((t) => t.textContent.trim())
+        .filter(Boolean);
+      return {
+        bb: g.getBBox(),
+        labels: labels.length ? labels : [String(g.getAttribute("data-node") || "")],
+      };
+    });
+  }
+  function nearestAnchor(pt) {
+    let best = null;
+    flowAnchors.forEach((anchor) => {
+      const bb = anchor.bb;
+      const dx = Math.max(bb.x - pt.x, 0, pt.x - (bb.x + bb.width));
+      const dy = Math.max(bb.y - pt.y, 0, pt.y - (bb.y + bb.height));
+      const d = dx * dx + dy * dy;
+      if (!best || d < best.d) best = { d: d, anchor: anchor };
+    });
+    return best ? best.anchor : null;
+  }
+  function flowEnds(node) {
+    if (flowAnchors === null) flowAnchors = nodeAnchors();
+    if (node._ends !== undefined) return node._ends;
+    const ends = [];
+    if (node._len > 0 && typeof node.getPointAtLength === "function") {
+      const a = node.getPointAtLength(0);
+      const b = node.getPointAtLength(node._len);
+      ends.push(nearestAnchor({ x: a.x, y: a.y }));
+      ends.push(nearestAnchor({ x: b.x, y: b.y }));
+    }
+    node._ends = ends;
+    return ends;
+  }
   function applyFlow(p) {
+    if (flowFirstBeat === null) flowFirstBeat = state.beat;
+    const data = state.sceneData || {};
+    const named = new Set();
+    (data.focus || []).forEach((label) => named.add(String(label)));
+    (data.light || []).forEach((label) => named.add(String(label)));
     flowNodes.forEach((node) => {
       if (node._len === undefined) {
         node._len = typeof node.getTotalLength === "function"
@@ -331,7 +375,22 @@ function buildDiagram(data) {
           : 0;
       }
       const len = node._len || 600;
-      const k = ease(p / 0.5);
+      if (node._drawn === undefined) node._drawn = false;
+      if (!node._drawn) {
+        const ends = flowEnds(node);
+        const touches = ends.some(
+          (anchor) => anchor && anchor.labels.some((label) => named.has(label))
+        );
+        const orphan = ends.length > 0 && ends.every((anchor) => anchor === null);
+        if (touches || (orphan && state.beat === flowFirstBeat)) {
+          node._drawn = true;
+          node._drewBeat = state.beat;
+        }
+      }
+      // The stroke paints across the opening of the beat that names it and
+      // holds drawn for the rest of the act.
+      let k = 0;
+      if (node._drawn) k = node._drewBeat === state.beat ? ease(p / 0.5) : 1;
       node.style.strokeDasharray = String(len);
       node.style.strokeDashoffset = String(len * (1 - k));
     });
