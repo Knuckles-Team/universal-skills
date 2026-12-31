@@ -192,6 +192,36 @@ def test_mixer_is_deterministic_and_numeric(tmp_path: Path) -> None:
         assert handle.getnframes() == 100
 
 
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R047")
+def test_the_bed_is_gentle_and_synced_to_the_narration() -> None:
+    """R047: attack-shaped plucks, sparse beats, anchor swells on the narration."""
+    import random
+
+    mix = _load_module("mix_audio")
+    # The pluck and the swell both rise from silence, so no beat clicks.
+    assert mix._pluck(440.0, 0.0) == 0.0
+    assert mix._swell(1.0, 0.0) == 0.0
+    assert mix._swell(1.0, 0.25) > 0.0
+    assert mix._swell(1.0, 4.0) == 0.0
+    # Plucks are a sparse, deterministic subset of the beats, not every beat.
+    pattern = mix._pluck_pattern(40, random.Random(3))
+    assert len(pattern) == 40
+    assert any(pattern) and not all(pattern)
+    assert pattern == mix._pluck_pattern(40, random.Random(3))
+    # An anchor changes the bed only around its own time.
+    rate = 8000
+    base = mix.synth_bed(10.0, 7, 102.0, [], rate)
+    anchored = mix.synth_bed(10.0, 7, 102.0, [], rate, anchors=[3.0])
+    assert anchored != base
+    near = slice(int(3.0 * rate), int(5.5 * rate))
+    far = slice(int(6.5 * rate), int(9.0 * rate))
+    assert anchored[near] != base[near]
+    assert anchored[far] == base[far]
+    # A malformed anchor refuses by name.
+    with pytest.raises(mix.MixError):
+        mix.synth_bed(6.0, 7, 102.0, [], rate, anchors=[-1.0])
+
+
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R005")
 def test_tile_grid_wraps_clamps_and_caps() -> None:
     """R005: antimeridian wrap, polar clamp, tile cap, service and zoom refusals."""

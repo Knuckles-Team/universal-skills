@@ -689,6 +689,12 @@ def main(argv: list[str] | None = None) -> int:
     (assets / "events.json").write_text(
         json.dumps(events, indent=2) + "\n", encoding="utf-8"
     )
+    # The music breathes with the narration: every sentence start is a beat
+    # anchor the bed swells on, so the bed moves with the story (R047).
+    anchors = [round(s["start"], 3) for s in beats["sentences"]]
+    (assets / "anchors.json").write_text(
+        json.dumps({"anchors": anchors}, indent=2) + "\n", encoding="utf-8"
+    )
     run_step(
         "mix",
         [
@@ -700,6 +706,8 @@ def main(argv: list[str] | None = None) -> int:
             str(assets / "beats.json"),
             "--events",
             str(assets / "events.json"),
+            "--anchors",
+            str(assets / "anchors.json"),
             "--duration",
             str(video_duration),
             "--out",
