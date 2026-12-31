@@ -2066,6 +2066,11 @@ def test_the_voice_speaks_the_name_as_the_authors_pronounce_it() -> None:
         )
         == "ˈæksəl tˈwɪɡ ˌɑːɹbˈɔːɹə ˌɑːɹbˈɔːɹə mˈɛɹɪstɛm"
     )
+    # The review names the fixes: knuckles lands the authors' hearing,
+    # provenance as PRAH-vuh-nuns, dedup as DEE-DOOP.
+    assert narrate.apply_pronunciation("nˈʌkəlz") == "ˈnʌkəlz"
+    assert narrate.apply_pronunciation("pɹˈuːvnəns") == "pɹˈɑːvnəns"
+    assert narrate.apply_pronunciation("dᵻdˈʌp") == "ˈdiːduːp"
 
     class FakeTokenizer:
         def phonemize(self, text, lang):

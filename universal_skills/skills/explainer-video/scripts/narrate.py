@@ -355,12 +355,26 @@ PRONUNCIATION_PHONEMES: dict[str, str] = {
     "ˈɑːɹbɔːɹɚ": "ˌɑːɹbˈɔːɹə",
     # "Meristem" ends in the clear -stem the authors say, never a schwa.
     "mˈɛɹɪstəm": "mˈɛɹɪstɛm",
+    # "Provenance" is spoken PRAH-vuh-nuns, the authors' hearing; the
+    # phonemizer's first vowel comes out as the "prood" of "proof".
+    "pɹˈuːvnəns": "pɹˈɑːvnəns",
+    # "dedup" is spoken DEE-DOOP, two full vowels, never the short
+    # "dih-DUP" the phonemizer defaults to.
+    "dᵻdˈʌp": "ˈdiːduːp",
+    # "Knuckles" carries the authors' stress on the opening syllable; the
+    # anchor keeps the cluster crisp in fast speech.
+    "nˈʌkəlz": "ˈnʌkəlz",
 }
 
 
 def apply_pronunciation(phonemes: str) -> str:
     """The phonemes the voice speaks: authored spelling, authored pronunciation."""
-    for spoken, corrected in PRONUNCIATION_PHONEMES.items():
+    # Longest key first: a short correction must never fire inside a longer
+    # word — the UQL letters "ˈʌkəl" sit inside "nˈʌkəlz" (knuckles), and
+    # firing first would spell the platform's name as its own letters.
+    for spoken, corrected in sorted(
+        PRONUNCIATION_PHONEMES.items(), key=lambda item: -len(item[0])
+    ):
         phonemes = phonemes.replace(spoken, corrected)
     return phonemes
 
