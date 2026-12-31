@@ -358,6 +358,13 @@ def beat_visual(beat: dict) -> str:
     kind = scene.get("kind")
     data = scene.get("data") if isinstance(scene.get("data"), dict) else {}
     if kind == "diagram":
+        # R049: the visual the frame holds is the SVG the viewer sees. A
+        # sentence that declares a deep-dive sheet holds the sheet, not
+        # the overview beneath it, so the hold cap counts what is on
+        # screen at each level.
+        detail = data.get("detail")
+        if detail:
+            return f"svg:{detail}"
         labels = data.get("labels") or []
         return f"svg:{labels[0]}" if labels else f"kind:{kind}"
     if kind == "chain":

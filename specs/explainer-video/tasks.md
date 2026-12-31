@@ -14,7 +14,7 @@
 - [ ] T012 US-EXPLAINER-VIDEO-R011 Add the repo and token readers to `narrate.py` and bind `test_repo_readers_ground_in_the_repository`.
 - [ ] T013 US-EXPLAINER-VIDEO-R012 Add `--init --style repository --repo` scaffolding and bind `test_repository_scaffold_is_varied_and_scene_bound`.
 - [ ] T014 US-EXPLAINER-VIDEO-R012 Validate the scene schema in `normalize_sentences` and bind `test_scene_schema_is_validated`.
-- [ ] T015 US-EXPLAINER-VIDEO-R013 Add the variety gate to `render_video.py --audit` and bind `test_variety_gate_names_the_span`.
+- [ ] T015 US-EXPLAINER-VIDEO-R013 Add the variety gate to `render_video.py --audit`, count a beat that declares a deep-dive sheet as the sheet the frame holds, and bind `test_variety_gate_names_the_span`.
 - [ ] T016 US-EXPLAINER-VIDEO-R013 Gate the full render on the audit record and bind `test_audit_record_gates_the_render`.
 - [ ] T017 US-EXPLAINER-VIDEO-R014 Add parallel capture with `--jobs` and bind `test_capture_plan_is_ordered_and_capped`.
 - [ ] T018 US-EXPLAINER-VIDEO-R015 Document the repository recipe in SKILL.md and bind `test_skill_documents_the_repository_recipe`.

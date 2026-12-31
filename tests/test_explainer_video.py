@@ -702,6 +702,21 @@ def test_variety_gate_names_the_span() -> None:
         },
     ]
     assert render.visual_at(manifest, 10.0) == "svg:docs/assets/roles.svg"
+    # R049: a beat that declares a deep-dive sheet holds the sheet — the
+    # SVG the viewer sees — not the overview beneath it.
+    deep = {
+        "labels": ["docs/assets/roles.svg"],
+        "detail": "docs/assets/roles-deep.svg",
+    }
+    deep_manifest = {
+        "beats": [
+            {"start": 0.0, "end": 5.0,
+             "scene": {"kind": "diagram", "data": deep}}
+        ]
+    }
+    assert render.scene_spans(deep_manifest)[0]["visual"] == (
+        "svg:docs/assets/roles-deep.svg"
+    )
     findings = render.variety_findings(
         spans, [1.0, 9.0], [_gradient_png(), _checker_png()], 12.0, 6
     )
