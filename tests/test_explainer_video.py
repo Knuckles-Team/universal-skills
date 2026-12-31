@@ -2002,6 +2002,15 @@ def test_the_voice_speaks_the_name_as_the_authors_pronounce_it() -> None:
     # The map keeps the verb's living sound where the phonemizer says the
     # noun's (R037): "lives" is spoken LIVZ, never LYVZ.
     assert narrate.apply_pronunciation("memory lˈaɪvz here") == "memory lˈɪvz here"
+    # The fleet names the authors pronounce: Axil as the axle, Tuig as the
+    # twig, Arbora stressed on its middle syllable (both the plain and the
+    # r-coloured closing), Meristem with its clear closing stem.
+    assert (
+        narrate.apply_pronunciation(
+            "ˈæksɪl tˈuːɪɡ ˈɑːɹbɔːɹə ˈɑːɹbɔːɹɚ mˈɛɹɪstəm"
+        )
+        == "ˈæksəl tˈwɪɡ ˌɑːɹbˈɔːɹə ˌɑːɹbˈɔːɹə mˈɛɹɪstɛm"
+    )
 
     class FakeTokenizer:
         def phonemize(self, text, lang):

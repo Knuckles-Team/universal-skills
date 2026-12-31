@@ -298,6 +298,17 @@ PRONUNCIATION_PHONEMES: dict[str, str] = {
     # uses the verb — memory lives, facts live — so the map keeps the living
     # sound (LIVZ) the authors mean.
     "lˈaɪvz": "lˈɪvz",
+    # "Axil" is spoken as the axle it is named for, not with the short -il.
+    "ˈæksɪl": "ˈæksəl",
+    # "Tuig" is spoken as the twig it sounds like.
+    "tˈuːɪɡ": "tˈwɪɡ",
+    # "Arbora" carries its stress on the middle syllable — Ar-BORE-ah — while
+    # the phonemizer stresses the opening; before a following "r" word the
+    # closing vowel colours to ɚ (as with Medulla), corrected the same way.
+    "ˈɑːɹbɔːɹə": "ˌɑːɹbˈɔːɹə",
+    "ˈɑːɹbɔːɹɚ": "ˌɑːɹbˈɔːɹə",
+    # "Meristem" ends in the clear -stem the authors say, never a schwa.
+    "mˈɛɹɪstəm": "mˈɛɹɪstɛm",
 }
 
 
