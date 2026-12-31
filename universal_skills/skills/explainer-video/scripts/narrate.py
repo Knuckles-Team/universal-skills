@@ -266,6 +266,35 @@ def engine_class(engine_module: object) -> object:
     )
 
 
+# The phonemizer reads a repository's name as its spelling suggests: "Medulla"
+# comes out meh-DUL-luh. The map corrects the phonemes the local engine speaks
+# while every on-screen string keeps its authored spelling (R037): meh-DOO-luh
+# is m EH d UH l uh with the stress on the second syllable.
+PRONUNCIATION_PHONEMES: dict[str, str] = {
+    "mˈɛdʌlə": "mɛdˈuːlə",
+}
+
+
+def apply_pronunciation(phonemes: str) -> str:
+    """The phonemes the voice speaks: authored spelling, authored pronunciation."""
+    for spoken, corrected in PRONUNCIATION_PHONEMES.items():
+        phonemes = phonemes.replace(spoken, corrected)
+    return phonemes
+
+
+def synthesize_with_engine(engine, text: str, voice: str | None, speed: int):
+    """The engine speaks corrected phonemes (R037): phonemize the text,
+    apply the pronunciation map, synthesize the corrected phonemes. The
+    on-screen strings never pass through here — they keep their spelling."""
+    phonemes = apply_pronunciation(engine.tokenizer.phonemize(text, "en-us"))
+    return engine.create(
+        phonemes,
+        voice=voice or "af_heart",
+        speed=max(0.5, speed / DEFAULT_SPEED),
+        is_phonemes=True,
+    )
+
+
 def synthesize_local_engine(
     text: str,
     out_wav: Path,
@@ -288,9 +317,7 @@ def synthesize_local_engine(
             "paths (see the engine setup docs)"
         )
     engine = engine_class(engine_module)(model_path, voices_path)
-    samples, sample_rate = engine.create(
-        text, voice=voice or "af_heart", speed=max(0.5, speed / DEFAULT_SPEED)
-    )
+    samples, sample_rate = synthesize_with_engine(engine, text, voice, speed)
     pcm = (numpy.clip(samples, -1.0, 1.0) * 32767).astype("<i2")
     _write_pcm_wav(out_wav, pcm.tobytes(), int(sample_rate))
 

@@ -42,6 +42,10 @@ SIZE_RANGE = (16, 8192)
 CRF_RANGE = (0, 51)
 DEFAULT_KIND_CAP = 12.0
 DEFAULT_MIN_HASH_DISTANCE = 10
+# R038: nothing painted on screen for less than this can be read, so the
+# audit refuses any beat shorter than it and any frame with no painted
+# scene content.
+MIN_BEAT_SECONDS = 2.5
 MAX_JOBS = 16
 
 # The leak rules of the audit gate. Public media carries no internal host,
@@ -494,6 +498,52 @@ def variety_findings(
     return findings
 
 
+def beat_findings(manifest: dict) -> list[str]:
+    """The duration refusals (R038): no beat is shorter than a readable look.
+
+    A beat the master paints for under ``MIN_BEAT_SECONDS`` flashes past the
+    viewer — the intro header that reads as a tenth of a millisecond — so the
+    audit names every short beat instead of rendering it.
+    """
+    findings: list[str] = []
+    beats = manifest.get("beats") or []
+    for index, beat in enumerate(beats):
+        if not isinstance(beat, dict):
+            continue
+        start = float(beat["start"])
+        end = float(beat["end"])
+        held = end - start
+        if held < MIN_BEAT_SECONDS:
+            text = str(beat.get("text") or "")
+            excerpt = (text[:48] + "...") if len(text) > 48 else text
+            findings.append(
+                f"beat {index} ({excerpt!r}) holds the frame for {held:.2f}s "
+                f"(from {start:.2f}s to {end:.2f}s), under the "
+                f"{MIN_BEAT_SECONDS:.1f}s floor; nothing painted that "
+                "briefly can be read, merge it with its neighbour"
+            )
+    return findings
+
+
+def blank_findings(frames: list[dict]) -> list[str]:
+    """The blank-frame refusals (R038): a sampled frame paints no content.
+
+    A frame whose scene elements are all unpainted is a flash the viewer
+    never reads; every sampled frame must carry at least one painted node.
+    """
+    findings: list[str] = []
+    for index, frame in enumerate(frames):
+        content = frame.get("content") or []
+        painted = any(node.get("painted") for node in content)
+        if not painted:
+            findings.append(
+                f"rendered frame {index} paints no scene content; every "
+                "element is unpainted, so the frame is a blank flash the "
+                "viewer never reads"
+            )
+    return findings
+
+
 def leak_findings(manifest: dict, dom_texts: list[str]) -> list[str]:
     """The leak refusals: host roots, home dirs, private names in scene text.
 
@@ -734,10 +784,12 @@ def audit_findings(
     cap: float,
     min_distance: int,
 ) -> list[str]:
-    """Every audit refusal in one list: variety, leaks, text, layout, diagram
-    and chain."""
+    """Every audit refusal in one list: variety, duration, blanks, leaks,
+    text, layout, diagram and chain."""
     return (
         variety_findings(spans, times, stills, cap, min_distance)
+        + beat_findings(manifest)
+        + blank_findings(frames)
         + leak_findings(manifest, dom_texts)
         + text_findings(manifest, dom_texts)
         + layout_findings(frames)
@@ -840,12 +892,17 @@ AUDIT_PROBE_JS = """(t) => {
       const text = String(node.innerText ?? node.textContent ?? "").trim();
       if (text) {
         const className = node.getAttribute("class") || "";
+        const style = getComputedStyle(node);
         content.push({
           desc: node.tagName.toLowerCase() +
             (className ? "." + className.split(" ")[0] : ""),
           top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right,
           source: Boolean(node.classList) &&
             node.classList.contains("diagram-source"),
+          // R038: a node counts as painted only when the viewer can see
+          // it — visible, displayed and above the opacity floor.
+          painted: style.visibility !== "hidden" && style.display !== "none" &&
+            parseFloat(style.opacity) > 0.05,
         });
       }
     }

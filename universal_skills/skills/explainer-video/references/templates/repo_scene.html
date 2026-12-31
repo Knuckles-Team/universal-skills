@@ -34,8 +34,6 @@
   - title:    {} (uses manifest.title and manifest.tagline)
   - diagram:  {"svg": "<inline svg text>", "labels": ["source paths"],
                "focus": ["label the narration names"]}
-  - code:     {"filename": "...", "language": "...", "lines": ["..."], "focus": 3,
-               "symbol": "the public symbol the lines open with"}
   - stat:     {"stats": [{"label": "...", "value": 12}]}
   - chain:    {"question": "...", "title": "...",
                "hops": [{"node": "...", "class": "...", "join": "...",
@@ -95,15 +93,6 @@
     border-radius: var(--radius-control, 8px); font-size: 24px;
     background: var(--accent, #dde9d8); color: var(--accent-foreground, #111111);
     border: 1px solid var(--border, #c5cfc1); }
-  .code-head { font-size: 28px; color: var(--muted-foreground, #738170);
-    margin-bottom: 18px; font-family: "DejaVu Sans Mono", monospace; }
-  .code-line { font-family: "DejaVu Sans Mono", monospace; font-size: 30px;
-    line-height: 1.5; white-space: pre; color: var(--foreground, #111111); }
-  .code-line.focus { background: var(--accent, #dde9d8); border-radius: 6px; }
-  .tok-str { color: var(--chart-2, #2a5c75); }
-  .tok-com { color: var(--muted-foreground, #738170); }
-  .tok-key { color: var(--chart-1, #3e634f); font-weight: 700; }
-  .tok-num { color: var(--chart-3, #78520a); }
   .stat-grid { display: flex; gap: 48px; align-items: flex-end; height: 100%; }
   .stat-cell { flex: 1; }
   .stat-value { font-size: 150px; font-weight: 800; line-height: 1;
@@ -193,8 +182,16 @@ function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 function lerp(a, b, k) { return a + (b - a) * k; }
 function ease(k) { const c = clamp01(k); return c * c * (3 - 2 * c); }
 
+// The entrance curve (R038): every element is painted from the first frame
+// of its beat and settles within the first third of it. Elements never fade
+// in from nothing — a frame whose scene elements are all unpainted is a
+// blank frame the audit refuses — so entrances move, they do not appear.
+function enter(p, delay) {
+  return ease((p - (delay || 0)) / 0.25);
+}
+
 const SCENE_KINDS = [
-  "title", "diagram", "code", "stat", "chain", "terminal", "quote",
+  "title", "diagram", "stat", "chain", "terminal", "quote",
   "endcard", "canopy",
 ];
 
@@ -205,43 +202,6 @@ function el(tag, className, text) {
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
-}
-
-function escapeHtml(text) {
-  return String(text)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-// A tiny deterministic highlighter: strings, comments, keywords, numbers.
-const KEYWORDS = /^(def|class|import|from|return|pub|fn|struct|enum|impl|let|const|async|await|for|if|else|elif|while|with|lambda|None|True|False|null|true|false|self|yield|raise|try|except|catch|match|case|when|val|fun|object|package|module|export|interface|type|use|mod|crate)$/;
-
-function highlightLine(line) {
-  let out = "";
-  let i = 0;
-  while (i < line.length) {
-    const rest = line.slice(i);
-    const str = rest.match(/^("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/);
-    const com = rest.match(/^(#[^\n]*|\/\/[^\n]*)/);
-    const num = rest.match(/^(\d+(?:\.\d+)?)/);
-    const key = rest.match(new RegExp("^([A-Za-z_][A-Za-z0-9_]*)"));
-    if (com && (!str || com.index !== undefined && com[0].length >= str[0].length)) {
-      out += '<span class="tok-com">' + escapeHtml(com[0]) + "</span>";
-      i += com[0].length;
-    } else if (str) {
-      out += '<span class="tok-str">' + escapeHtml(str[0]) + "</span>";
-      i += str[0].length;
-    } else if (key && KEYWORDS.test(key[1])) {
-      out += '<span class="tok-key">' + escapeHtml(key[0]) + "</span>";
-      i += key[0].length;
-    } else if (num) {
-      out += '<span class="tok-num">' + escapeHtml(num[0]) + "</span>";
-      i += num[0].length;
-    } else {
-      out += escapeHtml(line[i]);
-      i += 1;
-    }
-  }
-  return out;
 }
 
 function activeBeat(t) {
@@ -296,12 +256,15 @@ function buildTitle(data) {
   box.append(kicker, title, tagline, rule);
   return {
     box: box,
+    // The header composes with its content (R038): the title, tagline and
+    // rule are painted from the first frame and settle together, so the
+    // intro opens on a composed frame instead of an empty slide.
     update: function (p) {
-      const appear = ease(p * 3);
-      title.style.opacity = String(appear);
-      title.style.transform = "translateY(" + lerp(40, 0, appear) + "px)";
-      tagline.style.opacity = String(ease((p - 0.25) * 3));
-      rule.style.width = lerp(0, 620, ease((p - 0.35) * 2.5)) + "px";
+      const appear = enter(p);
+      title.style.transform = "translateY(" + lerp(36, 0, appear) + "px)";
+      const tag = enter(p, 0.05);
+      tagline.style.transform = "translateY(" + lerp(22, 0, tag) + "px)";
+      rule.style.width = lerp(0, 620, enter(p, 0.1)) + "px";
     },
   };
 }
@@ -448,7 +411,8 @@ function buildDiagram(data) {
   return {
     box: box,
     update: function (p) {
-      holder.style.opacity = String(ease(p * 4));
+      // The diagram is painted from the first frame (R038); the pan/zoom
+      // below is movement across the beat, not an entrance from nothing.
       if (svg && !fitted) {
         fitted = true;
         const holderRect = holder.getBoundingClientRect();
@@ -475,40 +439,8 @@ function buildDiagram(data) {
           ")";
       }
       sourceNodes.forEach((node, i) => {
-        node.style.opacity = String(ease((p - 0.2 - i * 0.15) * 4));
-      });
-    },
-  };
-}
-
-function buildCode(data) {
-  const box = el("div", "scene-box");
-  const head = el("div", "code-head", String(data.filename || ""));
-  const lines = el("div");
-  const focus = Number(data.focus || 0);
-  (data.lines || []).forEach((line, i) => {
-    const row = el("div", "code-line" + (i === focus ? " focus" : ""));
-    row.innerHTML = highlightLine(line);
-    lines.appendChild(row);
-  });
-  box.append(head, lines);
-  const rows = Array.from(lines.children);
-  let fitted = false;
-  return {
-    box: box,
-    update: function (p) {
-      if (!fitted) {
-        fitted = true;
-        const avail = box.clientHeight - head.offsetHeight - 16;
-        const need = lines.scrollHeight;
-        if (avail > 0 && need > avail) {
-          lines.style.transform = "scale(" + avail / need + ")";
-          lines.style.transformOrigin = "top left";
-        }
-      }
-      head.style.opacity = String(ease(p * 5));
-      rows.forEach((row, i) => {
-        row.style.opacity = String(ease((p - i * 0.04) * 4));
+        const s = enter(p, Math.min(0.1, i * 0.02));
+        node.style.transform = "translateY(" + lerp(14, 0, s) + "px)";
       });
     },
   };
@@ -554,14 +486,14 @@ function buildChain(data) {
     node.append(el("span", undefined, String(hop.node || "")));
     node.appendChild(el("span", "chain-class", String(hop.class || "")));
     row.appendChild(node);
-    parts.push({ node: node, delay: i * 0.12 });
+    parts.push({ node: node, delay: Math.min(0.1, i * 0.02) });
     if (i < hops.length - 1) {
       const joinValue = String(hops[i].join || "");
       const missing = joinValue.toUpperCase() === "MISSING";
       const join = el("div", "chain-join" + (missing ? " missing" : ""));
       join.appendChild(el("span", undefined, joinValue));
       row.appendChild(join);
-      parts.push({ node: join, delay: i * 0.12 + 0.06, join: true });
+      parts.push({ node: join, delay: Math.min(0.1, i * 0.02 + 0.01), join: true });
     }
   });
   const panel = el("div", "chain-panel");
@@ -582,7 +514,7 @@ function buildChain(data) {
       )
     );
     hopList.appendChild(line);
-    parts.push({ node: line, delay: 0.3 + i * 0.08 });
+    parts.push({ node: line, delay: Math.min(0.1, 0.04 + i * 0.02) });
   });
   panel.appendChild(hopList);
   box.append(kicker, row, panel);
@@ -607,7 +539,7 @@ function buildChain(data) {
         }
       }
       parts.forEach((part) => {
-        const k = ease((p - part.delay) * 4);
+        const k = enter(p, part.delay);
         part.node.style.opacity = String(k);
         if (part.join) {
           part.node.style.width = lerp(0, 130, k) + "px";
@@ -635,10 +567,13 @@ function buildTerminal(data) {
   return {
     box: box,
     update: function (p) {
-      const typed = Math.floor(ease(p * 1.6) * full.length);
+      // The command types across the first third of the beat and the
+      // output lands behind it, so a sampled frame carries the window
+      // with its text painted (R038), never an empty terminal.
+      const typed = Math.floor(enter(p) * full.length);
       cmd.textContent = full.slice(0, typed);
       outLines.forEach((line, i) => {
-        const shown = i < Math.floor(ease((p - 0.35) * 3) * (outLines.length + 1));
+        const shown = i < Math.floor(enter(p, 0.12 + i * 0.02) * (outLines.length + 1));
         const row = outLines.slice(0, i + 1).join("\n");
         out.textContent = shown ? row : "";
       });
@@ -655,9 +590,9 @@ function buildQuote(data) {
   return {
     box: box,
     update: function (p) {
-      const k = ease(p * 2.5);
-      text.style.opacity = String(k);
-      text.style.transform = "scale(" + lerp(0.92, 1, k) + ")";
+      const k = enter(p);
+      text.style.transform =
+        "translateY(" + lerp(18, 0, k) + "px) scale(" + lerp(0.96, 1, k) + ")";
     },
   };
 }
@@ -688,10 +623,10 @@ function buildCanopy(data) {
   return {
     box: box,
     update: function (p) {
-      const k = ease(p * 2);
-      panel.style.opacity = String(k);
+      const k = enter(p);
+      panel.style.transform = "translateY(" + lerp(20, 0, k) + "px)";
       bars.forEach((b) => {
-        b.bar.style.width = lerp(0, 700, (b.rows / max) * ease(p * 2.4)) + "px";
+        b.bar.style.width = lerp(0, 700, (b.rows / max) * enter(p, 0.06)) + "px";
       });
     },
   };
@@ -736,9 +671,8 @@ function buildEndcard(data) {
     box: box,
     update: function (p) {
       cards.forEach((card, i) => {
-        const k = ease((p - i * 0.12) * 3);
-        card.style.opacity = String(k);
-        card.style.transform = "translateY(" + lerp(24, 0, k) + "px)";
+        const k = enter(p, Math.min(0.1, i * 0.03));
+        card.style.transform = "translateY(" + lerp(20, 0, k) + "px)";
       });
     },
   };
@@ -747,7 +681,6 @@ function buildEndcard(data) {
 const BUILDERS = {
   title: buildTitle,
   diagram: buildDiagram,
-  code: buildCode,
   stat: buildStat,
   chain: buildChain,
   terminal: buildTerminal,

@@ -47,3 +47,6 @@
 - [x] T045 US-EXPLAINER-VIDEO-R035 Honor a declared chain ref that qualifies, and bind `test_a_declared_chain_ref_paints_its_own_chain`.
 - [x] T046 US-EXPLAINER-VIDEO-R036 Normalize the mix to the delivery loudness, and bind `test_the_mix_normalizes_to_the_delivery_loudness`.
 - [x] T047 US-EXPLAINER-VIDEO-R021 Paint the end card's purpose and icon links from the build driver, and bind the existing `test_endcard_designs_its_links`.
+- [ ] T050 US-EXPLAINER-VIDEO-R037 Speak the repository name as its authors pronounce it, and bind `test_the_voice_speaks_the_name_as_the_authors_pronounce_it`.
+- [ ] T051 US-EXPLAINER-VIDEO-R038 Give every painted element a readable look and refuse blank frames and short beats, and bind `test_the_audit_refuses_a_blank_frame_and_a_short_beat`.
+- [ ] T052 US-EXPLAINER-VIDEO-R039 Refuse a code scene and drop the code painter, retiring R020, and bind `test_the_build_refuses_a_code_scene`.

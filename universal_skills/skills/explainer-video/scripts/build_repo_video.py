@@ -37,18 +37,7 @@ import sys
 import time
 from pathlib import Path
 
-LANG_BY_EXT = {
-    ".md": "markdown",
-    ".py": "python",
-    ".rs": "rust",
-    ".ts": "typescript",
-    ".sql": "sql",
-    ".toml": "toml",
-    ".yml": "yaml",
-    ".yaml": "yaml",
-}
-
-STILL_KINDS = ("title", "diagram", "code", "chain", "stat", "terminal", "endcard")
+STILL_KINDS = ("title", "diagram", "chain", "stat", "terminal", "endcard")
 
 CHAIN_CAP = 6
 INSTALL_HEAD_LINES = 3
@@ -340,16 +329,13 @@ def resolve_scene(
             "focus": narrate.svg_focus_labels(svg_text, str(beat.get("text") or "")),
         }
     if kind == "code":
-        path, _, span = ref.partition("#")
-        lines = (repo / path).read_text(encoding="utf-8").splitlines()
-        low, _, high = span.removeprefix("L").partition("-L")
-        window = lines[int(low) - 1 : int(high)]
-        return {
-            "filename": path,
-            "language": LANG_BY_EXT.get(Path(path).suffix, "text"),
-            "lines": window,
-            "focus": 0,
-        }
+        # The repository video is conceptual (R039): a code excerpt paints
+        # source where a viewer needs an explanation, so the kind refuses.
+        raise BuildError(
+            f"build_repo_video: CODE_SCENE_IN_VIDEO — sentence declares a code "
+            f"scene ({ref!r}); the video is conceptual, paint the concept as a "
+            "diagram, quote, stat, chain, canopy or terminal scene"
+        )
     if kind == "stat":
         counts = narrate.repo_spec_counts(repo)
         top = sorted(

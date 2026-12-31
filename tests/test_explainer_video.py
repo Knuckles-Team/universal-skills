@@ -793,7 +793,7 @@ def _fixture_tokens_package(tmp_path: Path) -> Path:
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R011")
 def test_repository_template_is_pure_and_token_driven(tmp_path: Path) -> None:
-    """T-011: nine kinds, tokens from the manifest, no vendored token copy."""
+    """T-011: eight kinds, tokens from the manifest, no vendored token copy."""
     text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
     assert "window.renderAtTime" in text
     assert "window.__ASSETS_READY" in text
@@ -801,7 +801,6 @@ def test_repository_template_is_pure_and_token_driven(tmp_path: Path) -> None:
     for kind in (
         "title",
         "diagram",
-        "code",
         "stat",
         "chain",
         "terminal",
@@ -810,6 +809,8 @@ def test_repository_template_is_pure_and_token_driven(tmp_path: Path) -> None:
         "canopy",
     ):
         assert f'"{kind}"' in kinds_block
+    # R039: the video is conceptual — the code kind is retired, not painted.
+    assert '"code"' not in kinds_block
     # Colors and type arrive through manifest.tokens set on the root element.
     assert "manifest.tokens" in text
     assert "setProperty" in text
@@ -1881,3 +1882,91 @@ def test_the_canopy_card_carries_plain_reading_text(tmp_path: Path) -> None:
     )
     description = data["card"]["description"]
     assert description == "The demo-engine distribution provides Demo; import it as demo."
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R037")
+def test_the_voice_speaks_the_name_as_the_authors_pronounce_it() -> None:
+    """T-050: the phoneme map corrects the spoken name; spelling never changes."""
+    narrate = _load_module("narrate")
+    # The map turns the phonemizer's meh-DUL-luh into meh-DOO-luh.
+    assert (
+        narrate.apply_pronunciation("hello mˈɛdʌlə world")
+        == "hello mɛdˈuːlə world"
+    )
+    # Unmapped phonemes pass through untouched.
+    assert narrate.apply_pronunciation("ˈheloʊ wˈɜːld") == "ˈheloʊ wˈɜːld"
+
+    class FakeTokenizer:
+        def phonemize(self, text, lang):
+            assert lang == "en-us"
+            return "dˈɛmˈɛdʌlə ɪz hɪə"
+
+    class FakeEngine:
+        def __init__(self):
+            self.tokenizer = FakeTokenizer()
+            self.calls = []
+
+        def create(self, phonemes, **kwargs):
+            self.calls.append((phonemes, kwargs))
+            return None, 24000
+
+    engine = FakeEngine()
+    narrate.synthesize_with_engine(engine, "Medulla is here", None, 165)
+    phonemes, kwargs = engine.calls[0]
+    # The engine speaks corrected phonemes, not the raw text.
+    assert phonemes == "dˈɛmɛdˈuːlə ɪz hɪə"
+    assert kwargs["is_phonemes"] is True
+    assert kwargs["voice"] == "af_heart"
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R038")
+def test_the_audit_refuses_a_blank_frame_and_a_short_beat() -> None:
+    """T-051: short beats and blank frames refuse the sheet by name."""
+    renderer = _load_module("render_video")
+    manifest = {
+        "beats": [
+            {"start": 0.0, "end": 1.2, "text": "A flash of a header."},
+            {"start": 1.2, "end": 5.0, "text": "A beat long enough to read."},
+        ]
+    }
+    findings = renderer.beat_findings(manifest)
+    assert len(findings) == 1
+    assert "under the 2.5s floor" in findings[0]
+    assert (
+        renderer.beat_findings({"beats": [{"start": 0.0, "end": 3.0, "text": "Fine."}]})
+        == []
+    )
+
+    blank = renderer.blank_findings(
+        [
+            {"content": [{"painted": False}, {"painted": False}]},
+            {"content": [{"painted": True}]},
+        ]
+    )
+    assert len(blank) == 1
+    assert "blank flash" in blank[0]
+    assert renderer.blank_findings([{"content": [{"painted": True}]}]) == []
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R039")
+def test_the_build_refuses_a_code_scene(tmp_path: Path) -> None:
+    """T-052: the video is conceptual; a code scene refuses the build."""
+    driver = _load_module("build_repo_video")
+    narrate = _load_module("narrate")
+    with pytest.raises(driver.BuildError) as refused:
+        driver.resolve_scene(
+            "code",
+            "src/demo.py#L1-L2",
+            {"text": "The code."},
+            _fixture_repo(tmp_path),
+            narrate,
+            tmp_path / "wh",
+            tmp_path,
+            "demo",
+            0,
+        )
+    assert "CODE_SCENE_IN_VIDEO" in str(refused.value)
+    # The template carries no code painter either.
+    template = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
+    assert "buildCode" not in template
+    assert '"code"' not in template
