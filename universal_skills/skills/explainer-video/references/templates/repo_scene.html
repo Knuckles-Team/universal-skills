@@ -67,15 +67,15 @@
   #scene { position: absolute; inset: 0; }
   .scene-box { position: absolute; left: 120px; right: 120px; top: 90px;
     bottom: 210px; }
+  /* R042: one quiet subtitle line, subordinate to the visual — plain text,
+     no per-word spans, no highlighted word. */
   #caption { position: absolute; left: 50%; bottom: 64px;
     transform: translateX(-50%); max-width: 1560px; text-align: center;
-    padding: 16px 32px; border-radius: var(--radius-chrome, 16px);
+    padding: 10px 26px; border-radius: var(--radius-chrome, 16px);
     background: var(--card, #f7f8f2); border: 1px solid var(--border, #c5cfc1);
-    color: var(--foreground, #111111); font-size: 40px; line-height: 1.35;
+    color: var(--foreground, #111111); font-size: 30px; font-weight: 400;
+    line-height: 1.35;
     box-shadow: var(--elevation-1, 0 2px 8px rgba(17, 17, 17, 0.12)); }
-  .word { border-radius: 8px; padding: 0 4px; }
-  .word.active { background: var(--primary, #04bd88);
-    color: var(--primary-foreground, #16251a); }
   .kicker { font-size: 30px; letter-spacing: 0.08em; text-transform: uppercase;
     color: var(--muted-foreground, #738170); font-weight: 700; }
   .big-title { font-size: 108px; font-weight: 800; line-height: 1.05;
@@ -206,35 +206,29 @@ function el(tag, className, text) {
 
 function activeBeat(t) {
   const beats = state.manifest.beats || [];
+  let held = null;
   for (let i = 0; i < beats.length; i++) {
     if (t >= beats[i].start && t < beats[i].end) return beats[i];
+    if (t >= beats[i].end) held = beats[i];
   }
   if (beats.length && t >= beats[beats.length - 1].end) {
     return beats[beats.length - 1];
   }
-  return beats.length ? beats[0] : null;
+  // Inside the gap between two sentences the beat that just ended stays
+  // painted: scene and caption hold across the gap. Falling through to the
+  // first beat here flashed the title slide for the length of every gap.
+  return held;
 }
 
-function activeWord(beat, t) {
-  const words = beat && beat.words ? beat.words : [];
-  for (let i = 0; i < words.length; i++) {
-    if (t >= words[i].start && t < words[i].end) return i;
-  }
-  return -1;
-}
-
+// R042: the subtitle is one quiet plain line that fades with the sentence.
+// It never mirrors the scene content twice and highlights no word.
 function renderCaption(beat, t) {
   const caption = document.getElementById("caption");
   if (!beat) { caption.textContent = ""; return; }
-  const words = beat.words && beat.words.length
-    ? beat.words.map((w) => w.word)
-    : (beat.text || "").split(/\s+/);
-  const hit = activeWord(beat, t);
-  caption.textContent = "";
-  words.forEach((word, i) => {
-    const span = el("span", "word" + (i === hit ? " active" : ""), word + " ");
-    caption.appendChild(span);
-  });
+  const text = beat.words && beat.words.length
+    ? beat.words.map((w) => w.word).join(" ")
+    : (beat.text || "");
+  if (caption.textContent !== text) caption.textContent = text;
   const fadeIn = clamp01((t - beat.start) / 0.3);
   const fadeOut = clamp01((beat.end - t) / 0.3);
   caption.style.opacity = String(Math.min(fadeIn, fadeOut));
@@ -287,11 +281,70 @@ function buildDiagram(data) {
   (data.labels || []).forEach((label) => source.appendChild(el("span", "chip", label)));
   box.append(holder, source);
   const sourceNodes = Array.from(source.children);
+  // R043: the sentence names the part of this visual it talks through; the
+  // named elements hold full paint while the rest dim slightly, so the eye
+  // follows the narration without the scene ever being rebuilt. A visual
+  // marks its dimmable units with data-node groups so the light step moves
+  // a whole box, label and all; a bare text node is the fallback when an
+  // asset marks none. A unit is lit when any of its own text keys is named
+  // by the sentence, so a box with a label and a role line stays lit as one.
+  const anchorKeys = new Map();
+  if (svg) {
+    svg.querySelectorAll("text").forEach((node) => {
+      const key = node.textContent.trim();
+      if (!key) return;
+      const anchor = node.closest("g[data-node]") || node;
+      if (!anchorKeys.has(anchor)) anchorKeys.set(anchor, []);
+      anchorKeys.get(anchor).push(key);
+    });
+  }
+  let litBeat = null;
+  function applyLight(p) {
+    if (!svg || !anchorKeys.size) return;
+    const light = new Set(((state.sceneData || {}).light || []).map(String));
+    if (state.beat !== litBeat) {
+      litBeat = state.beat;
+      anchorKeys.forEach((_keys, anchor) => {
+        anchor._em0 = anchor._em === undefined ? 1 : anchor._em;
+      });
+    }
+    const k = ease(p / 0.3);
+    anchorKeys.forEach((keys, anchor) => {
+      const lit = light.size === 0 || keys.some((key) => light.has(key));
+      // The dim floor keeps dimmed painted text above the AA contrast floor.
+      const target = lit ? 1 : 0.78;
+      const from = anchor._em0 === undefined ? 1 : anchor._em0;
+      anchor._em = lerp(from, target, k);
+      anchor.style.opacity = String(anchor._em);
+    });
+  }
+  // Draw-on motion: a connector marked data-flow paints its stroke across
+  // the opening of the beat and holds drawn, so a path through the visual
+  // (a query funneling through a system) arrives as motion, not a static
+  // line, and every sampled frame still carries the drawn path.
+  const flowNodes = svg ? Array.from(svg.querySelectorAll("[data-flow]")) : [];
+  function applyFlow(p) {
+    flowNodes.forEach((node) => {
+      if (node._len === undefined) {
+        node._len = typeof node.getTotalLength === "function"
+          ? node.getTotalLength()
+          : 0;
+      }
+      const len = node._len || 600;
+      const k = ease(p / 0.5);
+      node.style.strokeDasharray = String(len);
+      node.style.strokeDashoffset = String(len * (1 - k));
+    });
+  }
   let fitted = false;
   let target = null;
+  let fromTarget = null;
+  let framedBeat = null;
   function focusBox() {
     if (!svg) return null;
-    const labels = data.focus || [];
+    // R043: a persisted visual re-frames per beat, so the focus labels come
+    // from the current beat's scene data, never the act's first beat.
+    const labels = (state.sceneData || {}).focus || [];
     if (!labels.length) return null;
     const holderRect = holder.getBoundingClientRect();
     let union = null;
@@ -318,12 +371,26 @@ function buildDiagram(data) {
       height: Math.max(1, union.bottom - union.top),
     };
   }
+  function measureTarget(holderRect) {
+    const found = cutSafeTarget(holderRect, elementBoxes(holderRect), focusBox());
+    if (!found) return null;
+    const cx = (found.win.left + found.win.right) / 2;
+    const cy = (found.win.top + found.win.bottom) / 2;
+    let tx = holderRect.width / 2 - found.zoom * cx;
+    let ty = holderRect.height / 2 - found.zoom * cy;
+    tx = Math.max(holderRect.width - found.zoom * holderRect.width, Math.min(0, tx));
+    ty = Math.max(holderRect.height - found.zoom * holderRect.height, Math.min(0, ty));
+    return { zoom: found.zoom, tx: tx, ty: ty };
+  }
   // The element boxes the window may cut between: every top-level child of
-  // the svg, measured while the transform is still the identity.
+  // the svg, measured while the transform is still the identity. An element
+  // marked data-backdrop is the frame's scaffolding — its background plane
+  // or its label-less connector group — and is never a cut target (R024).
   function elementBoxes(holderRect) {
     if (!svg) return [];
     const out = [];
     Array.from(svg.children).forEach((node) => {
+      if (node.getAttribute && node.getAttribute("data-backdrop")) return;
       const r = node.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) return;
       out.push({
@@ -415,33 +482,45 @@ function buildDiagram(data) {
       // below is movement across the beat, not an entrance from nothing.
       if (svg && !fitted) {
         fitted = true;
-        const holderRect = holder.getBoundingClientRect();
-        const found = cutSafeTarget(holderRect, elementBoxes(holderRect), focusBox());
-        if (found) {
-          const cx = (found.win.left + found.win.right) / 2;
-          const cy = (found.win.top + found.win.bottom) / 2;
-          let tx = holderRect.width / 2 - found.zoom * cx;
-          let ty = holderRect.height / 2 - found.zoom * cy;
-          tx = Math.max(holderRect.width - found.zoom * holderRect.width, Math.min(0, tx));
-          ty = Math.max(holderRect.height - found.zoom * holderRect.height, Math.min(0, ty));
-          target = { zoom: found.zoom, tx: tx, ty: ty };
+        fromTarget = { zoom: 1, tx: 0, ty: 0 };
+        target = measureTarget(holder.getBoundingClientRect()) || fromTarget;
+        framedBeat = state.beat;
+      } else if (svg && state.beat !== framedBeat) {
+        // R043: the persisted visual re-frames to the beat's own labels, so
+        // every sentence moves the eye to the part it names. The measurement
+        // runs at the identity transform and the pan carries the previous
+        // framing into the new one across the beat's opening.
+        framedBeat = state.beat;
+        svg.style.transform = "";
+        const next = measureTarget(holder.getBoundingClientRect());
+        if (next) {
+          fromTarget = target;
+          target = next;
         }
       }
-      const k = ease(p);
+      // The pan/zoom settles into the cut-safe framing across the opening
+      // of the beat and holds (R032): the composed frame stays stable for
+      // the viewer to read, and the linear identity-to-target sweep that
+      // would slice the diagram's own header never reaches a sampled
+      // frame — the audit samples a resting frame, not a mid-pan cut.
+      const k = ease(Math.min(1, p / 0.6));
+      const from = fromTarget || target;
       if (target) {
         svg.style.transform =
           "translate(" +
-          lerp(0, target.tx, k) +
+          lerp(from.tx, target.tx, k) +
           "px, " +
-          lerp(0, target.ty, k) +
+          lerp(from.ty, target.ty, k) +
           "px) scale(" +
-          lerp(1, target.zoom, k) +
+          lerp(from.zoom, target.zoom, k) +
           ")";
       }
       sourceNodes.forEach((node, i) => {
         const s = enter(p, Math.min(0.1, i * 0.02));
         node.style.transform = "translateY(" + lerp(14, 0, s) + "px)";
       });
+      applyLight(p);
+      applyFlow(p);
     },
   };
 }
@@ -696,14 +775,27 @@ function setKind(beat) {
     throw new Error("scene kind " + kind + " is not a repository scene kind");
   }
   if (state.beat === beat && state.box) return;
-  const sceneRoot = document.getElementById("scene");
-  sceneRoot.textContent = "";
-  const built = BUILDERS[kind](scene.data || {});
-  sceneRoot.appendChild(built.box);
+  const data = scene.data || {};
+  // R043: consecutive beats sharing one visual persist that scene; only a
+  // new kind or a new visual rebuilds the scene box, so one picture stays on
+  // screen while the narration walks through it.
+  const persists =
+    state.box &&
+    state.kind === kind &&
+    kind === "diagram" &&
+    String(state.svgKey || "") === String(data.svg || "");
+  if (!persists) {
+    const sceneRoot = document.getElementById("scene");
+    sceneRoot.textContent = "";
+    const built = BUILDERS[kind](data);
+    sceneRoot.appendChild(built.box);
+    state.box = built.box;
+    state.update = built.update;
+  }
   state.beat = beat;
   state.kind = kind;
-  state.box = built.box;
-  state.update = built.update;
+  state.svgKey = kind === "diagram" ? String(data.svg || "") : null;
+  state.sceneData = data;
 }
 
 // The caption safe area: the content box stops below the caption pill the

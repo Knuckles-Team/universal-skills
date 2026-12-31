@@ -272,6 +272,13 @@ def engine_class(engine_module: object) -> object:
 # is m EH d UH l uh with the stress on the second syllable.
 PRONUNCIATION_PHONEMES: dict[str, str] = {
     "mˈɛdʌlə": "mɛdˈuːlə",
+    # Before a following "r" word espeak re-colours the closing vowel of
+    # "Medulla" (mˈɛdʌlɚ in "Medulla remembers"); correct it the same way.
+    "mˈɛdʌlɚ": "mɛdˈuːlə",
+    # The phonemizer reads a bare "UQL" as the word "uckel"; spell it out as
+    # letters (yoo-kyoo-ell), which is the form it uses once UQL sits inside a
+    # sentence, so the acronym is never spoken as a word.
+    "ˈʌkəl": "jˌuːkjˌuːˈɛl",
 }
 
 
@@ -470,6 +477,7 @@ SCENE_KINDS = (
 
 README_NAME = "README.md"
 TOKEN_VAR = re.compile(r"^\s*(--[\w-]+)\s*:\s*([^;]+);\s*$")
+BLOCK_START = re.compile(r"^([.#:][A-Za-z0-9_-]+)\s*\{$")
 SPEC_ROW = re.compile(r"^\|\s*`[A-Z][A-Z0-9_-]*`")
 INSTALL_PATTERNS = (
     re.compile(r"\b(pip install [\w.\-\[\]]+)"),
@@ -551,14 +559,14 @@ def repo_install_command(repo: Path) -> str | None:
     return None
 
 
-def design_tokens(package_dir: Path) -> dict:
+def design_tokens(package_dir: Path, theme: str = "light") -> dict:
     """The CSS custom properties the installed design-token package publishes.
 
     The caller names the package path of the installed design-token package;
-    this reads its ``tokens.css`` and returns the ``:root`` variables the
-    repository scene page sets on the document root. Theme overrides such as
-    a ``.dark`` block are the caller's choice to apply, never part of the
-    default the page paints. The skill vendors no
+    this reads its ``tokens.css`` and returns the variables the repository
+    scene page sets on the document root: the ``:root`` face, or — when the
+    repository declares ``"theme": "dark"`` (R041) — the ``.dark`` overrides
+    merged over that base. The skill vendors no
     copy of the tokens, so the package stays the single source of truth.
     """
     css_path = package_dir / "tokens.css"
@@ -567,23 +575,35 @@ def design_tokens(package_dir: Path) -> dict:
             f"MISSING_TOKENS: the design-token package holds no tokens.css: "
             f"{package_dir}"
         )
-    tokens: dict = {}
-    in_root = False
+    blocks: dict[str, dict] = {}
+    current: str | None = None
     for line in css_path.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
-        if not in_root:
-            if stripped.startswith(":root"):
-                in_root = True
+        if current is None:
+            start = BLOCK_START.match(stripped)
+            if start:
+                current = start.group(1)
+                blocks[current] = {}
             continue
         if stripped == "}":
-            break
+            current = None
+            continue
         match = TOKEN_VAR.match(line)
         if match:
-            tokens[match.group(1)] = match.group(2).strip()
+            blocks[current][match.group(1)] = match.group(2).strip()
+    tokens = blocks.get(":root") or {}
     if not tokens:
         raise NarrateError(
             f"MISSING_TOKENS: tokens.css publishes no custom properties: {css_path}"
         )
+    if theme == "dark":
+        dark = blocks.get(".dark")
+        if dark is None:
+            raise NarrateError(
+                f"MISSING_TOKENS: the repository declares the dark face but "
+                f"tokens.css publishes no .dark block: {css_path}"
+            )
+        tokens = {**tokens, **dark}
     return tokens
 
 

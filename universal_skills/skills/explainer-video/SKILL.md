@@ -134,11 +134,14 @@ from the installed design-token package at the path you name —
 
 A good repository video shows the repository's real artifacts and nothing
 generic: its own diagram, code, counts and hop chains. The variety rule is
-enforced by the audit gate: no scene kind may hold the frame longer than
-`--max-kind-seconds` (default 12), consecutive audit stills must differ by
-at least `--min-hash-distance` bits, and the full render refuses without a
-passing `project/audit.json` record. A refusal names the offending time
-span, so the fix is always a beat-to-scene remap, never a guess.
+enforced by the audit gate: one visual may hold the frame no longer than
+`--max-visual-seconds` (default 60) — the same SVG, catalogue question or
+command counts as one visual, so an act that persists one visual under
+US-EXPLAINER-VIDEO-R043 is one hold — consecutive audit stills across
+different visuals must differ by at least `--min-hash-distance` bits, and
+the full render refuses without a passing `project/audit.json` record. A
+refusal names the offending time span, so the fix is always a beat-to-scene
+remap, never a guess.
 
 The audit gate carries three more rules, each refusing by name:
 

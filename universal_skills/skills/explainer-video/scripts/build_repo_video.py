@@ -327,6 +327,12 @@ def resolve_scene(
             # The zoom lands on the part the sentence names (R019): the
             # labels whose words the narration shares.
             "focus": narrate.svg_focus_labels(svg_text, str(beat.get("text") or "")),
+            # R043: the parts of this visual the sentence talks through; the
+            # scene persists across the act and these stay at full paint.
+            "light": [
+                str(item)
+                for item in ((beat.get("scene") or {}).get("light") or [])
+            ],
         }
     if kind == "code":
         # The repository video is conceptual (R039): a code excerpt paints
@@ -502,8 +508,52 @@ def build_manifest(
                 )
         entry["scene"] = {"kind": kind, "data": data}
         manifest["beats"].append(entry)
+    reused = visual_reuse_findings(manifest)
+    if reused:
+        raise BuildError("build_repo_video: " + "; ".join(reused))
     manifest["chain_substitutions"] = substituted
     return manifest, dropped
+
+
+def visual_reuse_findings(manifest: dict) -> list[str]:
+    """Refuse a diagram visual painted under two acts (R043).
+
+    A visual owns one contiguous run of beats: consecutive diagram beats
+    sharing it persist the same scene while the narration walks through it.
+    The same visual under two separate runs means two concepts share one
+    picture, which the viewer reads as a repeated slide.
+    """
+    runs: list[tuple[str, int, int]] = []
+    current: str | None = None
+    start = 0
+    beats = manifest["beats"]
+    for index, beat in enumerate(beats):
+        scene = beat["scene"]
+        key = (
+            str(scene["data"].get("svg") or "")
+            if scene["kind"] == "diagram"
+            else None
+        )
+        if key is not None and key == current:
+            continue
+        if current is not None:
+            runs.append((current, start, index - 1))
+        current = key
+        start = index
+    if current is not None:
+        runs.append((current, start, len(beats) - 1))
+    spans: dict[str, list[tuple[int, int]]] = {}
+    for key, first, last in runs:
+        spans.setdefault(key, []).append((first, last))
+    findings = []
+    for key, where in spans.items():
+        if len(where) > 1:
+            other = ", ".join(f"beats {a}-{b}" for a, b in where)
+            findings.append(
+                f"VISUAL_REUSED: one visual paints {other}; every act owns "
+                f"its own picture"
+            )
+    return findings
 
 
 def gate_claims(repo: Path, manifest: dict, narrate) -> None:
@@ -580,10 +630,16 @@ def main(argv: list[str] | None = None) -> int:
     # 3. manifest: tokens from the installed design-token package, one beat
     # per sentence, every declared scene resolved from the repository.
     catalogue = Path(args.catalogue) if args.catalogue else None
+    scene_file = repo / "docs" / "video" / "scene.json"
+    theme = "light"
+    if scene_file.is_file():
+        theme = str(
+            json.loads(scene_file.read_text(encoding="utf-8")).get("theme") or "light"
+        )
     manifest, dropped = build_manifest(
         repo, script, beats, narrate,
-        narrate.design_tokens(Path(args.tokens_dir)), catalogue, wheelhouse, work,
-        args.repo_name,
+        narrate.design_tokens(Path(args.tokens_dir), theme),
+        catalogue, wheelhouse, work, args.repo_name,
     )
     gate_claims(repo, manifest, narrate)
     (out / "manifest.json").write_text(

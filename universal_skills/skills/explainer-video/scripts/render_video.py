@@ -40,7 +40,10 @@ MAX_DURATION = 3600.0
 FPS_RANGE = (1, 120)
 SIZE_RANGE = (16, 8192)
 CRF_RANGE = (0, 51)
-DEFAULT_KIND_CAP = 12.0
+# R013 under R043: one visual per act persists across the act's beats while
+# the narration re-frames the focus between sentences, so the cap counts runs
+# of the same visual, not runs of the same kind, and sits above a whole act.
+DEFAULT_VISUAL_CAP = 60.0
 DEFAULT_MIN_HASH_DISTANCE = 10
 # R038: nothing painted on screen for less than this can be read, so the
 # audit refuses any beat shorter than it and any frame with no painted
@@ -338,19 +341,56 @@ async def check_scene_contract_async(page) -> None:
         await page.evaluate("() => window.__ASSETS_READY")
 
 
+def beat_visual(beat: dict) -> str:
+    """The visual identity of one beat: what the frame holds (R013).
+
+    The same SVG for a diagram, the same catalogue question for a chain,
+    the same command for a terminal; every other kind is its own visual.
+    """
+    scene = beat.get("scene") if isinstance(beat.get("scene"), dict) else {}
+    kind = scene.get("kind")
+    data = scene.get("data") if isinstance(scene.get("data"), dict) else {}
+    if kind == "diagram":
+        labels = data.get("labels") or []
+        return f"svg:{labels[0]}" if labels else f"kind:{kind}"
+    if kind == "chain":
+        return f"catalogue:{data.get('question', '')}"
+    if kind == "terminal":
+        return f"command:{data.get('command', '')}"
+    return f"kind:{kind}"
+
+
+def visual_at(manifest: dict, t: float) -> str:
+    """The visual identity of the beat painted at time ``t``."""
+    beats = manifest.get("beats") or []
+    for beat in beats:
+        if float(beat["start"]) <= t < float(beat["end"]):
+            return beat_visual(beat)
+    return beat_visual(beats[-1]) if beats else ""
+
+
 def scene_spans(manifest: dict) -> list[dict]:
-    """Contiguous runs of one scene kind across the beat table."""
+    """Contiguous runs of one visual identity across the beat table.
+
+    Under R043 one visual persists across an act's beats, so the variety
+    cap counts runs of the same visual, not runs of the same kind: a
+    diagram act holds one SVG for its whole span, while a run of the same
+    kind with different visuals is not one hold.
+    """
     beats = manifest.get("beats") or []
     spans: list[dict] = []
     for beat in beats:
         scene = beat.get("scene")
         kind = scene.get("kind") if isinstance(scene, dict) else None
+        visual = beat_visual(beat)
         start = float(beat["start"])
         end = float(beat["end"])
-        if spans and spans[-1]["kind"] == kind:
+        if spans and spans[-1]["visual"] == visual:
             spans[-1]["end"] = end
         else:
-            spans.append({"kind": kind, "start": start, "end": end})
+            spans.append(
+                {"kind": kind, "visual": visual, "start": start, "end": end}
+            )
     return spans
 
 
@@ -475,11 +515,15 @@ def variety_findings(
     stills: list[bytes],
     cap: float,
     min_distance: int,
+    visuals: list[str] | None = None,
 ) -> list[str]:
-    """The audit refusals: kind holds over the cap, near-identical stills.
+    """The audit refusals: visual holds over the cap, near-identical stills.
 
     Every finding names the offending time span so the person can fix the
-    beat-to-scene mapping instead of guessing.
+    beat-to-scene mapping instead of guessing. Under R043 one visual is
+    the intended hold across an act: consecutive stills of beats sharing
+    one visual identity are exempt from the distance gate, which measures
+    change across visual boundaries.
     """
     findings: list[str] = []
     for span in spans:
@@ -488,12 +532,16 @@ def variety_findings(
         held = span["end"] - span["start"]
         if held > cap:
             findings.append(
-                f"scene kind {span['kind']!r} holds the frame for {held:.1f}s "
+                f"the visual {span['visual']!r} holds the frame for {held:.1f}s "
                 f"(from {span['start']:.2f}s to {span['end']:.2f}s), over the "
-                f"{cap:.1f}s cap; split the beat-to-scene mapping"
+                f"{cap:.1f}s cap; split the act across more visuals"
             )
     hashes = [dhash(still) for still in stills]
     for index in range(len(hashes) - 1):
+        if visuals and visuals[index] == visuals[index + 1]:
+            # R043: one persisted visual across consecutive beats is the
+            # intended hold, not a stalled frame.
+            continue
         distance = hamming(hashes[index], hashes[index + 1])
         if distance < min_distance:
             findings.append(
@@ -858,11 +906,12 @@ def audit_findings(
     frames: list[dict],
     cap: float,
     min_distance: int,
+    visuals: list[str] | None = None,
 ) -> list[str]:
     """Every audit refusal in one list: variety, duration, blanks, leaks,
     text, contrast, layout, diagram and chain."""
     return (
-        variety_findings(spans, times, stills, cap, min_distance)
+        variety_findings(spans, times, stills, cap, min_distance, visuals)
         + beat_findings(manifest)
         + blank_findings(frames)
         + leak_findings(manifest, dom_texts)
@@ -935,7 +984,7 @@ async def _open_pages(
     return browser, pages
 
 
-AUDIT_PROBE_JS = """(t) => {
+AUDIT_PROBE_JS = r"""(t) => {
   window.renderAtTime(t);
   const caption = document.getElementById("caption").getBoundingClientRect();
   const clips = (node) => {
@@ -955,6 +1004,8 @@ AUDIT_PROBE_JS = """(t) => {
           bottom: Math.min(rect.bottom, clip.bottom),
           left: Math.max(rect.left, clip.left),
           right: Math.min(rect.right, clip.right),
+          width: Math.min(rect.right, clip.right) - Math.max(rect.left, clip.left),
+          height: Math.min(rect.bottom, clip.bottom) - Math.max(rect.top, clip.top),
         };
       }
       parent = parent.parentElement;
@@ -973,8 +1024,12 @@ AUDIT_PROBE_JS = """(t) => {
           desc: node.tagName.toLowerCase() +
             (className ? "." + className.split(" ")[0] : ""),
           top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right,
-          source: Boolean(node.classList) &&
-            node.classList.contains("diagram-source"),
+          // The source label is the whole .diagram-source subtree: the
+          // container and its chips are one label, so the corner refusal
+          // measures the label against other content, never a chip
+          // against the very container that holds it.
+          source: Boolean(node.closest) &&
+            Boolean(node.closest(".diagram-source")),
           // R038: a node counts as painted only when the viewer can see
           // it — visible, displayed and above the opacity floor.
           painted: style.visibility !== "hidden" && style.display !== "none" &&
@@ -993,6 +1048,11 @@ AUDIT_PROBE_JS = """(t) => {
     const hr = holderEl.getBoundingClientRect();
     const elements = [];
     Array.from(svgEl.children).forEach((node) => {
+      // R024: an element marked data-backdrop is the frame's scaffolding —
+      // its background plane or its label-less connector group — and is
+      // never a cut target, so the audit measures the same set the
+      // template's cut-safe search measures.
+      if (node.getAttribute && node.getAttribute("data-backdrop")) return;
       const r = node.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) {
         const className = node.getAttribute("class") || "";
@@ -1097,6 +1157,18 @@ AUDIT_PROBE_JS = """(t) => {
       .forEach((node) => {
         const text = String(node.innerText ?? node.textContent ?? "").trim();
         if (!text) return;
+        // Only nodes that paint their own text: a container whose text
+        // comes from descendants is measured through those descendants,
+        // and non-visual SVG furniture (title, desc) paints nothing.
+        const paintsOwnText = Array.from(node.childNodes).some(
+          (child) => child.nodeType === 3 && child.textContent.trim()
+        );
+        if (!paintsOwnText) return;
+        const NON_VISUAL_SVG = new Set(["title", "desc", "metadata"]);
+        if (node.ownerSVGElement
+            && NON_VISUAL_SVG.has(node.tagName.toLowerCase())) return;
+        const ownRect = node.getBoundingClientRect();
+        if (ownRect.width <= 0 || ownRect.height <= 0) return;
         const style = getComputedStyle(node);
         const bg = backdropOf(node);
         if (!bg) return;
@@ -1367,9 +1439,9 @@ def audit(args: argparse.Namespace) -> int:
         raise RenderError(
             f"the scene needs manifest.json next to the page: {manifest_path}"
         )
-    cap = float(args.max_kind_seconds)
+    cap = float(args.max_visual_seconds)
     if cap <= 0:
-        raise RenderError(f"--max-kind-seconds must be positive, got {cap}")
+        raise RenderError(f"--max-visual-seconds must be positive, got {cap}")
     min_distance = int(args.min_hash_distance)
     if not 0 <= min_distance <= 64:
         raise RenderError(f"--min-hash-distance must be in 0-64, got {min_distance}")
@@ -1380,6 +1452,11 @@ def audit(args: argparse.Namespace) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         audit_dir = out.parent / "audit_stills"
         audit_dir.mkdir(parents=True, exist_ok=True)
+        # The sheet tiles the stills directory as a sequence: stills left by
+        # a previous render would tile into the contact sheet, so the audit
+        # starts from an empty directory.
+        for stale in audit_dir.glob("*.png"):
+            stale.unlink()
         stills, frames = asyncio.run(
             _capture_audit(
                 base_url, html_path.name, times, int(args.width), int(args.height)
@@ -1395,6 +1472,7 @@ def audit(args: argparse.Namespace) -> int:
             raise RenderError(f"the contact sheet failed: {result.stderr.strip()}")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         spans = scene_spans(manifest)
+        visuals = [visual_at(manifest, t) for t in times]
         findings = audit_findings(
             manifest,
             spans,
@@ -1404,6 +1482,7 @@ def audit(args: argparse.Namespace) -> int:
             frames,
             cap,
             min_distance,
+            visuals,
         )
         if findings:
             for finding in findings:
@@ -1419,7 +1498,7 @@ def audit(args: argparse.Namespace) -> int:
             "html_sha256": hashlib.sha256(html_path.read_bytes()).hexdigest(),
             "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
             "times": times,
-            "max_kind_seconds": cap,
+            "max_visual_seconds": cap,
             "min_hash_distance": min_distance,
             "leak_scan": "passed",
             "layout_check": "passed",
@@ -1451,16 +1530,19 @@ def main(argv: list[str] | None = None) -> int:
         "--audit", help="comma-separated still times for a contact sheet"
     )
     parser.add_argument(
-        "--max-kind-seconds",
+        "--max-visual-seconds",
         type=float,
-        default=DEFAULT_KIND_CAP,
-        help="a scene kind may hold the frame at most this long",
+        default=DEFAULT_VISUAL_CAP,
+        help="one visual may hold the frame at most this long",
     )
     parser.add_argument(
         "--min-hash-distance",
         type=int,
         default=DEFAULT_MIN_HASH_DISTANCE,
-        help="consecutive audit stills must differ by at least these bits",
+        help=(
+            "consecutive audit stills must differ by at least these bits, "
+            "except across beats that persist one visual (R043)"
+        ),
     )
     parser.add_argument(
         "--jobs",

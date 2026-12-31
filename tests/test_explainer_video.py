@@ -630,37 +630,79 @@ def _checker_png() -> bytes:
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R013")
 def test_variety_gate_names_the_span() -> None:
-    """T-015: the cap and the stalled-frame refusals name their time span."""
+    """T-015: the cap and the stalled-frame refusals name their time span.
+
+    Under R043 the cap counts runs of one visual identity, and stills of
+    consecutive beats sharing a visual are the intended hold.
+    """
     render = _load_module("render_video")
+    roles = {"labels": ["docs/assets/roles.svg"]}
+    uql = {"labels": ["docs/assets/uql-funnel.svg"]}
     manifest = {
         "beats": [
-            {"start": 0.0, "end": 8.0, "scene": {"kind": "title", "ref": "repo"}},
-            {"start": 8.0, "end": 22.0, "scene": {"kind": "code", "ref": "a.py#1"}},
-            {"start": 22.0, "end": 26.0, "scene": {"kind": "quote", "ref": "r"}},
+            {"start": 0.0, "end": 8.0, "scene": {"kind": "title", "data": {}}},
+            {"start": 8.0, "end": 22.0, "scene": {"kind": "diagram", "data": roles}},
+            {"start": 22.0, "end": 34.0, "scene": {"kind": "diagram", "data": roles}},
+            {"start": 34.0, "end": 40.0, "scene": {"kind": "diagram", "data": uql}},
         ]
     }
     spans = render.scene_spans(manifest)
     assert spans == [
-        {"kind": "title", "start": 0.0, "end": 8.0},
-        {"kind": "code", "start": 8.0, "end": 22.0},
-        {"kind": "quote", "start": 22.0, "end": 26.0},
+        {"kind": "title", "visual": "kind:title", "start": 0.0, "end": 8.0},
+        {
+            "kind": "diagram",
+            "visual": "svg:docs/assets/roles.svg",
+            "start": 8.0,
+            "end": 34.0,
+        },
+        {
+            "kind": "diagram",
+            "visual": "svg:docs/assets/uql-funnel.svg",
+            "start": 34.0,
+            "end": 40.0,
+        },
     ]
+    assert render.visual_at(manifest, 10.0) == "svg:docs/assets/roles.svg"
     findings = render.variety_findings(
         spans, [1.0, 9.0], [_gradient_png(), _checker_png()], 12.0, 6
     )
     assert len(findings) == 1
-    assert "code" in findings[0] and "from 8.00s to 22.00s" in findings[0]
+    assert "svg:docs/assets/roles.svg" in findings[0]
+    assert "from 8.00s to 34.00s" in findings[0]
     stalled = render.variety_findings(
         [], [1.0, 2.0], [_gradient_png(), _gradient_png()], 12.0, 6
     )
     assert len(stalled) == 1
     assert "1.00s" in stalled[0] and "2.00s" in stalled[0]
+    # R043: stills of consecutive beats sharing one visual are the intended
+    # hold, exempt from the distance gate; across visuals they still refuse.
+    assert (
+        render.variety_findings(
+            spans,
+            [10.0, 20.0],
+            [_gradient_png(), _gradient_png()],
+            60.0,
+            6,
+            ["svg:docs/assets/roles.svg", "svg:docs/assets/roles.svg"],
+        )
+        == []
+    )
+    assert len(
+        render.variety_findings(
+            spans,
+            [10.0, 36.0],
+            [_gradient_png(), _gradient_png()],
+            60.0,
+            6,
+            ["svg:docs/assets/roles.svg", "svg:docs/assets/uql-funnel.svg"],
+        )
+    ) == 1
     assert (
         render.variety_findings(
             spans,
             [1.0, 9.0, 23.0],
             [_gradient_png(), _checker_png(), _gradient_png()],
-            20.0,
+            30.0,
             6,
         )
         == []
@@ -752,7 +794,9 @@ def test_audit_capture_runs_inside_one_event_loop(
 ) -> None:
     """T-020: the audit capture awaits inside the caller's loop, never nests."""
     render = _load_module("render_video")
-    assert asyncio.iscoroutinefunction(render._capture_stills)
+    import inspect
+
+    assert inspect.iscoroutinefunction(render._capture_stills)
     monkeypatch.setitem(sys.modules, "playwright.async_api", None)
     with pytest.raises(render.RenderError, match="playwright is missing"):
         asyncio.run(
@@ -847,6 +891,65 @@ def test_design_tokens_read_the_root_theme_only(tmp_path: Path) -> None:
     }
 
 
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R041")
+def test_the_declared_token_face_paints_the_manifest(tmp_path: Path) -> None:
+    """R041: the declared dark face merges over the :root base; the default
+    stays the light face, so a repository declares the face it wears."""
+    package = tmp_path / "pkg"
+    package.mkdir()
+    (package / "tokens.css").write_text(
+        ":root {\n  --background: #e9ede5;\n  --card: #f7f8f2;\n}\n"
+        ".dark {\n  --background: #121c17;\n  --card: #1c2a22;\n}\n",
+        encoding="utf-8",
+    )
+    narrate = _load_module("narrate")
+    assert narrate.design_tokens(package) == {
+        "--background": "#e9ede5",
+        "--card": "#f7f8f2",
+    }
+    assert narrate.design_tokens(package, "dark") == {
+        "--background": "#121c17",
+        "--card": "#1c2a22",
+    }
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R042")
+def test_the_subtitle_is_a_quiet_plain_line() -> None:
+    """R042: one plain subtitle line, never per-word spans or a highlighted
+    word mirroring the scene twice."""
+    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
+    assert ".word.active" not in text
+    assert 'el("span", "word' not in text
+    assert "caption.textContent = text;" in text
+    assert "reserveCaptionSpace" in text
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R043")
+def test_a_visual_never_paints_two_acts() -> None:
+    """R043: one visual owns one contiguous run of beats; a second run of the
+    same visual refuses the build, and the template persists the scene."""
+    build = _load_module("build_repo_video")
+    one_run = {
+        "beats": [
+            {"scene": {"kind": "diagram", "data": {"svg": "<svg/>"}}},
+            {"scene": {"kind": "diagram", "data": {"svg": "<svg/>"}}},
+            {"scene": {"kind": "quote", "data": {"text": "x"}}},
+        ]
+    }
+    assert build.visual_reuse_findings(one_run) == []
+    two_runs = {
+        "beats": [
+            {"scene": {"kind": "diagram", "data": {"svg": "<svg/>"}}},
+            {"scene": {"kind": "quote", "data": {"text": "x"}}},
+            {"scene": {"kind": "diagram", "data": {"svg": "<svg/>"}}},
+        ]
+    }
+    findings = build.visual_reuse_findings(two_runs)
+    assert findings and "VISUAL_REUSED" in findings[0]
+    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
+    assert 'String(state.svgKey || "") === String(data.svg || "")' in text
+
+
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R011")
 def test_repository_template_repaints_on_every_beat() -> None:
     """T-021: consecutive beats of one kind repaint from their own data."""
@@ -907,8 +1010,8 @@ def test_skill_documents_the_repository_recipe() -> None:
     assert "--repo" in section
     assert "--usecases" in section
     assert "repo_scene.html" in section
-    # The variety rule: kind cap, hash distance, mandatory audit record.
-    assert "--max-kind-seconds" in section
+    # The variety rule: visual cap, hash distance, mandatory audit record.
+    assert "--max-visual-seconds" in section
     assert "--min-hash-distance" in section
     assert "audit.json" in section
     # A worked example anchors the recipe.
