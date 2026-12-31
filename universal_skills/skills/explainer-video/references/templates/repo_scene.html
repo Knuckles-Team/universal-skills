@@ -499,7 +499,9 @@ function buildDiagram(data) {
     return area > 0 ? (ox * oy) / area : 0;
   }
   // Search: highest zoom first, focus-centered window first, then windows
-  // shifted onto the elements; when nothing is cut-safe the whole diagram
+  // shifted onto the elements; a window is accepted only when the focus sits
+  // at least partly inside it, so the zoom never lands on a part the
+  // narration does not name; when nothing qualifies the whole diagram
   // shows (zoom 1), so a wide narrated part pans the window across the
   // diagram instead of being cropped through its elements.
   function cutSafeTarget(holderRect, elems, focus) {
@@ -531,7 +533,7 @@ function buildDiagram(data) {
         const score = focusScore(win, focus);
         if (!local || score > local.score) local = { score: score, win: win };
       });
-      if (local) return { zoom: z, win: local.win };
+      if (local && local.score > 0) return { zoom: z, win: local.win };
     }
     return {
       zoom: 1,

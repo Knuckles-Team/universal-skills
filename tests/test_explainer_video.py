@@ -1160,6 +1160,7 @@ def test_diagram_fills_and_zooms_to_named_labels() -> None:
     assert 'svg.setAttribute("width", "100%")' in builder
     assert "focusBox" in builder
     assert "Math.min(2.4" in builder
+    assert "if (local && local.score > 0) return" in builder
     narrate = _load_module("narrate")
     svg = (
         "<svg><g><text class='t'>Connected data</text>"
