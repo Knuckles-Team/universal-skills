@@ -2510,6 +2510,11 @@ def test_the_audit_refuses_text_that_spills_its_container() -> None:
     assert "htmlTextNodes" in render.AUDIT_PROBE_JS
     assert "htmlContainer" in render.AUDIT_PROBE_JS
     assert "hasFace" in render.AUDIT_PROBE_JS
+    # The two-level zoom: a settled detail sheet carries an opaque cover
+    # over the overview, and the audit never measures what the viewer
+    # cannot see — the cover hides the overview beneath it.
+    assert "detailCovers" in render.AUDIT_PROBE_JS
+    assert "diagram-detail" in render.AUDIT_PROBE_JS
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R049")

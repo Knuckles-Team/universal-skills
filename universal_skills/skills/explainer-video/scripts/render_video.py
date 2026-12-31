@@ -1066,6 +1066,23 @@ async def _open_pages(
 AUDIT_PROBE_JS = r"""(t) => {
   window.renderAtTime(t);
   const caption = document.getElementById("caption").getBoundingClientRect();
+  // R048: visibility is the viewer's. A settled detail sheet carries an
+  // opaque background over the whole diagram holder, so the overview
+  // beneath is not visible to the viewer: every measurement skips what
+  // the settled cover hides and measures the sheet the viewer sees.
+  const detailEl = document.getElementById("diagram-detail");
+  let detailCovers = false;
+  if (detailEl) {
+    const ds = getComputedStyle(detailEl);
+    const parts = String(ds.backgroundColor || "").match(/[\d.]+/g);
+    const opaque = Boolean(parts) && parts.length >= 3
+      && (parts.length < 4 || parseFloat(parts[3]) >= 0.95);
+    detailCovers = ds.visibility !== "hidden" && ds.display !== "none"
+      && parseFloat(ds.opacity) > 0.95 && opaque;
+  }
+  const covered = (node) => detailCovers
+    && node.closest("#diagram-svg") !== null
+    && node.closest("#diagram-detail") === null;
   const clips = (node) => {
     // The rect a viewer sees: an overflow-hidden ancestor (the diagram
     // viewport, the stage) clips everything outside it, so a zoomed svg
@@ -1267,6 +1284,7 @@ AUDIT_PROBE_JS = r"""(t) => {
           bold:
             style.fontWeight === "bold" || parseInt(style.fontWeight, 10) >= 600,
           painted:
+            !covered(node) &&
             style.visibility !== "hidden" && style.display !== "none" &&
             parseFloat(style.opacity) > 0.05,
         });
@@ -1282,6 +1300,7 @@ AUDIT_PROBE_JS = r"""(t) => {
   document.querySelectorAll("#scene svg text").forEach((node) => {
     const text = String(node.textContent ?? "").trim();
     if (!text) return;
+    if (covered(node)) return;
     const NON_VISUAL_SVG = new Set(["title", "desc", "metadata"]);
     if (NON_VISUAL_SVG.has(node.tagName.toLowerCase())) return;
     const style = getComputedStyle(node);
@@ -1440,6 +1459,7 @@ AUDIT_PROBE_JS = r"""(t) => {
       const style = getComputedStyle(node);
       if (style.visibility === "hidden" || style.display === "none"
           || parseFloat(style.opacity) <= 0.05) return;
+      if (covered(node)) return;
       const text = ownText(node);
       if (!text) return;
       const className = node.getAttribute("class") || "";
