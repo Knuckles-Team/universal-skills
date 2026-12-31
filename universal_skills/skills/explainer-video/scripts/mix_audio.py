@@ -103,21 +103,50 @@ def _chord_pad(t: float, rng_phase: float, chord_root: int, beat: float) -> floa
     return 0.16 * env * value
 
 
-def _pluck(freq: float, age: float, attack: float = 0.03) -> float:
-    """One decaying plucked tone, attack-shaped from silence.
+def _mallet(freq: float, age: float, attack: float = 0.18) -> float:
+    """One soft low mallet; the bed's only struck tone (R053).
 
-    The short attack ramp starts the tone at zero instead of at full
-    amplitude, so a beat never clicks, and the lowered peak keeps the bed
-    gentle under the voice (R047).
+    The register sits under the voice, the attack is slow and the tail
+    long, so a beat lands as a soft undertone instead of the plingy
+    piano key the old pluck struck. Like every layer it rises from
+    silence, so no beat clicks (R047).
     """
     if age < 0:
         return 0.0
     ramp = min(1.0, age / attack) if attack > 0.0 else 1.0
-    env = math.exp(-4.5 * age)
-    return 0.14 * ramp * env * (
+    env = math.exp(-1.8 * age)
+    return 0.09 * ramp * env * (
         math.sin(2.0 * math.pi * freq * age)
-        + 0.4 * math.sin(2.0 * math.pi * freq * 2 * age)
+        + 0.25 * math.sin(2.0 * math.pi * freq * 2 * age)
     )
+
+
+def _breeze(samples: int, sample_rate: int, rng: random.Random) -> list[float]:
+    """A seeded, smoothed noise wash: the bed's wind-like undertone.
+
+    One pass of seeded noise smoothed by a short moving average, so the
+    layer carries only slow breath-like motion, and a very slow sine
+    swells and eases the wash over half a minute. The gain stays far
+    under the voice: nature's texture, never a melody (R053).
+    """
+    if samples <= 0:
+        return []
+    raw = [rng.uniform(-1.0, 1.0) for _ in range(samples)]
+    window = max(1, int(sample_rate * 0.05))
+    smoothed: list[float] = []
+    running = 0.0
+    for index, value in enumerate(raw):
+        running += value
+        if index >= window:
+            running -= raw[index - window]
+        smoothed.append(running / min(index + 1, window))
+    phase = rng.uniform(0.0, 2.0 * math.pi)
+    return [
+        0.05
+        * (0.5 + 0.5 * math.sin(2.0 * math.pi * 0.03 * (i / sample_rate) + phase))
+        * value
+        for i, value in enumerate(smoothed)
+    ]
 
 
 def _swell(freq: float, age: float) -> float:
@@ -162,11 +191,11 @@ def _foley(kind: str, age: float, rng: random.Random) -> float:
     raise MixError(f"event kind {kind!r} is unknown")
 
 
-def _pluck_pattern(n_beats: int, rng: random.Random, density: float = 0.45) -> list[bool]:
-    """A seeded sparse subset of the beat grid that carries a pluck.
+def _mallet_pattern(n_beats: int, rng: random.Random, density: float = 0.3) -> list[bool]:
+    """A seeded sparse subset of the beat grid that carries a mallet.
 
-    Only about ``density`` of the beats strike a pluck, so the bed breathes
-    and varies instead of landing a pluck on every beat (R047).
+    Only about ``density`` of the beats strike a mallet, so the bed
+    breathes and varies instead of landing a tone on every beat (R053).
     """
     return [rng.random() < density for _ in range(n_beats)]
 
@@ -181,12 +210,13 @@ def synth_bed(
 ) -> list[float]:
     """Synthesize the music bed as a pure function of its arguments.
 
-    A seeded chord pad under sparse, attack-shaped pentatonic plucks that
-    land on the beat grid, a soft swell at each narration anchor the caller
-    supplies, and foley at each event time. The plucks are a seeded subset
-    of the beats rather than every beat, so the bed breathes instead of
-    grinding, and each pluck rises from silence so no beat clicks (R047).
-    Same arguments, same samples, every time.
+    A seeded chord pad over a slow breeze wash carries the bed; sparse
+    low mallets land on the beat grid, a soft swell rises at each
+    narration anchor the caller supplies, and foley marks each event
+    time. The mallets are a seeded subset of the beats and sit an octave
+    under the voice's range, so the bed breathes as undertones that never
+    compete with the spoken word (R053). Same arguments, same samples,
+    every time.
     """
     if not isinstance(duration, (int, float)) or isinstance(duration, bool) or duration <= 0:
         raise MixError(f"--duration must be a positive number, got {duration!r}")
@@ -212,23 +242,27 @@ def synth_bed(
     roots = (-21, -16, -14, -19)  # Am - F - G - Em, semitones from A4
     pad_phases = [rng.uniform(0.0, 2.0 * math.pi) for _ in roots]
     n_beats = int(math.ceil(duration / beat))
-    # A seeded sparse pattern: only some beats carry a pluck, so the bed is
-    # gentle and varied instead of striking every beat (R047).
-    pluck_pattern = _pluck_pattern(n_beats, rng)
-    pluck_semitones = [rng.choice(scale) for _ in range(n_beats)]
+    # A seeded sparse pattern: only some beats carry a mallet, so the bed
+    # breathes instead of striking every beat, and every layer rises from
+    # silence so no beat clicks (R047). The mallets sit an octave under
+    # the voice's range (R047): undertones, never a lead.
+    mallet_pattern = _mallet_pattern(n_beats, rng)
+    mallet_semitones = [rng.choice(scale) for _ in range(n_beats)]
+    breeze = _breeze(count, sample_rate, rng)
     for i in range(count):
         t = i / sample_rate
         chord_index = int(t / (4 * beat)) % len(roots)
         samples[i] += _chord_pad(t, pad_phases[chord_index], roots[chord_index], beat)
+        samples[i] += breeze[i]
     for beat_index in range(n_beats):
-        if not pluck_pattern[beat_index]:
+        if not mallet_pattern[beat_index]:
             continue
         t0 = beat_index * beat
-        freq = _note_freq(12 + pluck_semitones[beat_index])
+        freq = _note_freq(-12 + mallet_semitones[beat_index])
         start = int(t0 * sample_rate)
-        end = min(count, int((t0 + 0.9) * sample_rate))
+        end = min(count, int((t0 + 2.4) * sample_rate))
         for i in range(start, end):
-            samples[i] += _pluck(freq, (i - start) / sample_rate)
+            samples[i] += _mallet(freq, (i - start) / sample_rate)
     for anchor in anchors:
         freq = _note_freq(roots[0])
         start = int(float(anchor) * sample_rate)

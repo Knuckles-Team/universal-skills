@@ -51,7 +51,7 @@
 - [x] T051 US-EXPLAINER-VIDEO-R038 Give every painted element a readable look and refuse blank frames and short beats, and bind `test_the_audit_refuses_a_blank_frame_and_a_short_beat`.
 - [x] T052 US-EXPLAINER-VIDEO-R039 Refuse a code scene and drop the code painter, retiring R020, and bind `test_the_build_refuses_a_code_scene`.
 - [ ] T053 US-EXPLAINER-VIDEO-R040 Refuse painted text that does not contrast with the background behind it, and bind `test_every_painted_string_contrasts_with_its_background`.
-- [ ] T054 US-EXPLAINER-VIDEO-R047 Make the music bed gentle and synced to the narration's breathing, and bind `test_the_bed_is_gentle_and_synced_to_the_narration`.
+- [ ] T054 US-EXPLAINER-VIDEO-R047 Make the music bed soft undertones synced to the narration's breathing, and bind `test_the_bed_is_gentle_and_synced_to_the_narration`.
 - [ ] T055 US-EXPLAINER-VIDEO-R048 Refuse a painted string that spills its container or overlaps a sibling at the audit, and bind `test_the_audit_refuses_text_that_spills_its_container`.
 - [ ] T056 US-EXPLAINER-VIDEO-R049 Zoom a concept act from its overview into a declared detail sheet and back within two levels, and bind `test_the_scene_zooms_into_a_detail_sheet_and_back`.
 - [ ] T057 US-EXPLAINER-VIDEO-R050 Give every hard term an on-screen note or a narration on-ramp, and bind `test_every_hard_term_carries_a_note_or_an_onramp`.

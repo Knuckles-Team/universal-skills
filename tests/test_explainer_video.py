@@ -195,20 +195,28 @@ def test_mixer_is_deterministic_and_numeric(tmp_path: Path) -> None:
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R047")
 def test_the_bed_is_gentle_and_synced_to_the_narration() -> None:
-    """R047: attack-shaped plucks, sparse beats, anchor swells on the narration."""
+    """R047: low soft mallets, a breeze wash, sparse beats, anchor swells."""
     import random
 
     mix = _load_module("mix_audio")
-    # The pluck and the swell both rise from silence, so no beat clicks.
-    assert mix._pluck(440.0, 0.0) == 0.0
+    # The mallet and the swell both rise from silence, so no beat clicks.
+    assert mix._mallet(220.0, 0.0) == 0.0
+    assert mix._mallet(220.0, 0.37) > 0.0
     assert mix._swell(1.0, 0.0) == 0.0
     assert mix._swell(1.0, 0.25) > 0.0
     assert mix._swell(1.0, 4.0) == 0.0
-    # Plucks are a sparse, deterministic subset of the beats, not every beat.
-    pattern = mix._pluck_pattern(40, random.Random(3))
+    # The mallets sit under the voice's range: never a high piano key.
+    for offset in (0, 3, 5, 7, 10):
+        assert mix._note_freq(-12 + offset) <= 400.0
+    # Mallets are a sparse, deterministic subset of the beats, not every beat.
+    pattern = mix._mallet_pattern(40, random.Random(3))
     assert len(pattern) == 40
     assert any(pattern) and not all(pattern)
-    assert pattern == mix._pluck_pattern(40, random.Random(3))
+    assert pattern == mix._mallet_pattern(40, random.Random(3))
+    # The breeze is deterministic, bounded and slow.
+    breeze = mix._breeze(4000, 4000, random.Random(3))
+    assert breeze == mix._breeze(4000, 4000, random.Random(3))
+    assert all(abs(value) <= 0.05 for value in breeze)
     # An anchor changes the bed only around its own time.
     rate = 8000
     base = mix.synth_bed(10.0, 7, 102.0, [], rate)
