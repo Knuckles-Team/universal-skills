@@ -2419,3 +2419,50 @@ def test_the_declared_light_survives_the_beat_table(tmp_path: Path) -> None:
     )
     assert data["light"] == ["Graph database"]
     assert data["focus"] == ["Graph database"]
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R048")
+def test_the_audit_refuses_text_that_spills_its_container() -> None:
+    """T-056: no painted string spills its card or sits on another."""
+    render = _load_module("render_video")
+    # A label that crosses its card's edge refuses, naming the string and
+    # the spill; a label the card fully carries passes.
+    spill = [
+        {
+            "overflow": [
+                {
+                    "kind": "container",
+                    "desc": "text.label",
+                    "text": "Agent memory store",
+                    "spill": 12.5,
+                }
+            ]
+        }
+    ]
+    findings = render.overflow_findings(spill)
+    assert len(findings) == 1
+    assert "TEXT_OVERFLOW" in findings[0]
+    assert "Agent memory store" in findings[0]
+    assert "12.5" in findings[0]
+    assert render.overflow_findings([{"overflow": []}]) == []
+    # Two strings that sit on each other refuse by name.
+    overlap = [
+        {
+            "overflow": [
+                {
+                    "kind": "overlap",
+                    "desc": "text",
+                    "text": "Graph database / Medulla",
+                    "spill": 0.5,
+                }
+            ]
+        }
+    ]
+    overlap_findings = render.overflow_findings(overlap)
+    assert overlap_findings
+    assert "sit on each other" in overlap_findings[0]
+    # The audit probe measures each SVG string against the card of its
+    # group — or the sheet backdrop for a top-level label — before it paints.
+    assert "containerBox" in render.AUDIT_PROBE_JS
+    assert "data-backdrop" in render.AUDIT_PROBE_JS
+    assert "overflow" in render.AUDIT_PROBE_JS

@@ -667,6 +667,37 @@ def contrast_findings(frames: list[dict]) -> list[str]:
     return findings
 
 
+def overflow_findings(frames: list[dict]) -> list[str]:
+    """The overflow refusals (R048): painted strings that spill or collide.
+
+    Each finding names the node and the string it crosses its container
+    with, by how many pixels, or the two strings that sit on each other. A
+    string the frame keeps fully inside its card passes.
+    """
+    findings: list[str] = []
+    seen: set[tuple] = set()
+    for frame_index, frame in enumerate(frames):
+        for item in frame.get("overflow") or []:
+            key = (item.get("kind"), item.get("desc"), item.get("text"))
+            if key in seen:
+                continue
+            seen.add(key)
+            if item.get("kind") == "overlap":
+                findings.append(
+                    f"rendered frame {frame_index}: TEXT_OVERFLOW — "
+                    f"{item.get('text')!r} sit on each other; move them apart "
+                    "or give each string its own card"
+                )
+            else:
+                findings.append(
+                    f"rendered frame {frame_index}: TEXT_OVERFLOW — "
+                    f"{item.get('desc')} paints {item.get('text')!r} past its "
+                    f"container by {float(item.get('spill') or 0):.1f}px; shrink "
+                    "the text, widen the card or move the label inside its box"
+                )
+    return findings
+
+
 def leak_findings(manifest: dict, dom_texts: list[str]) -> list[str]:
     """The leak refusals: host roots, home dirs, private names in scene text.
 
@@ -917,6 +948,7 @@ def audit_findings(
         + leak_findings(manifest, dom_texts)
         + text_findings(manifest, dom_texts)
         + contrast_findings(frames)
+        + overflow_findings(frames)
         + layout_findings(frames)
         + diagram_findings(frames)
         + chain_findings(manifest)
@@ -1193,6 +1225,79 @@ AUDIT_PROBE_JS = r"""(t) => {
         });
       });
   });
+  // R048: every painted string inside the box that carries it. For SVG
+  // text the container is the card rect of its nearest card group, or the
+  // sheet backdrop for a top-level label; a string whose box crosses its
+  // container edge, or sits on another painted string, refuses.
+  const overflow = [];
+  const TEXT_TOL = 2;
+  const svgTextNodes = [];
+  document.querySelectorAll("#scene svg text").forEach((node) => {
+    const text = String(node.textContent ?? "").trim();
+    if (!text) return;
+    const NON_VISUAL_SVG = new Set(["title", "desc", "metadata"]);
+    if (NON_VISUAL_SVG.has(node.tagName.toLowerCase())) return;
+    const style = getComputedStyle(node);
+    if (style.visibility === "hidden" || style.display === "none"
+        || parseFloat(style.opacity) <= 0.05) return;
+    const box = node.getBoundingClientRect();
+    if (box.width <= 0 || box.height <= 0) return;
+    svgTextNodes.push({ node, text, box });
+  });
+  const containerBox = (node) => {
+    const group = node.closest("g");
+    if (group) {
+      const rects = Array.from(group.children).filter(
+        (child) => child.tagName && child.tagName.toLowerCase() === "rect"
+          && !child.getAttribute("data-backdrop")
+      );
+      if (rects.length) {
+        let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+        rects.forEach((rect) => {
+          const r = rect.getBoundingClientRect();
+          left = Math.min(left, r.left); top = Math.min(top, r.top);
+          right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom);
+        });
+        return { left, top, right, bottom };
+      }
+    }
+    const svg = node.ownerSVGElement || node.closest("svg");
+    if (!svg) return null;
+    const backdrop = svg.querySelector("rect[data-backdrop]");
+    const r = (backdrop || svg).getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  };
+  svgTextNodes.forEach(({ node, text, box }) => {
+    const container = containerBox(node);
+    if (!container) return;
+    const className = node.getAttribute("class") || "";
+    const desc = "text" + (className.split(" ")[0] ? "." + className.split(" ")[0] : "");
+    const spill = Math.max(
+      container.left - TEXT_TOL - box.left,
+      container.top - TEXT_TOL - box.top,
+      box.right - (container.right + TEXT_TOL),
+      box.bottom - (container.bottom + TEXT_TOL)
+    );
+    if (spill > 0) {
+      overflow.push({ desc, text, kind: "container", spill });
+    }
+  });
+  for (let i = 0; i < svgTextNodes.length; i++) {
+    for (let j = i + 1; j < svgTextNodes.length; j++) {
+      const a = svgTextNodes[i].box, b = svgTextNodes[j].box;
+      const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (w <= 0 || h <= 0) continue;
+      const smaller = Math.min(a.width * a.height, b.width * b.height);
+      const fraction = smaller > 0 ? (w * h) / smaller : 0;
+      if (fraction > 0.3) {
+        overflow.push({
+          desc: "text", kind: "overlap", spill: fraction,
+          text: svgTextNodes[i].text + " / " + svgTextNodes[j].text,
+        });
+      }
+    }
+  }
   return {
     text: document.body.innerText,
     caption: {
@@ -1203,6 +1308,7 @@ AUDIT_PROBE_JS = r"""(t) => {
     diagram: diagram,
     chain: chain,
     contrast: contrast,
+    overflow: overflow,
   };
 }"""
 
