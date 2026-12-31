@@ -151,7 +151,22 @@ def validate_scene(scene: object, index: int) -> dict | None:
     ref = scene.get("ref")
     if not isinstance(ref, str) or not ref.strip():
         raise NarrateError(f"sentence {index} declares scene {kind!r} with no ref")
-    return {"kind": kind, "ref": ref.strip()}
+    validated = {"kind": kind, "ref": ref.strip()}
+    # The parts of a persisted visual the sentence talks through (R019): the
+    # beat table carries them so the scene re-frames and the connectors draw
+    # as the narration reaches each area.
+    light = scene.get("light")
+    if light is not None:
+        if (
+            not isinstance(light, list)
+            or not all(isinstance(item, str) and item.strip() for item in light)
+        ):
+            raise NarrateError(
+                f"sentence {index} declares a scene light that is not a list "
+                "of labels"
+            )
+        validated["light"] = [item.strip() for item in light]
+    return validated
 
 
 def build_beats(sentences: list[dict], spans: list[tuple[float, float]]) -> dict:
@@ -921,6 +936,17 @@ def svg_focus_labels(svg_text: str, narration: str) -> list[str]:
         if wanted & tokens_of(label):
             labels.append(label)
     return labels[:6]
+
+
+def svg_light_labels(svg_text: str, light: list[str]) -> list[str]:
+    """The declared light labels the SVG paints as exact text nodes (R019).
+
+    A sentence names the parts of a persisted visual it talks through; when
+    those names are text nodes of the sheet, the zoom lands on exactly the
+    parts spoken instead of the token-matched whole.
+    """
+    painted = {match.group(1).strip() for match in SVG_TEXT.finditer(svg_text)}
+    return [label for label in light if label in painted]
 
 
 # R044: the lazy terminators a committed source never carries. An unfinished

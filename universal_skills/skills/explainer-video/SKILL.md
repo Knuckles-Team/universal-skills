@@ -213,7 +213,8 @@ The audit gate carries three more rules, each refusing by name:
   not ship at a level viewers hear as dead quiet.
 - **The drawn line follows the narration.** A connector marked `data-flow`
   names its endpoints by the node boxes its stroke touches; it paints only
-  in the beats whose focus or light names an endpoint, once per act and held
+  in the beats whose declared `light` names an endpoint (the token-matched
+  labels when a sentence declares none), once per act and held
   drawn after, so the lines draw as the speaker covers each area instead of
   all arriving at once.
 - **A committed video source never lists lazily.** No sentence pads or ends

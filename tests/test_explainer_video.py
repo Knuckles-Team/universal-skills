@@ -2327,3 +2327,55 @@ def test_a_term_without_its_onramp_refuses() -> None:
     ]
     assert narrate.term_onramp_findings({"sentences": ramped}) == []
     driver.gate_content({"sentences": ramped}, narrate)
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R019")
+def test_the_declared_light_survives_the_beat_table(tmp_path: Path) -> None:
+    """T-054: a sentence's declared light labels ride validation into the scene data."""
+    narrate = _load_module("narrate")
+    scene = {
+        "kind": "diagram",
+        "ref": "docs/assets/demo.svg",
+        "light": ["One durable store", "Graph database"],
+    }
+    kept = narrate.normalize_sentences([{"text": "one", "scene": scene}])
+    assert kept[0]["scene"]["light"] == ["One durable store", "Graph database"]
+    beats = narrate.build_beats(kept, [(0.0, 1.0)])
+    assert beats["sentences"][0]["scene"]["light"] == [
+        "One durable store",
+        "Graph database",
+    ]
+    with pytest.raises(narrate.NarrateError, match="light"):
+        narrate.normalize_sentences(
+            [{"text": "x", "scene": {"kind": "quote", "ref": "r", "light": "One"}}]
+        )
+    with pytest.raises(narrate.NarrateError, match="light"):
+        narrate.normalize_sentences(
+            [{"text": "x", "scene": {"kind": "quote", "ref": "r", "light": [" ", "ok"]}}]
+        )
+    assert narrate.svg_light_labels(
+        "<svg><text>Graph database</text></svg>",
+        ["One durable store", "Graph database"],
+    ) == ["Graph database"]
+    driver = _load_module("build_repo_video")
+    repo = tmp_path / "demo-engine"
+    (repo / "docs" / "assets").mkdir(parents=True)
+    (repo / "docs" / "assets" / "demo.svg").write_text(
+        "<svg><g><text>Graph database</text></g>"
+        "<g><text>Nothing here</text></g></svg>",
+        encoding="utf-8",
+    )
+    beat = {
+        "text": "The graph database holds the facts.",
+        "scene": {
+            "kind": "diagram",
+            "ref": "docs/assets/demo.svg",
+            "light": ["Graph database"],
+        },
+    }
+    data = driver.resolve_scene(
+        "diagram", "docs/assets/demo.svg", beat, repo,
+        narrate, tmp_path / "wh", tmp_path, "demo", 0,
+    )
+    assert data["light"] == ["Graph database"]
+    assert data["focus"] == ["Graph database"]

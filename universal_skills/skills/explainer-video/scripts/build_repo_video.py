@@ -321,18 +321,21 @@ def resolve_scene(
     if kind == "diagram":
         svg_path = repo / ref
         svg_text = svg_path.read_text(encoding="utf-8")
+        light = [
+            str(item)
+            for item in ((beat.get("scene") or {}).get("light") or [])
+        ]
         return {
             "svg": svg_text,
             "labels": [ref],
             # The zoom lands on the part the sentence names (R019): the
+            # sentence's declared labels when the sheet paints them, else the
             # labels whose words the narration shares.
-            "focus": narrate.svg_focus_labels(svg_text, str(beat.get("text") or "")),
+            "focus": narrate.svg_light_labels(svg_text, light)
+            or narrate.svg_focus_labels(svg_text, str(beat.get("text") or "")),
             # R043: the parts of this visual the sentence talks through; the
             # scene persists across the act and these stay at full paint.
-            "light": [
-                str(item)
-                for item in ((beat.get("scene") or {}).get("light") or [])
-            ],
+            "light": light,
         }
     if kind == "code":
         # The repository video is conceptual (R039): a code excerpt paints

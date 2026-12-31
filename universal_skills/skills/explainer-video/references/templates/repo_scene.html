@@ -320,7 +320,7 @@ function buildDiagram(data) {
   }
   // Draw-on motion (R019): a connector marked data-flow names its endpoints
   // by the node boxes its stroke touches. It paints only in the beats whose
-  // focus or light names an endpoint — once per act, held drawn after — so
+  // declared light names an endpoint — once per act, held drawn after — so
   // the drawn line follows the narration through the visual instead of
   // arriving all at once. A stroke with no node box at either end cannot
   // follow the narration, so it arrives with the act's first beat.
@@ -365,9 +365,13 @@ function buildDiagram(data) {
   function applyFlow(p) {
     if (flowFirstBeat === null) flowFirstBeat = state.beat;
     const data = state.sceneData || {};
-    const named = new Set();
-    (data.focus || []).forEach((label) => named.add(String(label)));
-    (data.light || []).forEach((label) => named.add(String(label)));
+    // The declared labels are the sentence's own declaration of the part it
+    // talks through; a sentence that declares none falls back to the labels
+    // its words match. The connector draws when the narration names an end.
+    const declared = (data.light || []).map((label) => String(label));
+    const named = new Set(
+      declared.length ? declared : (data.focus || []).map((label) => String(label))
+    );
     flowNodes.forEach((node) => {
       if (node._len === undefined) {
         node._len = typeof node.getTotalLength === "function"
