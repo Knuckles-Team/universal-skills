@@ -257,17 +257,33 @@ def select_chains(catalogue: Path, repo: str, cap: int = CHAIN_CAP) -> list[dict
     ]
 
 
+def install_plumbing(line: str) -> bool:
+    """True when an install line is pip plumbing, not a keyword for the frame.
+
+    The links pip looked in and the dependencies it processed along the way
+    are the run's plumbing: the terminal carries keywords and phrases
+    (R052), so the capture keeps the target package's own lines and the
+    final ``Successfully installed`` line, never the plumbing.
+    """
+    stripped = line.strip()
+    return stripped.startswith("Looking in links") or "(from " in stripped
+
+
 def trim_install_output(lines: list[str]) -> list[str]:
-    """The install capture trimmed to its first lines and the final line.
+    """The install capture trimmed to its meaningful lines.
 
     A fresh-environment install prints its steps and ends with the
     ``Successfully installed`` line carrying the version actually published;
-    the frame keeps the first lines of the run plus that final line, so the
-    version on screen is the one the install resolved.
+    the frame keeps the first meaningful lines of the run plus that final
+    line, so the version on screen is the one the install resolved. Pip
+    plumbing — the links it looked in, the dependencies it processed along
+    the way — falls away, so the block stays keywords and phrases.
     """
-    head = [line for line in lines[:INSTALL_HEAD_LINES] if line.strip()][
-        :INSTALL_HEAD_LINES
-    ]
+    head = [
+        line
+        for line in lines[:INSTALL_HEAD_LINES]
+        if line.strip() and not install_plumbing(line)
+    ][:INSTALL_HEAD_LINES]
     tail = next(
         (
             line
