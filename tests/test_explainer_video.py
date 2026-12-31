@@ -2467,6 +2467,12 @@ def test_the_audit_refuses_text_that_spills_its_container() -> None:
     assert "containerBox" in render.AUDIT_PROBE_JS
     assert "data-backdrop" in render.AUDIT_PROBE_JS
     assert "overflow" in render.AUDIT_PROBE_JS
+    # HTML blocks alike: every painted HTML string is measured against the
+    # box that carries it — its own decorated face, the nearest decorated
+    # ancestor or the frame — and against its siblings.
+    assert "htmlTextNodes" in render.AUDIT_PROBE_JS
+    assert "htmlContainer" in render.AUDIT_PROBE_JS
+    assert "hasFace" in render.AUDIT_PROBE_JS
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R049")

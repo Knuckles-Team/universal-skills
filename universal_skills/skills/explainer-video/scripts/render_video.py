@@ -1345,6 +1345,79 @@ AUDIT_PROBE_JS = r"""(t) => {
       }
     }
   }
+  // R048 (HTML blocks alike): every painted HTML string is measured
+  // against the box that carries it — the string's own decorated face,
+  // the nearest decorated ancestor, or the frame itself — and against
+  // its siblings, so a label that bleeds out of a chip or a card
+  // refuses too.
+  const htmlTextNodes = [];
+  document.querySelectorAll("#scene *").forEach((node) => {
+    if (node.ownerSVGElement) return;
+    const paints = Array.from(node.childNodes).some(
+      (child) => child.nodeType === 3 && child.textContent.trim()
+    );
+    if (!paints) return;
+    const style = getComputedStyle(node);
+    if (style.visibility === "hidden" || style.display === "none"
+        || parseFloat(style.opacity) <= 0.05) return;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const box = range.getBoundingClientRect();
+    if (box.width <= 0 || box.height <= 0) return;
+    htmlTextNodes.push({ node, text: String(node.textContent).trim(), box });
+  });
+  const hasFace = (node) => {
+    if (!node || node.nodeType !== 1) return false;
+    const style = getComputedStyle(node);
+    if (style.visibility === "hidden" || style.display === "none") return false;
+    const bg = style.backgroundColor;
+    const opaque = bg !== "transparent" && !/^rgba\(.*,\s*0\s*\)$/.test(bg);
+    const border = parseFloat(style.borderTopWidth) > 0
+      && style.borderTopStyle !== "none";
+    return opaque || border;
+  };
+  const htmlContainer = (node) => {
+    if (hasFace(node)) return node.getBoundingClientRect();
+    let parent = node.parentElement;
+    while (parent && parent.id !== "scene") {
+      if (hasFace(parent)) return parent.getBoundingClientRect();
+      parent = parent.parentElement;
+    }
+    const sceneEl = document.getElementById("scene");
+    return sceneEl ? sceneEl.getBoundingClientRect() : null;
+  };
+  htmlTextNodes.forEach(({ node, text, box }) => {
+    const container = htmlContainer(node);
+    if (!container) return;
+    const className = node.getAttribute("class") || "";
+    const desc = node.tagName.toLowerCase() +
+      (className ? "." + className.split(" ")[0] : "");
+    const spill = Math.max(
+      container.left - TEXT_TOL - box.left,
+      container.top - TEXT_TOL - box.top,
+      box.right - (container.right + TEXT_TOL),
+      box.bottom - (container.bottom + TEXT_TOL)
+    );
+    if (spill > 0) {
+      overflow.push({ desc, text, kind: "container", spill });
+    }
+  });
+  for (let i = 0; i < htmlTextNodes.length; i++) {
+    for (let j = i + 1; j < htmlTextNodes.length; j++) {
+      const a = htmlTextNodes[i].box, b = htmlTextNodes[j].box;
+      const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (w <= 0 || h <= 0) continue;
+      const smaller = Math.min(a.width * a.height, b.width * b.height);
+      const fraction = smaller > 0 ? (w * h) / smaller : 0;
+      if (fraction > 0.3) {
+        overflow.push({
+          desc: "text", kind: "overlap", spill: fraction,
+          text: htmlTextNodes[i].text + " / " + htmlTextNodes[j].text,
+        });
+      }
+    }
+  }
   // R052: on-screen text density. Each painted block counts the words it
   // carries as its own text nodes — an HTML block by its direct text, an
   // SVG string by its content — so the ceiling measures the skeleton the
