@@ -1,0 +1,177 @@
+{
+ "topic": "underroot",
+ "format": "flagship",
+ "style": "world",
+ "voice": "af_heart",
+ "speed": 130,
+ "sentences": [
+  {
+   "id": "house",
+   "shot": "house",
+   "text": "The Falks have a small house at the edge of town.",
+   "pause": 1.5
+  },
+  {
+   "id": "cold",
+   "shot": "house",
+   "text": "One Saturday in winter, the heater stops.",
+   "pause": 2.0
+  },
+  {
+   "id": "cost",
+   "shot": "house",
+   "text": "Who pays to have it mended?",
+   "pause": 1.9
+  },
+  {
+   "id": "papers",
+   "shot": "search",
+   "text": "Three papers could help.",
+   "pause": 1.2
+  },
+  {
+   "id": "papers2",
+   "shot": "search",
+   "text": "One hangs at the heater.",
+   "pause": 1.3
+  },
+  {
+   "id": "papers3",
+   "shot": "search",
+   "text": "One is the warranty, which ends in April.",
+   "pause": 1.4
+  },
+  {
+   "id": "papers4",
+   "shot": "search",
+   "text": "And one is an old bill.",
+   "pause": 1.5
+  },
+  {
+   "id": "under",
+   "shot": "roots",
+   "text": "But this house has roots.",
+   "pause": 1.9
+  },
+  {
+   "id": "memory",
+   "shot": "roots",
+   "text": "They keep everything that the house was ever told.",
+   "pause": 2.0
+  },
+  {
+   "id": "name",
+   "shot": "roots",
+   "text": "This memory is called Underroot.",
+   "pause": 2.0
+  },
+  {
+   "id": "page",
+   "shot": "join",
+   "text": "Every paper brings what it knows, and where it came from.",
+   "pause": 2.2
+  },
+  {
+   "id": "same",
+   "shot": "join",
+   "text": "Two of them show the same number.",
+   "pause": 1.7
+  },
+  {
+   "id": "join",
+   "shot": "join",
+   "text": "There they join: it is one heater.",
+   "pause": 3.0
+  },
+  {
+   "id": "rule",
+   "shot": "derive",
+   "text": "Now a rule: until the warranty ends, the maker pays.",
+   "pause": 2.0
+  },
+  {
+   "id": "new",
+   "shot": "derive",
+   "text": "So a new fact grows: the maker owes this repair.",
+   "pause": 2.3
+  },
+  {
+   "id": "ask",
+   "shot": "ask",
+   "text": "Pia asks only once: who pays?",
+   "pause": 1.9
+  },
+  {
+   "id": "answer",
+   "shot": "ask",
+   "text": "The maker.",
+   "pause": 2.1
+  },
+  {
+   "id": "why",
+   "shot": "why",
+   "text": "How can it be so sure?",
+   "pause": 1.6
+  },
+  {
+   "id": "why2",
+   "shot": "why",
+   "text": "By the rule, the warranty, and the fault on Saturday.",
+   "pause": 2.3
+  },
+  {
+   "id": "guest",
+   "shot": "rights",
+   "text": "Two days later, Sami arrives with his tools.",
+   "pause": 3.0
+  },
+  {
+   "id": "see",
+   "shot": "rights",
+   "text": "He is shown the heater and its faults.",
+   "pause": 1.9
+  },
+  {
+   "id": "bills",
+   "shot": "rights",
+   "text": "What the family spends will stay out of sight.",
+   "pause": 3.0
+  },
+  {
+   "id": "warm",
+   "shot": "warm",
+   "text": "Soon every room is warm.",
+   "pause": 1.9
+  },
+  {
+   "id": "keep",
+   "shot": "warm",
+   "text": "The repair goes into the memory, too.",
+   "pause": 2.3
+  },
+  {
+   "id": "firm",
+   "shot": "wide",
+   "text": "A workshop can have such roots, too.",
+   "pause": 2.1
+  },
+  {
+   "id": "own",
+   "shot": "own",
+   "text": "Underroot runs on a computer of your own, and its memory stays there.",
+   "pause": 2.4
+  },
+  {
+   "id": "close",
+   "shot": "close",
+   "text": "Underroot.",
+   "pause": 0.9
+  },
+  {
+   "id": "close2",
+   "shot": "close",
+   "text": "Ask your house. It knows why.",
+   "pause": 1.6
+  }
+ ]
+}

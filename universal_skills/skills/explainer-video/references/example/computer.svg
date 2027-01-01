@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="396" height="189" viewBox="0 0 396 189" font-family="Film, Inter, Noto Sans, sans-serif" font-size="14.6" fill="#1c3436">
+<rect x="0" y="0" width="396" height="189" rx="0" fill="#ffffff"/>
+<rect x="40" y="18" width="252" height="54" rx="10" fill="#d9f0ec"/>
+<text x="52" y="40" font-size="14.6" fill="#0f5a5c" font-weight="700">You</text>
+<text x="52" y="60" font-size="14.6" fill="#0f5a5c">Which orders are waiting?</text>
+<text x="25" y="104" font-size="14.6" fill="#1c3436" font-weight="700">Agent</text>
+<text x="25" y="126" font-size="14.6" fill="#1c3436">Two, both for clay pots.</text>
+</svg>

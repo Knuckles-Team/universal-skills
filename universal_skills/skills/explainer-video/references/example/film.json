@@ -1,0 +1,369 @@
+{
+ "title": "Mossgate",
+ "format": "flagship",
+ "logo": "logo.svg",
+ "lead": 1.0,
+ "pictures": {
+  "ask": {
+   "src": "ask.svg",
+   "size": [
+    720,
+    1410
+   ],
+   "smallest": 28,
+   "words": 12
+  },
+  "answer": {
+   "src": "answer.svg",
+   "size": [
+    720,
+    1410
+   ],
+   "smallest": 32,
+   "words": 18
+  },
+  "approve": {
+   "src": "approve.svg",
+   "size": [
+    720,
+    1410
+   ],
+   "smallest": 24,
+   "words": 36
+  },
+  "computer": {
+   "src": "computer.svg",
+   "size": [
+    396,
+    189
+   ],
+   "crop": [
+    12,
+    10,
+    300,
+    140
+   ],
+   "smallest": 14.6,
+   "words": 12
+  }
+ },
+ "case": {
+  "person": "Ida",
+  "customer": "Tom",
+  "look": {
+   "skin": "#e2ab84",
+   "hair": "bun",
+   "hairColor": "#6b3a22",
+   "top": "#4f7fb0",
+   "apron": "#7a4a6b",
+   "legs": "#3b3f58"
+  },
+  "customerAsks": [
+   "Where are",
+   "my pots?"
+  ],
+  "question": "Which orders are waiting, and why?",
+  "checks": [
+   {
+    "icon": "person",
+    "label": "It is Ida"
+   },
+   {
+    "icon": "book",
+    "label": "May read orders"
+   }
+  ],
+  "systems": [
+   {
+    "kind": "book",
+    "name": "Orders",
+    "said": "orders",
+    "color": "lagoon",
+    "fact": "2 waiting",
+    "factIcon": "parcel",
+    "piece": [
+     "Two orders",
+     "waiting"
+    ],
+    "pieceIcon": "parcel"
+   },
+   {
+    "kind": "crate",
+    "name": "Stock",
+    "said": "stock",
+    "color": "berry",
+    "fact": "0 pots",
+    "factIcon": "tray",
+    "piece": [
+     "Clay pots:",
+     "none left"
+    ],
+    "pieceIcon": "tray"
+   },
+   {
+    "kind": "letter",
+    "name": "Mail",
+    "said": "mail",
+    "color": "sky",
+    "fact": "Tuesday",
+    "factIcon": "truck",
+    "piece": [
+     "Delivery on",
+     "Tuesday"
+    ],
+    "pieceIcon": "truck"
+   }
+  ],
+  "net": {
+   "nodes": [
+    {
+     "id": "a",
+     "x": -660,
+     "y": 985,
+     "icon": "parcel",
+     "label": "Tom's order",
+     "color": "lagoon",
+     "from": "book",
+     "fromColor": "mangoLight",
+     "house": 0,
+     "seed": true,
+     "cue": [
+      "facts",
+      "two"
+     ]
+    },
+    {
+     "id": "b",
+     "x": -660,
+     "y": 1385,
+     "icon": "parcel",
+     "label": "Lea's order",
+     "color": "lagoon",
+     "from": "book",
+     "fromColor": "mangoLight",
+     "house": 0,
+     "cue": [
+      "facts",
+      "orders"
+     ]
+    },
+    {
+     "id": "trays",
+     "x": -60,
+     "y": 1160,
+     "icon": "tray",
+     "label": "Clay pots",
+     "color": "berry",
+     "from": "crate",
+     "fromColor": "mangoLight",
+     "house": 1,
+     "seed": true,
+     "r": 92,
+     "cue": [
+      "facts",
+      "clay"
+     ]
+    },
+    {
+     "id": "day",
+     "x": 590,
+     "y": 985,
+     "icon": "truck",
+     "label": "Tuesday",
+     "color": "sky",
+     "from": "letter",
+     "fromColor": "mangoLight",
+     "house": 2,
+     "seed": true,
+     "cue": [
+      "facts3",
+      "delivery"
+     ]
+    },
+    {
+     "id": "go",
+     "x": 590,
+     "y": 1385,
+     "icon": "calendar",
+     "label": "Wednesday",
+     "color": "#b86e00",
+     "rule": true,
+     "cue": [
+      "rule",
+      "both"
+     ]
+    }
+   ],
+   "links": [
+    {
+     "a": "a",
+     "b": "trays",
+     "label": "waits for",
+     "cue": [
+      "facts",
+      "wait"
+     ],
+     "sag": 40
+    },
+    {
+     "a": "b",
+     "b": "trays",
+     "label": "waits for",
+     "cue": [
+      "facts",
+      "wait"
+     ],
+     "wait": 0.2,
+     "sag": -10
+    },
+    {
+     "a": "trays",
+     "b": "day",
+     "label": "arrives",
+     "cue": [
+      "facts3",
+      "arrives"
+     ],
+     "sag": 40
+    },
+    {
+     "a": "day",
+     "b": "go",
+     "label": "a day to pack",
+     "rule": true,
+     "cue": [
+      "rule",
+      "day"
+     ],
+     "sag": 0
+    }
+   ],
+   "rule": {
+    "said": "Wednesday",
+    "marks": [
+     {
+      "x": -660,
+      "y": 1205,
+      "label": "out Wednesday",
+      "cue": [
+       "rule",
+       "orders"
+      ]
+     },
+     {
+      "x": -660,
+      "y": 1605,
+      "label": "out Wednesday",
+      "cue": [
+       "rule",
+       "orders"
+      ]
+     },
+     {
+      "x": -60,
+      "y": 1385,
+      "label": "none left",
+      "color": "berry",
+      "cue": [
+       "facts2",
+       "no"
+      ]
+     }
+    ]
+   },
+   "empty": [
+    "facts2",
+    "shelf"
+   ],
+   "agent": [
+    285,
+    1560
+   ]
+  },
+  "memoryName": "Underroot",
+  "letters": [
+   "Tom",
+   "Lea"
+  ],
+  "news": [
+   "Your pots go",
+   "out Wednesday"
+  ],
+  "terminal": [
+   [
+    "> Who still waits?",
+    "#ffc24b"
+   ],
+   [
+    "Tom and Lea.",
+    "#faf3de"
+   ]
+  ],
+  "chat": [
+   "Have both",
+   "been told?"
+  ],
+  "doors": [
+   {
+    "kind": "computer",
+    "x": -660,
+    "y": -960,
+    "cue": [
+     "doors",
+     "computer"
+    ],
+    "s": 0.912,
+    "large": [
+     0,
+     -740,
+     1.3
+    ]
+   },
+   {
+    "kind": "terminal",
+    "x": 600,
+    "y": -960,
+    "cue": [
+     "doors",
+     "terminal"
+    ],
+    "s": 0.9,
+    "large": [
+     0,
+     -500,
+     1.4
+    ]
+   },
+   {
+    "kind": "chat",
+    "x": -640,
+    "y": -430,
+    "s": 0.84,
+    "cue": [
+     "doors",
+     "chat"
+    ],
+    "large": [
+     0,
+     -470,
+     1.5
+    ]
+   },
+   {
+    "kind": "program",
+    "x": 680,
+    "y": -430,
+    "cue": [
+     "same2",
+     "programs"
+    ],
+    "s": 0.9
+   }
+  ],
+  "start": "mossgate start",
+  "reply": [
+   "Please write to both."
+  ],
+  "programName": "Your program"
+ }
+}

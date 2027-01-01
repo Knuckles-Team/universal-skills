@@ -1,0 +1,213 @@
+{
+ "project": "underroot",
+ "format": "flagship",
+ "viewer": "Somebody with a household or a small firm whose papers lie in several places. They have never heard of Underroot.",
+ "problem": "What a house knows is spread over several places, and nobody can put it together when it matters.",
+ "remember": "One memory for everything a house was told, and it can say why it believes something.",
+ "case": {
+  "title": "The cold Saturday",
+  "question": "Who pays to have the heater mended?",
+  "answer": "The maker: the warranty runs until April.",
+  "origin": "made up, like the product"
+ },
+ "ideas": [
+  {
+   "idea": "Facts join where they name the same thing",
+   "shown_by": "Two pages show one number, and shoots grow where they touch.",
+   "sentence": "join"
+  },
+  {
+   "idea": "A rule gives a new fact, with its reason",
+   "shown_by": "A new bud grows out of rule, warranty and fault; later the way back lights up.",
+   "sentence": "why2"
+  },
+  {
+   "idea": "Each person sees only what is meant for them",
+   "shown_by": "For Sami the heater is lit, and the bill is not there.",
+   "sentence": "bills"
+  }
+ ],
+ "terms": [
+  {
+   "name": "Underroot",
+   "shown": "memory"
+  }
+ ],
+ "counts": {
+  "papers": 3
+ },
+ "story": [
+  "house",
+  "cold",
+  "cost",
+  "papers",
+  "papers2",
+  "papers3",
+  "papers4",
+  "under",
+  "name",
+  "guest",
+  "warm",
+  "close"
+ ],
+ "release": {
+  "public": true
+ },
+ "facts": [
+  {
+   "says": "It keeps facts with their source",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "It keeps every fact with the place it came from",
+   "proof": "test_a_fact_knows_its_source",
+   "sentences": [
+    "memory",
+    "page",
+    "close2"
+   ]
+  },
+  {
+   "says": "Same number, same thing",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "Pages that show the same number join by themselves",
+   "proof": "test_same_number_same_thing",
+   "sentences": [
+    "same",
+    "join"
+   ]
+  },
+  {
+   "says": "The rule compares days and gives its reasons",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "A rule adds a new fact, with its reasons, and compares days while it does so",
+   "proof": "test_a_rule_gives_a_reason",
+   "sentences": [
+    "rule",
+    "new",
+    "ask",
+    "answer",
+    "why",
+    "why2"
+   ]
+  },
+  {
+   "says": "Nobody is shown what is not meant for them",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "Each person is shown only what is meant for them",
+   "proof": "test_nothing_hidden_is_named",
+   "sentences": [
+    "see",
+    "bills"
+   ]
+  },
+  {
+   "says": "It stays on one computer",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "It runs on one computer, and the memory stays there",
+   "proof": "test_it_remembers_after_a_restart",
+   "sentences": [
+    "keep",
+    "own"
+   ]
+  },
+  {
+   "says": "Firms use it, too",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "A home and a workshop use it in the same way",
+   "proof": "test_a_workshop_has_roots",
+   "sentences": [
+    "firm"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "ask": "What is the problem of the family?",
+   "must": [
+    [
+     "heat",
+     "heater",
+     "cold",
+     "boiler"
+    ],
+    [
+     "pay",
+     "cost",
+     "repair",
+     "mend",
+     "who"
+    ]
+   ]
+  },
+  {
+   "ask": "What is under the house, and what is it for?",
+   "must": [
+    [
+     "memory",
+     "remember",
+     "keep",
+     "know"
+    ],
+    [
+     "house",
+     "everything",
+     "facts",
+     "papers"
+    ]
+   ]
+  },
+  {
+   "ask": "Who pays for the repair, and why?",
+   "must": [
+    [
+     "maker",
+     "manufacturer"
+    ],
+    [
+     "warranty",
+     "guarantee"
+    ]
+   ]
+  },
+  {
+   "ask": "What is Sami shown, and what not?",
+   "must": [
+    [
+     "heater",
+     "fault",
+     "boiler"
+    ],
+    [
+     "money",
+     "bill",
+     "spend",
+     "cost",
+     "finance"
+    ]
+   ]
+  }
+ ],
+ "material": [
+  {
+   "file": "all pictures, logo.svg included",
+   "from": "drawn for this example"
+  },
+  {
+   "file": "font.woff2",
+   "from": "bring your own; without it the film uses a font of the host"
+  },
+  {
+   "file": "voice",
+   "from": "Kokoro af_heart, run locally"
+  },
+  {
+   "file": "all else",
+   "from": "drawn by the scene library; bed and sounds are synthesised"
+  }
+ ]
+}

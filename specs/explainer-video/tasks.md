@@ -10,33 +10,25 @@
 - [x] T008 US-EXPLAINER-VIDEO-R008 Add the two scene templates and bind `test_templates_are_pure_and_brand_free`.
 - [x] T009 US-EXPLAINER-VIDEO-R009 Bind `test_scripts_have_safe_posture` over the script set.
 - [x] T010 US-EXPLAINER-VIDEO-R010 Bind `test_cli_pipeline_writes_beats_offline` at the CLI entry point.
-- [ ] T011 US-EXPLAINER-VIDEO-R011 Add `references/templates/repo_scene.html` and bind `test_repository_template_is_pure_and_token_driven`.
-- [ ] T012 US-EXPLAINER-VIDEO-R011 Add the repo and token readers to `narrate.py` and bind `test_repo_readers_ground_in_the_repository`.
-- [ ] T013 US-EXPLAINER-VIDEO-R012 Add `--init --style repository --repo` scaffolding and bind `test_repository_scaffold_is_varied_and_scene_bound`.
-- [ ] T014 US-EXPLAINER-VIDEO-R012 Validate the scene schema in `normalize_sentences` and bind `test_scene_schema_is_validated`.
-- [ ] T015 US-EXPLAINER-VIDEO-R013 Add the variety gate to `render_video.py --audit` and bind `test_variety_gate_names_the_span`.
-- [ ] T016 US-EXPLAINER-VIDEO-R013 Gate the full render on the audit record and bind `test_audit_record_gates_the_render`.
+- [ ] T016 US-EXPLAINER-VIDEO-R007 Gate the full render on the audit record and bind `test_audit_record_gates_the_render`.
 - [ ] T017 US-EXPLAINER-VIDEO-R014 Add parallel capture with `--jobs` and bind `test_capture_plan_is_ordered_and_capped`.
-- [ ] T018 US-EXPLAINER-VIDEO-R015 Document the repository recipe in SKILL.md and bind `test_skill_documents_the_repository_recipe`.
-- [ ] T019 US-EXPLAINER-VIDEO-R015 Add the repository eval row and bind `test_repository_eval_grades_scene_variety`.
-- [ ] T020 US-EXPLAINER-VIDEO-R013 Fix the nested event loop in the audit capture and bind `test_audit_capture_runs_inside_one_event_loop`.
-- [ ] T021 US-EXPLAINER-VIDEO-R011 Repaint the repository scene on every beat and bind `test_repository_template_repaints_on_every_beat`.
-- [ ] T022 US-EXPLAINER-VIDEO-R011 Read only the `:root` theme in `design_tokens` and bind `test_design_tokens_read_the_root_theme_only`.
-- [ ] T023 US-EXPLAINER-VIDEO-R013 Recalibrate the difference hash to 256 bits over a 17x16 grid and bind `test_variety_gate_default_separates_distinct_stills`.
-- [ ] T024 US-EXPLAINER-VIDEO-R013 Sample the dHash grid as block means and bind `test_variety_gate_sees_thin_strokes`.
 - [ ] T025 US-EXPLAINER-VIDEO-R014 Retry a timed-out capture screenshot once and bind `test_stalled_screenshot_is_retried_once`.
-- [x] T026 US-EXPLAINER-VIDEO-R016 Add the leak gate to the audit and bind `test_leak_gate_refuses_a_planted_leak`.
-- [x] T027 US-EXPLAINER-VIDEO-R017 Reserve the caption safe area in the repository template and bind `test_layout_check_refuses_caption_overlap`.
-- [x] T028 US-EXPLAINER-VIDEO-R018 Redesign the chain scene and bind `test_chain_scene_reads_at_1080p`.
-- [x] T029 US-EXPLAINER-VIDEO-R019 Fill the diagram and zoom to the narrated labels and bind `test_diagram_fills_and_zooms_to_named_labels`.
-- [x] T030 US-EXPLAINER-VIDEO-R020 Select code excerpts by the documented-symbol rule and bind `test_code_excerpt_names_a_documented_symbol`.
-- [x] T031 US-EXPLAINER-VIDEO-R021 Design the end card and bind `test_endcard_designs_its_links`.
-- [x] T032 US-EXPLAINER-VIDEO-R022 Check every on-screen number against the repository and bind `test_claim_findings_check_every_screen_number`.
-- [x] T033 US-EXPLAINER-VIDEO-R023 Grade the eval on leak-free text and the caption safe area and bind `test_repository_eval_grades_leak_and_caption`.
-- [ ] T034 US-EXPLAINER-VIDEO-R024 Compute the diagram window from element boxes and bind `test_diagram_window_cuts_between_elements`.
-- [ ] T035 US-EXPLAINER-VIDEO-R025 Keep the diagram source label in a reserved corner and bind `test_source_label_keeps_a_reserved_corner`.
-- [ ] T036 US-EXPLAINER-VIDEO-R026 Select chain scenes by the joinable-window rule and bind `test_chain_selection_shows_only_joinable_chains`.
-- [ ] T037 US-EXPLAINER-VIDEO-R027 Install the terminal scene in a fresh empty environment and bind `test_terminal_scene_shows_a_fresh_install`.
-- [ ] T038 US-EXPLAINER-VIDEO-R028 Ship the build driver with its claim gate and bind `test_build_driver_gates_claims_and_records_measurements`.
+- [x] T026 US-EXPLAINER-VIDEO-R016 Add the leak gate to the audit and bind `test_the_page_audit_refuses_a_planted_leak`.
 - [ ] T039 US-EXPLAINER-VIDEO-R029 Resolve the installed engine class in the local seam and bind `test_local_engine_seam_resolves_the_installed_class`.
-- [ ] T040 US-EXPLAINER-VIDEO-R030 Grade the eval on the cut rule and the chain rule and bind `test_repository_eval_grades_cut_and_chain`.
+- [x] T044 US-EXPLAINER-VIDEO-R034 Strip markdown from derived frame text and refuse markdown or error strings at the audit, and bind `test_markdown_and_error_text_refuses_the_page`.
+- [x] T046 US-EXPLAINER-VIDEO-R036 Normalize the mix to the delivery loudness, and bind `test_the_mix_normalizes_to_the_delivery_loudness`.
+- [x] T050 US-EXPLAINER-VIDEO-R037 Speak the repository name as its authors pronounce it, and bind `test_the_voice_speaks_the_name_as_the_authors_pronounce_it`.
+- [ ] T053 US-EXPLAINER-VIDEO-R040 Refuse painted text that does not contrast with the background behind it, and bind `test_every_painted_string_contrasts_with_its_background`.
+- [ ] T054 US-EXPLAINER-VIDEO-R047 Make the music bed soft undertones synced to the narration's breathing, and bind `test_the_bed_is_gentle_and_synced_to_the_narration`.
+- [ ] T055 US-EXPLAINER-VIDEO-R048 Refuse a painted string that spills its container or overlaps a sibling at the audit, skip any string an opaque, visible layer covers, and bind `test_the_page_audit_refuses_text_that_spills_or_collides`.
+- [ ] T064 [US1] US-EXPLAINER-VIDEO-R055 Draw the world as a parametric library, name moments by spoken words, and bind `test_the_world_library_is_pure_and_bound_to_words`.
+- [ ] T065 [US1] US-EXPLAINER-VIDEO-R056 Check brief and script against sources and spoken language, and bind `test_the_brief_holds_only_facts_that_its_sources_hold`, `test_the_script_is_spoken_language`, `test_a_public_film_rests_on_tests_and_speaks_the_words_of_the_house`.
+- [ ] T066 [US1] US-EXPLAINER-VIDEO-R057 Measure size, amount, kind and contrast of text on the picture, and bind `test_text_is_large_rare_and_for_people`, `test_contrast_is_measured_on_the_painted_picture`.
+- [ ] T067 [US1] US-EXPLAINER-VIDEO-R058 Measure rest, drawn content and likeness of the picture, and bind `test_a_picture_that_stands_still_is_refused`, `test_blank_cards_are_no_content`, `test_neighbours_are_not_one_picture_with_other_words`.
+- [ ] T072 [US1] US-EXPLAINER-VIDEO-R063 Measure poses, held things and overlaps of the drawing, and bind `test_figures_act_and_nothing_is_drawn_carelessly`, `test_every_pose_keeps_the_face_free_and_the_arm_whole`, `test_the_page_reports_each_planted_drawing_fault`.
+- [ ] T068 [US1] US-EXPLAINER-VIDEO-R059 Pack the film for cold viewers and check their answers, and bind `test_a_wrong_answer_or_a_weak_mark_sends_the_film_back`.
+- [ ] T069 [US1] US-EXPLAINER-VIDEO-R060 Bind the master to a passing record, and bind `test_the_master_is_rendered_only_from_the_film_that_passed`.
+- [ ] T070 [US1] US-EXPLAINER-VIDEO-R061 Give each format its length and a walkthrough its chapters, and bind `test_each_format_has_its_length_and_a_walkthrough_has_chapters`, `test_no_sentence_is_hurried`, `test_the_contents_card_names_every_chapter_and_the_next_one`.
+- [ ] T073 [US1] US-EXPLAINER-VIDEO-R064 Write connector films from case files with one command, and bind `test_a_connector_film_needs_its_sources_loaded`, `test_the_series_stops_at_the_first_failed_step_and_keeps_its_price`, `test_a_connector_case_plays_from_question_to_answer`.
+- [ ] T074 [US1] US-EXPLAINER-VIDEO-R065 Pack a passed film for its release, and bind `test_a_release_has_a_safe_tag_a_text_version_and_a_small_file`, `test_a_passed_film_is_packed_with_its_digests`.
+- [ ] T071 [US1] US-EXPLAINER-VIDEO-R062 Teach the recipe with a whole example and retire the sheets, and bind `test_the_skill_teaches_the_recipe_by_its_gates_and_example`.

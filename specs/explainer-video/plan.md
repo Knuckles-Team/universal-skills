@@ -62,6 +62,11 @@ pyproject.toml                               existing: one extra
 .bumpversion.cfg                              existing: regenerated stanzas
 ```
 
+World films add `scripts/film_brief.py`, `film_gates.py`, `cold_viewer.py`,
+`world_film.py` and `page_audit.py`, the library `references/templates/world/`,
+`references/film-recipe.md`, `references/example/`, `references/frames/` and
+`tests/test_explainer_film.py`.
+
 ## Phase 0: Research
 
 The grounding, the overlap search and the source review are in
@@ -83,7 +88,7 @@ fixtures. Fetched media never bypasses the license ledger.
 - **Cohesion:** one deliverable (a master MP4 plus its beat table and ledger).
 - **Dependency direction:** scripts import stdlib only; Pillow and playwright are
   guarded optional imports inside the two scripts that need them.
-- **Interface depth:** five CLIs, each with `--help`; the compiled steps name them.
+- **Interface depth:** focused CLIs, each with `--help`; the compiled steps name them.
 - **Special cases:** provided narration replaces synthesis; map steps are
   optional for non-map topics; the audit sheet precedes every full render.
 - **State:** none stored; every run writes the project folder it is given.
@@ -102,7 +107,7 @@ none
 
 ## Build contract
 
-`uv run --frozen --no-sync pytest tests/test_explainer_video.py -q` and
+`uv run --frozen --no-sync pytest tests/test_explainer_video.py tests/test_explainer_film.py -q` and
 `uvx pre-commit run --all-files` through the validation wave wrapper.
 
 ## Production caller chain
@@ -110,7 +115,7 @@ none
 The entry point `scion_sdk.connector` (`pyproject.toml:150`) exposes the skills
 tree. The `install-universal` command (`pyproject.toml:145`) installs
 `explainer-video/SKILL.md`; an agent loads it by name and runs the compiled
-steps, which invoke the five CLIs. No path is deleted.
+steps, which invoke the CLIs.
 
 ## Cross-repo seams
 

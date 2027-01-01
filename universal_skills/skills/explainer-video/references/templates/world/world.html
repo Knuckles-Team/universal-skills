@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>World film</title>
+<style>
+@font-face { font-family: Film; src: url(font.woff2) format("woff2"); font-weight: 100 900; }
+html, body { margin: 0; background: #061b1f; overflow: hidden; }
+svg.mute text { visibility: hidden; }
+svg { display: block; font-family: Film, "Noto Sans", sans-serif; letter-spacing: -0.01em; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script type="module">
+import { build } from './world/film.js';
+const json = (name) => fetch(name).then((r) => r.json());
+window.__ASSETS_READY = (async () => {
+  const manifest = await json('manifest.json');
+  await document.fonts.load('600 40px Film').catch(() => {});
+  const film = build(document.getElementById('stage'), manifest);
+  await Promise.all([...document.querySelectorAll('image')].map((node) => {
+    const img = new Image(); img.src = node.getAttribute('href'); return img.decode().catch(() => { throw new Error(`picture missing: ${img.src}`); });
+  }));
+  window.renderAtTime = (t) => film.render(t);
+  window.holdBreath = () => { film.breath = 0; };
+  window.filmEvents = film.events;
+  film.render(0);
+  return true;
+})();
+window.renderAtTime = () => {};
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+ "connector": "audiobookshelf-mcp",
+ "with": "jellyfin-mcp",
+ "question": "CQ-1",
+ "contract": "media-library-link",
+ "keys": {"audiobookshelf-mcp": "AUDIOBOOKSHELF_TOKEN", "jellyfin-mcp": "JELLYFIN_API_KEY"},
+ "title": "One more book",
+ "summary": "Lena wants a book for the train. Two shelves know a part each, and one question finds both.",
+ "person": {"name": "Lena", "skin": "#eab793", "hair": "long", "hairColor": "#3d2a22", "top": "#3f8f7f", "legs": "#41506f"},
+ "item": {"name": "The Paper Whale", "mark": "2019", "icon": "book", "color": "violet"},
+ "wish": "To hear",
+ "furniture": ["picture", "shelf", "sideboard", "plant"],
+ "ending": "take",
+ "asks": "Do we already have this book?",
+ "bubble": ["Do we already", "have this book?"],
+ "reply": ["Yes, twice!"],
+ "say": {
+  "home": "Lena finds a book for the long train ride.",
+  "where": "It could be in either of two places.",
+  "same": "Both show one title and one year.",
+  "join": "So both mean the same book.",
+  "answer": "Yes: one to hear, and one to read.",
+  "after": "Lena takes it along, and listens on the way.",
+  "close": "Ask once, and every shelf answers."
+ },
+ "cues": {"found": "book", "same": "title", "mark": "year", "join": "same", "after": "takes"},
+ "systems": [
+  {"repo": "audiobookshelf-mcp", "name": "Audiobookshelf", "kind": "headphones", "fact": "To hear", "factIcon": "headphones", "color": "berry"},
+  {"repo": "jellyfin-mcp", "name": "Jellyfin", "kind": "play", "fact": "To read", "factIcon": "book", "color": "lagoon"}
+ ],
+ "check": [
+  {"ask": "What does Lena want to know?", "must": [["book"], ["have", "own", "already"]]},
+  {"ask": "Where does the answer come from?", "must": [["two", "both", "audiobookshelf", "jellyfin"]]},
+  {"ask": "How does it know that the two pages mean the same book?", "must": [["title", "name"], ["year"]]},
+  {"ask": "What is the answer?", "must": [["yes", "twice", "already", "two"]]}
+ ]
+}

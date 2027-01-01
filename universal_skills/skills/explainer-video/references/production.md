@@ -1,8 +1,8 @@
-# Production notes — explainer-video
+# Production notes — topic films
 
-This reference covers what the compiled steps do not: the beat structure,
-the manifest shape each scene template expects, the licensing rules for
-fetched media, and the deterministic-render contract.
+For the vector and map styles: the beat structure, the manifest each template
+expects, the licensing rules for fetched media, and the render contract. World
+films have their own [recipe](film-recipe.md).
 
 ## Beat structure
 

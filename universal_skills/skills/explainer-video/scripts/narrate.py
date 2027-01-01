@@ -24,6 +24,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import functools
 import importlib
 import json
 import math
@@ -38,6 +39,7 @@ from pathlib import Path
 SAMPLE_RATE = 22050
 DEFAULT_GAP = 0.24
 DEFAULT_SPEED = 165  # words per minute
+CALM = 170.0  # words a minute that no sentence of a film may pass, pauses left out
 
 BEAT_SKELETON = [
     ("hook", "What if {topic}?"),
@@ -99,59 +101,51 @@ def allocate_span(
     return pieces
 
 
-def normalize_sentences(raw: object, require_scene: bool = False) -> list[dict]:
-    """Accept ``["text", ...]`` or ``[{"beat": ..., "text": ..., "scene": ...}, ...]``.
-
-    With ``require_scene`` every object sentence must carry a ``scene`` of a
-    known kind plus a non-empty ``ref``; a ``scene`` anywhere is validated.
-    """
+def normalize_sentences(raw: object) -> list[dict]:
+    """Accept ``["text", ...]`` or ``[{"text": ..., "id": ..., "shot": ...}, ...]``."""
     if not isinstance(raw, list) or not raw:
         raise NarrateError("the script needs a non-empty 'sentences' list")
     sentences: list[dict] = []
     for index, item in enumerate(raw):
         if isinstance(item, str):
-            text, beat, scene = item.strip(), None, None
-            if require_scene:
-                raise NarrateError(
-                    f"sentence {index} is a bare string; a repository-style "
-                    "script needs one object per sentence with a scene"
-                )
+            text, beat = item.strip(), None
         elif isinstance(item, dict):
             text = str(item.get("text") or "").strip()
             beat = str(item.get("beat") or "").strip() or None
-            scene = validate_scene(item.get("scene"), index)
-            if require_scene and scene is None:
-                raise NarrateError(
-                    f"sentence {index} declares no scene; every sentence of a "
-                    "repository-style script paints one"
-                )
         else:
             raise NarrateError(f"sentence {index} is neither a string nor an object")
         if not text:
             raise NarrateError(f"sentence {index} is empty")
         entry: dict = {"beat": beat, "text": text}
-        if scene is not None:
-            entry["scene"] = scene
+        if isinstance(item, dict):
+            entry.update(validate_shot_fields(item, index))
         sentences.append(entry)
     return sentences
 
 
-def validate_scene(scene: object, index: int) -> dict | None:
-    """Validate one declared scene: a known kind plus a non-empty ref."""
-    if scene is None:
-        return None
-    if not isinstance(scene, dict):
-        raise NarrateError(f"sentence {index} holds a scene that is not an object")
-    kind = str(scene.get("kind") or "").strip()
-    if kind not in SCENE_KINDS:
-        raise NarrateError(
-            f"sentence {index} declares scene kind {kind!r}; the kinds are "
-            + ", ".join(SCENE_KINDS)
-        )
-    ref = scene.get("ref")
-    if not isinstance(ref, str) or not ref.strip():
-        raise NarrateError(f"sentence {index} declares scene {kind!r} with no ref")
-    return {"kind": kind, "ref": ref.strip()}
+def validate_shot_fields(item: dict, index: int) -> dict:
+    """The fields of a world film: the sentence's name, its shot, its pause.
+
+    A scene binds its events to a word of a named sentence, so the name rides
+    the beat table. ``pause`` is the silence after the sentence in seconds; it
+    replaces the one fixed gap, because speech that always pauses alike tires.
+    """
+    fields: dict = {}
+    for key in ("id", "shot"):
+        value = item.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, str) or not value.strip():
+            raise NarrateError(f"sentence {index} holds an empty {key!r}")
+        fields[key] = value.strip()
+    pause = item.get("pause")
+    if pause is not None:
+        if isinstance(pause, bool) or not isinstance(pause, (int, float)):
+            raise NarrateError(f"sentence {index} holds a pause that is not a number")
+        if not 0 <= pause <= 3:
+            raise NarrateError(f"sentence {index} pauses outside 0 to 3 seconds")
+        fields["pause"] = float(pause)
+    return fields
 
 
 def build_beats(sentences: list[dict], spans: list[tuple[float, float]]) -> dict:
@@ -182,8 +176,9 @@ def build_beats(sentences: list[dict], spans: list[tuple[float, float]]) -> dict
             "end": round(end, 4),
             "words": words,
         }
-        if sentence.get("scene") is not None:
-            entry["scene"] = sentence["scene"]
+        for key in ("id", "shot", "pause"):
+            if sentence.get(key) is not None:
+                entry[key] = sentence[key]
         table_sentences.append(entry)
     duration = table_sentences[-1]["end"] if table_sentences else 0.0
     return {
@@ -191,6 +186,34 @@ def build_beats(sentences: list[dict], spans: list[tuple[float, float]]) -> dict
         "duration": round(duration, 4),
         "sentences": table_sentences,
     }
+
+
+def words_per_minute(text: str, seconds: float) -> float:
+    return 60 * len(re.findall(r"[a-z0-9']+", text.lower())) / seconds if seconds > 0 else 0.0
+
+
+def pace_findings(beats: dict) -> list[str]:
+    """Every sentence is spoken calmly; an average would hide the hurried ones."""
+    out = []
+    for s in beats["sentences"]:
+        pace = words_per_minute(s["text"], float(s["end"]) - float(s["start"]))
+        if pace > CALM:
+            out.append(f"TOO_FAST: {pace:.0f} words a minute, at most {CALM:.0f}: {s['text']!r}")
+    return out
+
+
+def speak_calmly(say, text: str, out_wav: Path, speed: int) -> None:
+    """Say one sentence, and say it again more slowly while it passes the calm pace.
+
+    A voice keeps its speed by sounds, so short words come out hurried. Who asks
+    for more than the calm pace gets the speed that was asked for."""
+    for _ in range(4):
+        say(speed)
+        with wave.open(str(out_wav), "rb") as spoken:
+            pace = words_per_minute(text, spoken.getnframes() / spoken.getframerate())
+        if speed > CALM or pace <= CALM - 2:
+            return
+        speed = max(80, int(speed * (CALM - 4) / pace))
 
 
 def _write_pcm_wav(path: Path, pcm: bytes, sample_rate: int) -> None:
@@ -266,6 +289,99 @@ def engine_class(engine_module: object) -> object:
     )
 
 
+# The phonemizer reads a repository's name as its spelling suggests: "Medulla"
+# comes out meh-DUL-luh. The map corrects the phonemes the local engine speaks
+# while every on-screen string keeps its authored spelling (R037): meh-DOO-luh
+# is m EH d UH l uh with the stress on the second syllable.
+PRONUNCIATION_PHONEMES: dict[str, str] = {
+    "mˈɛdʌlə": "mɛdˈuːlə",
+    # Before a following "r" word espeak re-colours the closing vowel of
+    # "Medulla" (mˈɛdʌlɚ in "Medulla remembers"); correct it the same way.
+    "mˈɛdʌlɚ": "mɛdˈuːlə",
+    # The phonemizer reads a bare "UQL" as the word "uckel"; spell it out as
+    # letters (yoo-kyoo-ell), which is the form it uses once UQL sits inside a
+    # sentence, so the acronym is never spoken as a word.
+    "ˈʌkəl": "jˌuːkjˌuːˈɛl",
+    # The phonemizer reads "lives" as the noun's sound (LYVZ); the narration
+    # uses the verb — memory lives, facts live — so the map keeps the living
+    # sound (LIVZ) the authors mean.
+    "lˈaɪvz": "lˈɪvz",
+    # "Axil" is spoken as the axle it is named for, not with the short -il.
+    "ˈæksɪl": "ˈæksəl",
+    # "Tuig" is spoken as the twig it sounds like.
+    "tˈuːɪɡ": "tˈwɪɡ",
+    # "Arbora" carries its stress on the middle syllable — Ar-BORE-ah — while
+    # the phonemizer stresses the opening; before a following "r" word the
+    # closing vowel colours to ɚ (as with Medulla), corrected the same way.
+    "ˈɑːɹbɔːɹə": "ˌɑːɹbˈɔːɹə",
+    "ˈɑːɹbɔːɹɚ": "ˌɑːɹbˈɔːɹə",
+    # "Meristem" ends in the clear -stem the authors say, never a schwa.
+    "mˈɛɹɪstəm": "mˈɛɹɪstɛm",
+    # "Provenance" is spoken PRAH-vuh-nuns, the authors' hearing; the
+    # phonemizer's first vowel comes out as the "prood" of "proof".
+    "pɹˈuːvnəns": "pɹˈɑːvnəns",
+    # "dedup" is spoken DEE-DOOP, two full vowels, never the short
+    # "dih-DUP" the phonemizer defaults to.
+    "dᵻdˈʌp": "ˈdiːduːp",
+    # "Knuckles" carries the authors' stress on the opening syllable; the
+    # anchor keeps the cluster crisp in fast speech.
+    "nˈʌkəlz": "ˈnʌkəlz",
+    # "Scion" is spoken SIGH-on, the authors' hearing; the phonemizer's
+    # closing vowel comes out as the schwa of "sigh-un".
+    "sˈaɪən": "sˈaɪˌɑn",
+}
+
+
+def apply_pronunciation(phonemes: str) -> str:
+    """The phonemes the voice speaks: authored spelling, authored pronunciation."""
+    # Longest key first: a short correction must never fire inside a longer
+    # word — the UQL letters "ˈʌkəl" sit inside "nˈʌkəlz" (knuckles), and
+    # firing first would spell the platform's name as its own letters.
+    for spoken, corrected in sorted(
+        PRONUNCIATION_PHONEMES.items(), key=lambda item: -len(item[0])
+    ):
+        phonemes = phonemes.replace(spoken, corrected)
+    return phonemes
+
+
+# R037: an uppercase acronym is spelled as its letters, never as a word, so
+# the voice says R-A-M while the caption reads RAM.
+SPOKEN_ACRONYMS = ("RAM", "SDK")
+
+
+def expand_acronyms(text: str) -> str:
+    """The text the phonemizer reads: declared acronyms as dotted letters.
+
+    The phonemizer reads spaced capitals inconsistently ("R A M" puts a schwa
+    where the letter A belongs); dotted initials ("R. A. M.") spell every
+    letter by its name, which is how the authors hear the acronym.
+    """
+    for acronym in SPOKEN_ACRONYMS:
+        text = re.sub(rf"\b{acronym}\b", ". ".join(acronym) + ".", text)
+    return text
+
+
+def synthesize_with_engine(engine, text: str, voice: str | None, speed: int):
+    """The engine speaks corrected phonemes (R037): phonemize the text,
+    apply the pronunciation map, synthesize the corrected phonemes. The
+    on-screen strings never pass through here — they keep their spelling."""
+    phonemes = apply_pronunciation(
+        engine.tokenizer.phonemize(expand_acronyms(text), "en-us")
+    )
+    return engine.create(
+        phonemes,
+        voice=voice or "af_heart",
+        speed=max(0.5, speed / DEFAULT_SPEED),
+        is_phonemes=True,
+    )
+
+
+@functools.lru_cache(maxsize=1)
+def load_engine(model_path: str, voices_path: str):
+    """One engine for the whole script: loading it costs more than a sentence."""
+    return engine_class(importlib.import_module("kokoro_onnx"))(model_path, voices_path)
+
+
 def synthesize_local_engine(
     text: str,
     out_wav: Path,
@@ -275,7 +391,7 @@ def synthesize_local_engine(
     voices_path: str | None,
 ) -> None:
     try:
-        engine_module = importlib.import_module("kokoro_onnx")
+        importlib.import_module("kokoro_onnx")
         numpy = importlib.import_module("numpy")
     except ImportError as exc:
         raise NarrateError(
@@ -287,10 +403,8 @@ def synthesize_local_engine(
             "the local engine needs --engine-model and --engine-voices file "
             "paths (see the engine setup docs)"
         )
-    engine = engine_class(engine_module)(model_path, voices_path)
-    samples, sample_rate = engine.create(
-        text, voice=voice or "af_heart", speed=max(0.5, speed / DEFAULT_SPEED)
-    )
+    engine = load_engine(model_path, voices_path)
+    samples, sample_rate = synthesize_with_engine(engine, text, voice, speed)
     pcm = (numpy.clip(samples, -1.0, 1.0) * 32767).astype("<i2")
     _write_pcm_wav(out_wav, pcm.tobytes(), int(sample_rate))
 
@@ -397,17 +511,21 @@ def measured_spans(
     sample_rate = SAMPLE_RATE
     chunks: list[bytes] = []
     sentence_dir = out_dir / "sentences"
-    for index, _sentence in enumerate(sentences):
+    for index, sentence in enumerate(sentences):
         out_wav = sentence_dir / f"s{index:03d}.wav"
         pcm, rate = _read_pcm_wav(out_wav)
         duration = len(pcm) / (2 * rate)
         spans.append((cursor, cursor + duration))
-        cursor += duration + gap
-        chunks.append(pcm)
         if index == 0:
             sample_rate = rate
-    gap_pcm = b"\x00" * (int(gap * sample_rate) * 2)
-    return spans, gap_pcm.join(chunks), sample_rate
+        pause = float(sentence.get("pause", gap))
+        cursor += duration
+        chunks.append(pcm)
+        if index < len(sentences) - 1:
+            silence = int(pause * sample_rate)
+            cursor += silence / sample_rate
+            chunks.append(b"\x00" * (silence * 2))
+    return spans, b"".join(chunks), sample_rate
 
 
 def init_script(topic: str, out_path: Path) -> dict:
@@ -429,572 +547,6 @@ def init_script(topic: str, out_path: Path) -> dict:
     return script
 
 
-SCENE_KINDS = (
-    "title",
-    "diagram",
-    "code",
-    "stat",
-    "chain",
-    "terminal",
-    "quote",
-    "endcard",
-    "canopy",
-)
-
-README_NAME = "README.md"
-TOKEN_VAR = re.compile(r"^\s*(--[\w-]+)\s*:\s*([^;]+);\s*$")
-SPEC_ROW = re.compile(r"^\|\s*`[A-Z][A-Z0-9_-]*`")
-INSTALL_PATTERNS = (
-    re.compile(r"\b(pip install [\w.\-\[\]]+)"),
-    re.compile(r"\b(uv add [\w.\-]+)"),
-    re.compile(r"\b(npm install [\w.\-/@]+)"),
-)
-
-
-def repo_readme_lead(repo: Path) -> str:
-    """The first prose paragraph of the repository README, as one sentence."""
-    readme = repo / README_NAME
-    if not readme.is_file():
-        raise NarrateError(f"the repository has no {README_NAME}: {repo}")
-    for line in readme.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if (
-            not stripped
-            or stripped.startswith(("#", "!", "-", "*", ">", "<", "[", "|", "`"))
-            or stripped.startswith("![")
-        ):
-            continue
-        sentence = re.split(r"(?<=[.!?])\s+", stripped)[0]
-        if len(sentence.split()) >= 4:
-            return sentence
-    raise NarrateError(f"{README_NAME} holds no prose lead to scaffold from")
-
-
-def repo_architecture_svg(repo: Path) -> str | None:
-    """The repository architecture SVG as a repo-relative path, when one exists."""
-    candidates = sorted(
-        path
-        for path in repo.rglob("*.svg")
-        if ".git" not in path.parts and path.suffix == ".svg"
-    )
-    preferred = [
-        path
-        for path in candidates
-        if re.search(r"(architecture|diagram)", path.stem, re.IGNORECASE)
-    ]
-    pool = preferred or candidates
-    for path in pool:
-        if any(part in ("docs", "images", "assets") for part in path.parts):
-            return path.relative_to(repo).as_posix()
-    return pool[0].relative_to(repo).as_posix() if pool else None
-
-
-def repo_spec_counts(repo: Path) -> dict:
-    """Live row counts per spec family, read from the committed spec tree."""
-    families: list[dict] = []
-    specs_dir = repo / "specs"
-    if specs_dir.is_dir():
-        for family in sorted(specs_dir.iterdir()):
-            requirements = family / "requirements.md"
-            if not family.is_dir() or not requirements.is_file():
-                continue
-            rows = sum(
-                1
-                for line in requirements.read_text(encoding="utf-8").splitlines()
-                if SPEC_ROW.match(line)
-            )
-            if rows:
-                families.append({"family": family.name, "rows": rows})
-    return {
-        "families": families,
-        "total_rows": sum(item["rows"] for item in families),
-    }
-
-
-def repo_install_command(repo: Path) -> str | None:
-    """The install command the README names, when it names one."""
-    readme = repo / README_NAME
-    if not readme.is_file():
-        return None
-    text = readme.read_text(encoding="utf-8")
-    for pattern in INSTALL_PATTERNS:
-        match = pattern.search(text)
-        if match:
-            return match.group(1).strip()
-    return None
-
-
-def design_tokens(package_dir: Path) -> dict:
-    """The CSS custom properties the installed design-token package publishes.
-
-    The caller names the package path of the installed design-token package;
-    this reads its ``tokens.css`` and returns the ``:root`` variables the
-    repository scene page sets on the document root. Theme overrides such as
-    a ``.dark`` block are the caller's choice to apply, never part of the
-    default the page paints. The skill vendors no
-    copy of the tokens, so the package stays the single source of truth.
-    """
-    css_path = package_dir / "tokens.css"
-    if not css_path.is_file():
-        raise NarrateError(
-            f"MISSING_TOKENS: the design-token package holds no tokens.css: "
-            f"{package_dir}"
-        )
-    tokens: dict = {}
-    in_root = False
-    for line in css_path.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if not in_root:
-            if stripped.startswith(":root"):
-                in_root = True
-            continue
-        if stripped == "}":
-            break
-        match = TOKEN_VAR.match(line)
-        if match:
-            tokens[match.group(1)] = match.group(2).strip()
-    if not tokens:
-        raise NarrateError(
-            f"MISSING_TOKENS: tokens.css publishes no custom properties: {css_path}"
-        )
-    return tokens
-
-
-def usecase_chain(catalogue: Path, want: str) -> dict:
-    """One hop chain of the catalogue question that walks ``want``.
-
-    Reads the markdown hop table of the first question whose chain contains
-    the wanted node, and keeps its first five hops in order.
-    """
-    if not catalogue.is_file():
-        raise NarrateError(f"the use-case catalogue file does not exist: {catalogue}")
-    text = catalogue.read_text(encoding="utf-8")
-    blocks = re.split(r"(?m)^## ", text)
-    for block in blocks[1:]:
-        title = block.splitlines()[0].strip()
-        question_id = title.split("—")[0].strip()
-        hops = []
-        for line in block.splitlines():
-            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-            if len(cells) >= 5 and re.fullmatch(r"\d+", cells[0]):
-                node = cells[1].strip("`")
-                hops.append(
-                    {
-                        "node": node,
-                        "class": cells[2].strip("`"),
-                        "join": cells[4].split("·")[0].strip(),
-                    }
-                )
-        if hops and any(hop["node"] == want for hop in hops):
-            return {
-                "question": question_id,
-                "title": title.split("—", 1)[1].strip() if "—" in title else title,
-                "hops": hops[:5],
-            }
-    raise NarrateError(
-        f"the catalogue question walking {want!r} was not found in {catalogue}"
-    )
-
-
-LOCAL_PATH = re.compile(
-    r"(?<![\w.])(?:/(?:home|Users|var|tmp|usr|opt|etc|srv|root|private|proc"
-    r"|sys|run|dev|mnt|media)/|\.{1,2}/)[\w.-]+(?:/[\w.-]+)+/?"
-)
-
-
-def redact_local_paths(text: str) -> str:
-    """Mask host path runs in captured output so the frame stays public.
-
-    A terminal command prints where its packages live: a host root such as
-    ``/var`` or ``/tmp`` or a ``./`` traversal. The frame carries no host
-    path, so every such run is replaced by its last segment — the part that
-    says what the path holds — and the public remainder of the line stays.
-    """
-
-    def replace(match: re.Match) -> str:
-        run = match.group(0)
-        segments = [part for part in run.split("/") if part]
-        return segments[-1] if segments else "<path>"
-
-    return LOCAL_PATH.sub(replace, text)
-
-
-CONTRACT_TOOLS = re.compile(r'tools=\(([^)]*)\)')
-TOOL_NAME = re.compile(r'"([A-Za-z_][A-Za-z0-9_]*)"')
-
-
-def repo_tool_count(repo: Path) -> int | None:
-    """Distinct tools the connector contract declares, when one is committed."""
-    contract = repo / "connector_contracts.py"
-    if not contract.is_file():
-        for candidate in sorted(repo.rglob("connector_contracts.py")):
-            if ".git" not in candidate.parts:
-                contract = candidate
-                break
-    if not contract.is_file():
-        return None
-    names: set[str] = set()
-    text = contract.read_text(encoding="utf-8")
-    for group in CONTRACT_TOOLS.finditer(text):
-        names.update(TOOL_NAME.findall(group.group(1)))
-    return len(names) if names else None
-
-
-NUMBER_WORDS = {
-    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
-    "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
-    "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
-    "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
-    "twenty": 20,
-}
-TOOL_CLAIM = re.compile(
-    r"\b(\d+|(?:twenty|thirty|forty|fifty)(?:-|\s)(?:one|two|three|four|five|"
-    r"six|seven|eight|nine)?)\b(?:-\w+)?\s+(?:read-only\s+)?tools\b",
-    re.IGNORECASE,
-)
-
-
-def claim_number(word: str) -> int | None:
-    """The number a spoken claim states: digits or the word it is written in."""
-    token = word.lower().replace(" ", "-")
-    if token.isdigit():
-        return int(token)
-    parts = token.split("-")
-    if parts[0] not in NUMBER_WORDS:
-        return None
-    total = NUMBER_WORDS[parts[0]]
-    if len(parts) > 1:
-        if parts[1] not in NUMBER_WORDS:
-            return None
-        total += NUMBER_WORDS[parts[1]]
-    return total
-
-
-STOPWORDS = frozenset(
-    """a an the this that these those and or but if then else when where while
-    what which who whom whose why how all any both each few more most other
-    some such only own same than too very just also there here as at by in of
-    on to up out off over under again it its is am be do does did done so no
-    nor not may might can could will would shall should has have had was were
-    been being you your they them their i me my we our he she his her from
-    into onto with without within about above below for one two three""".split()
-)
-
-
-def tokens_of(text: str) -> set[str]:
-    """Lowercase word tokens, plural-stripped, for the grounding scores.
-
-    Stopwords never ground a match: a narration that shares only "the" with a
-    symbol names nothing, and the grounding rules refuse instead of painting
-    a coincidental match.
-    """
-    tokens = {
-        part.lower().rstrip("s")
-        for part in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", text)
-        if len(part) > 1
-    }
-    return {token for token in tokens if token and token not in STOPWORDS}
-
-
-PY_DEF = re.compile(r"^(?P<indent>[ ]*)(?:async )?def (?P<name>[A-Za-z_]\w*)\(")
-PY_CLASS = re.compile(r"^([ ]*)class (?P<name>[A-Za-z_]\w*)\b")
-RUST_PUB = re.compile(r"^\s*pub (?:async )?fn (?P<name>\w+)")
-RUST_PUB_TYPE = re.compile(r"^\s*pub (?:struct|enum) (?P<name>\w+)")
-
-
-def _signature_end(lines: list[str], index: int) -> int:
-    """The first line after a definition's signature, spanning its parens.
-
-    A signature may run over many lines: the probe for the docstring starts
-    past the closing paren, not on the line after the ``def``.
-    """
-    depth = 0
-    offset = index
-    while offset < len(lines):
-        depth += lines[offset].count("(") - lines[offset].count(")")
-        offset += 1
-        if depth <= 0:
-            break
-    return offset
-
-
-def _docstring_after(lines: list[str], index: int) -> str:
-    """The docstring a definition opens with, or the empty string."""
-    start = _signature_end(lines, index)
-    for offset in range(start, min(start + 3, len(lines))):
-        stripped = lines[offset].strip()
-        if stripped.startswith(('"""', "'''")):
-            body = [stripped]
-            quote = stripped[:3]
-            if stripped.count(quote) == 1:
-                offset_offset = offset + 1
-                while offset_offset < len(lines):
-                    body.append(lines[offset_offset].strip())
-                    if quote in lines[offset_offset]:
-                        break
-                    offset_offset += 1
-            return " ".join(body)
-        if stripped:
-            break
-    return ""
-
-
-def _rust_docstring_before(lines: list[str], index: int) -> str:
-    """The ``///`` lines a Rust item carries above it."""
-    body: list[str] = []
-    offset = index - 1
-    while offset >= 0 and lines[offset].strip().startswith("///"):
-        body.insert(0, lines[offset].strip()[3:].strip())
-        offset -= 1
-    return " ".join(body)
-
-
-def select_code_excerpt(repo: Path, ref: str, narration: str) -> dict:
-    """The code window a narration sentence names: a public symbol's body.
-
-    The excerpt rule: a public function or type with a docstring the
-    narration sentence names, at most eighteen lines, the definition line
-    highlighted. A markdown reference keeps its named span. A narration
-    that names no public symbol refuses instead of painting boilerplate.
-    """
-    path, _, span = ref.partition("#")
-    target = repo / path
-    if not target.is_file():
-        raise NarrateError(f"the code scene names a file that does not exist: {path}")
-    lines = target.read_text(encoding="utf-8").splitlines()
-    language = LANG_BY_EXT.get(target.suffix, "text")
-    if language == "markdown":
-        window = lines
-        if span:
-            low, _, high = span.removeprefix("L").partition("-L")
-            window = lines[int(low) - 1 : int(high)]
-        window = window[:18]
-        return {
-            "filename": path,
-            "language": language,
-            "lines": window,
-            "focus": 0,
-            "symbol": "",
-        }
-    wanted = tokens_of(narration)
-    best: tuple[int, int, str] | None = None
-    for index, line in enumerate(lines):
-        match = PY_DEF.match(line) or PY_CLASS.match(line)
-        if match is None and language == "rust":
-            match = RUST_PUB.match(line) or RUST_PUB_TYPE.match(line)
-        if match is None:
-            continue
-        name = match.group("name")
-        if name.startswith("_"):
-            continue
-        docstring = (
-            _docstring_after(lines, index)
-            if language == "python"
-            else _rust_docstring_before(lines, index)
-        )
-        if not docstring:
-            continue
-        score = len(wanted & tokens_of(name.replace("_", " "))) * 2
-        score += len(wanted & tokens_of(docstring))
-        if score > 0 and (best is None or score > best[0]):
-            best = (score, index, name)
-    if best is None:
-        raise NarrateError(
-            f"the narration names no public symbol with a docstring in {path}; "
-            "reword the sentence or point the scene at a documented symbol"
-        )
-    _score, index, name = best
-    start = index
-    if language == "rust":
-        # The doc comment a Rust item carries above it is part of the symbol:
-        # the window opens on the first doc line and the focus stays on the
-        # definition line inside the window.
-        while start > 0 and lines[start - 1].strip().startswith("///"):
-            start -= 1
-    return {
-        "filename": path,
-        "language": language,
-        "lines": lines[start : start + 18],
-        "focus": index - start,
-        "symbol": name,
-    }
-
-
-LANG_BY_EXT = {
-    ".md": "markdown",
-    ".py": "python",
-    ".rs": "rust",
-    ".ts": "typescript",
-    ".sql": "sql",
-    ".toml": "toml",
-    ".yml": "yaml",
-    ".yaml": "yaml",
-}
-
-
-SVG_TEXT = re.compile(r"<text[^>]*>([^<]*)</text>")
-
-
-def svg_focus_labels(svg_text: str, narration: str) -> list[str]:
-    """The diagram labels the narration sentence names, in document order.
-
-    The diagram scene pans and zooms to the part the narration names; these
-    are the text nodes whose words the sentence shares, so the zoom lands
-    on what is spoken instead of the whole sheet.
-    """
-    wanted = tokens_of(narration)
-    labels: list[str] = []
-    for match in SVG_TEXT.finditer(svg_text):
-        label = match.group(1).strip()
-        if not label:
-            continue
-        if wanted & tokens_of(label):
-            labels.append(label)
-    return labels[:6]
-
-
-def video_claim_findings(repo: Path, manifest: dict) -> list[str]:
-    """Every on-screen number checked against the repository at render time.
-
-    A repository video states counts: the spec rows of the committed spec
-    tree, the families behind them, the tools the connector contract
-    declares. This reads the repository again and compares each number the
-    manifest carries, so a claim the repository no longer supports refuses
-    the build instead of reaching the frame.
-    """
-    findings: list[str] = []
-    counts = repo_spec_counts(repo)
-    families = {item["family"]: item["rows"] for item in counts["families"]}
-    top = sorted(counts["families"], key=lambda item: item["rows"], reverse=True)
-    for index, beat in enumerate(manifest.get("beats") or []):
-        scene = beat.get("scene") if isinstance(beat.get("scene"), dict) else {}
-        kind = scene.get("kind")
-        data = scene.get("data") or {}
-        where = f"scene {index} ({kind})"
-        if kind == "stat":
-            for stat in data.get("stats") or []:
-                label = str(stat.get("label") or "")
-                value = stat.get("value")
-                if label == "spec rows" and value != counts["total_rows"]:
-                    findings.append(
-                        f"{where}: spec rows on screen {value!r} but the spec "
-                        f"tree holds {counts['total_rows']}"
-                    )
-                elif label == "read-only tools":
-                    declared = repo_tool_count(repo)
-                    if declared is not None and value != declared:
-                        findings.append(
-                            f"{where}: tools on screen {value!r} but the "
-                            f"connector contract declares {declared}"
-                        )
-                elif label in families and value != families[label]:
-                    findings.append(
-                        f"{where}: {label} on screen {value!r} but the spec "
-                        f"tree holds {families[label]}"
-                    )
-        elif kind == "canopy":
-            painted = {
-                item.get("family"): item.get("rows")
-                for item in (data.get("card") or {}).get("families") or []
-            }
-            for family, rows in list(painted.items())[:4]:
-                if family in families and rows != families[family]:
-                    findings.append(
-                        f"{where}: {family} on screen {rows!r} but the spec "
-                        f"tree holds {families[family]}"
-                    )
-        claim = TOOL_CLAIM.search(str(beat.get("text") or ""))
-        if claim:
-            stated = claim_number(claim.group(1))
-            declared = repo_tool_count(repo)
-            if stated is not None and declared is not None and stated != declared:
-                findings.append(
-                    f"{where}: narration states {stated} tools but the "
-                    f"connector contract declares {declared}"
-                )
-    return findings
-
-
-def repository_script(
-    repo: Path, usecases: Path | None = None, want: str | None = None
-) -> dict:
-    """Scaffold a varied repository script from the repository itself.
-
-    Every sentence declares the scene that paints it: the README lead, the
-    architecture SVG, the spec family counts, one use-case chain, an install
-    command and the end card, so the scaffold is varied by construction.
-    """
-    name = repo.resolve().name
-    lead = repo_readme_lead(repo)
-    sentences: list[dict] = [
-        {
-            "beat": "title",
-            "source": README_NAME,
-            "text": f"Meet {name}. {lead}",
-            "scene": {"kind": "title", "ref": "repo"},
-        },
-    ]
-    svg = repo_architecture_svg(repo)
-    if svg:
-        sentences.append(
-            {
-                "beat": "diagram",
-                "source": svg,
-                "text": f"The architecture diagram lives in the repository docs: {svg}.",
-                "scene": {"kind": "diagram", "ref": svg},
-            }
-        )
-    counts = repo_spec_counts(repo)
-    if counts["families"]:
-        top = max(counts["families"], key=lambda item: item["rows"])
-        sentences.append(
-            {
-                "beat": "stat",
-                "source": "specs",
-                "text": (
-                    f"The spec tree holds {counts['total_rows']} rows across "
-                    f"{len(counts['families'])} families; {top['family']} holds {top['rows']}."
-                ),
-                "scene": {"kind": "stat", "ref": "specs"},
-            }
-        )
-    if usecases is not None:
-        chain = usecase_chain(usecases, want or name)
-        sentences.append(
-            {
-                "beat": "chain",
-                "source": str(usecases),
-                "text": f"One catalogue question walks the hops: {chain['title']}.",
-                "scene": {"kind": "chain", "ref": f"catalogue:{chain['question']}"},
-            }
-        )
-    install = repo_install_command(repo)
-    if install:
-        sentences.append(
-            {
-                "beat": "terminal",
-                "source": README_NAME,
-                "text": f"Start with one command: {install}.",
-                "scene": {"kind": "terminal", "ref": install},
-            }
-        )
-    sentences.append(
-        {
-            "beat": "endcard",
-            "source": README_NAME,
-            "text": "Pages, Canopy and the org page link every hop back home.",
-            "scene": {"kind": "endcard", "ref": "links"},
-        }
-    )
-    return {
-        "style": "repository",
-        "topic": f"{name} repository video",
-        "voice": None,
-        "speed": DEFAULT_SPEED,
-        "sentences": sentences,
-    }
-
-
 def load_script(path: Path) -> dict:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
@@ -1009,21 +561,7 @@ def run(args: argparse.Namespace) -> int:
     if args.init:
         if not args.out:
             raise NarrateError("--init needs --out <script.json>")
-        style = str(getattr(args, "style", "topic") or "topic")
-        if style == "repository":
-            if not args.repo:
-                raise NarrateError("--init --style repository needs --repo <path>")
-            if args.topic:
-                raise NarrateError(
-                    "--topic names the topic style; drop it for --style repository"
-                )
-            usecases = Path(args.usecases) if args.usecases else None
-            script = repository_script(Path(args.repo), usecases, args.want)
-            out_path = Path(args.out)
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            out_path.write_text(json.dumps(script, indent=2) + "\n", encoding="utf-8")
-        else:
-            init_script(args.topic or "", Path(args.out))
+        init_script(args.topic or "", Path(args.out))
         print(f"script scaffold -> {args.out}", file=sys.stderr)
         return 0
     if not args.script:
@@ -1031,10 +569,7 @@ def run(args: argparse.Namespace) -> int:
     if not args.topic and args.out:
         raise NarrateError("--topic is only used with --init")
     script = load_script(Path(args.script))
-    style = str(script.get("style") or "topic")
-    sentences = normalize_sentences(
-        script.get("sentences"), require_scene=style == "repository"
-    )
+    sentences = normalize_sentences(script.get("sentences"))
     gap = float(args.gap)
     if gap < 0 or gap > 2:
         raise NarrateError("--gap must be between 0 and 2 seconds")
@@ -1055,16 +590,17 @@ def run(args: argparse.Namespace) -> int:
             out_wav = out_dir / "sentences" / f"s{index:03d}.wav"
             out_wav.parent.mkdir(parents=True, exist_ok=True)
             if engine == "espeak":
-                synthesize_espeak(sentence["text"], out_wav, voice, speed)
+                say = functools.partial(synthesize_espeak, sentence["text"], out_wav, voice)
             else:
-                synthesize_local_engine(
+                say = functools.partial(
+                    synthesize_local_engine,
                     sentence["text"],
                     out_wav,
                     voice,
-                    speed,
-                    args.engine_model,
-                    args.engine_voices,
+                    model_path=args.engine_model,
+                    voices_path=args.engine_voices,
                 )
+            speak_calmly(say, sentence["text"], out_wav, speed)
             print(f"synthesized sentence {index + 1}/{len(sentences)}", file=sys.stderr)
         spans, pcm, sample_rate = measured_spans(sentences, out_dir, gap)
 
@@ -1085,17 +621,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--init", action="store_true", help="write a beat-skeleton script and exit"
     )
-    parser.add_argument(
-        "--style",
-        default="topic",
-        choices=["topic", "repository"],
-        help="script style for --init: topic skeleton or repository scaffold",
-    )
-    parser.add_argument("--repo", help="repository path for --init --style repository")
-    parser.add_argument(
-        "--usecases", help="use-case catalogue questions file for the chain scene"
-    )
-    parser.add_argument("--want", help="the node the use-case chain must walk")
     parser.add_argument("--topic", help="the what-if topic for --init")
     parser.add_argument("--out", help="script.json path for --init")
     parser.add_argument("--script", help="the narration script JSON")

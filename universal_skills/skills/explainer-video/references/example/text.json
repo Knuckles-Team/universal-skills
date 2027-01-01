@@ -1,0 +1,56 @@
+{
+ "title": "Two late orders in a seed shop",
+ "summary": "A customer asks where her pots are. One question at one door brings the answer, and a letter waits for a person.",
+ "scenes": [
+  {
+   "title": "A shop at night",
+   "seen": "Ida stands in her little seed shop. A customer's question arrives: where are my pots?",
+   "to": "asked"
+  },
+  {
+   "title": "Three places to look",
+   "seen": "Ida goes through the orders, the stock and the mail. Each place holds one part of the answer.",
+   "to": "pieces2"
+  },
+  {
+   "title": "One door",
+   "seen": "A village with a tree in the middle. Small round helpers walk out of its door. The sign says Mossgate.",
+   "to": "name"
+  },
+  {
+   "title": "A question at the door",
+   "seen": "Ida types her question. The door checks who she is and what she may see. Then a helper sets out with the question.",
+   "to": "agent"
+  },
+  {
+   "title": "Three houses",
+   "seen": "The helper visits the houses of the orders, the stock and the mail. Each has its own key. The helper leaves with one page from each.",
+   "to": "page"
+  },
+  {
+   "title": "Under the tree",
+   "seen": "The pages become a net among the roots: two orders, one kind of pots, a delivery on Tuesday. A new shoot grows: Wednesday.",
+   "to": "remember2"
+  },
+  {
+   "title": "The answer",
+   "seen": "Ida reads the answer and its reason on a screen, and asks for a letter to both customers.",
+   "to": "answer2"
+  },
+  {
+   "title": "A letter waits",
+   "seen": "Two letters lie ready, but the post box stays shut. Ida reads them and presses Approve. The letters leave.",
+   "to": "leave"
+  },
+  {
+   "title": "Many places",
+   "seen": "The same talk goes on at a computer, in a terminal and in a chat.",
+   "to": "same2"
+  },
+  {
+   "title": "How to begin",
+   "seen": "One command line, and then the name and the sign of Mossgate.",
+   "to": "close2"
+  }
+ ]
+}

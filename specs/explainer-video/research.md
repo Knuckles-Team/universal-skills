@@ -57,6 +57,24 @@
 - D-3: The renderer is a plain-browser recording path (loopback server, frame seek, local video encoder pipe); the vendored rendering-framework skills stay untouched.
 - D-4: Paid voices enter only as user-supplied narration files; the skill reads, stores or embeds no credential.
 - D-5: Fetched media passes a free-license allowlist at fetch time and every asset keeps a ledger record; nothing bypasses the ledger.
+- D-6: A project is shown by one case in a drawn world, not by its documentation. Two films painted from documents were measured and watched: 85 and 86 percent of their time stood still, the longest rests were 10.25 and 9.75 seconds, drawn things filled 11 to 38 percent of a shot, and most neighbouring shots differed by less than 9. The first world film rests in 19 percent, never over 3.75 seconds, and its least drawn shot has 41 percent.
+- D-7: The limits stand between those two sets and are fixed: 4 seconds, 20 percent, 40 percent drawn, difference 9. The distance to the best old shot in drawn content is small (38 to 41 percent), so that gate alone proves little; the three together and the cold viewers decide.
+- D-8: The slow drift of the camera does not count as an event, because a drift over a blank sheet would pass.
+- D-9: A flagship film and a walkthrough are two films. A stranger needs one case and two minutes; a developer needs chapters, and only what is proven.
+- D-10: An art director gave the first world film 3, 3, 2 and 3: things floated beside hands, figures stood for long in one pose, and words were cut by boxes. So the kit has one way to hold a thing, and the gate asks the page for exactly these faults. Its limits are times, because something that flies past is no fault.
+
+## Replaced rows
+
+The rows of the painted documentation sheet left the spec together with its code. Old commit trailers resolve through `.config/spec-aliases.toml`.
+
+| Old rows | Now | Why |
+|---|---|---|
+| R011, R051 | US-EXPLAINER-VIDEO-R055 | A project is shown in one drawn world with its case in data; the painted documentation sheet is gone. |
+| R012, R022, R026, R032, R033, R035, R041, R043, R044, R046, R050 | US-EXPLAINER-VIDEO-R056 | The film is written from a brief with one case and sourced facts; no sentence is derived from a document. |
+| R017, R018, R020, R023, R025, R027, R039, R052 | US-EXPLAINER-VIDEO-R057 | Text on the picture is measured in pixels, words and contrast for every film, not by rules for one sheet. |
+| R013, R019, R021, R024, R030, R031, R038, R042, R045, R049, R053, R054 | US-EXPLAINER-VIDEO-R058 | Rest, drawn content and likeness of the painted picture are measured; rules for sheets, drills and holds have no object any more. |
+| R028 | US-EXPLAINER-VIDEO-R060 | The build of sheets is gone; the master follows the gates of the film. |
+| R015 | US-EXPLAINER-VIDEO-R062 | The skill teaches the world film; the section on repository sheets is gone. |
 
 ## Review
 

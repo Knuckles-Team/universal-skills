@@ -1,0 +1,9 @@
+{
+ "films": ["case.json"],
+ "roots": {"audiobookshelf-mcp": "checkouts/audiobookshelf-mcp", "jellyfin-mcp": "checkouts/jellyfin-mcp"},
+ "loads": "loads.json",
+ "assets": "assets",
+ "out": "films",
+ "voice": ["--engine", "local", "--engine-model", "voice/model.onnx", "--engine-voices", "voice/voices.bin"],
+ "jobs": 4
+}

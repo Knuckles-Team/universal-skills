@@ -25,87 +25,21 @@ import hashlib
 import json
 import math
 import mimetypes
-import re
 import shutil
-import struct
 import subprocess
 import sys
 import threading
 import urllib.parse
-import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+import page_audit
 
 MAX_DURATION = 3600.0
 FPS_RANGE = (1, 120)
 SIZE_RANGE = (16, 8192)
 CRF_RANGE = (0, 51)
-DEFAULT_KIND_CAP = 12.0
-DEFAULT_MIN_HASH_DISTANCE = 10
 MAX_JOBS = 16
-
-# The leak rules of the audit gate. Public media carries no internal host,
-# name or local path: a scene text hits one of these rules when it names a
-# filesystem root of the build host, a home directory, a private address or
-# private domain, or a tool name that only exists on the build host. The
-# neutral sandbox path a build runs terminal commands in is not a host root,
-# so a command run there stays public; the rules below name the roots that
-# never leave the host.
-LOCAL_ROOTS = (
-    "home",
-    "Users",
-    "var",
-    "tmp",
-    "usr",
-    "opt",
-    "etc",
-    "srv",
-    "root",
-    "private",
-    "proc",
-    "sys",
-    "run",
-    "dev",
-    "mnt",
-    "media",
-)
-INTERNAL_TOOL_NAMES = (
-    "oc-validate",
-    "render-venv",
-    "video-rerender",
-    "video-pilot",
-    "oc/lanes",
-    "lanes/",
-    "xdg-data",
-    "bwrap",
-)
-LEAK_RULES: list[tuple[str, "re.Pattern[str]"]] = [
-    (
-        "local-absolute-path",
-        re.compile(
-            r"(?<![\w.])(?:/" + "|/".join(LOCAL_ROOTS) + r")/[\w.-]+(?:/[\w.-]+)*/?"
-        ),
-    ),
-    (
-        "local-relative-path",
-        re.compile(r"(?<![\w.])\.{1,2}/[\w.-]+/[\w.-]+(?:/[\w.-]+)*/?"),
-    ),
-    ("home-dir", re.compile(r"(?<![\w.])~[\w.-]+/")),
-    (
-        "private-address",
-        re.compile(
-            r"(?<!\d)(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|"
-            r"172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})(?!\d)"
-        ),
-    ),
-    (
-        "private-domain",
-        re.compile(
-            r"(?<![\w.-])[\w-]+(?:\.[\w-]+)*\.(?:internal|local|lan|corp|home)(?![\w.-])"
-        ),
-    ),
-    ("localhost", re.compile(r"(?<![\w.-])localhost(?![\w.-])")),
-]
 
 
 class RenderError(RuntimeError):
@@ -314,354 +248,6 @@ async def check_scene_contract_async(page) -> None:
         await page.evaluate("() => window.__ASSETS_READY")
 
 
-def scene_spans(manifest: dict) -> list[dict]:
-    """Contiguous runs of one scene kind across the beat table."""
-    beats = manifest.get("beats") or []
-    spans: list[dict] = []
-    for beat in beats:
-        scene = beat.get("scene")
-        kind = scene.get("kind") if isinstance(scene, dict) else None
-        start = float(beat["start"])
-        end = float(beat["end"])
-        if spans and spans[-1]["kind"] == kind:
-            spans[-1]["end"] = end
-        else:
-            spans.append({"kind": kind, "start": start, "end": end})
-    return spans
-
-
-def _png_gray_grid(png: bytes, cols: int = 9, rows: int = 8) -> list[list[int]]:
-    """Decode a PNG to a small grayscale grid, stdlib only, for the dHash.
-
-    Screenshots are 8-bit RGB or RGBA; each grid cell is the block mean of
-    its pixel box, so thin glyph strokes carry their mass into the hash
-    instead of falling between single-pixel sample points and vanishing.
-    """
-    if png[:8] != b"\x89PNG\r\n\x1a\n":
-        raise RenderError("the audit still is not a PNG")
-    position = 8
-    width = height = 0
-    color_type = 0
-    idat = bytearray()
-    while position + 8 <= len(png):
-        length = struct.unpack(">I", png[position : position + 4])[0]
-        chunk = png[position + 4 : position + 8]
-        data = png[position + 8 : position + 8 + length]
-        if chunk == b"IHDR":
-            width, height, _depth, color_type = struct.unpack(">IIBB", data[:10])
-        elif chunk == b"IDAT":
-            idat += data
-        elif chunk == b"IEND":
-            break
-        position += 12 + length
-    channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}.get(color_type)
-    if channels is None or width == 0 or height == 0:
-        raise RenderError("the audit still carries an unsupported PNG colour type")
-    raw = zlib.decompress(bytes(idat))
-    stride = width * channels
-    previous = bytearray(stride)
-    rows_out: list[list[int]] = []
-    cursor = 0
-    for _y in range(height):
-        filter_kind = raw[cursor]
-        cursor += 1
-        line = bytearray(raw[cursor : cursor + stride])
-        cursor += stride
-        if filter_kind == 1:
-            for i in range(channels, stride):
-                line[i] = (line[i] + line[i - channels]) & 255
-        elif filter_kind == 2:
-            for i in range(stride):
-                line[i] = (line[i] + previous[i]) & 255
-        elif filter_kind == 3:
-            for i in range(stride):
-                left = line[i - channels] if i >= channels else 0
-                line[i] = (line[i] + ((left + previous[i]) // 2)) & 255
-        elif filter_kind == 4:
-            for i in range(stride):
-                left = line[i - channels] if i >= channels else 0
-                up = previous[i]
-                corner = previous[i - channels] if i >= channels else 0
-                estimate = left + up - corner
-                pa, pb, pc = (
-                    abs(estimate - left),
-                    abs(estimate - up),
-                    abs(estimate - corner),
-                )
-                if pa <= pb and pa <= pc:
-                    predicted = left
-                elif pb <= pc:
-                    predicted = up
-                else:
-                    predicted = corner
-                line[i] = (line[i] + predicted) & 255
-        elif filter_kind != 0:
-            raise RenderError("the audit still carries an unknown PNG filter")
-        rows_out.append(list(line))
-        previous = line
-    grid: list[list[int]] = []
-    col_edges = [gx * width // cols for gx in range(cols)] + [width]
-    row_edges = [gy * height // rows for gy in range(rows)] + [height]
-    gray_rows: list[list[int]] = []
-    for row in rows_out:
-        if channels >= 3:
-            gray_rows.append(
-                [
-                    (row[i] * 299 + row[i + 1] * 587 + row[i + 2] * 114) // 1000
-                    for i in range(0, width * channels, channels)
-                ]
-            )
-        else:
-            gray_rows.append(list(row))
-    for gy in range(rows):
-        y0, y1 = row_edges[gy], row_edges[gy + 1]
-        band = gray_rows[y0:y1]
-        grid.append(
-            [
-                sum(sum(b[c0:c1]) for b in band) // ((y1 - y0) * (c1 - c0))
-                for c0, c1 in zip(col_edges, col_edges[1:])
-            ]
-        )
-    return grid
-
-
-def dhash(png: bytes) -> int:
-    """A 256-bit difference hash of one still: gradient direction per cell.
-
-    The grid is 17x16 so a text band on a flat background still flips enough
-    cells for two different scenes to separate; a 9x8 grid read every
-    text-centric scene as near-identical.
-    """
-    grid = _png_gray_grid(png, 17, 16)
-    bits = 0
-    for y in range(16):
-        for x in range(16):
-            bits = (bits << 1) | (1 if grid[y][x] < grid[y][x + 1] else 0)
-    return bits
-
-
-def hamming(left: int, right: int) -> int:
-    """The number of differing bits between two hashes."""
-    return bin(left ^ right).count("1")
-
-
-def variety_findings(
-    spans: list[dict],
-    times: list[float],
-    stills: list[bytes],
-    cap: float,
-    min_distance: int,
-) -> list[str]:
-    """The audit refusals: kind holds over the cap, near-identical stills.
-
-    Every finding names the offending time span so the person can fix the
-    beat-to-scene mapping instead of guessing.
-    """
-    findings: list[str] = []
-    for span in spans:
-        if span["kind"] is None:
-            continue
-        held = span["end"] - span["start"]
-        if held > cap:
-            findings.append(
-                f"scene kind {span['kind']!r} holds the frame for {held:.1f}s "
-                f"(from {span['start']:.2f}s to {span['end']:.2f}s), over the "
-                f"{cap:.1f}s cap; split the beat-to-scene mapping"
-            )
-    hashes = [dhash(still) for still in stills]
-    for index in range(len(hashes) - 1):
-        distance = hamming(hashes[index], hashes[index + 1])
-        if distance < min_distance:
-            findings.append(
-                f"the audit frames at {times[index]:.2f}s and "
-                f"{times[index + 1]:.2f}s are near-identical "
-                f"(hash distance {distance} below {min_distance})"
-            )
-    return findings
-
-
-def leak_findings(manifest: dict, dom_texts: list[str]) -> list[str]:
-    """The leak refusals: host roots, home dirs, private names in scene text.
-
-    Every scene's text is scanned twice: the manifest the page paints from,
-    and the text the rendered frame carries. A hit names the scene and the
-    offending string, so the build fixes the scene source instead of
-    guessing which of a hundred strings leaked.
-    """
-    findings: list[str] = []
-    seen: set[str] = set()
-
-    def scan(where: str, text: str) -> None:
-        for rule, pattern in LEAK_RULES:
-            for match in pattern.finditer(text):
-                finding = f"{where}: {rule} hit {match.group(0)!r}"
-                if finding not in seen:
-                    seen.add(finding)
-                    findings.append(finding)
-        for name in INTERNAL_TOOL_NAMES:
-            if name in text:
-                finding = f"{where}: internal-tool hit {name!r}"
-                if finding not in seen:
-                    seen.add(finding)
-                    findings.append(finding)
-
-    beats = manifest.get("beats") or []
-    for index, beat in enumerate(beats):
-        scene = beat.get("scene") if isinstance(beat.get("scene"), dict) else {}
-        scan(
-            f"scene {index} ({scene.get('kind')})",
-            json.dumps(scene.get("data") or {}),
-        )
-    scan("manifest title", str(manifest.get("title") or ""))
-    scan("manifest tagline", str(manifest.get("tagline") or ""))
-    for index, text in enumerate(dom_texts):
-        scan(f"rendered frame {index}", text)
-    return findings
-
-
-def _boxes_overlap(left: dict, right: dict) -> bool:
-    """True when two rectangles share more than a pixel on both axes."""
-    x = min(left["right"], right["right"]) - max(left["left"], right["left"])
-    y = min(left["bottom"], right["bottom"]) - max(left["top"], right["top"])
-    return x > 1 and y > 1
-
-
-def layout_findings(frames: list[dict]) -> list[str]:
-    """The caption-safe-area refusals: content must never sit under the pill.
-
-    The caption pill is the reading surface of the frame; a scene that
-    grows into it hides its own content. Every captured frame reports the
-    caption rectangle and the rectangles of its content boxes, and any
-    intersection refuses the sheet naming the frame and the box.
-    """
-    findings: list[str] = []
-    for index, frame in enumerate(frames):
-        caption = frame["caption"]
-        for content in frame["content"]:
-            if _boxes_overlap(content, caption):
-                findings.append(
-                    f"frame {index}: content box {content['desc']} spans "
-                    f"{content['top']:.0f}-{content['bottom']:.0f}px and "
-                    f"intersects the caption safe area (caption top "
-                    f"{caption['top']:.0f}px); lay the scene above the caption"
-                )
-    return findings
-
-
-def diagram_findings(frames: list[dict]) -> list[str]:
-    """The cut-between-elements and source-corner refusals.
-
-    A diagram zoom may cut only between elements: every top-level element
-    of the SVG sits fully inside or fully outside the viewport, never
-    straddling its edge, and the source label intersects no other content
-    box. A frame that cuts through an element or paints its label over
-    content refuses the sheet, naming the frame and the element.
-    """
-    findings: list[str] = []
-    for index, frame in enumerate(frames):
-        diagram = frame.get("diagram") or {}
-        holder = diagram.get("holder") or {}
-        if holder:
-            for element in diagram.get("elements") or []:
-                inside = (
-                    element["left"] >= holder["left"] - 1
-                    and element["right"] <= holder["right"] + 1
-                    and element["top"] >= holder["top"] - 1
-                    and element["bottom"] <= holder["bottom"] + 1
-                )
-                outside = (
-                    element["right"] <= holder["left"]
-                    or element["left"] >= holder["right"]
-                    or element["bottom"] <= holder["top"]
-                    or element["top"] >= holder["bottom"]
-                )
-                if not inside and not outside:
-                    findings.append(
-                        f"frame {index}: the diagram zoom cuts through "
-                        f"{element['desc']} ({element['left']:.0f}-"
-                        f"{element['right']:.0f}px against a viewport "
-                        f"{holder['left']:.0f}-{holder['right']:.0f}px); "
-                        "widen, shift or zoom out until the cut falls "
-                        "between elements"
-                    )
-        for content in frame.get("content") or []:
-            if not content.get("source"):
-                continue
-            for other in frame.get("content") or []:
-                if other is content or other.get("source"):
-                    continue
-                if _boxes_overlap(content, other):
-                    findings.append(
-                        f"frame {index}: the diagram source label intersects "
-                        f"{other['desc']}; keep the label in its reserved "
-                        "corner"
-                    )
-    return findings
-
-
-def chain_findings(manifest: dict) -> list[str]:
-    """The chain rule re-checked on the manifest the page paints from.
-
-    Every painted chain window holds at most six hops, every hop EXISTS
-    with at most one INFERRABLE, and the repository itself among the hops,
-    so a manifest that slipped a gap or a foreign chain past the build
-    driver refuses the sheet instead of reaching the frame.
-    """
-    findings: list[str] = []
-    repo = str(manifest.get("repo") or "")
-    for index, beat in enumerate(manifest.get("beats") or []):
-        scene = beat.get("scene") if isinstance(beat.get("scene"), dict) else {}
-        if scene.get("kind") != "chain":
-            continue
-        where = f"scene {index} (chain)"
-        hops = (scene.get("data") or {}).get("hops") or []
-        joins = [str(hop.get("join") or "").upper() for hop in hops]
-        if len(hops) > 6:
-            findings.append(
-                f"{where}: the chain paints {len(hops)} hops; the cap is 6"
-            )
-        gaps = [join for join in joins if join not in ("EXISTS", "INFERRABLE")]
-        if gaps:
-            findings.append(
-                f"{where}: the chain paints a {gaps[0]} join; a chain scene "
-                "shows only EXISTS hops with at most one INFERRABLE"
-            )
-        if joins.count("INFERRABLE") > 1:
-            findings.append(
-                f"{where}: the chain paints {joins.count('INFERRABLE')} "
-                "INFERRABLE hops; at most one is allowed"
-            )
-        if repo and not any(
-            str(hop.get("node") or "") == repo
-            or str(hop.get("node") or "").startswith(repo + "-")
-            for hop in hops
-        ):
-            findings.append(
-                f"{where}: the chain paints without {repo} as a hop"
-            )
-    return findings
-
-
-def audit_findings(
-    manifest: dict,
-    spans: list[dict],
-    times: list[float],
-    stills: list[bytes],
-    dom_texts: list[str],
-    frames: list[dict],
-    cap: float,
-    min_distance: int,
-) -> list[str]:
-    """Every audit refusal in one list: variety, leaks, layout, diagram and chain."""
-    return (
-        variety_findings(spans, times, stills, cap, min_distance)
-        + leak_findings(manifest, dom_texts)
-        + layout_findings(frames)
-        + diagram_findings(frames)
-        + chain_findings(manifest)
-    )
-
-
 def capture_plan(times: list[float], jobs: int) -> list[list[tuple[int, float]]]:
     """Round-robin the frame indices over ``jobs`` pages of one browser."""
     if not isinstance(jobs, int) or isinstance(jobs, bool) or not 1 <= jobs <= MAX_JOBS:
@@ -722,88 +308,6 @@ async def _open_pages(
     return browser, pages
 
 
-AUDIT_PROBE_JS = """(t) => {
-  window.renderAtTime(t);
-  const caption = document.getElementById("caption").getBoundingClientRect();
-  const clips = (node) => {
-    // The rect a viewer sees: an overflow-hidden ancestor (the diagram
-    // viewport, the stage) clips everything outside it, so a zoomed svg
-    // whose geometry runs past its holder is measured as clipped, not as
-    // content growing under the caption.
-    let rect = node.getBoundingClientRect();
-    let parent = node.parentElement;
-    while (parent && parent !== document.documentElement) {
-      const style = getComputedStyle(parent);
-      if (style.overflow !== "visible" || style.overflowX !== "visible"
-          || style.overflowY !== "visible") {
-        const clip = parent.getBoundingClientRect();
-        rect = {
-          top: Math.max(rect.top, clip.top),
-          bottom: Math.min(rect.bottom, clip.bottom),
-          left: Math.max(rect.left, clip.left),
-          right: Math.min(rect.right, clip.right),
-        };
-      }
-      parent = parent.parentElement;
-    }
-    return rect;
-  };
-  const content = [];
-  document.querySelectorAll("#scene *").forEach((node) => {
-    const rect = clips(node);
-    if (rect.width > 0 && rect.height > 0) {
-      const text = String(node.innerText ?? node.textContent ?? "").trim();
-      if (text) {
-        const className = node.getAttribute("class") || "";
-        content.push({
-          desc: node.tagName.toLowerCase() +
-            (className ? "." + className.split(" ")[0] : ""),
-          top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right,
-          source: Boolean(node.classList) &&
-            node.classList.contains("diagram-source"),
-        });
-      }
-    }
-  });
-  // The diagram viewport and its unclipped element boxes: the cut-between-
-  // elements rule measures every top-level element against the holder it
-  // is painted in, so a zoom that slices a card at the frame edge refuses.
-  let diagram = null;
-  const holderEl = document.getElementById("diagram-svg");
-  const svgEl = holderEl && holderEl.querySelector("svg");
-  if (svgEl) {
-    const hr = holderEl.getBoundingClientRect();
-    const elements = [];
-    Array.from(svgEl.children).forEach((node) => {
-      const r = node.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) {
-        const className = node.getAttribute("class") || "";
-        elements.push({
-          desc: node.tagName.toLowerCase() +
-            (className ? "." + className.split(" ")[0] : ""),
-          top: r.top, bottom: r.bottom, left: r.left, right: r.right,
-        });
-      }
-    });
-    diagram = {
-      holder: {
-        top: hr.top, bottom: hr.bottom, left: hr.left, right: hr.right,
-      },
-      elements: elements,
-    };
-  }
-  return {
-    text: document.body.innerText,
-    caption: {
-      top: caption.top, bottom: caption.bottom,
-      left: caption.left, right: caption.right,
-    },
-    content: content,
-    diagram: diagram,
-  };
-}"""
-
-
 async def _capture_chunked(
     pages, times: list[float], chunk_frames: int, sink: dict, on_ready, probe: dict | None = None
 ) -> None:
@@ -817,7 +321,7 @@ async def _capture_chunked(
         async def worker(page, items: list) -> None:
             for _index, t in items:
                 if probe is not None:
-                    probe[_index] = await page.evaluate(AUDIT_PROBE_JS, t)
+                    probe[_index] = await page.evaluate(page_audit.PROBE, t)
                 await page.evaluate("(t) => window.renderAtTime(t)", t)
                 try:
                     buffer[_index] = await page.screenshot(type="png")
@@ -882,42 +386,6 @@ def _capture_and_pipe(
                 await browser.close()
 
     asyncio.run(drive())
-
-
-async def _capture_stills(
-    base_url: str,
-    html_name: str,
-    times: list[float],
-    width: int,
-    height: int,
-) -> list[bytes]:
-    """Capture the audit stills in time order with one page."""
-    stills: list[bytes] = []
-
-    async def drive() -> None:
-        try:
-            from playwright.async_api import async_playwright
-        except ImportError as exc:
-            raise RenderError(
-                "playwright is missing; run uv sync --extra explainer-video "
-                "and python -m playwright install chromium"
-            ) from exc
-
-        async with async_playwright() as playwright:
-            browser, pages = await _open_pages(
-                playwright, base_url, html_name, 1, width, height
-            )
-            try:
-
-                def on_ready(index: int, png: bytes) -> None:
-                    stills.append(png)
-
-                await _capture_chunked(pages, times, 1, {}, on_ready)
-            finally:
-                await browser.close()
-
-    await drive()
-    return stills
 
 
 async def _capture_audit(
@@ -1036,12 +504,6 @@ def audit(args: argparse.Namespace) -> int:
         raise RenderError(
             f"the scene needs manifest.json next to the page: {manifest_path}"
         )
-    cap = float(args.max_kind_seconds)
-    if cap <= 0:
-        raise RenderError(f"--max-kind-seconds must be positive, got {cap}")
-    min_distance = int(args.min_hash_distance)
-    if not 0 <= min_distance <= 64:
-        raise RenderError(f"--min-hash-distance must be in 0-64, got {min_distance}")
     server, base_url = serve_project(root)
     ffmpeg = require_ffmpeg()
     try:
@@ -1049,6 +511,11 @@ def audit(args: argparse.Namespace) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         audit_dir = out.parent / "audit_stills"
         audit_dir.mkdir(parents=True, exist_ok=True)
+        # The sheet tiles the stills directory as a sequence: stills left by
+        # a previous render would tile into the contact sheet, so the audit
+        # starts from an empty directory.
+        for stale in audit_dir.glob("*.png"):
+            stale.unlink()
         stills, frames = asyncio.run(
             _capture_audit(
                 base_url, html_path.name, times, int(args.width), int(args.height)
@@ -1063,17 +530,7 @@ def audit(args: argparse.Namespace) -> int:
         if result.returncode != 0:
             raise RenderError(f"the contact sheet failed: {result.stderr.strip()}")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        spans = scene_spans(manifest)
-        findings = audit_findings(
-            manifest,
-            spans,
-            times,
-            stills,
-            [frame["text"] for frame in frames],
-            frames,
-            cap,
-            min_distance,
-        )
+        findings = page_audit.findings(manifest, frames)
         if findings:
             for finding in findings:
                 print(f"render_video: {finding}", file=sys.stderr)
@@ -1088,20 +545,13 @@ def audit(args: argparse.Namespace) -> int:
             "html_sha256": hashlib.sha256(html_path.read_bytes()).hexdigest(),
             "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
             "times": times,
-            "max_kind_seconds": cap,
-            "min_hash_distance": min_distance,
-            "leak_scan": "passed",
-            "layout_check": "passed",
-            "diagram_cut_check": "passed",
-            "chain_check": "passed",
             "scanned_frames": len(times),
-            "spans": spans,
         }
         write_audit_record(root / "audit.json", record)
     finally:
         server.shutdown()
         server.server_close()
-    print(f"audit sheet -> {out} (variety gate passed)", file=sys.stderr)
+    print(f"audit sheet -> {out} (page audit passed)", file=sys.stderr)
     return 0
 
 
@@ -1117,18 +567,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--audio", help="mixed WAV to mux into the MP4")
     parser.add_argument(
         "--audit", help="comma-separated still times for a contact sheet"
-    )
-    parser.add_argument(
-        "--max-kind-seconds",
-        type=float,
-        default=DEFAULT_KIND_CAP,
-        help="a scene kind may hold the frame at most this long",
-    )
-    parser.add_argument(
-        "--min-hash-distance",
-        type=int,
-        default=DEFAULT_MIN_HASH_DISTANCE,
-        help="consecutive audit stills must differ by at least these bits",
     )
     parser.add_argument(
         "--jobs",

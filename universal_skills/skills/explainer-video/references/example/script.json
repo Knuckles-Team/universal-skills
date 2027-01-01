@@ -1,0 +1,225 @@
+{
+ "topic": "mossgate",
+ "format": "flagship",
+ "style": "world",
+ "voice": "af_heart",
+ "speed": 150,
+ "sentences": [
+  {
+   "id": "shop",
+   "shot": "shop",
+   "text": "Ida sells garden seeds from a little shop.",
+   "pause": 1.3
+  },
+  {
+   "id": "asked",
+   "shot": "shop",
+   "text": "A customer writes at night: where are my pots?",
+   "pause": 1.2
+  },
+  {
+   "id": "search",
+   "shot": "search",
+   "text": "Ida looks through every order.",
+   "pause": 0.7
+  },
+  {
+   "id": "search2",
+   "shot": "search",
+   "text": "She checks the stock.",
+   "pause": 0.7
+  },
+  {
+   "id": "search3",
+   "shot": "search",
+   "text": "She reads the mail.",
+   "pause": 0.8
+  },
+  {
+   "id": "pieces",
+   "shot": "search",
+   "text": "Every place holds one part.",
+   "pause": 0.7
+  },
+  {
+   "id": "pieces2",
+   "shot": "search",
+   "text": "But none holds the whole answer.",
+   "pause": 2.0
+  },
+  {
+   "id": "place",
+   "shot": "village",
+   "text": "What if a single door led to all of them?",
+   "pause": 1.3
+  },
+  {
+   "id": "running",
+   "shot": "village",
+   "text": "You ask once, and small agents go and look.",
+   "pause": 2.2
+  },
+  {
+   "id": "name",
+   "shot": "village",
+   "text": "This door is called Mossgate.",
+   "pause": 2.2
+  },
+  {
+   "id": "ask",
+   "shot": "ask",
+   "text": "Ida types: which orders are waiting, and why?",
+   "pause": 1.0
+  },
+  {
+   "id": "door",
+   "shot": "door",
+   "text": "Mossgate checks who is there, and what she may see.",
+   "pause": 1.3
+  },
+  {
+   "id": "agent",
+   "shot": "door",
+   "text": "Then one agent takes the question along and sets out.",
+   "pause": 1.1
+  },
+  {
+   "id": "visit",
+   "shot": "gather",
+   "text": "It calls at the orders, the stock and the mail.",
+   "pause": 1.4
+  },
+  {
+   "id": "key",
+   "shot": "gather",
+   "text": "Every house guards its own key.",
+   "pause": 1.2
+  },
+  {
+   "id": "page",
+   "shot": "gather",
+   "text": "So the agent carries one page away from each.",
+   "pause": 1.6
+  },
+  {
+   "id": "roots",
+   "shot": "roots",
+   "text": "Below ground, the pages grow into one.",
+   "pause": 1.4
+  },
+  {
+   "id": "facts",
+   "shot": "roots",
+   "text": "Two orders wait for the same clay pots.",
+   "pause": 1.1
+  },
+  {
+   "id": "facts2",
+   "shot": "roots",
+   "text": "There are no pots on the shelf.",
+   "pause": 1.0
+  },
+  {
+   "id": "facts3",
+   "shot": "roots",
+   "text": "A delivery arrives on Tuesday.",
+   "pause": 1.1
+  },
+  {
+   "id": "rule",
+   "shot": "roots",
+   "text": "Pots need a day to pack, so both orders go out on Wednesday.",
+   "pause": 2.4
+  },
+  {
+   "id": "remember",
+   "shot": "roots",
+   "text": "Mossgate keeps all this in Underroot.",
+   "pause": 1.0
+  },
+  {
+   "id": "remember2",
+   "shot": "roots",
+   "text": "There, each fact still knows where it began.",
+   "pause": 2.2
+  },
+  {
+   "id": "answer",
+   "shot": "answer",
+   "text": "Ida gets her answer, together with the reason.",
+   "pause": 1.5
+  },
+  {
+   "id": "answer2",
+   "shot": "answer",
+   "text": "She says: please write to both of them.",
+   "pause": 1.2
+  },
+  {
+   "id": "draft",
+   "shot": "yes",
+   "text": "The agent prepares two letters.",
+   "pause": 0.8
+  },
+  {
+   "id": "draft2",
+   "shot": "yes",
+   "text": "It may not post them yet.",
+   "pause": 1.1
+  },
+  {
+   "id": "wait",
+   "shot": "yes",
+   "text": "Such a letter waits until somebody agrees.",
+   "pause": 2.9
+  },
+  {
+   "id": "yes",
+   "shot": "yes",
+   "text": "Ida reads it all, and says yes.",
+   "pause": 1.3
+  },
+  {
+   "id": "leave",
+   "shot": "after",
+   "text": "Now the letters are on their way.",
+   "pause": 2.8
+  },
+  {
+   "id": "doors",
+   "shot": "doors",
+   "text": "She can carry on at a computer, a terminal, or in a chat.",
+   "pause": 0.9
+  },
+  {
+   "id": "same",
+   "shot": "doors",
+   "text": "The talk goes on where it was.",
+   "pause": 0.9
+  },
+  {
+   "id": "same2",
+   "shot": "doors",
+   "text": "Other programs can knock here, too.",
+   "pause": 1.8
+  },
+  {
+   "id": "start",
+   "shot": "start",
+   "text": "One line on your own computer is enough to begin.",
+   "pause": 2.0
+  },
+  {
+   "id": "close",
+   "shot": "start",
+   "text": "Mossgate.",
+   "pause": 0.7
+  },
+  {
+   "id": "close2",
+   "shot": "start",
+   "text": "Many places, one door, and your word counts.",
+   "pause": 2.4
+  }
+ ]
+}

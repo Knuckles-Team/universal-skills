@@ -1,0 +1,266 @@
+{
+ "project": "mossgate",
+ "format": "flagship",
+ "viewer": "Somebody who runs a small shop or a team. They use several programs every day and have never heard of Mossgate.",
+ "problem": "A simple question needs looking in several programs. Each one holds a part, none holds the answer.",
+ "remember": "Ask once at one door: agents fetch the answer, and nothing is sent without your yes.",
+ "case": {
+  "title": "Two orders that wait for pots",
+  "question": "Which orders are waiting, and why?",
+  "answer": "Two. Both wait for the same clay pots, which arrive on Tuesday and need a day to pack, so both go out on Wednesday.",
+  "change": "One call with both addresses sends the two letters, after a person agrees.",
+  "origin": "made up, like the product"
+ },
+ "ideas": [
+  {
+   "idea": "One door that checks",
+   "shown_by": "The question waits at the door until both checks are ticked.",
+   "sentence": "door"
+  },
+  {
+   "idea": "Facts from several systems join and give a new fact",
+   "shown_by": "Three pages become one net, and Wednesday grows out of Tuesday.",
+   "sentence": "rule"
+  },
+  {
+   "idea": "A letter waits for a person",
+   "shown_by": "The post box shuts until Ida agrees.",
+   "sentence": "wait"
+  }
+ ],
+ "terms": [
+  {
+   "name": "Mossgate",
+   "shown": "place"
+  },
+  {
+   "name": "Underroot",
+   "shown": "roots"
+  }
+ ],
+ "counts": {
+  "letters": 2,
+  "orders": 2
+ },
+ "story": [
+  "shop",
+  "asked",
+  "search",
+  "search2",
+  "search3",
+  "pieces",
+  "pieces2",
+  "place",
+  "name",
+  "close",
+  "close2"
+ ],
+ "release": {
+  "public": true
+ },
+ "facts": [
+  {
+   "says": "One door checks who asks",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "Mossgate checks who is there and what that person may see",
+   "proof": "test_the_door_asks_who_is_there",
+   "sentences": [
+    "ask",
+    "door"
+   ]
+  },
+  {
+   "says": "Agents visit the systems",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "Agents then visit the systems and bring back one page from each",
+   "proof": "test_an_agent_brings_one_page",
+   "sentences": [
+    "running",
+    "agent",
+    "visit",
+    "page"
+   ]
+  },
+  {
+   "says": "A system keeps its key",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "Each system keeps its own key",
+   "proof": "test_keys_stay_at_home",
+   "sentences": [
+    "key"
+   ]
+  },
+  {
+   "says": "Pages join",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "Pages that show the same number join by themselves",
+   "proof": "test_same_number_same_thing",
+   "sentences": [
+    "roots",
+    "facts",
+    "facts2",
+    "facts3"
+   ]
+  },
+  {
+   "says": "A rule gives a new fact",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "A rule adds a new fact, with its reasons, and compares days while it does so",
+   "proof": "test_a_rule_gives_a_reason",
+   "sentences": [
+    "rule",
+    "answer"
+   ]
+  },
+  {
+   "says": "A fact knows its source",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "It keeps every fact with the place it came from",
+   "proof": "test_a_fact_knows_its_source",
+   "sentences": [
+    "remember",
+    "remember2"
+   ]
+  },
+  {
+   "says": "A letter waits for a person",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "A letter is never posted before a person agrees; one agreement covers one call with all its addresses",
+   "proof": "test_a_letter_waits_for_a_person",
+   "sentences": [
+    "answer2",
+    "draft",
+    "draft2",
+    "wait",
+    "yes",
+    "leave"
+   ]
+  },
+  {
+   "says": "One talk at every door",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "A talk that began at the computer goes on in the terminal and in the chat, and programs use the same door",
+   "proof": "test_one_talk_at_every_door",
+   "sentences": [
+    "doors",
+    "same",
+    "same2"
+   ]
+  },
+  {
+   "says": "One line begins",
+   "repo": "product",
+   "file": "README.md",
+   "quote": "`mossgate start` begins on your own computer",
+   "proof": "test_one_line_starts_it",
+   "sentences": [
+    "start"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "ask": "What is the problem of the person at the beginning?",
+   "must": [
+    [
+     "part",
+     "piece",
+     "several",
+     "different",
+     "three",
+     "separate",
+     "places"
+    ],
+    [
+     "answer",
+     "order",
+     "know",
+     "pots"
+    ]
+   ]
+  },
+  {
+   "ask": "What does the thing in the film do about it?",
+   "must": [
+    [
+     "ask",
+     "question"
+    ],
+    [
+     "agent",
+     "helper",
+     "assistant",
+     "creature",
+     "robot",
+     "character"
+    ]
+   ]
+  },
+  {
+   "ask": "Tell the case step by step, from the question to the end.",
+   "must": [
+    [
+     "wait",
+     "where",
+     "late"
+    ],
+    [
+     "pots"
+    ],
+    [
+     "tuesday"
+    ],
+    [
+     "wednesday"
+    ],
+    [
+     "letter",
+     "mail",
+     "message",
+     "customer",
+     "write"
+    ]
+   ]
+  },
+  {
+   "ask": "Who decides that the letters go out?",
+   "must": [
+    [
+     "ida",
+     "person",
+     "owner",
+     "shopkeeper",
+     "woman",
+     "human",
+     "user"
+    ]
+   ]
+  }
+ ],
+ "material": [
+  {
+   "file": "all pictures, logo.svg included",
+   "from": "drawn for this example"
+  },
+  {
+   "file": "font.woff2",
+   "from": "bring your own; without it the film uses a font of the host"
+  },
+  {
+   "file": "voice",
+   "from": "Kokoro af_heart, run locally"
+  },
+  {
+   "file": "all else",
+   "from": "drawn by the scene library; bed and sounds are synthesised"
+  }
+ ]
+}

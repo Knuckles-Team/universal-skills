@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1410" viewBox="0 0 720 1410" font-family="Film, Inter, Noto Sans, sans-serif" font-size="32" fill="#1c3436">
+<rect x="0" y="0" width="720" height="1410" rx="0" fill="#f6faf7"/>
+<rect x="32" y="236" width="656" height="930" rx="18" fill="#ffffff" stroke="#9db9b6" stroke-width="2"/>
+<text x="66" y="356" font-size="38" fill="#1c3436" font-weight="700">Mail: two letters</text>
+<text x="66" y="412" font-size="32" fill="#1c3436">One yes sends both of them.</text>
+<text x="66" y="470" font-size="26" fill="#4b6664">to</text>
+<text x="66" y="518" font-size="32" fill="#1c3436">Tom Example, Lea Example</text>
+<text x="66" y="576" font-size="26" fill="#4b6664">subject</text>
+<text x="66" y="624" font-size="32" fill="#1c3436">Your pots go out on Wednesday</text>
+<text x="66" y="682" font-size="26" fill="#4b6664">text</text>
+<text x="66" y="730" font-size="32" fill="#1c3436">Hello! New pots reach us on</text>
+<text x="66" y="778" font-size="32" fill="#1c3436">Tuesday. We need a day to pack</text>
+<text x="66" y="826" font-size="32" fill="#1c3436">them. Sorry for the wait.</text>
+<rect x="66" y="950" width="224" height="88" rx="16" fill="#17716f"/>
+<text x="112" y="1005" font-size="34" fill="#ffffff" font-weight="700">Agree</text>
+<rect x="308" y="950" width="190" height="88" rx="16" fill="#e1eeec"/>
+<text x="346" y="1005" font-size="32" fill="#1c3436">Not yet</text>
+</svg>

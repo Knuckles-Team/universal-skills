@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1410" viewBox="0 0 720 1410" font-family="Film, Inter, Noto Sans, sans-serif" font-size="32" fill="#1c3436">
+<rect x="0" y="0" width="720" height="1410" rx="0" fill="#f6faf7"/>
+<rect x="0" y="396" width="720" height="650" rx="0" fill="#eaf4ee"/>
+<text x="40" y="520" font-size="54" fill="#1c3436" font-weight="700">Good evening, Ida</text>
+<text x="40" y="578" font-size="32" fill="#3d5b59">Ask for anything in the shop.</text>
+<rect x="32" y="640" width="656" height="98" rx="18" fill="#ffffff" stroke="#9db9b6" stroke-width="2"/>
+<text x="64" y="701" font-size="32" fill="#1c3436">What came in today?</text>
+<rect x="32" y="764" width="656" height="98" rx="18" fill="#ffffff" stroke="#9db9b6" stroke-width="2"/>
+<text x="64" y="825" font-size="32" fill="#1c3436">What is nearly sold out?</text>
+<rect x="24" y="1074" width="568" height="88" rx="44" fill="#ffffff" stroke="#4f7471" stroke-width="2"/><rect x="608" y="1074" width="88" height="88" rx="44" fill="#e1eeec"/>
+<text x="58" y="1129" font-size="32" fill="#4b6664">Message</text>
+</svg>

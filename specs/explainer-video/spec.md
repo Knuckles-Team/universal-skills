@@ -37,6 +37,17 @@ holding any key.
    `--narration`, **Then** the skill times the track and never reads, stores or
    embeds a credential.
 
+### User Story 3 - Explain a project to a stranger (Priority: P1)
+
+A maintainer wants a film that somebody who never heard of the project enjoys,
+understands and can retell.
+
+**Acceptance Scenarios**.
+
+1. **Given** a brief with one case and sourced facts, **When** the agent makes the
+   film, **Then** every sentence has a drawn event, the gates pass, and three cold
+   viewers answer the questions of the brief.
+
 ## Edge Cases
 
 - No local voice is installed: the engine hint names the install command; the
@@ -48,14 +59,9 @@ holding any key.
 - A scene path tries to leave the project root: the render server refuses it.
 - A supplied narration file is not readable PCM: the run converts it through
   a local video encoder or stops with the file it names.
-- A diagram zoom cannot find a window that cuts only between elements: the
-  window widens, shifts or zooms out until every element sits fully inside
-  or fully outside the viewport.
-- A catalogue holds no chain whose painted window involves the repository
-  and joins without gaps: the chain scene is dropped rather than painted.
-- The wheelhouse holds no artifact for an install command: the fresh
-  environment install refuses by name instead of falling back to the build
-  environment.
+- The use-case catalogue lacks the case of a film: the brief says what the
+  catalogue needs, and the film uses the project's own demo data.
+- A film changes after its gates: the master refuses until they pass again.
 
 ## Requirements
 
@@ -66,12 +72,14 @@ holding any key.
 - **FR-005**: Rendering and scene templates are deterministic, local and safe. Rows: `US-EXPLAINER-VIDEO-R007`, `US-EXPLAINER-VIDEO-R008`.
 - **FR-006**: The scripts keep a safe posture. Rows: `US-EXPLAINER-VIDEO-R009`.
 - **FR-007**: The production path runs offline end to end. Rows: `US-EXPLAINER-VIDEO-R010`.
-- **FR-008**: The audit gate refuses leaking scene text and caption overlap. Rows: `US-EXPLAINER-VIDEO-R016`, `US-EXPLAINER-VIDEO-R017`.
-- **FR-009**: Repository scenes read at 1080p and paint what the narration names. Rows: `US-EXPLAINER-VIDEO-R018`, `US-EXPLAINER-VIDEO-R019`, `US-EXPLAINER-VIDEO-R020`, `US-EXPLAINER-VIDEO-R021`.
-- **FR-010**: Every on-screen number is grounded in the repository at render time. Rows: `US-EXPLAINER-VIDEO-R022`.
-- **FR-011**: The diagram zoom cuts only between elements and its source label keeps a reserved corner. Rows: `US-EXPLAINER-VIDEO-R024`, `US-EXPLAINER-VIDEO-R025`.
-- **FR-012**: A chain scene shows only joinable chains involving the repository, and a terminal scene shows a real install from a fresh environment. Rows: `US-EXPLAINER-VIDEO-R026`, `US-EXPLAINER-VIDEO-R027`.
-- **FR-013**: The build driver assembles the repository video and gates it before the audit. Rows: `US-EXPLAINER-VIDEO-R028`.
+- **FR-008**: The audit of a topic film refuses leaks, markup, failure text, weak contrast and colliding text. Rows: `US-EXPLAINER-VIDEO-R016`, `US-EXPLAINER-VIDEO-R034`, `US-EXPLAINER-VIDEO-R040`, `US-EXPLAINER-VIDEO-R048`.
+- **FR-009**: A project is explained by one case in a drawn world whose events hang on words. Rows: `US-EXPLAINER-VIDEO-R055`.
+- **FR-010**: A film is written from a checked brief in one of three formats. Rows: `US-EXPLAINER-VIDEO-R056`, `US-EXPLAINER-VIDEO-R061`, `US-EXPLAINER-VIDEO-R064`.
+- **FR-011**: The painted film passes measured gates before its master is rendered. Rows: `US-EXPLAINER-VIDEO-R057`, `US-EXPLAINER-VIDEO-R058`, `US-EXPLAINER-VIDEO-R060`, `US-EXPLAINER-VIDEO-R063`.
+- **FR-012**: Strangers judge the finished film. Rows: `US-EXPLAINER-VIDEO-R059`.
+- **FR-014**: A passed film is packed for its release, with a text version. Rows: `US-EXPLAINER-VIDEO-R065`.
+- **FR-013**: The skill teaches the recipe with a whole example. Rows: `US-EXPLAINER-VIDEO-R062`.
+- **FR-014**: Voice, bed and capture serve both kinds of film. Rows: `US-EXPLAINER-VIDEO-R014`, `US-EXPLAINER-VIDEO-R029`, `US-EXPLAINER-VIDEO-R036`, `US-EXPLAINER-VIDEO-R037`, `US-EXPLAINER-VIDEO-R047`.
 
 ## Success Criteria
 
@@ -80,10 +88,10 @@ holding any key.
 - **SC-003**: No fetched media reaches a render without a license record. Rows: `US-EXPLAINER-VIDEO-R005`, `US-EXPLAINER-VIDEO-R006`.
 - **SC-004**: A frame is a pure function of time; the render replays identically. Rows: `US-EXPLAINER-VIDEO-R007`, `US-EXPLAINER-VIDEO-R008`.
 - **SC-005**: The offline CLI run writes a beat table with no network and no voice engine. Rows: `US-EXPLAINER-VIDEO-R010`.
-- **SC-006**: An audit sheet that passes carries no host path, home directory or private name, and no content under its caption. Rows: `US-EXPLAINER-VIDEO-R016`, `US-EXPLAINER-VIDEO-R017`, `US-EXPLAINER-VIDEO-R023`.
-- **SC-007**: A repository video's code, counts and tool claims name real repository artifacts. Rows: `US-EXPLAINER-VIDEO-R020`, `US-EXPLAINER-VIDEO-R022`.
-- **SC-008**: A diagram frame never slices an element at its edge, its source label intersects nothing, and its chain frames show only joinable chains. Rows: `US-EXPLAINER-VIDEO-R024`, `US-EXPLAINER-VIDEO-R025`, `US-EXPLAINER-VIDEO-R026`.
-- **SC-009**: A terminal frame shows a real install with the published version from a fresh environment. Rows: `US-EXPLAINER-VIDEO-R027`.
+- **SC-006**: No passed film shows a host path, a home directory or a private name. Rows: `US-EXPLAINER-VIDEO-R016`, `US-EXPLAINER-VIDEO-R057`.
+- **SC-007**: The retired sheets fail the gates for rest, drawn content and text; the example film passes them. Rows: `US-EXPLAINER-VIDEO-R057`, `US-EXPLAINER-VIDEO-R058`.
+- **SC-008**: Three viewers who have seen nothing else retell the case and give no mark under 4. Rows: `US-EXPLAINER-VIDEO-R059`.
+- **SC-009**: Every claim of a film has a quote in its source. Rows: `US-EXPLAINER-VIDEO-R056`.
 
 ## Assumptions
 

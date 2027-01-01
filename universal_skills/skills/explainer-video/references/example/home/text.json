@@ -1,0 +1,51 @@
+{
+ "title": "Who pays for the heater?",
+ "summary": "A heater stops on a cold Saturday. The memory of the house knows who pays, and why.",
+ "scenes": [
+  {
+   "title": "A cold house",
+   "seen": "The Falks live in a small house at the edge of town. The heater goes out, and Pia wraps herself in a blanket.",
+   "to": "cost"
+  },
+  {
+   "title": "Three papers",
+   "seen": "Pia looks at a note at the heater, a warranty that ends in April, and an old bill.",
+   "to": "papers4"
+  },
+  {
+   "title": "Roots under the house",
+   "seen": "The picture goes down below the floor, where roots hold everything that the house was ever told.",
+   "to": "name"
+  },
+  {
+   "title": "The papers join",
+   "seen": "The papers hang on the roots. Two show the same number, and they join at one heater.",
+   "to": "join"
+  },
+  {
+   "title": "A rule gives a new fact",
+   "seen": "A rule about the warranty meets the facts, and a new one grows: the maker owes the repair.",
+   "to": "new"
+  },
+  {
+   "title": "Question and answer",
+   "seen": "Pia asks who pays. The answer is: the maker. The path back to the rule, the warranty and the fault lights up.",
+   "to": "why2"
+  },
+  {
+   "title": "What a guest may see",
+   "seen": "Sami arrives with his tools. He sees the heater and its faults. What the family spends stays hidden.",
+   "to": "bills"
+  },
+  {
+   "title": "A warm house",
+   "seen": "The rooms grow warm, and the repair goes into the memory.",
+   "to": "keep"
+  },
+  {
+   "title": "Your own roots",
+   "seen": "A workshop stands on roots of the same kind. Then the name and the sign of Underroot appear.",
+   "to": "close2"
+  }
+ ]
+}

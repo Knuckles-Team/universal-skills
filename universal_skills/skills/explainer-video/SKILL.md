@@ -1,16 +1,15 @@
 ---
 name: explainer-video
 description: >-
-  Produces short narrated animated explainer videos end to end: narration
-  script, local voice, beat-synced flat-vector, animated-map or repository
-  scenes, mixed audio and a rendered MP4. Use when the agent must turn a
-  topic or a repository into a finished animated video with timed captions
-  and a music bed. The default path is free and local; paid voices enter
-  only as user-supplied audio files.
+  Makes short narrated animated films that explain a software project, a
+  connector, a topic or a story on a map: brief, script, local voice, drawn
+  scenes timed to the words, sound, gates and a rendered MP4. Use when the
+  agent must turn a repository or a topic into a finished video that a
+  stranger understands. Free and local; a paid voice enters only as a file.
 license: MIT
 metadata:
   version: '1.9.0'
-  spec_digest: 'f6878d8523bdc1af718d1f538cf1d6a531fbafe624584332d4835f976d2379ad'
+  spec_digest: '713802da612a5ea243f4530b0a563c9addc3a1301a6cf6cee080b4701a3888a9'
   author: Knuckles-Team
   domain: creative
   skill_type: skill
@@ -18,254 +17,127 @@ metadata:
 ---
 # Explainer Video
 
-Produce one finished deliverable: a short animated explainer video whose
-visual beats land on the spoken words, with narration, a music bed, and a
-per-asset license record for everything fetched along the way. The skill
-covers two scene styles under one capability — a flat vector explainer and
-an animated map explainer — because both share the same narration, timing,
-mixing and rendering machinery.
+Make a film that a stranger enjoys and understands. Two kinds share the voice,
+the timing and the sound:
 
-## When to use this skill
+- **A world film** explains a project or a connector through one small case in a
+  drawn world. This is the default for software.
+- **A topic film** explains a "what if" question (vector style) or a story on a
+  map (map style).
 
-- The agent holds a topic and wants a finished narrated video, not advice
-  about video editing.
-- The topic is a "what if" question, a science explainer, or a story that
-  plays out on a map.
-- The default must be free and local: a system voice, local rendering, no
-  accounts, no API keys.
+Read [the film recipe](references/film-recipe.md) before a world film, and look at its
+good and bad frames. `references/example/` holds two whole films that pass,
+about a made-up product: copy one to begin.
 
-For cutting, converting or re-encoding media that already exists, use the
-`creative-media` skill instead; this skill produces new videos from a topic.
+## What makes a film good
 
-## What a run produces
+1. **One everyday story with one question.** A person has a small trouble that
+   everybody knows. The project enters late, as the help.
+2. **Words of the house.** Say what somebody does, in short sentences, without hurry.
+3. **A person does the thing.** Somebody carries, hangs, reads, decides. Labels come
+   after the event, never in place of it.
+4. **One world, one camera.** The camera travels; nothing fades or cuts to a slide.
+5. **The picture tells it alone.** Without sound, a stranger still knows the trouble,
+   who did what, and how it ended.
+6. **Nothing is claimed that no test shows.** Otherwise the film stays private.
 
-- `project/final.mp4` — the master video at 1920x1080, 30 fps, H.264 with
-  AAC audio.
-- `project/assets/beats.json` — the measured timing table: every sentence
-  and every word with start and end seconds.
-- `project/assets/ledger.json` — the license record for every fetched map
-  and photograph: source, license, license URL and artist.
-- `project/audit.jpg` — a contact sheet of chosen frames, produced before
-  every full render.
+## The order of work
+
+1. Write the brief: viewer, problem, one case, facts with their quotes and tests, and
+   the questions a stranger must be able to answer. Show it before you draw.
+2. Write the script. Read it aloud. Every sentence has one visible event.
+3. Make the storyboard (`film_series.py board`) and show it before you render. Look at
+   each still **at full size**, again after every change: a contact sheet hides hands,
+   faces and overlaps. Cover the caption: is the event still clear?
+4. Run the gates. Repair the film, never a limit.
+5. Render, and let three viewers answer who have seen nothing else. Repair what they
+   misunderstood, once. Then show the film and the marks as they are to its owner.
+
+## Formats
+
+`flagship` (about two minutes, for somebody new), `connector` (60 to 75 seconds) and
+`walkthrough` (chapters for a developer). Set `format` in `brief.json`.
 
 ## The scripts
 
-Five focused CLIs, each runnable with `--help` and each exiting non-zero
-with a recovery hint on failure:
+Each prints its options with `--help` and exits non-zero with the reason.
 
-- `scripts/narrate.py` — scaffolds the narration script from the topic (or
-  from a repository with `--init --style repository --repo <path>`),
-  synthesizes every sentence with a free local voice (or reads a supplied
-  narration file), measures sentence times from the audio and writes the
-  beat table with word-level timing.
-- `scripts/stitch_tiles.py` — stitches wide-bleed map tiles for map topics:
-  Mercator clamping, antimeridian wrapping, a tile cap, and a per-map
-  attribution record.
-- `scripts/fetch_archival.py` — downloads archival photographs only under
-  a free license (public domain, CC0, CC BY, CC BY-SA) and records source,
-  license and artist per asset.
-- `scripts/mix_audio.py` — paces the narration through a numeric-only filter
-  chain, synthesizes a seeded music bed with event foley, and mixes both
-  through a limiter. The same arguments always give the same bytes.
-- `scripts/render_video.py` — serves the project on loopback behind a
-  root-containment guard, checks the scene contract, seeks every frame in
-  time order, pipes the frames into FFmpeg, and tiles an audit contact
-  sheet on demand.
+- `film_brief.py` checks brief and script: facts in their sources, short sentences,
+  terms after their picture, words of the house, proof, counts, length, chapters.
+- `narrate.py` speaks the script with a local voice, or times a supplied recording,
+  and measures every word.
+- `world_film.py` joins world, case and words: `stills`, `sound`, `cut`, `film`. `poses`
+  paints every pose of the figures on one sheet.
+- `film_gates.py` measures the painted film: rest, drawn content, sameness, text
+  size, words, contrast. The master needs its pass for exactly these files.
+- `cold_viewer.py` packs the film for fresh viewers and checks their answers.
+- `film_series.py` is the short way. `board` voices a project and paints its storyboard;
+  `build` runs every step after that, for a film of any format. `write` and `run` make
+  connector films from small case files, and refuse one whose sources have not loaded.
+- `film_release.py` packs a passed film for its release: two sizes, captions, posters,
+  the text version and a record with the digest of each file.
+- `render_video.py` audits and renders a topic film; `page_audit.py` holds its rules.
+- `stitch_tiles.py` and `fetch_archival.py` get maps and free photographs with a
+  license record. `mix_audio.py` mixes a voice with a soft bed.
 
-## Scene templates
+## Topic films
 
-`references/templates/` carries three brand-free scene pages, one per style:
-
-- `explainer_scene.html` — flat vector style: gradient sky, parallax star
-  field, a glowing subject disc and karaoke caption pills.
-- `map_scene.html` — animated map style: slow camera moves over stitched
-  maps, archival photo cuts with captions, and a persistent attribution
-  chip.
-- `repo_scene.html` — repository style: one scene per narration beat from
-  nine kinds (title, diagram, code, stat, chain, terminal, quote, canopy,
-  endcard), painted from the repository's own data.
-
-All pages expose the same contract: `window.__ASSETS_READY` resolves once
-`manifest.json` and the named assets are loaded, and
-`window.renderAtTime(t)` paints the frame for time `t` as a pure function
-of time — no clock reads, no unseeded randomness, no timers, no remote
-fetches. Full-bleed layers never tile or shift their background-position,
-so no seam band can cross the frame. Fill `manifest.json` from the beat
-table and the asset meta files; the full shapes are in the production notes.
-
-## Repository videos
-
-A repository video paints the repository itself: its README lead, its
-architecture diagram, its spec family counts, one use-case hop chain, its
-install command, a Canopy-style card and an end card with the org links.
-Every sentence of the script declares the scene that paints it, so the
-scene variety is a property of the script, not of the renderer.
-
-The recipe runs the shared machinery with a repository scaffold:
+Copy `explainer_scene.html` or `map_scene.html` from `references/templates/` to
+`project/scene.html` and fill `manifest.json` as the
+[production notes](references/production.md) describe. Stitch maps and fetch photographs
+first when the style is a map. Then, in place of the world film steps:
 
 ```bash
-python scripts/narrate.py --init --style repository \
-  --repo <repo> --usecases <catalogue>/questions.md --want <node> \
-  --out project/script.json
-cp references/templates/repo_scene.html project/scene.html
+python scripts/render_video.py --html project/scene.html --audit 4,10,17 --out project/audit.jpg
+python scripts/mix_audio.py --vo project/assets/narration.wav --beats project/assets/beats.json --out project/assets/mix.wav
+python scripts/render_video.py --html project/scene.html --audio project/assets/mix.wav --duration 34 --out project/final.mp4
 ```
 
-The driver assembles and gates the whole video in one command — narration
-through the skill CLI, the manifest from the repository readers, the mix,
-the mandatory audit, the parallel master and the report stills:
+## Rules for every film
 
-```bash
-python scripts/build_repo_video.py --repo-name <repo> --repo-dir <repo> \
-  --out-dir project --skill-dir <skill folder> \
-  --tokens-dir <tokens package> --catalogue <catalogue>/questions.md \
-  --wheelhouse <wheel dir> --work-dir <transient work dir> \
-  --model <engine model> --voices <engine voices> --jobs 8
-```
-
-Fill `project/manifest.json` from the script, the beat table and the repo
-readers in `narrate.py` (`repo_readme_lead`, `repo_architecture_svg`,
-`repo_spec_counts`, `repo_install_command`, `usecase_chain`,
-`select_code_excerpt`, `svg_focus_labels`, `repo_tool_count`,
-`video_claim_findings`, `redact_local_paths`); each scene kind documents
-its data shape in the template header. Colors and type come
-from the installed design-token package at the path you name —
-`narrate.design_tokens(<tokens package>)` returns the CSS variables for
-`manifest.tokens`; the skill vendors no copy of the tokens.
-
-A good repository video shows the repository's real artifacts and nothing
-generic: its own diagram, code, counts and hop chains. The variety rule is
-enforced by the audit gate: no scene kind may hold the frame longer than
-`--max-kind-seconds` (default 12), consecutive audit stills must differ by
-at least `--min-hash-distance` bits, and the full render refuses without a
-passing `project/audit.json` record. A refusal names the offending time
-span, so the fix is always a beat-to-scene remap, never a guess.
-
-The audit gate carries three more rules, each refusing by name:
-
-- **Leak-free scene text.** Every scene's text is scanned twice — the
-  manifest the page paints from and the text each rendered frame carries —
-  for filesystem roots of the build host, home directories, private
-  addresses and domains, and tool names that only exist on the build host.
-  A hit refuses the sheet naming the scene and the string. Terminal scenes
-  run their command in a neutral working directory and `narrate
-  .redact_local_paths` masks any host path run the command prints, so a
-  capture never carries the build host into the frame.
-- **Caption safe area.** The caption pill is the reading surface: every
-  content scene lays out inside `.scene-box`, which stops below the caption
-  the frame actually paints, and the audit refuses any frame whose content
-  boxes intersect the caption rectangle.
-- **Grounded scenes.** A code scene paints the public function or type its
-  narration names (`narrate.select_code_excerpt`), at most eighteen lines
-  with the definition line highlighted; the diagram fills the safe area and
-  pans and zooms to the labels the narration names
-  (`narrate.svg_focus_labels`); a MISSING hop paints as a dashed gap and the
-  chain panel carries the question and what each hop contributes in the
-  lower frame; the end card paints the repository name, its one-line
-  purpose and the Pages, Canopy, repository and org links as large text
-  with icons, never empty panels. `narrate.video_claim_findings` checks
-  every on-screen count against the repository again at render time: the
-  spec rows of the committed spec tree and the tools the connector contract
-  declares, so a claim the repository no longer supports refuses the build.
-- **Diagram cut rule.** The diagram zoom window cuts only between elements:
-  the window is computed from the bounding boxes of the SVG's top-level
-  elements and widened, shifted or zoomed out until every element sits
-  fully inside or fully outside the viewport, so no card, column or chip is
-  ever sliced at the frame edge; a wide narrated part pans the window across
-  the diagram instead of being cropped through. The source path paints in a
-  reserved corner band above the scene box and intersects nothing. The
-  audit measures both on every frame and refuses a sheet that cuts through
-  an element or paints its label over content.
-- **Chain join rule.** A chain scene shows a chain the repository can
-  answer: the painted window of at most six hops involves the repository
-  itself as a hop and every painted hop is EXISTS with at most one
-  INFERRABLE. The build driver (`scripts/build_repo_video.py`) selects the
-  qualifying chains from the catalogue, longest first; a chain scene with no
-  unused qualifying chain is dropped rather than painted with gaps, and the
-  audit re-checks the manifest.
-- **Fresh install.** A terminal install scene runs in a fresh empty
-  environment under the work directory the build names, installs offline
-  from a pre-staged wheelhouse and keeps the first lines plus the final
-  "Successfully installed" line — the version actually published — with
-  every host path run masked, so the frame shows a real install instead of
-  an already-satisfied line from the build environment.
-
-Worked example: a scaffolded repository script holds a title, diagram,
-stat, chain, terminal and endcard sentence; the build fills the manifest
-from the readers above; the audit sheet passes at `--jobs 4`; only then
-does the master render.
-
-## Voice: free and local by default
-
-The engine order never changes the beat-table contract:
-
-1. `--narration <file>` — audio recorded by any service, paid or free. The
-   skill times and mixes the file and never reads, stores or embeds a key.
-2. An importable local neural engine, when the running Python can import
-   it, given explicit model and voices file paths.
-3. The system voice command — free, local, no Python package.
-
-When no engine is available the run stops with the install hint instead of
-synthesizing silence.
-
-## Licensing and attribution
-
-- Fetched media passes a free-license filter at fetch time; anything else
-  is refused and the ledger records nothing for it.
-- Every fetched asset keeps its source page, license, license URL and
-  artist in `ledger.json`, and its attribution stays on screen for the life
-  of the asset.
-- The skill downloads nothing at build time: no unpinned libraries, no
-  vendored blobs, no browser-impersonation user agents.
-
-## Host tools
-
-The skill installs nothing itself. The rendering host needs FFmpeg and a
-Chromium binary for the renderer; when either is missing the failing step
-names what to install. Playwright is an optional extra of this package and
-its browser install is a pinned companion command, never an unpinned
-download.
-
-## References
-
-- [Production notes](references/production.md) — beat structure, manifest
-  shapes, licensing rules and the deterministic render contract.
+- Made-up people and data only. No hosts, private addresses, accounts or paths.
+- No logo of another company, and no music or picture without a recorded free license.
+- A paid voice enters only as an audio file. The skill reads and stores no key.
+- Names keep their spelling on screen; the voice has its own pronunciation table.
+- FFmpeg and a Chromium browser must be on the host. The skill installs nothing.
 
 <!-- spec:begin -->
 ## Goal
 
-Produce a short fully animated explainer video with narration, beat-synced scenes and mixed audio.
+Make a narrated, drawn film that a stranger enjoys, understands and can retell.
 
 ## Steps
 
-1. Create the project folder and scaffold the narration script from the topic.
-   - Run: `python scripts/narrate.py --init --topic "What if the Sun vanished?" --out project/script.json`
-   - Verify: Parsing `project/script.json` checks out and lists a non-empty `sentences` array.
-2. Generate the narration audio and the word beat table with a local voice.
+1. Write a brief and a script that hold against their sources.
+   - Run: `python scripts/film_brief.py --project project --root demo=../demo`
+   - Verify: It reports 0 findings; every fact was found in the file it names.
+2. Speak the script and measure every word.
    - Run: `python scripts/narrate.py --script project/script.json --out-dir project/assets`
-   - Verify: `project/assets/beats.json` confirms every sentence carries start, end and word times.
-3. Stitch the wide-bleed map tiles when the video uses the map style.
-   - Run: `python scripts/stitch_tiles.py --config project/maps.json --out project/assets`
-   - Verify: `project/assets/maps_meta.json` confirms each map with bounds, zoom and its attribution note.
-4. Fetch the archival photographs with their license ledger.
-   - Run: `python scripts/fetch_archival.py --input project/photos.json --out project/assets`
-   - Verify: `project/assets/ledger.json` confirms source page, license and artist for every photograph.
-5. Build the scene page from the style template.
-   - Run: `cp references/templates/map_scene.html project/scene.html`
-   - Verify: The grep count confirms the `renderAtTime` contract and every manifest path exists.
-6. Audit the beats as a contact sheet before the full render.
-   - Run: `python scripts/render_video.py --html project/scene.html --audit 4.2,10.3,17.1 --out project/audit.jpg`
-   - Verify: `project/audit.jpg` exists and every cut was checked for seams, clipped text and pin drift.
-7. Mix the narration with the music bed and foley.
-   - Run: `python scripts/mix_audio.py --vo project/assets/narration.wav --beats project/assets/beats.json --out project/assets/mix.wav`
-   - Verify: FFprobe on `project/assets/mix.wav` confirms the duration covers the video and the voice sits above the bed.
-8. Render the master MP4 at 1080p 30 fps.
-   - Run: `python scripts/render_video.py --html project/scene.html --audio project/assets/mix.wav --duration 34 --out project/final.mp4`
-   - Verify: `ffprobe -hide_banner project/final.mp4` confirms 1920x1080, 30 fps and H.264 with AAC audio.
+   - Verify: `project/assets/beats.json` confirms start and end times for every word.
+3. Paint stills at the important words and look at each one.
+   - Run: `python scripts/world_film.py stills --project project --out project/stills --sheet project/sheet.png --still ask:why door:may+0.9`
+   - Verify: Check that each still shows its event without its caption.
+4. Measure the painted film with the gates.
+   - Run: `python scripts/film_gates.py --project project`
+   - Verify: `project/gates.json` confirms `passed` is true.
+5. Mix the sound and render the master from the film that passed.
+   - Run: `python scripts/world_film.py film --project project --out project/film.mp4`
+   - Verify: FFprobe confirms 1920x1080, 30 fps, and sound as long as the picture.
+6. Pack the film for three viewers who have seen nothing else.
+   - Run: `python scripts/cold_viewer.py pack --project project --film project/film.mp4 --out project/viewers`
+   - Verify: Confirm that mute, words and look exist and that no expected answer is in them.
+7. Check what the viewers understood.
+   - Run: `python scripts/cold_viewer.py check --project project --pack project/viewers`
+   - Verify: It reports 0 findings: all answers fit and every mark is 4 or 5.
+8. Pack the film for its release.
+   - Run: `python scripts/film_release.py --project project --film project/film.mp4 --out project/release --tag film-1.0.0`
+   - Verify: `project/release/player.json` confirms a digest for each of the seven files.
 
 ## Outputs
 
-- A rendered MP4 whose visual beats land on the spoken words.
-- A beats.json timing table and an asset ledger recording every fetched media license.
+- A 1080p MP4 whose events land on the spoken words, with chapter marks for a walkthrough.
+- A passed gates.json for exactly this film and the answers of the cold viewers.
+- The release files of the film, with a text version for people who cannot watch.
 
 ## Tool actions
 
@@ -279,12 +151,12 @@ Forbidden:
 
 | Failure | Cause | Recovery |
 | --- | --- | --- |
-| Step 1 fails | The check did not hold: Parsing `project/script.json` checks out and lists a non-empty `sentences` array | Read the argparse error, fix the argument it names, and rerun the scaffold command. |
-| Step 2 fails | The check did not hold: `project/assets/beats.json` confirms every sentence carries start, end and word times | Install the local voice the engine hint names, or pass `--narration <file>` with audio recorded by any service, and rerun. |
-| Step 3 fails | The check did not hold: `project/assets/maps_meta.json` confirms each map with bounds, zoom and its attribution note | Correct the flagged bounding box or zoom in `maps.json`, lower the zoom when the tile cap trips, and rerun. |
-| Step 4 fails | The check did not hold: `project/assets/ledger.json` confirms source page, license and artist for every photograph | Reword the search query the ledger marks unmatched, keep only free-licensed results, and rerun. |
-| Step 5 fails | The check did not hold: The grep count confirms the `renderAtTime` contract and every manifest path exists | Copy the vector template for a non-map topic, and fill `project/manifest.json` from the beat table before rendering. |
-| Step 6 fails | The check did not hold: `project/audit.jpg` exists and every cut was checked for seams, clipped text and pin drift | Adjust the beat times or the scene layout the sheet exposes, then rerun the audit instead of rendering over a bad sheet. |
-| Step 7 fails | The check did not hold: FFprobe on `project/assets/mix.wav` confirms the duration covers the video and the voice sits above the bed | Check the reported duration against the plan, fix `--duration` or the events file, and rerun. |
-| Step 8 fails | The check did not hold: `ffprobe -hide_banner project/final.mp4` confirms 1920x1080, 30 fps and H.264 with AAC audio | Install the Chromium binary the renderer hint names, or lower `--fps`, and rerun; never overwrite the master in place. |
+| Step 1 fails | The check did not hold: It reports 0 findings; every fact was found in the file it names | Correct the sentence or the fact that the finding names; never drop the quote. |
+| Step 2 fails | The check did not hold: `project/assets/beats.json` confirms start and end times for every word | Install the voice that the hint names, or pass `--narration <file>`, and rerun. |
+| Step 3 fails | The check did not hold: Check that each still shows its event without its caption | Correct the case, the cue or the scene that the message names, and paint again. |
+| Step 4 fails | The check did not hold: `project/gates.json` confirms `passed` is true | Go to the named time and give the picture an event, larger text or less text; then rerun. |
+| Step 5 fails | The check did not hold: FFprobe confirms 1920x1080, 30 fps, and sound as long as the picture | Run the gates again when the film changed after them; otherwise fix what the message names. |
+| Step 6 fails | The check did not hold: Confirm that mute, words and look exist and that no expected answer is in them | Render the film again when it is older than its gates, and pack again. |
+| Step 7 fails | The check did not hold: It reports 0 findings: all answers fit and every mark is 4 or 5 | Repair the sentence or picture that was not understood, then start again at its step. |
+| Step 8 fails | The check did not hold: `project/release/player.json` confirms a digest for each of the seven files | Complete `text.json` when it names a scene or a sentence; otherwise fix what the message names. |
 <!-- spec:end -->

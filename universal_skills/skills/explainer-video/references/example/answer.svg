@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1410" viewBox="0 0 720 1410" font-family="Film, Inter, Noto Sans, sans-serif" font-size="32" fill="#1c3436">
+<rect x="0" y="0" width="720" height="1410" rx="0" fill="#f6faf7"/>
+<rect x="20" y="206" width="680" height="226" rx="18" fill="#ffffff" stroke="#9db9b6" stroke-width="2"/>
+<text x="44" y="258" font-size="36" fill="#1c3436" font-weight="700">Two orders are waiting.</text>
+<text x="44" y="312" font-size="34" fill="#1c3436">Both need the same clay pots.</text>
+<text x="44" y="362" font-size="34" fill="#1c3436">They arrive on Tuesday,</text>
+<text x="44" y="410" font-size="34" fill="#1c3436">and need a day to pack.</text>
+</svg>

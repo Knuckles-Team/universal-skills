@@ -7,12 +7,13 @@ voice engine.
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import importlib.util
 import io
 import json
+import math
 import re
+import subprocess
 import sys
 import tomllib
 import urllib.parse
@@ -25,6 +26,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_DIR = ROOT / "universal_skills" / "skills" / "explainer-video"
 SCRIPTS = SKILL_DIR / "scripts"
+# the scripts import each other as the command line does
+sys.path.insert(0, str(SCRIPTS))
 TEMPLATES = SKILL_DIR / "references" / "templates"
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "explainer_video"
 
@@ -189,6 +192,44 @@ def test_mixer_is_deterministic_and_numeric(tmp_path: Path) -> None:
         assert handle.getnframes() == 100
 
 
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R047")
+def test_the_bed_is_gentle_and_synced_to_the_narration() -> None:
+    """R047: low soft mallets, a breeze wash, sparse beats, anchor swells."""
+    import random
+
+    mix = _load_module("mix_audio")
+    # The mallet and the swell both rise from silence, so no beat clicks.
+    assert mix._mallet(220.0, 0.0) == 0.0
+    assert mix._mallet(220.0, 0.37) > 0.0
+    assert mix._swell(1.0, 0.0) == 0.0
+    assert mix._swell(1.0, 0.25) > 0.0
+    assert mix._swell(1.0, 4.0) == 0.0
+    # The mallets sit under the voice's range: never a high piano key.
+    for offset in (0, 3, 5, 7, 10):
+        assert mix._note_freq(-12 + offset) <= 400.0
+    # Mallets are a sparse, deterministic subset of the beats, not every beat.
+    pattern = mix._mallet_pattern(40, random.Random(3))
+    assert len(pattern) == 40
+    assert any(pattern) and not all(pattern)
+    assert pattern == mix._mallet_pattern(40, random.Random(3))
+    # The breeze is deterministic, bounded and slow.
+    breeze = mix._breeze(4000, 4000, random.Random(3))
+    assert breeze == mix._breeze(4000, 4000, random.Random(3))
+    assert all(abs(value) <= 0.05 for value in breeze)
+    # An anchor changes the bed only around its own time.
+    rate = 8000
+    base = mix.synth_bed(10.0, 7, 102.0, [], rate)
+    anchored = mix.synth_bed(10.0, 7, 102.0, [], rate, anchors=[3.0])
+    assert anchored != base
+    near = slice(int(3.0 * rate), int(5.5 * rate))
+    far = slice(int(6.5 * rate), int(9.0 * rate))
+    assert anchored[near] != base[near]
+    assert anchored[far] == base[far]
+    # A malformed anchor refuses by name.
+    with pytest.raises(mix.MixError):
+        mix.synth_bed(6.0, 7, 102.0, [], rate, anchors=[-1.0])
+
+
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R005")
 def test_tile_grid_wraps_clamps_and_caps() -> None:
     """R005: antimeridian wrap, polar clamp, tile cap, service and zoom refusals."""
@@ -329,7 +370,6 @@ def test_templates_are_pure_and_brand_free() -> None:
     assert [t.name for t in templates] == [
         "explainer_scene.html",
         "map_scene.html",
-        "repo_scene.html",
     ]
     forbidden = [
         r"Date\.now",
@@ -387,7 +427,7 @@ def test_templates_are_pure_and_brand_free() -> None:
 def test_scripts_have_safe_posture() -> None:
     """R009: no shell spawn, no eval, no TLS bypass, no embedded credential."""
     scripts = sorted(SCRIPTS.glob("*.py"))
-    assert len(scripts) == 6
+    assert len(scripts) == 12
     forbidden = [
         r"shell\s*=\s*True",
         r"os\.system",
@@ -402,7 +442,8 @@ def test_scripts_have_safe_posture() -> None:
         text = script.read_text(encoding="utf-8")
         for pattern in forbidden:
             assert not re.search(pattern, text), (script.name, pattern)
-        assert "sys.exit(main())" in text
+        if script.name != "page_audit.py":  # a module without a command
+            assert "sys.exit(main())" in text
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R010")
@@ -464,256 +505,6 @@ def test_cli_pipeline_writes_beats_offline(tmp_path: Path) -> None:
         assert handle.getnframes() == 22050
 
 
-def _fixture_repo(tmp_path: Path) -> Path:
-    """A tiny repository tree: README lead, install line, SVG, specs."""
-    repo = tmp_path / "demo-engine"
-    (repo / "docs" / "assets").mkdir(parents=True)
-    (repo / "specs" / "family-a").mkdir(parents=True)
-    (repo / "README.md").write_text(
-        "# Demo Engine\n\n"
-        "Demo engine is a small example engine for testing the readers.\n\n"
-        "Install it with pip install demo-engine and read the docs.\n",
-        encoding="utf-8",
-    )
-    (repo / "docs" / "assets" / "demo-architecture.svg").write_text(
-        '<svg xmlns="http://www.w3.org/2000/svg"><rect width="4" height="4"/></svg>\n',
-        encoding="utf-8",
-    )
-    (repo / "specs" / "family-a" / "requirements.md").write_text(
-        "# rows\n\n"
-        "| ID | Requirement | Acceptance |\n|---|---|---|\n"
-        "| `DEMO-R001` | one | two |\n"
-        "| `DEMO-R002` | three | four |\n"
-        "| `DEMO-R003` | five | six |\n",
-        encoding="utf-8",
-    )
-    return repo
-
-
-def _fixture_catalogue(tmp_path: Path) -> Path:
-    path = tmp_path / "questions.md"
-    path.write_text(
-        "# Questions\n\n"
-        "## UC-Q1 — Demo walk\n\n"
-        "### Hop chain\n\n"
-        "| # | Node | Class | What | Join |\n|---|---|---|---|---|\n"
-        "| 1 | `demo-engine` | Widget | a | EXISTS · J01 |\n"
-        "| 2 | `demo-store` | Shelf | b | EXISTS · J02 |\n"
-        "| 3 | `demo-api` | Gate | c | INFERRABLE |\n"
-        "| 4 | `demo-ui` | Pane | d | MISSING · gap:x |\n"
-        "| 5 | `demo-cli` | Run | e | EXISTS · J05 |\n"
-        "| 6 | `demo-end` | End | f | EXISTS · J06 |\n",
-        encoding="utf-8",
-    )
-    return path
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R011")
-def test_repo_readers_ground_in_the_repository(tmp_path: Path) -> None:
-    """T-012: the readers ground in README, docs SVG, specs and catalogue."""
-    narrate = _load_module("narrate")
-    repo = _fixture_repo(tmp_path)
-    assert narrate.repo_readme_lead(repo).startswith("Demo engine is a small")
-    assert narrate.repo_architecture_svg(repo) == "docs/assets/demo-architecture.svg"
-    counts = narrate.repo_spec_counts(repo)
-    assert counts == {"families": [{"family": "family-a", "rows": 3}], "total_rows": 3}
-    assert narrate.repo_install_command(repo) == "pip install demo-engine"
-    chain = narrate.usecase_chain(_fixture_catalogue(tmp_path), "demo-engine")
-    assert chain["question"] == "UC-Q1"
-    assert [hop["node"] for hop in chain["hops"]] == [
-        "demo-engine",
-        "demo-store",
-        "demo-api",
-        "demo-ui",
-        "demo-cli",
-    ]
-    assert chain["hops"][0]["join"] == "EXISTS"
-    with pytest.raises(narrate.NarrateError):
-        narrate.usecase_chain(_fixture_catalogue(tmp_path), "nowhere")
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R012")
-def test_repository_scaffold_is_varied_and_scene_bound(tmp_path: Path) -> None:
-    """T-013: the scaffold declares a scene per sentence and stays varied."""
-    narrate = _load_module("narrate")
-    repo = _fixture_repo(tmp_path)
-    out = tmp_path / "script.json"
-    rc = narrate.main(
-        [
-            "--init",
-            "--style",
-            "repository",
-            "--repo",
-            str(repo),
-            "--usecases",
-            str(_fixture_catalogue(tmp_path)),
-            "--want",
-            "demo-engine",
-            "--out",
-            str(out),
-        ]
-    )
-    assert rc == 0
-    script = json.loads(out.read_text(encoding="utf-8"))
-    assert script["style"] == "repository"
-    sentences = script["sentences"]
-    assert len(sentences) >= 5
-    kinds = [sentence["scene"]["kind"] for sentence in sentences]
-    assert len(set(kinds)) >= 4
-    assert set(kinds) >= {"title", "diagram", "stat", "chain", "terminal", "endcard"}
-    for sentence in sentences:
-        assert sentence["scene"]["ref"]
-        assert sentence["source"]
-    chain = next(s for s in sentences if s["scene"]["kind"] == "chain")
-    assert chain["scene"]["ref"] == "catalogue:UC-Q1"
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R012")
-def test_scene_schema_is_validated(tmp_path: Path) -> None:
-    """T-014: every scene is validated; repository style needs one per sentence."""
-    narrate = _load_module("narrate")
-    plain = [{"text": "one", "beat": "hook"}, {"text": "two"}]
-    assert narrate.normalize_sentences(plain) == [
-        {"beat": "hook", "text": "one"},
-        {"beat": None, "text": "two"},
-    ]
-    scene = {"kind": "quote", "ref": "sentence-1"}
-    kept = narrate.normalize_sentences([{"text": "one", "scene": scene}])
-    assert kept == [{"beat": None, "text": "one", "scene": scene}]
-    with pytest.raises(narrate.NarrateError, match="kind"):
-        narrate.normalize_sentences(
-            [{"text": "x", "scene": {"kind": "nope", "ref": "r"}}]
-        )
-    with pytest.raises(narrate.NarrateError, match="ref"):
-        narrate.normalize_sentences([{"text": "x", "scene": {"kind": "quote"}}])
-    with pytest.raises(narrate.NarrateError, match="no scene"):
-        narrate.normalize_sentences([{"text": "x"}], require_scene=True)
-    with pytest.raises(narrate.NarrateError, match="bare string"):
-        narrate.normalize_sentences(["x"], require_scene=True)
-    beats = narrate.build_beats(kept, [(0.0, 1.0)])
-    assert beats["sentences"][0]["scene"] == scene
-
-
-def _png_bytes(image) -> bytes:
-    import io
-
-    buffer = io.BytesIO()
-    image.save(buffer, format="PNG")
-    return buffer.getvalue()
-
-
-def _gradient_png() -> bytes:
-    from PIL import Image
-
-    image = Image.new("RGB", (64, 64))
-    for x in range(64):
-        for y in range(64):
-            image.putpixel((x, y), (x * 4 % 256, y * 4 % 256, 128))
-    return _png_bytes(image)
-
-
-def _checker_png() -> bytes:
-    from PIL import Image
-
-    image = Image.new("RGB", (64, 64), (0, 0, 0))
-    for x in range(0, 64, 8):
-        for y in range(0, 64, 8):
-            if (x // 8 + y // 8) % 2 == 0:
-                for dx in range(8):
-                    for dy in range(8):
-                        image.putpixel((x + dx, y + dy), (255, 255, 255))
-    return _png_bytes(image)
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R013")
-def test_variety_gate_names_the_span() -> None:
-    """T-015: the cap and the stalled-frame refusals name their time span."""
-    render = _load_module("render_video")
-    manifest = {
-        "beats": [
-            {"start": 0.0, "end": 8.0, "scene": {"kind": "title", "ref": "repo"}},
-            {"start": 8.0, "end": 22.0, "scene": {"kind": "code", "ref": "a.py#1"}},
-            {"start": 22.0, "end": 26.0, "scene": {"kind": "quote", "ref": "r"}},
-        ]
-    }
-    spans = render.scene_spans(manifest)
-    assert spans == [
-        {"kind": "title", "start": 0.0, "end": 8.0},
-        {"kind": "code", "start": 8.0, "end": 22.0},
-        {"kind": "quote", "start": 22.0, "end": 26.0},
-    ]
-    findings = render.variety_findings(
-        spans, [1.0, 9.0], [_gradient_png(), _checker_png()], 12.0, 6
-    )
-    assert len(findings) == 1
-    assert "code" in findings[0] and "from 8.00s to 22.00s" in findings[0]
-    stalled = render.variety_findings(
-        [], [1.0, 2.0], [_gradient_png(), _gradient_png()], 12.0, 6
-    )
-    assert len(stalled) == 1
-    assert "1.00s" in stalled[0] and "2.00s" in stalled[0]
-    assert (
-        render.variety_findings(
-            spans,
-            [1.0, 9.0, 23.0],
-            [_gradient_png(), _checker_png(), _gradient_png()],
-            20.0,
-            6,
-        )
-        == []
-    )
-    assert (
-        render.hamming(render.dhash(_gradient_png()), render.dhash(_gradient_png()))
-        == 0
-    )
-    assert (
-        render.hamming(render.dhash(_gradient_png()), render.dhash(_checker_png())) >= 6
-    )
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R013")
-def test_variety_gate_sees_thin_strokes() -> None:
-    """T-024: block means keep thin glyph strokes out of the hash's blind spot."""
-    render = _load_module("render_video")
-
-    def stroke_png(x0: int) -> bytes:
-        from PIL import Image
-
-        image = Image.new("RGB", (512, 512), (255, 255, 255))
-        for y in range(512):
-            image.putpixel((x0, y), (0, 0, 0))
-            image.putpixel((x0 + 1, y), (0, 0, 0))
-        return _png_bytes(image)
-
-    assert (
-        render.hamming(render.dhash(stroke_png(24)), render.dhash(stroke_png(240)))
-        >= render.DEFAULT_MIN_HASH_DISTANCE
-    )
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R013")
-def test_variety_gate_default_separates_distinct_stills() -> None:
-    """T-023: the default distance passes distinct scenes, stalls on frozen ones."""
-    render = _load_module("render_video")
-    distinct = render.variety_findings(
-        [],
-        [1.0, 2.0],
-        [_gradient_png(), _checker_png()],
-        12.0,
-        render.DEFAULT_MIN_HASH_DISTANCE,
-    )
-    assert distinct == []
-    stalled = render.variety_findings(
-        [],
-        [1.0, 2.0],
-        [_gradient_png(), _gradient_png()],
-        12.0,
-        render.DEFAULT_MIN_HASH_DISTANCE,
-    )
-    assert len(stalled) == 1
-    assert "near-identical" in stalled[0]
-
-
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R013")
 def test_audit_record_gates_the_render(tmp_path: Path) -> None:
     """T-016: the full render refuses a missing or stale audit record."""
@@ -743,21 +534,6 @@ def test_audit_record_gates_the_render(tmp_path: Path) -> None:
         render.load_audit_record(record_path, html, manifest)
 
 
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R013")
-def test_audit_capture_runs_inside_one_event_loop(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """T-020: the audit capture awaits inside the caller's loop, never nests."""
-    render = _load_module("render_video")
-    assert asyncio.iscoroutinefunction(render._capture_stills)
-    monkeypatch.setitem(sys.modules, "playwright.async_api", None)
-    with pytest.raises(render.RenderError, match="playwright is missing"):
-        asyncio.run(
-            render._capture_stills("http://127.0.0.1:1", "scene.html", [1.0],
-                                   1920, 1080)
-        )
-
-
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R014")
 def test_capture_plan_is_ordered_and_capped() -> None:
     """T-017: frames round-robin over the pages and the job cap refuses."""
@@ -774,84 +550,6 @@ def test_capture_plan_is_ordered_and_capped() -> None:
         render.capture_plan(times, 0)
     with pytest.raises(render.RenderError):
         render.capture_plan(times, 17)
-
-
-def _fixture_tokens_package(tmp_path: Path) -> Path:
-    """A fixture design-token package: one tokens.css with :root variables."""
-    package = tmp_path / "arbora-design-tokens"
-    package.mkdir()
-    (package / "tokens.css").write_text(
-        ":root {\n  --background: #e9ede5;\n  --foreground: #111111;\n"
-        "  --primary: #04bd88;\n}\n",
-        encoding="utf-8",
-    )
-    return package
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R011")
-def test_repository_template_is_pure_and_token_driven(tmp_path: Path) -> None:
-    """T-011: nine kinds, tokens from the manifest, no vendored token copy."""
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    assert "window.renderAtTime" in text
-    assert "window.__ASSETS_READY" in text
-    kinds_block = text.split("const SCENE_KINDS = [", 1)[1].split("]", 1)[0]
-    for kind in (
-        "title",
-        "diagram",
-        "code",
-        "stat",
-        "chain",
-        "terminal",
-        "quote",
-        "endcard",
-        "canopy",
-    ):
-        assert f'"{kind}"' in kinds_block
-    # Colors and type arrive through manifest.tokens set on the root element.
-    assert "manifest.tokens" in text
-    assert "setProperty" in text
-    # The skill vendors no copy of the design tokens.
-    assert not list(SKILL_DIR.rglob("tokens.css"))
-    assert not list(SKILL_DIR.rglob("tokens.json"))
-    narrate = _load_module("narrate")
-    tokens = narrate.design_tokens(_fixture_tokens_package(tmp_path))
-    assert tokens == {
-        "--background": "#e9ede5",
-        "--foreground": "#111111",
-        "--primary": "#04bd88",
-    }
-    empty = tmp_path / "empty-package"
-    empty.mkdir()
-    with pytest.raises(narrate.NarrateError, match="MISSING_TOKENS"):
-        narrate.design_tokens(empty)
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R011")
-def test_design_tokens_read_the_root_theme_only(tmp_path: Path) -> None:
-    """T-022: a dark theme override never leaks into the manifest tokens."""
-    package = tmp_path / "pkg"
-    package.mkdir()
-    (package / "tokens.css").write_text(
-        ":root {\n  --background: #e9ede5;\n  --card: #f7f8f2;\n}\n"
-        ".dark {\n  --background: #121c17;\n  --card: #1c2a22;\n}\n",
-        encoding="utf-8",
-    )
-    narrate = _load_module("narrate")
-    assert narrate.design_tokens(package) == {
-        "--background": "#e9ede5",
-        "--card": "#f7f8f2",
-    }
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R011")
-def test_repository_template_repaints_on_every_beat() -> None:
-    """T-021: consecutive beats of one kind repaint from their own data."""
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    # The scene rebuild keys on the beat, not the kind: two terminal beats in
-    # a row must not keep the first beat's window and output.
-    assert "if (state.beat === beat && state.box) return;" in text
-    assert "state.beat = beat;" in text
-    assert "const state = { manifest: null, beat: null," in text
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R014")
@@ -893,666 +591,6 @@ def test_stalled_screenshot_is_retried_once() -> None:
     assert broken.calls == 1
 
 
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R015")
-def test_skill_documents_the_repository_recipe() -> None:
-    """T-018: the skill teaches the repository video end to end."""
-    text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    assert "## Repository videos" in text
-    section = text.split("## Repository videos", 1)[1].split("\n## ", 1)[0]
-    assert "--init --style repository" in section
-    assert "--repo" in section
-    assert "--usecases" in section
-    assert "repo_scene.html" in section
-    # The variety rule: kind cap, hash distance, mandatory audit record.
-    assert "--max-kind-seconds" in section
-    assert "--min-hash-distance" in section
-    assert "audit.json" in section
-    # A worked example anchors the recipe.
-    assert "Worked example" in section
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R015")
-def test_repository_eval_grades_scene_variety() -> None:
-    """T-019: the repository-video eval grades scene variety from the sheet."""
-    rows = [
-        json.loads(line)
-        for line in (SKILL_DIR / "evals" / "prompts.jsonl")
-        .read_text(encoding="utf-8")
-        .splitlines()
-        if line.strip()
-    ]
-    repo_rows = [row for row in rows if "repository" in row["id"]]
-    assert len(repo_rows) == 1
-    grader = repo_rows[0]["grader"]
-    assert grader["kind"] == "audit_sheet"
-    assert "scene_variety" in grader["checks"]
-    assert grader["reads"] == "project/audit.json"
-    assert "audit sheet" in repo_rows[0]["prompt"].lower()
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R016")
-def test_leak_gate_refuses_a_planted_leak() -> None:
-    """T-026: the audit refuses scene text that names the build host."""
-    render = _load_module("render_video")
-    clean_output = "Requirement already satisfied: demo in site-packages (1.0)"
-    manifest = {
-        "title": "Demo",
-        "tagline": "a demo engine",
-        "beats": [
-            {
-                "start": 0.0,
-                "end": 2.0,
-                "text": "start with one install",
-                "scene": {
-                    "kind": "terminal",
-                    "data": {"command": "pip install demo", "output": [clean_output]},
-                },
-            },
-            {
-                "start": 2.0,
-                "end": 4.0,
-                "text": "the capture stays clean",
-                "scene": {
-                    "kind": "terminal",
-                    "data": {"command": "resolve server", "output": [clean_output]},
-                },
-            },
-        ],
-    }
-    clean_texts = ["start with one install pip install demo", "resolve server"]
-    assert render.leak_findings(manifest, clean_texts) == []
-    # The planted leak lives in the rendered frame text: the gate names the
-    # frame, the rule and the string.
-    findings = render.leak_findings(
-        manifest,
-        [
-            clean_texts[0],
-            "planted /var/tmp/lanes/demo/tmp/render-venv/lib/x/site-packages "
-            "and ~dev/checkouts/demo and 10.1.2.3 and oc-validate",
-        ],
-    )
-    joined = "\n".join(findings)
-    assert "rendered frame 1" in joined
-    assert "local-absolute-path" in joined
-    assert "home-dir" in joined
-    assert "private-address" in joined
-    assert "internal-tool" in joined
-    # A manifest whose own scene data leaks is refused by the manifest scan.
-    planted_manifest = {
-        "beats": [
-            {
-                "scene": {
-                    "kind": "terminal",
-                    "data": {"command": "echo", "output": ["~dev/checkouts/demo"]},
-                }
-            }
-        ]
-    }
-    manifest_findings = render.leak_findings(planted_manifest, [])
-    assert "scene 0 (terminal)" in manifest_findings[0]
-    assert "home-dir" in manifest_findings[0]
-    private = render.leak_findings({"beats": []}, ["a private host 192.168.4.7"])
-    assert len(private) == 1
-    assert "private-address" in private[0]
-    # The audit wiring carries the leak scan into the refusal list.
-    wired = render.audit_findings(
-        manifest, [], [], [], [clean_texts[0], "planted /home/example/x"], [], 12.0, 10
-    )
-    assert any("rendered frame 1" in finding for finding in wired)
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R017")
-def test_layout_check_refuses_caption_overlap() -> None:
-    """T-027: content never grows into the caption pill."""
-    render = _load_module("render_video")
-    caption = {"top": 876, "bottom": 1016, "left": 100, "right": 1800}
-    over = {"desc": "div.code-line", "top": 800, "bottom": 940, "left": 120, "right": 1800}
-    clear = {"desc": "div.code-line", "top": 700, "bottom": 840, "left": 120, "right": 1800}
-    findings = render.layout_findings([{"caption": caption, "content": [over]}])
-    assert findings
-    assert "frame 0" in findings[0]
-    assert "div.code-line" in findings[0]
-    assert render.layout_findings([{"caption": caption, "content": [clear]}]) == []
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    assert "reserveCaptionSpace" in text
-    # The scene rebuild comes first: the reservation must paint the box the
-    # frame actually carries, or a rebuilt box falls back to the CSS default.
-    assert text.index("setKind(beat);") < text.index("reserveCaptionSpace();")
-    # The probe measures the rect a viewer sees: an overflow-hidden ancestor
-    # clips its descendants, so the diagram viewport never reads as content
-    # growing under the caption.
-    assert "overflow" in render.AUDIT_PROBE_JS
-    assert "getBoundingClientRect" in render.AUDIT_PROBE_JS
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R018")
-def test_chain_scene_reads_at_1080p() -> None:
-    """T-028: edge labels under the line, MISSING dashed, hops in the lower frame."""
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    css = text.split("<style>", 1)[1].split("</style>", 1)[0]
-    assert ".chain-join span {" in css
-    assert "top: 14px" in css
-    assert ".chain-join.missing {" in css
-    assert "dashed" in css
-    assert ".chain-panel {" in css
-    assert "margin-top: auto" in css
-    assert "chain-question" in css
-    builder = text.split("function buildChain(data) {", 1)[1].split("function buildTerminal", 1)[0]
-    assert "hop.contribution" in builder
-    assert 'MISSING' in builder
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R019")
-def test_diagram_fills_and_zooms_to_named_labels() -> None:
-    """T-029: the diagram fills the safe area and zooms to the narrated part."""
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    css = text.split("<style>", 1)[1].split("</style>", 1)[0]
-    assert "#diagram-svg { position: absolute; inset: 0; overflow: hidden; }" in css
-    assert '#diagram-svg svg { width: 100%; height: 100%; display: block; }' in css
-    builder = text.split("function buildDiagram(data) {", 1)[1].split("function buildCode", 1)[0]
-    assert 'svg.setAttribute("width", "100%")' in builder
-    assert "focusBox" in builder
-    assert "Math.min(2.4" in builder
-    narrate = _load_module("narrate")
-    svg = (
-        "<svg><g><text class='t'>Connected data</text>"
-        "<text class='t'>Graph · RDF · relational</text></g>"
-        "<g><text class='t'>Durable store</text></g></svg>"
-    )
-    assert narrate.svg_focus_labels(
-        svg, "Graph and RDF records live in one engine."
-    ) == ["Graph · RDF · relational"]
-    assert narrate.svg_focus_labels(svg, "nothing shared here") == []
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R020")
-def test_code_excerpt_names_a_documented_symbol(tmp_path: Path) -> None:
-    """T-030: the excerpt rule picks the documented symbol the narration names."""
-    narrate = _load_module("narrate")
-    repo = tmp_path / "repo"
-    package = repo / "pkg"
-    package.mkdir(parents=True)
-    (package / "api.py").write_text(
-        '"""The demo surface."""\n'
-        "\n"
-        "\n"
-        "def _client() -> int:\n"
-        '    """A private helper."""\n'
-        "    return 1\n"
-        "\n"
-        "\n"
-        "class Api:\n"
-        '    """One method per provider operation."""\n'
-        "\n"
-        "\n"
-        "def find_records(bbox: str) -> int:\n"
-        '    """Search the vessel record by area, mark or name."""\n'
-        "    return 2\n"
-        "\n"
-        "\n"
-        "def find_stations(\n"
-        "    self,\n"
-        "    bbox: str | None = None,\n"
-        "    limit: int = 20,\n"
-        ") -> int:\n"
-        '    """Search the tide stations by area, mark or name."""\n'
-        "    return 3\n",
-        encoding="utf-8",
-    )
-    (repo / "src").mkdir()
-    (repo / "src" / "lib.rs").write_text(
-        "/// A claim as stored and as read back.\n"
-        "pub struct ClaimRecord {\n"
-        "    pub claim_id: String,\n"
-        "}\n",
-        encoding="utf-8",
-    )
-    (repo / "docs").mkdir()
-    (repo / "docs" / "query.md").write_text(
-        "# Query\n\n```sql\nSELECT ?s WHERE { ?s ?p ?o }\nORDER BY ?s\n```\n",
-        encoding="utf-8",
-    )
-    excerpt = narrate.select_code_excerpt(
-        repo, "pkg/api.py", "Search the vessel record by area, mark or name."
-    )
-    assert excerpt["symbol"] == "find_records"
-    assert excerpt["focus"] == 0
-    assert excerpt["lines"][0].startswith("def find_records(")
-    assert len(excerpt["lines"]) <= 18
-    # A definition whose signature spans lines still opens its docstring:
-    # the probe starts past the closing paren, not on the line after def.
-    multiline = narrate.select_code_excerpt(
-        repo, "pkg/api.py", "Search the tide stations by area, mark or name."
-    )
-    assert multiline["symbol"] == "find_stations"
-    assert multiline["lines"][0].startswith("def find_stations(")
-    rust = narrate.select_code_excerpt(repo, "src/lib.rs", "the claim as stored")
-    assert rust["symbol"] == "ClaimRecord"
-    assert rust["lines"][0].startswith("/// A claim as stored")
-    markdown = narrate.select_code_excerpt(
-        repo, "docs/query.md#L4-L6", "you query it with SQL."
-    )
-    assert markdown["language"] == "markdown"
-    assert markdown["lines"] == ["SELECT ?s WHERE { ?s ?p ?o }", "ORDER BY ?s", "```"]
-    with pytest.raises(narrate.NarrateError):
-        narrate.select_code_excerpt(repo, "pkg/api.py", "the weather this week")
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R021")
-def test_endcard_designs_its_links() -> None:
-    """T-031: the end card is a composed card, not empty panels."""
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    css = text.split("<style>", 1)[1].split("</style>", 1)[0]
-    assert ".end-wrap {" in css
-    assert ".end-repo {" in css
-    assert ".end-purpose {" in css
-    assert ".end-links {" in css
-    assert ".end-link svg {" in css
-    assert ".end-card" not in css
-    builder = text.split("function buildEndcard(data) {", 1)[1].split("const BUILDERS", 1)[0]
-    assert "data.repo" in builder
-    assert "data.purpose" in builder
-    assert "END_ICONS" in builder
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R022")
-def test_claim_findings_check_every_screen_number(tmp_path: Path) -> None:
-    """T-032: every on-screen number is the repository's own at render time."""
-    narrate = _load_module("narrate")
-    repo = tmp_path / "repo"
-    family = repo / "specs" / "family-a"
-    family.mkdir(parents=True)
-    (family / "requirements.md").write_text(
-        "# Family A\n\n| ID | Requirement | Acceptance |\n|---|---|---|\n"
-        "| `DEMO-A-R001` | row | ok |\n| `DEMO-A-R002` | row | ok |\n"
-        "| `DEMO-A-R003` | row | ok |\n",
-        encoding="utf-8",
-    )
-    (repo / "connector_contracts.py").write_text(
-        'TOOLS = [\n    tools=("demo_one",),\n    tools=("demo_two", "demo_three"),\n]\n',
-        encoding="utf-8",
-    )
-    grounded = {
-        "beats": [
-            {
-                "text": "The tree holds three rows.",
-                "scene": {
-                    "kind": "stat",
-                    "data": {
-                        "stats": [
-                            {"label": "spec rows", "value": 3},
-                            {"label": "family-a", "value": 3},
-                            {"label": "read-only tools", "value": 3},
-                        ]
-                    },
-                },
-            },
-            {
-                "text": "Three read-only tools: one, two and three.",
-                "scene": {"kind": "quote", "data": {"text": "x"}},
-            },
-        ]
-    }
-    assert narrate.video_claim_findings(repo, grounded) == []
-    # A compound spoken count reads as its own number, not its base word.
-    assert narrate.claim_number("Twenty-one") == 21
-    assert narrate.claim_number("twenty two") == 22
-    assert narrate.claim_number("three") == 3
-    stale = {
-        "beats": [
-            {
-                "text": "The tree holds nine rows.",
-                "scene": {
-                    "kind": "stat",
-                    "data": {
-                        "stats": [
-                            {"label": "spec rows", "value": 9},
-                            {"label": "family-a", "value": 3},
-                        ]
-                    },
-                },
-            },
-            {
-                "text": "Twenty-two read-only tools: the demo surface.",
-                "scene": {"kind": "quote", "data": {"text": "x"}},
-            },
-        ]
-    }
-    findings = narrate.video_claim_findings(repo, stale)
-    joined = "\n".join(findings)
-    assert "scene 0 (stat)" in joined
-    assert "scene 1 (quote)" in joined
-    assert "connector contract declares 3" in joined
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R023")
-def test_repository_eval_grades_leak_and_caption() -> None:
-    """T-033: the graded eval covers the leak and caption gates."""
-    rows = [
-        json.loads(line)
-        for line in (SKILL_DIR / "evals" / "prompts.jsonl")
-        .read_text(encoding="utf-8")
-        .splitlines()
-        if line.strip()
-    ]
-    repo_rows = [row for row in rows if "repository" in row["id"]]
-    assert len(repo_rows) == 1
-    checks = repo_rows[0]["grader"]["checks"]
-    for check in ("scene_variety", "leak_free", "caption_safe"):
-        assert check in checks
-    spec = yaml.safe_load(
-        (SKILL_DIR / "skill.spec.yml").read_text(encoding="utf-8")
-    )
-    evals = [row for row in spec["evals"] if "repository" in row["id"]]
-    assert evals[0]["grader"]["checks"] == checks
-    skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    section = skill_text.split("## Repository videos", 1)[1]
-    assert "Leak-free scene text" in section
-    assert "Caption safe area" in section
-
-
-def _fixture_chains(tmp_path: Path) -> Path:
-    """A catalogue fixture over the chain rule: one question per branch."""
-    path = tmp_path / "chains.md"
-    rows = [
-        # (question, hops as (node, join), qualifies?)
-        ("UC-Q1", [("demo-engine", "EXISTS"), ("demo-store", "MISSING · gap:x"),
-                   ("demo-api", "EXISTS"), ("demo-ui", "EXISTS"),
-                   ("demo-cli", "EXISTS"), ("demo-end", "EXISTS")]),
-        ("UC-Q2", [("demo-engine", "EXISTS"), ("demo-store", "EXISTS"),
-                   ("demo-api", "EXISTS"), ("demo-ui", "EXISTS"),
-                   ("demo-cli", "EXISTS"), ("demo-end", "EXISTS"),
-                   ("demo-extra", "EXISTS"), ("demo-more", "EXISTS")]),
-        ("UC-Q3", [("demo-engine", "INFERRABLE"), ("demo-store", "INFERRABLE"),
-                   ("demo-api", "EXISTS"), ("demo-ui", "EXISTS"),
-                   ("demo-cli", "EXISTS"), ("demo-end", "EXISTS"),
-                   ("demo-extra", "EXISTS"), ("demo-more", "EXISTS"),
-                   ("demo-last", "EXISTS"), ("demo-final", "EXISTS")]),
-        ("UC-Q4", [("alpha-store", "EXISTS"), ("beta-api", "EXISTS"),
-                   ("gamma-ui", "EXISTS"), ("delta-cli", "EXISTS"),
-                   ("epsilon-end", "EXISTS"), ("zeta-extra", "EXISTS"),
-                   ("demo-engine", "EXISTS")]),
-        ("UC-Q5", [("demo-engine", "EXISTS"), ("demo-store", "EXISTS"),
-                   ("demo-api", "EXISTS"), ("demo-ui", "EXISTS"),
-                   ("demo-cli", "EXISTS"), ("demo-end", "EXISTS"),
-                   ("demo-extra", "EXISTS"), ("demo-more", "EXISTS"),
-                   ("demo-last", "EXISTS")]),
-    ]
-    blocks = ["# Questions\n"]
-    for question, hops in rows:
-        table = [
-            "## %s — Fixture walk\n" % question,
-            "### Hop chain\n",
-            "| # | Node | Class | What | Join |",
-            "|---|---|---|---|---|",
-        ]
-        for index, (node, join) in enumerate(hops, start=1):
-            table.append("| %d | `%s` | Widget | hop %d | %s |" % (index, node, index, join))
-        blocks.append("\n".join(table) + "\n")
-    path.write_text("\n".join(blocks), encoding="utf-8")
-    return path
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R024")
-def test_diagram_window_cuts_between_elements() -> None:
-    """T-034: the zoom window cuts between elements, never through one."""
-    render = _load_module("render_video")
-    holder = {"top": 90, "bottom": 870, "left": 120, "right": 1800}
-    straddling = {"desc": "g.card", "top": 300, "bottom": 500,
-                 "left": 1700, "right": 1900}
-    inside = {"desc": "g.card", "top": 200, "bottom": 400,
-              "left": 200, "right": 600}
-    outside = {"desc": "g.card", "top": 300, "bottom": 500,
-               "left": 1810, "right": 1900}
-    findings = render.diagram_findings(
-        [{"caption": {"top": 900, "bottom": 1000, "left": 180, "right": 1740},
-          "content": [], "diagram": {"holder": holder, "elements": [straddling]}}]
-    )
-    assert findings
-    assert "frame 0" in findings[0]
-    assert "g.card" in findings[0]
-    assert "cuts through" in findings[0]
-    for element in (inside, outside):
-        assert render.diagram_findings(
-            [{"caption": {"top": 900, "bottom": 1000, "left": 180, "right": 1740},
-              "content": [], "diagram": {"holder": holder, "elements": [element]}}]
-        ) == []
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    builder = text.split("function buildDiagram(data) {", 1)[1].split("function buildCode", 1)[0]
-    assert "function elementBoxes" in builder
-    assert "function cutCount" in builder
-    assert "function cutSafeTarget" in builder
-    # The window search walks the zooms down until nothing is cut, so a wide
-    # narrated part pans the window instead of being cropped through.
-    assert "z *= 0.85" in builder
-    assert builder.index("elementBoxes(holderRect)") < builder.index(
-        "svg.style.transform ="
-    )
-    assert "diagram" in render.AUDIT_PROBE_JS
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R025")
-def test_source_label_keeps_a_reserved_corner() -> None:
-    """T-035: the source label intersects nothing and keeps its corner."""
-    render = _load_module("render_video")
-    caption = {"top": 900, "bottom": 1000, "left": 180, "right": 1740}
-    label = {"desc": "div.diagram-source", "source": True, "top": 24,
-             "bottom": 74, "left": 120, "right": 700}
-    over = {"desc": "div.code-line", "source": False, "top": 60,
-            "bottom": 120, "left": 120, "right": 700}
-    clear = {"desc": "div.code-line", "source": False, "top": 200,
-             "bottom": 260, "left": 120, "right": 700}
-    findings = render.diagram_findings(
-        [{"caption": caption, "content": [label, over], "diagram": None}]
-    )
-    assert findings
-    assert "source label intersects" in findings[0]
-    assert "div.code-line" in findings[0]
-    assert render.diagram_findings(
-        [{"caption": caption, "content": [label, clear], "diagram": None}]
-    ) == []
-    text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
-    css = text.split("<style>", 1)[1].split("</style>", 1)[0]
-    assert ".diagram-source {" in css
-    assert "top: -66px" in css
-    builder = text.split("function buildDiagram(data) {", 1)[1].split("function buildCode", 1)[0]
-    assert 'el("div", "diagram-source")' in builder
-
-
-def _fixture_chain_manifest(repo: str, hops: list[dict]) -> dict:
-    return {
-        "repo": repo,
-        "beats": [
-            {"scene": {"kind": "chain", "data": {"question": "UC-Q1", "hops": hops}}},
-        ],
-    }
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R026")
-def test_chain_selection_shows_only_joinable_chains(tmp_path: Path) -> None:
-    """T-036: chains are selected by the joinable-window rule, gaps dropped."""
-    driver = _load_module("build_repo_video")
-    render = _load_module("render_video")
-    catalogue = _fixture_chains(tmp_path)
-    selected = driver.select_chains(catalogue, "demo")
-    assert [chain["question"] for chain in selected] == ["UC-Q5", "UC-Q2"]
-    assert all(len(chain["hops"]) <= driver.CHAIN_CAP for chain in selected)
-    assert selected[0]["hops"][0]["node"] == "demo-engine"
-    # A window is joinable when the repository is in it and no painted join
-    # is missing, with at most one inferrable hop.
-    chain = {"hops": [{"node": "demo-a", "join": "EXISTS"}]}
-    assert driver.chain_window_ok({**chain, "hops": [
-        {"node": "demo-a", "join": "EXISTS"},
-        {"node": "demo-b", "join": "INFERRABLE"},
-        {"node": "demo-c", "join": "EXISTS"},
-    ]}, "demo")
-    assert not driver.chain_window_ok({"hops": [
-        {"node": "demo-a", "join": "EXISTS"},
-        {"node": "demo-b", "join": "MISSING"},
-    ]}, "demo")
-    assert not driver.chain_window_ok({"hops": [
-        {"node": "demo-a", "join": "INFERRABLE"},
-        {"node": "demo-b", "join": "INFERRABLE"},
-    ]}, "demo")
-    # A window without the repository in its own namespace does not qualify.
-    assert not driver.chain_window_ok({"hops": [
-        {"node": "widget-a", "join": "EXISTS"},
-    ]}, "demo")
-    # The repository's own namespace counts as the repository itself.
-    assert driver.chain_window_ok({"hops": [
-        {"node": "widget-a", "join": "EXISTS"},
-        {"node": "demo-finance", "join": "EXISTS"},
-    ]}, "demo")
-    # The audit re-checks the painted manifest.
-    clean = _fixture_chain_manifest("demo", [
-        {"node": "demo-a", "join": "EXISTS"},
-        {"node": "demo-b", "join": "INFERRABLE"},
-    ])
-    assert render.chain_findings(clean) == []
-    gapped = _fixture_chain_manifest("demo", [
-        {"node": "demo-a", "join": "EXISTS"},
-        {"node": "demo-b", "join": "MISSING"},
-    ])
-    findings = render.chain_findings(gapped)
-    assert findings
-    assert "MISSING" in findings[0]
-    foreign = _fixture_chain_manifest("demo", [
-        {"node": "other-mcp", "join": "EXISTS"},
-    ])
-    assert render.chain_findings(foreign)
-    assert any("demo as a hop" in finding for finding in render.chain_findings(foreign))
-    too_many = _fixture_chain_manifest("demo", [
-        {"node": "demo-a", "join": "EXISTS"} for _ in range(7)
-    ])
-    assert render.chain_findings(too_many)
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R027")
-def test_terminal_scene_shows_a_fresh_install(tmp_path: Path, monkeypatch) -> None:
-    """T-037: a real install from a fresh environment, trimmed and masked."""
-    driver = _load_module("build_repo_video")
-    lines = [
-        "Processing /staged/wheelhouse/demo-1.2.3-py3-none-any.whl",
-        "Installing collected packages: demo",
-        "  Attempting uninstall: demo",
-        "Successfully installed demo-1.2.3",
-    ]
-    trimmed = driver.trim_install_output(lines)
-    assert trimmed[0].startswith("Processing")
-    assert trimmed[-1] == "Successfully installed demo-1.2.3"
-    assert len(trimmed) == 4
-    short = driver.trim_install_output(["Successfully installed demo-1.0"])
-    assert short == ["Successfully installed demo-1.0"]
-    calls: list[list[str]] = []
-
-    class FakeResult:
-        returncode = 0
-        stdout = "\n".join(lines)
-        stderr = ""
-
-    def fake_run(command, capture_output=True, text=True, timeout=None, cwd=None):
-        calls.append(list(command))
-        return FakeResult()
-
-    monkeypatch.setattr(driver.subprocess, "run", fake_run)
-    work = tmp_path
-    wheel = work / "wheelhouse"
-    out = driver.install_capture(["demo"], wheel, work, 3, sys.executable)
-    assert out[-1] == "Successfully installed demo-1.2.3"
-    assert calls[0][1:3] == ["-m", "venv"]
-    assert str(wheel) in calls[1]
-    assert "--no-index" in calls[1]
-    assert "--find-links" in calls[1]
-    assert calls[1][-1] == "demo"
-    assert calls[1][1] == "install"
-    # A plain command keeps its capture but every host path run is masked.
-    monkeypatch.setattr(
-        driver.subprocess, "run",
-        lambda command, capture_output=True, text=True, timeout=None, cwd=None: type(
-            "R", (), {"returncode": 0, "stdout": "at /var/tmp/secret/thing/x.py", "stderr": ""}
-        )(),
-    )
-    data = driver.terminal_data(
-        "python -c \"print(1)\"", Path(sys.executable).parent, wheel, work, 1,
-        lambda text: text.replace("/var/tmp/secret/thing/x.py", "x.py"),
-    )
-    assert data["output"] == ["at x.py"]
-    assert data["command"] == "python -c \"print(1)\""
-
-
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R028")
-def test_build_driver_gates_claims_and_records_measurements(
-    tmp_path: Path, monkeypatch
-) -> None:
-    """T-038: the manifest assembles and stale claims refuse the build."""
-    from types import SimpleNamespace
-
-    driver = _load_module("build_repo_video")
-    repo = _fixture_repo(tmp_path)
-    catalogue = _fixture_chains(tmp_path)
-    beats = {
-        "duration": 10.0,
-        "sentences": [
-            {"start": 0.0, "end": 4.0, "text": "One chain.", "beat": "connect",
-             "scene": {"kind": "chain", "ref": "catalogue:UC-Q9"}},
-            {"start": 4.0, "end": 8.0, "text": "Install it.", "beat": "start",
-             "scene": {"kind": "terminal", "ref": "pip install demo-engine"}},
-            {"start": 8.0, "end": 10.0, "text": "Three rows.", "beat": "use",
-             "scene": {"kind": "stat", "ref": "specs"}},
-        ],
-    }
-    narrate = SimpleNamespace(
-        repo_readme_lead=lambda path: "Demo engine is a small example engine.",
-        repo_spec_counts=lambda path: {
-            "families": [{"family": "family-a", "rows": 3}], "total_rows": 3,
-        },
-        redact_local_paths=lambda text: text,
-        video_claim_findings=lambda path, manifest: [],
-    )
-    def fake_install(packages, wheel, work, index, exe):
-        # The build stages every install through the wheelhouse and work
-        # directory it names, one fresh environment per install scene.
-        assert packages == ["demo-engine"]
-        assert str(wheel) == str(tmp_path / "wh")
-        assert str(work) == str(tmp_path)
-        assert index == 1
-        assert Path(exe) == Path(sys.executable)
-        return ["Successfully installed demo-engine-0.1.0"]
-
-    monkeypatch.setattr(driver, "install_capture", fake_install)
-    manifest, dropped = driver.build_manifest(
-        repo, {"topic": "Demo"}, beats, narrate, {}, catalogue,
-        tmp_path / "wh", tmp_path, "demo",
-    )
-    assert manifest["repo"] == "demo"
-    assert manifest["duration"] == 11.0
-    chain = manifest["beats"][0]["scene"]
-    assert chain["kind"] == "chain"
-    assert chain["data"]["question"] == "UC-Q5"
-    assert len(chain["data"]["hops"]) <= driver.CHAIN_CAP
-    terminal = manifest["beats"][1]["scene"]
-    assert terminal["kind"] == "terminal"
-    assert terminal["data"]["command"] == "pip install demo-engine"
-    stat = manifest["beats"][2]["scene"]
-    assert stat["data"]["stats"][0]["value"] == 3
-    assert dropped == []
-    # A catalogue with no qualifying chain drops the chain scene.
-    empty = tmp_path / "empty.md"
-    empty.write_text("# Questions\n", encoding="utf-8")
-    manifest, dropped = driver.build_manifest(
-        repo, {"topic": "Demo"}, beats, narrate, {}, empty,
-        tmp_path / "wh", tmp_path, "demo",
-    )
-    assert manifest["beats"][0]["scene"]["kind"] == "quote"
-    assert dropped == ["catalogue:UC-Q9"]
-    # Stale claims refuse the build before the audit.
-    narrate.video_claim_findings = lambda path, manifest: [
-        "scene 2 (stat): spec rows on screen 3 but the spec tree holds 4"
-    ]
-    with pytest.raises(driver.BuildError):
-        driver.gate_claims(repo, manifest, narrate)
-
-
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R029")
 def test_local_engine_seam_resolves_the_installed_class() -> None:
     """T-039: the local seam runs whichever engine class is published."""
@@ -1567,32 +605,300 @@ def test_local_engine_seam_resolves_the_installed_class() -> None:
         narrate.engine_class(object())
 
 
-@pytest.mark.spec("US-EXPLAINER-VIDEO-R030")
-def test_repository_eval_grades_cut_and_chain() -> None:
-    """T-040: the graded eval covers the cut rule and the chain rule."""
-    rows = [
-        json.loads(line)
-        for line in (SKILL_DIR / "evals" / "prompts.jsonl")
-        .read_text(encoding="utf-8")
-        .splitlines()
-        if line.strip()
-    ]
-    repo_rows = [row for row in rows if "repository" in row["id"]]
-    assert len(repo_rows) == 1
-    checks = repo_rows[0]["grader"]["checks"]
-    for check in ("scene_variety", "leak_free", "caption_safe",
-                  "diagram_cut_safe", "chain_hops_join"):
-        assert check in checks
-    spec = yaml.safe_load(
-        (SKILL_DIR / "skill.spec.yml").read_text(encoding="utf-8")
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R036")
+def test_the_mix_normalizes_to_the_delivery_loudness(tmp_path: Path) -> None:
+    """T-046: the master lands at a delivery loudness, not dead quiet."""
+    mixer = _load_module("mix_audio")
+    vo = tmp_path / "vo.wav"
+    rate = 24000
+    with wave.open(str(vo), "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(rate)
+        frames = bytearray()
+        for index in range(rate * 3):
+            tone = math.sin(2.0 * math.pi * 220.0 * index / rate)
+            frames += int(tone * 9000).to_bytes(2, "little", signed=True)
+        handle.writeframes(bytes(frames))
+    beats_path = tmp_path / "beats.json"
+    beats_path.write_text(
+        json.dumps({"duration": 3.0, "sentences": [
+            {"start": 0.0, "end": 3.0, "text": "One line."}
+        ]}),
+        encoding="utf-8",
     )
-    evals = [row for row in spec["evals"] if "repository" in row["id"]]
-    assert evals[0]["grader"]["checks"] == checks
-    skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    section = skill_text.split("## Repository videos", 1)[1]
-    assert "Diagram cut rule" in section
-    assert "Chain join rule" in section
-    render = _load_module("render_video")
-    source = (SCRIPTS / "render_video.py").read_text(encoding="utf-8")
-    assert '"diagram_cut_check"' in source
-    assert '"chain_check"' in source
+    out = tmp_path / "mix.wav"
+    assert mixer.main(["--vo", str(vo), "--beats", str(beats_path),
+                       "--out", str(out)]) == 0
+    measured = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", str(out), "-af", "ebur128", "-f",
+         "null", "-"],
+        capture_output=True, text=True,
+    )
+    tail = measured.stderr.split("Integrated loudness:")[-1]
+    loudness = float(tail.split()[1])
+    assert -19.0 <= loudness <= -13.0
+    # An out-of-range target refuses by name.
+    assert mixer.main(["--vo", str(vo), "--beats", str(beats_path),
+                       "--out", str(out), "--target-lufs", "0"]) == 1
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R037")
+def test_the_voice_speaks_the_name_as_the_authors_pronounce_it() -> None:
+    """T-050: the phoneme map corrects the spoken name; spelling never changes."""
+    narrate = _load_module("narrate")
+    # The map turns the phonemizer's meh-DUL-luh into meh-DOO-luh.
+    assert (
+        narrate.apply_pronunciation("hello mˈɛdʌlə world")
+        == "hello mɛdˈuːlə world"
+    )
+    # Unmapped phonemes pass through untouched.
+    assert narrate.apply_pronunciation("ˈheloʊ wˈɜːld") == "ˈheloʊ wˈɜːld"
+    # The map keeps the verb's living sound where the phonemizer says the
+    # noun's (R037): "lives" is spoken LIVZ, never LYVZ.
+    assert narrate.apply_pronunciation("memory lˈaɪvz here") == "memory lˈɪvz here"
+    # The fleet names the authors pronounce: Axil as the axle, Tuig as the
+    # twig, Arbora stressed on its middle syllable (both the plain and the
+    # r-coloured closing), Meristem with its clear closing stem.
+    assert (
+        narrate.apply_pronunciation(
+            "ˈæksɪl tˈuːɪɡ ˈɑːɹbɔːɹə ˈɑːɹbɔːɹɚ mˈɛɹɪstəm"
+        )
+        == "ˈæksəl tˈwɪɡ ˌɑːɹbˈɔːɹə ˌɑːɹbˈɔːɹə mˈɛɹɪstɛm"
+    )
+    # The review names the fixes: knuckles lands the authors' hearing,
+    # provenance as PRAH-vuh-nuns, dedup as DEE-DOOP.
+    assert narrate.apply_pronunciation("nˈʌkəlz") == "ˈnʌkəlz"
+    assert narrate.apply_pronunciation("pɹˈuːvnəns") == "pɹˈɑːvnəns"
+    assert narrate.apply_pronunciation("dᵻdˈʌp") == "ˈdiːduːp"
+    # Scion is spoken SIGH-on, the authors' hearing; not the schwa of
+    # "sigh-un" the phonemizer defaults to.
+    assert narrate.apply_pronunciation("sˈaɪən") == "sˈaɪˌɑn"
+
+    class FakeTokenizer:
+        def phonemize(self, text, lang):
+            assert lang == "en-us"
+            return "dˈɛmˈɛdʌlə ɪz hɪə"
+
+    class FakeEngine:
+        def __init__(self):
+            self.tokenizer = FakeTokenizer()
+            self.calls = []
+
+        def create(self, phonemes, **kwargs):
+            self.calls.append((phonemes, kwargs))
+            return None, 24000
+
+    engine = FakeEngine()
+    narrate.synthesize_with_engine(engine, "Medulla is here", None, 165)
+    phonemes, kwargs = engine.calls[0]
+    # The engine speaks corrected phonemes, not the raw text.
+    assert phonemes == "dˈɛmɛdˈuːlə ɪz hɪə"
+    assert kwargs["is_phonemes"] is True
+    assert kwargs["voice"] == "af_heart"
+
+    # The engine path spells a declared acronym as its letters, so the voice
+    # says R-A-M while the caption reads RAM (R037).
+    assert narrate.expand_acronyms("offloads to RAM or disk") == (
+        "offloads to R. A. M. or disk"
+    )
+    # SDK reads as its letters, S-D-K, the way the authors say it.
+    assert narrate.expand_acronyms("Scion SDK defines") == (
+        "Scion S. D. K. defines"
+    )
+
+    class EchoTokenizer:
+        def phonemize(self, text, lang):
+            assert lang == "en-us"
+            return text
+
+    class EchoEngine:
+        def __init__(self):
+            self.tokenizer = EchoTokenizer()
+            self.calls = []
+
+        def create(self, phonemes, **kwargs):
+            self.calls.append((phonemes, kwargs))
+            return None, 24000
+
+    echo = EchoEngine()
+    narrate.synthesize_with_engine(echo, "It offloads to RAM", None, 165)
+    assert echo.calls[0][0] == "It offloads to R. A. M."
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R040")
+def test_every_painted_string_contrasts_with_its_background() -> None:
+    """T-053: low-contrast text refuses the sheet; readable text passes."""
+    renderer = _load_module("page_audit")
+    # The WCAG ratio math on the very pair the video got wrong: dark
+    # header text on the committed navy page.
+    assert renderer.contrast_ratio((21, 36, 58), (11, 25, 48)) < 2.0
+    assert renderer.contrast_ratio((248, 250, 252), (11, 25, 48)) > 10.0
+    assert round(renderer.contrast_ratio((255, 255, 255), (255, 255, 255)), 6) == 1.0
+
+    low = [
+        {
+            "contrast": [
+                {
+                    "desc": "text.title",
+                    "fg": "rgb(21, 36, 58)",
+                    "bg": "rgb(11, 25, 48)",
+                    "size": 34,
+                    "bold": True,
+                    "painted": True,
+                }
+            ]
+        }
+    ]
+    findings = renderer.contrast_findings(low)
+    assert len(findings) == 1
+    assert "CONTRAST_LOW" in findings[0]
+    assert "text.title" in findings[0]
+
+    # The same text on the light sheet the diagram asset carries reads.
+    high = [
+        {
+            "contrast": [
+                {
+                    "desc": "text.title",
+                    "fg": "rgb(21, 36, 58)",
+                    "bg": "rgb(244, 247, 251)",
+                    "size": 34,
+                    "bold": True,
+                    "painted": True,
+                }
+            ]
+        }
+    ]
+    assert renderer.contrast_findings(high) == []
+
+    # Unpainted and unmeasurable nodes never refuse, and a repeat of the
+    # same string in another frame refuses once.
+    repeats = renderer.contrast_findings(
+        [
+            {
+                "contrast": [
+                    {
+                        "desc": "text.x",
+                        "fg": "rgb(21, 36, 58)",
+                        "bg": "rgb(11, 25, 48)",
+                        "size": 20,
+                        "bold": False,
+                        "painted": False,
+                    },
+                    {
+                        "desc": "text.y",
+                        "fg": None,
+                        "bg": None,
+                        "size": 20,
+                        "bold": False,
+                        "painted": True,
+                    },
+                ]
+            },
+            {
+                "contrast": [
+                    {
+                        "desc": "text.x",
+                        "fg": "rgb(21, 36, 58)",
+                        "bg": "rgb(11, 25, 48)",
+                        "size": 20,
+                        "bold": False,
+                        "painted": True,
+                    }
+                ]
+            },
+            {
+                "contrast": [
+                    {
+                        "desc": "text.x",
+                        "fg": "rgb(21, 36, 58)",
+                        "bg": "rgb(11, 25, 48)",
+                        "size": 20,
+                        "bold": False,
+                        "painted": True,
+                    }
+                ]
+            },
+        ]
+    )
+    assert len(repeats) == 1
+    assert "text.x" in repeats[0]
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R055")
+def test_the_world_library_is_pure_and_bound_to_words(tmp_path: Path) -> None:
+    """R055: frames depend on time and case only; moments hang on words."""
+    modules = sorted((TEMPLATES / "world").rglob("*.js"))
+    assert modules
+    impure = r"Date\.now|new Date|Math\.random|performance\.now|setTimeout|https?://(?!www\.w3\.org)"
+    for module in modules:
+        source = module.read_text(encoding="utf-8")
+        assert not re.search(impure, source), module.name
+        # A scene that holds a name of one case can not play another one.
+        assert not re.search(r"(?i)\b(Ida|Tom|Lea|Pia|Sami|Mossgate|Underroot|arbora|medulla)\b", source), module.name
+
+    world = _load_module("world_film")
+    narrate = _load_module("narrate")
+    sentences = narrate.normalize_sentences(
+        [
+            {"id": "one", "text": "Ask here.", "pause": 1.5},
+            {"id": "two", "text": "It may open."},
+        ]
+    )
+    folder = tmp_path / "sentences"
+    folder.mkdir()
+    for index in range(2):
+        narrate._write_pcm_wav(folder / f"s{index:03d}.wav", b"\x01\x00" * 24000, 24000)
+    spans, pcm, rate = narrate.measured_spans(sentences, tmp_path, 0.25)
+    assert spans[1][0] == pytest.approx(2.5)
+    assert len(pcm) / (2 * rate) == pytest.approx(3.5)
+
+    beats = narrate.build_beats(sentences, spans)
+    assert world.cue_time(beats, "two", lead=1.0) == pytest.approx(3.5)
+    assert world.cue_time(beats, "two:may+0.5", lead=1.0) > 4.0
+    for bad in ("three", "two:never", "two may"):
+        with pytest.raises(world.FilmError):
+            world.cue_time(beats, bad)
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R016")
+def test_the_page_audit_refuses_a_planted_leak() -> None:
+    """R016: a page that names the build host is refused, with its place."""
+    audit = _load_module("page_audit")
+    clean = {"title": "Demo", "tagline": "a demo engine"}
+    assert audit.findings(clean, [{"text": "start with one install"}]) == []
+    planted = (
+        "planted /var/tmp/lanes/demo/tmp/render-venv/lib/x/site-packages "
+        "and ~dev/checkouts/demo and 10.1.2.3 and oc-validate"
+    )
+    joined = "\n".join(audit.findings(clean, [{"text": "fine"}, {"text": planted}]))
+    for part in ("rendered frame 1", "local-absolute-path", "home-dir",
+                 "private-address", "internal-tool"):
+        assert part in joined
+    assert "manifest title: home-dir" in "\n".join(
+        audit.findings({"title": "~dev/checkouts/demo"}, [])
+    )
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R034")
+def test_markdown_and_error_text_refuses_the_page() -> None:
+    """R034: markup and failure messages never reach a viewer."""
+    audit = _load_module("page_audit")
+    text = "The `demo` **provides** x\nTraceback (most recent call last)\nKeyError: x"
+    joined = "\n".join(audit.text_findings({"rendered frame 0": text}))
+    for rule in ("inline-code", "emphasis", "traceback", "exception"):
+        assert rule in joined
+    assert audit.text_findings({"rendered frame 0": "The demo provides x."}) == []
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R048")
+def test_the_page_audit_refuses_text_that_spills_or_collides() -> None:
+    """R048: a string outside its frame or upon another one is refused by name."""
+    audit = _load_module("page_audit")
+    spill = {"kind": "container", "desc": "div#title", "text": "A long title", "spill": 12.5}
+    overlap = {"kind": "overlap", "desc": "text", "text": "One / Two", "spill": 1}
+    first, second = audit.overflow_findings([{"overflow": [spill, overlap]}])
+    assert "TEXT_OVERFLOW" in first and "A long title" in first and "12.5" in first
+    assert "sit on each other" in second
+    assert audit.overflow_findings([{"overflow": []}]) == []

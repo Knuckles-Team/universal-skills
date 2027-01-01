@@ -1,0 +1,52 @@
+{
+  "title": "Underroot",
+  "format": "flagship",
+  "logo": "logo.svg",
+  "lead": 1.0,
+  "scenes": ["cold", "memory", "own"],
+  "case": {
+    "person": "Ida",
+    "customer": "Tom",
+    "look": {"skin": "#c98a5e", "hair": "bun", "hairColor": "#3a2320", "top": "#e39a2d", "apron": "#2f7d5b", "legs": "#2f4d50"},
+    "systems": [],
+    "letters": [],
+    "shopAt": 3400,
+    "family": {
+      "name": "Falk",
+      "asks": {"name": "Pia", "skin": "#c98a5e", "hair": "long", "hairColor": "#2b1c18", "top": "#b0563f", "legs": "#41506f"},
+      "helps": {"name": "Sami", "skin": "#eab793", "hair": "curly", "hairColor": "#8a4a22", "top": "#3f7f9f", "legs": "#36526b"}
+    },
+    "papers": [
+      {"piece": ["Heater", "No. 2208"], "icon": "flame", "color": "berry", "fact": "No. 2208"},
+      {"piece": ["Warranty", "until April"], "icon": "shield", "color": "leaf", "fact": "No. 2208"},
+      {"piece": ["Bill, heater,", "June"], "icon": "coin", "color": "sky", "fact": "June"}
+    ],
+    "words": {"boiler": "heater", "guarantee": "warranty"},
+    "question": "Who pays?",
+    "answer": ["The maker."],
+    "ruleName": "Rule",
+    "rule": "Warranty: maker pays",
+    "band": ["June", "April", "Saturday"],
+    "others": [["calendar", -880, 790, "violet"], ["sprout", -330, 790, "leaf"], ["person", 300, 800, "mango"], ["letter", 880, 800, "sky"], ["tray", -890, 1180, "lagoon"], ["book", 890, 1150, "berry"]],
+    "oldPage": ["New roof", "2019"],
+    "memoryName": "Underroot",
+    "net": {
+      "law": [-22, 1262],
+      "nodes": [
+        {"id": "boiler", "x": -640, "y": 950, "icon": "flame", "label": "Heater", "color": "berry", "from": "flame"},
+        {"id": "cover", "x": 0, "y": 950, "icon": "shield", "label": "Warranty", "color": "leaf", "from": "book"},
+        {"id": "bill", "x": 640, "y": 950, "icon": "coin", "label": "Bill, heater, June", "color": "sky", "from": "letter"},
+        {"id": "fault", "x": -640, "y": 1420, "icon": "calendar", "label": "Fault, Saturday", "color": "violet", "from": "flame"},
+        {"id": "pays", "x": -40, "y": 1420, "icon": "tick", "label": "The maker pays", "color": "#b86e00", "rule": true},
+        {"id": "done", "x": -350, "y": 1230, "icon": "sprout", "label": "Repaired", "color": "leaf", "from": "person"}
+      ],
+      "links": [
+        {"a": "boiler", "b": "fault", "label": "", "sag": 0},
+        {"a": "cover", "b": "boiler", "label": "same heater", "sag": 20},
+        {"a": "cover", "b": "pays", "label": "", "rule": true, "sag": 0},
+        {"a": "fault", "b": "pays", "label": "", "rule": true, "sag": 46},
+        {"a": "fault", "b": "done", "label": "", "sag": 30}
+      ]
+    }
+  }
+}
