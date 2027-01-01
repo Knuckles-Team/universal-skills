@@ -30,5 +30,6 @@
 - [ ] T069 [US1] US-EXPLAINER-VIDEO-R060 Bind the master to a passing record, and bind `test_the_master_is_rendered_only_from_the_film_that_passed`.
 - [ ] T070 [US1] US-EXPLAINER-VIDEO-R061 Give each format its length and a walkthrough its chapters, and bind `test_each_format_has_its_length_and_a_walkthrough_has_chapters`, `test_no_sentence_is_hurried`, `test_the_contents_card_names_every_chapter_and_the_next_one`.
 - [ ] T073 [US1] US-EXPLAINER-VIDEO-R064 Write connector films from case files with one command, and bind `test_a_connector_film_needs_its_sources_loaded`, `test_the_series_stops_at_the_first_failed_step_and_keeps_its_price`, `test_a_connector_case_plays_from_question_to_answer`.
+- [ ] T075 [US1] US-EXPLAINER-VIDEO-R066 Fill a connector case from a short story, and bind `test_a_short_story_becomes_a_whole_case`.
 - [ ] T074 [US1] US-EXPLAINER-VIDEO-R065 Pack a passed film for its release, and bind `test_a_release_has_a_safe_tag_a_text_version_and_a_small_file`, `test_a_passed_film_is_packed_with_its_digests`.
 - [ ] T071 [US1] US-EXPLAINER-VIDEO-R062 Teach the recipe with a whole example and retire the sheets, and bind `test_the_skill_teaches_the_recipe_by_its_gates_and_example`.

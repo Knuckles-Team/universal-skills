@@ -74,6 +74,7 @@ Each prints its options with `--help` and exits non-zero with the reason.
 - `film_series.py` is the short way. `board` voices a project and paints its storyboard;
   `build` runs every step after that, for a film of any format. `write` and `run` make
   connector films from small case files, and refuse one whose sources have not loaded.
+  `fill` turns a list of short stories into those case files.
 - `film_release.py` packs a passed film for its release: two sizes, captions, posters,
   the text version and a record with the digest of each file.
 - `render_video.py` audits and renders a topic film; `page_audit.py` holds its rules.

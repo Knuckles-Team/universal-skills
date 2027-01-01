@@ -7,12 +7,15 @@ import { livingRoom } from './home.js';
 import { person, agent } from './people.js';
 import { symbol, handset, envelope, page, toolbox, handLamp, wrench } from './things.js';
 
-const KIND = {
+export const KIND = {
   book: { wall: '#ead7ae', roof: 'gable', roofColor: '#a8483b', trim: '#5b3524', room: '#3d5a66', h: 660, roofH: 360 },
   crate: { wall: '#c98a5a', roof: 'barn', roofColor: '#3f6d62', trim: '#3e2a20', room: '#5f5240', h: 620, roofH: 330 },
   letter: { wall: '#dfe3d2', roof: 'round', roofColor: '#2f6f93', trim: '#33444a', room: '#51506f', h: 640, roofH: 300 },
   headphones: { wall: '#ead7ae', roof: 'gable', roofColor: '#a8483b', trim: '#5b3524', room: '#3d5a66', h: 660, roofH: 360 },
   play: { wall: '#d9d2ea', roof: 'round', roofColor: '#5a4f9a', trim: '#3a3157', room: '#4b4a72', h: 640, roofH: 300 },
+  mint: { wall: '#bcd8c6', roof: 'gable', roofColor: '#2f5f5c', trim: '#274844', room: '#3c6257', h: 650, roofH: 350, back: 'crate' },
+  rose: { wall: '#e6bfae', roof: 'barn', roofColor: '#74465e', trim: '#4b2c3c', room: '#6a4a5c', h: 620, roofH: 330, back: 'letter' },
+  stone: { wall: '#c3c6c4', roof: 'round', roofColor: '#4d5b68', trim: '#2f3a42', room: '#44525c', h: 650, roofH: 300 },
 };
 export const PLACES = { shop: -3300, tree: 0, post: 930, first: 1860, step: 930, home: 5650 };
 
@@ -40,7 +43,7 @@ export function village(S, film) {
   V.shop = house({ w: 1460, h: 760, wall: '#efdcae', roof: 'hip', roofColor: '#a94e3b', trim: '#4f3324', shop: true, sign: 'Seeds', icon: 'sprout', room: shopRoom, seed: 3, roofH: 330, cellar: film.case.family ? 120 : 0 });
   V.shop.spot = S.add(V.shop, film.case.shopAt ?? PLACES.shop, 0, 1, [-860, -1320, 860, 80]);
   V.tree = tree(); if (!film.case.family) S.add(V.tree, PLACES.tree, 0, 1, [-1700, -2700, 1700, 220]);
-  V.houses = film.case.systems.map((s, i) => { const k = KIND[s.kind] || KIND.book; const n = house({ w: 800, h: k.h, wall: k.wall, roof: k.roof, roofColor: k.roofColor, trim: k.trim, roofH: k.roofH, sign: s.name, icon: s.kind, seed: 20 + i, room: connectorRoom({ icon: s.kind, wall: k.room, seed: 5 + i * 3, fact: s.fact, factIcon: s.factIcon, factSize: s.factSize, color: P[s.color] || P.lagoon }) }); n.x = PLACES.first + i * PLACES.step; S.add(n, n.x, 0, 1, [-500, -1240, 500, 80]); return n; });
+  V.houses = film.case.systems.map((s, i) => { const k = KIND[s.house] || KIND[s.kind] || KIND.book; const n = house({ w: 800, h: k.h, wall: k.wall, roof: k.roof, roofColor: k.roofColor, trim: k.trim, roofH: k.roofH, sign: s.name, icon: s.kind, seed: 20 + i, room: connectorRoom({ icon: s.kind, open: s.open, back: k.back || s.house, wall: k.room, seed: 5 + i * 3, fact: s.fact, factIcon: s.factIcon, factSize: s.factSize, color: P[s.color] || P.lagoon }) }); n.x = PLACES.first + i * PLACES.step; S.add(n, n.x, 0, 1, [-500, -1240, 500, 80]); return n; });
   V.home = house({ w: 900, h: 660, wall: '#d9c7d4', roof: 'gable', roofColor: '#5b5f8d', trim: '#3c3350', sign: film.case.customer, icon: 'person', room: homeRoom, seed: 41, roofH: 380 }); S.add(V.home, PLACES.home, 0, 1, [-560, -1300, 560, 80]);
   V.post = waitingPost(); if (!film.case.family) S.add(V.post, PLACES.post, 0, 1, [-320, -780, 320, 60]);
   V.person = person(film.case.look); V.shop.inner.people.append(at(V.person, ...V.shop.inner.spots.keeper));
@@ -57,7 +60,7 @@ export function village(S, film) {
   (film.case.letters || []).slice(0, 2).forEach((name, i) => { V.agent.give(i ? 'right' : 'left', 'letter', named(name), 0.72, 0, i ? 80 : -80, -14); }); V.agentSpot = S.add(V.agent, 0, 0);
   if (film.case.family) {
     // A family's house stands where the tree stands in the other films; the roots below it are the memory.
-    const look = film.case.family; V.family = house({ w: 1460, h: 760, wall: '#dcd6c0', roof: 'gable', roofColor: '#51708a', trim: '#4a382c', sign: look.name, icon: 'person', room: film.case.furniture ? (w, h) => livingRoom(w, h, film.case.furniture, P[film.case.item.color]) : familyRoom, seed: 9, roofH: 400, inside: true, cellar: 120 }); S.add(V.family, 0, 0, 1, [-860, -1380, 860, 80]);
+    const look = film.case.family; V.family = house({ w: 1460, h: 760, wall: '#dcd6c0', roof: 'gable', roofColor: '#51708a', trim: '#4a382c', sign: look.name, icon: 'person', room: film.case.furniture ? (w, h) => livingRoom(w, h, film.case.furniture, P[film.case.item.color], film.case.room) : familyRoom, seed: 9, roofH: 400, inside: true, cellar: 120 }); S.add(V.family, 0, 0, 1, [-860, -1380, 860, 80]);
     const figure = (who) => person(who); const inside = V.family.inner.people; const asker = figure(look.asks); const helper = figure(look.helps || look.asks); const wrapNode = path('M-34 -350C-92 -338 -122 -262 -112 -176C-84 -160 -52 -166 -30 -180L0 -286L30 -180C52 -166 84 -160 112 -176C122 -262 92 -338 34 -350Q0 -322 -34 -350Z', lit('#c65f6a', 0.25, 0.25), { stroke: dark('#c65f6a', 0.3), 'stroke-width': 3 }); const hem = line('M-104 -196C-80 -182 -56 -186 -38 -198M104 -196C80 -182 56 -186 38 -198', '#f3d9b0', 7); const blanket = g(wrapNode, hem);
     asker.cover(blanket); show(blanket, false); inside.append(asker, helper); helper.give('right', 'tools', toolbox()); helper.give('left', 'wrench', wrench()); show(helper, false); V.helper = helper; V.box = toolbox(); set(V.box, { 'data-rest': 1 }); show(V.box, false); inside.append(V.box); V.blanket = (k) => { show(blanket, k > 0.01); set(blanket, { transform: `translate(0 ${60 * (1 - k)})`, opacity: Math.min(1, k * 4) }); };
     V.asker = (x, pose) => { move(asker, x, -24); asker.pose(pose); }; V.askAt = [0, -440]; V.below = { asker: figure(look.asks), helper: figure(look.helps || look.asks) }; Object.values(V.below).forEach((n) => { n.give('right', 'lamp', handLamp()); show(n, false); });

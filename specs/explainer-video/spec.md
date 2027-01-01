@@ -74,7 +74,7 @@ understands and can retell.
 - **FR-007**: The production path runs offline end to end. Rows: `US-EXPLAINER-VIDEO-R010`.
 - **FR-008**: The audit of a topic film refuses leaks, markup, failure text, weak contrast and colliding text. Rows: `US-EXPLAINER-VIDEO-R016`, `US-EXPLAINER-VIDEO-R034`, `US-EXPLAINER-VIDEO-R040`, `US-EXPLAINER-VIDEO-R048`.
 - **FR-009**: A project is explained by one case in a drawn world whose events hang on words. Rows: `US-EXPLAINER-VIDEO-R055`.
-- **FR-010**: A film is written from a checked brief in one of three formats. Rows: `US-EXPLAINER-VIDEO-R056`, `US-EXPLAINER-VIDEO-R061`, `US-EXPLAINER-VIDEO-R064`.
+- **FR-010**: A film is written from a checked brief in one of three formats. Rows: `US-EXPLAINER-VIDEO-R056`, `US-EXPLAINER-VIDEO-R061`, `US-EXPLAINER-VIDEO-R064`, `US-EXPLAINER-VIDEO-R066`.
 - **FR-011**: The painted film passes measured gates before its master is rendered. Rows: `US-EXPLAINER-VIDEO-R057`, `US-EXPLAINER-VIDEO-R058`, `US-EXPLAINER-VIDEO-R060`, `US-EXPLAINER-VIDEO-R063`.
 - **FR-012**: Strangers judge the finished film. Rows: `US-EXPLAINER-VIDEO-R059`.
 - **FR-014**: A passed film is packed for its release, with a text version. Rows: `US-EXPLAINER-VIDEO-R065`.

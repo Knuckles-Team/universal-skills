@@ -1,0 +1,6 @@
+{
+ "places": {
+  "audiobookshelf-mcp": {"name": "Audiobookshelf", "kind": "headphones", "key": "AUDIOBOOKSHELF_TOKEN", "forms": {"media-library-link": ["book"]}},
+  "jellyfin-mcp": {"name": "Jellyfin", "kind": "play", "key": "JELLYFIN_API_KEY", "forms": {"media-library-link": ["book", "movie"]}}
+ }
+}

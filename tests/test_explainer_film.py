@@ -551,10 +551,11 @@ def connector_repos(folder: Path) -> dict[str, Path]:
         # The last line would fail if the file were ever run.
         (repo / "pkg" / "connector_sources.py").write_text(
             "SOURCES = (source_meta(\n    source_id=\"items\",\n    edges=[{\n"
-            f"        \"contract\": \"{case['contract']}\",\n    }}],\n),)\n"
+            f"        \"contract\": \"{case['contract']}\",\n        \"role\": \"peer\",\n"
+            "    }, *_more_edges()],\n),)\n"
             "raise RuntimeError\n", encoding="utf-8")
         (repo / "specs" / "content" / "spec.md").write_text(
-            f"## Cross-connector use cases\n\n### {case['question']} Which books are in both?\n",
+            f"## Cross-connector use cases\n\n### {case['question']} Which books does Jellyfin hold?\n",
             encoding="utf-8")
     return roots
 
@@ -609,6 +610,8 @@ def test_a_connector_film_needs_its_sources_loaded(tmp_path: Path) -> None:
     assert "NOT_DRAWN" in drawn and "headphones" in drawn
     assert "NOT_DRAWN" in refusal({"furniture": ["boiler"]})  # a thing without a part in the story
     assert "NOT_DRAWN" in refusal({"ending": "waves"})
+    assert "NOT_DRAWN" in refusal({"room": "cellar"})
+    assert "CASE_INCOMPLETE" in refusal({"keys": {"audiobookshelf-mcp": "AUDIOBOOKSHELF_TOKEN"}})
     assert "armchair, table" in refusal({"ending": "listen"})
     assert {"violet", "mango"} <= set(film_series.drawings()["color"])
     assert {"long", "crop"} <= set(film_series.drawings()["hair"])
@@ -620,6 +623,52 @@ def test_a_connector_film_needs_its_sources_loaded(tmp_path: Path) -> None:
     other.write_text('{"rows": [["jellyfin-mcp/library", "loads"]]}', encoding="utf-8")
     assert "LOADS_UNREADABLE" in refusal(loads=other)
     assert not (tmp_path / "refused").exists()
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R066")
+def test_a_short_story_becomes_a_whole_case(tmp_path: Path) -> None:
+    """R066: a story is filled from the repositories; a pair that cannot meet gets no case."""
+    roots, shown = connector_repos(tmp_path), EXAMPLE / "connector"
+    file, = film_series.fill_all(shown / "stories.json", shown / "places.json", roots, tmp_path / "cases")
+    out = tmp_path / "out"
+    case = film_series.write(file, roots, tmp_path, out, draft=True)
+    assert film_brief.findings(out, roots) == []
+    assert case["with"] == "jellyfin-mcp" and set(case["keys"]) == set(roots)
+    assert " ".join(case["bubble"]) == case["asks"] and len(case["bubble"]) == 2
+    assert case["systems"][0]["house"] != case["systems"][1]["house"]
+
+    story = json.loads((shown / "stories.json").read_text(encoding="utf-8"))["stories"][0]
+    places = json.loads((shown / "places.json").read_text(encoding="utf-8"))["places"]
+
+    def refusal(rows: list[dict], known: dict = places) -> str:
+        for name, data in (("stories", rows), ("places", known)):
+            (tmp_path / f"{name}.json").write_text(json.dumps({name: data}), encoding="utf-8")
+        with pytest.raises(film_series.SeriesError) as caught:
+            film_series.fill_all(tmp_path / "stories.json", tmp_path / "places.json", roots, tmp_path / "no")
+        return str(caught.value)
+
+    def partner(**change: object) -> dict:
+        return places | {"jellyfin-mcp": places["jellyfin-mcp"] | change}
+
+    assert "ALIKE: title" in refusal([story, story])
+    assert "STORY_INCOMPLETE: answer" in refusal([story | {"answer": ""}])
+    assert "CUE_UNBOUND" in refusal([story | {"acts": "sings"}])
+    # one contract, but a game never has the key of a book
+    assert "NO_PARTNER" in refusal([story], partner(forms={"media-library-link": ["game"]}))
+    assert "NO_PARTNER" in refusal([story], partner(key=None))  # the film shows the partner's key
+    assert "NO_QUESTION" in refusal([story], partner(name="Another Shelf"))
+    # a place that anybody may read gets no key, neither in the words nor in the picture
+    free = film_series.fill(story, places | {"audiobookshelf-mcp": places["audiobookshelf-mcp"] | {"key": None}}, roots)
+    film_series.check_case(free)
+    assert "Jellyfin opens only with its own key." in json.dumps(film_series.script_of(free))
+    assert [s["open"] for s in film_series.film_of(free)["case"]["systems"]] == [True, False]
+    assert film_series.room_for("The order desk!", 84) > film_series.room_for("It is still it!", 84)
+    for repo in roots.values():  # two references have no anchor between them
+        source = repo / "pkg" / "connector_sources.py"
+        source.write_text(source.read_text(encoding="utf-8").replace("peer", "reference"), encoding="utf-8")
+    assert "NO_PARTNER" in refusal([story])
+    assert not (tmp_path / "no").exists()
+    assert len({json.dumps(film_series.look_of(n)) for n in range(60)}) == 60
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R064")
@@ -657,12 +706,18 @@ def test_the_series_stops_at_the_first_failed_step_and_keeps_its_price(tmp_path:
     assert calls == ["narrate.py", "narrate.py", "world_film.py"]
 
 
+ONE_SIGN = {"ending": "cheer", "room": "moss", "furniture": ["desk", "rack", "clock", "board"],
+            "item": {"name": "Old Oak", "mark": "oak.example", "icon": "computer", "color": "sky", "signs": 1}}
+
+
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R064")
-def test_a_connector_case_plays_from_question_to_answer(tmp_path: Path) -> None:
+@pytest.mark.parametrize("change", [{}, ONE_SIGN], ids=["two-signs", "one-sign"])
+def test_a_connector_case_plays_from_question_to_answer(change: dict, tmp_path: Path) -> None:
     """R064: the shipped case shows question, both systems, the shared item and the answer."""
     sync = pytest.importorskip("playwright.sync_api")
-    out = tmp_path / "out"
-    case = film_series.write(CASE, connector_repos(tmp_path), tmp_path, out, draft=True)
+    out, file = tmp_path / "out", tmp_path / "case.json"
+    file.write_text(json.dumps(json.loads(CASE.read_text(encoding="utf-8")) | change), encoding="utf-8")
+    case = film_series.write(file, connector_repos(tmp_path), tmp_path, out, draft=True)
     Image.new("RGB", (64, 64), "green").save(out / "logo.png")
     (out / "font.woff2").write_bytes(b"")
     script = json.loads((out / "script.json").read_text(encoding="utf-8"))
@@ -671,7 +726,7 @@ def test_a_connector_case_plays_from_question_to_answer(tmp_path: Path) -> None:
     lead = world_film.assemble(out)["lead"]
     at = {s["id"]: s for s in beats["sentences"]}
     wanted = {"ask": case["bubble"], "where": ["?"], "visit": [s["name"] for s in case["systems"]],
-              "same": [case["item"]["name"], case["item"]["mark"]], "answer": case["reply"]}
+              "same": [case["item"]["mark"]], "answer": case["reply"]}
     try:
         samples = gates._probe_part(
             str(out), [at[k]["end"] + lead for k in wanted] + [at["join"]["end"] + lead])
@@ -680,7 +735,8 @@ def test_a_connector_case_plays_from_question_to_answer(tmp_path: Path) -> None:
             pytest.skip("no Chromium on this host")
         raise
     both = [x["text"] for x in samples.pop()["texts"]]  # the pages meet, and neither loses its words
-    assert [both.count(case["item"][k]) for k in ("name", "mark")] == [2, 2], both
+    # a name is on both pages only where the key really rests on it
+    assert [both.count(case["item"][k]) for k in ("name", "mark")] == [0 if change else 2, 2], both
     for (name, words), sample in zip(wanted.items(), samples, strict=True):
         seen = {x["text"] for x in sample["texts"]}
         assert set(words) <= seen, (name, seen)

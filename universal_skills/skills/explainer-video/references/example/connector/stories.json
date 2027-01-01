@@ -1,0 +1,17 @@
+{
+ "stories": [
+  {
+   "connector": "audiobookshelf-mcp",
+   "title": "A present for Theo",
+   "person": "Paula", "hair": "bun",
+   "home": "Paula sees a book that her brother would love.", "found": "book",
+   "asks": "Do we have it on a shelf already?",
+   "item": {"name": "The Tin Garden", "mark": "2006", "icon": "book"}, "thing": "book", "wish": "For Theo",
+   "facts": ["To hear", "To read"], "icons": ["headphones", "book"],
+   "answer": "Yes: there is one to hear, and one to read.", "reply": "Yes, twice!",
+   "after": "Paula calls Theo, and asks which one he wants.", "acts": "calls", "ending": "call",
+   "furniture": ["bookcase", "shelf", "sideboard", "plant", "clock"],
+   "know": ["have", "already", "shelf"], "told": ["yes", "twice", "both"]
+  }
+ ]
+}

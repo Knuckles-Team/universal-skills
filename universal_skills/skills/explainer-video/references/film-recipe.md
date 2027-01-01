@@ -166,24 +166,29 @@ A connector film needs no drawing by hand.
 
 1. **Find the pair.** Two connectors fit when both declare the same key contract:
    `git grep -h '"contract"' -- '*connector_sources.py'` in each repository shows them. Take
-   a question from the first one (`### CQ-1 ...` in `specs/*/spec.md`) that the second one helps
-   to answer.
+   a question from one of them (`### CQ-1 ...` in `specs/*/spec.md`) that the other one helps
+   to answer. The same contract is not enough: run both records through its key function and
+   compare. A book never meets a game, and a machine named by its hardware address never
+   meets one named by its host name. No pair, no film.
 2. **Find the trouble.** Turn that question into one that somebody asks at home or at work.
    Read how the two records become one (the contract, and the test of the link): `same` may
    name only those signs. The film shows a title and one more sign, such as a year.
-3. **Check the keys.** The film says that each door has its own key. Take only places whose
-   read really needs one; a place that anybody on the network may read does not fit.
+3. **Check the keys.** The film says that each door has its own key. Name in `keys` only the
+   places whose read really needs one. The partner must have one, since the film shows its
+   key turning; if the first place is open, the film says so for the partner alone.
 4. **Write the case.** Copy `references/example/connector/case.json` and change it:
 
 | Field | Holds |
 |---|---|
 | `connector`, `with` | the two repositories |
-| `question` | the number of a cross-connector question in `specs/*/spec.md` of the first one |
+| `question` | the number of a cross-connector question, and its spec folder if two specs use the number: `CQ-2 connector-content`; `questionFrom` names the repository when it is the partner |
+| `sources` | optional: which source a system reads when more than one carries the key |
 | `contract` | the key contract that a source of both declares in `connector_sources.py` |
 | `keys` | the setting in each README that holds the system's own key |
-| `person`, `item`, `wish` | made-up people and things, never the name of a real book, film or firm; `wish` is a tag of one or two words; `becomes` is the symbol that the answer puts on the thing (`book` becomes `headphones`); `mark` is the second sign of sameness, such as a year |
-| `furniture` | what stands in the room: only what belongs to the story, since everything else draws the eye. With nothing to tell, `["picture", "shelf", "sideboard", "plant"]` |
-| `ending` | the last picture at home shows what changed: `take` (the person takes the thing along) or `listen` (armchair, headphones, the book closed on the table; needs `armchair` and `table`) |
+| `person`, `item`, `wish` | made-up people and things, never the name of a real book, film or firm; `wish` is a tag of one or two words; `becomes` is the symbol that the answer puts on the thing (`book` becomes `headphones`); `mark` is the second sign of sameness, such as a year. When the key is one sign only, such as a number or an address, set `signs` to 1: both pages then show the mark alone |
+| `furniture` | what stands in the room: only what belongs to the story, since everything else draws the eye. With nothing to tell, `["picture", "shelf", "sideboard", "plant"]`. A room that is too bare fails the gates: put one large piece at the left wall (`bookcase`, `coats`, `bike`, `boxes`, or the `armchair` with its `lamp`), a `shelf`, and two or three more on the right |
+| `ending` | the last picture at home shows what changed: `take` (the person takes the thing along), `sit` (the thing on the lap, needs `armchair`), `cheer`, `call` (a phone call), or `listen` (headphones, the book closed on the table; needs `armchair` and `table`) |
+| `room`, `house` | optional colours of the home, and for each system the kind of house |
 | `systems` | first the connector, then its partner: the plain name, a drawn `kind`, the short `fact` that each place knows, and its `factIcon`, which marks its page: where the places know different things, the two marks differ, or nobody sees why the answer is yes; no logo |
 | `asks`, `bubble`, `reply`, `say` | the words; `where` and `after` are story only and claim nothing: in `where` the signs of both places appear, in `after` the ending plays |
 | `cues` | the word of `home`, `same`, `join` and `after` at which the picture acts |
@@ -217,6 +222,23 @@ cost with `note`.
 
 Defaults of a connector film: 60 to 75 seconds, and one file on the web, 720p at about
 6 MB, so that about 120 of them fit on one site. The full size stays in the release only.
+
+### Many films from short stories
+
+For a list of connectors write only the stories, in one file (`references/example/connector/stories.json`),
+and once the places (`places.json` beside it): plain name, sign, own key, and the form of key that
+its records make for each contract.
+
+```bash
+python scripts/film_series.py fill --stories stories.json --places places.json --out cases --root one-mcp=../one --root two-mcp=../two
+```
+
+`fill` finds a partner that can really meet, the declared question, the sentence for the sign
+of sameness, colours, room, houses and the questions for a stranger. By hand stay the trouble,
+the question, the thing with its mark, the answer and the ending. Give every story another
+trouble, room, person and ending; a title, a person or a thing used twice is refused. The
+answer may say only what the two records hold. Then `write --draft` and `board` each case,
+and show the storyboards before anything is rendered.
 
 ## Publishing
 

@@ -49,8 +49,8 @@ export function house(o) {
   const stack = chimney ? at(g(rect(0, -150, 74, 190, lit('#9c6a55')), rect(-10, -166, 94, 26, lit('#7f5444'), 5), ...[0, 1, 2, 3].map((i) => line(`M6 ${-120 + i * 34}l62 0`, '#6f4637', 4, { opacity: 0.6 }))), w * 0.2, -h - roofH * 0.52) : null;
   const inner = room ? room(w - 40, h - 16) : null;
   const shell = g(rect(-w / 2, -h, w, h, dark(wall, 0.55)), inner && at(inner, 0, -8));
-  const board = Math.max(156, (sign.length * 52 * 0.5 + (icon ? 150 : 60)) / 2); // a long name gets a wider board
-  const plate = sign ? at(g(at(g(line('M-70 -52L-70 -18M70 -52L70 -18', '#1c2b2b', 6), rect(-board + 6, -20, board * 2 - 12, 104, '#04181c', 20, { opacity: 0.25 }), rect(-board, -28, board * 2, 104, lit(dark(roofColor, 0.45), 0.2, 0.3), 20), rect(8 - board, -20, board * 2 - 16, 88, 'none', 15, { stroke: P.mangoLight, 'stroke-width': 3, opacity: 0.8 }), icon && at(symbol(icon, P.cream), 58 - board, 24, 0.66), text(sign, icon ? 28 + (board - 156) * 0.18 : 0, 42, 52, P.cream, { 'text-anchor': 'middle' })), 0, 52)), 0, -h - 48) : null;
+  const board = Math.max(156, (sign.length * 52 * (sign.length > 8 ? 0.56 : 0.5) + (icon ? 150 : 60)) / 2); // a long name gets a wider board
+  const plate = sign ? at(g(at(g(line('M-70 -52L-70 -18M70 -52L70 -18', '#1c2b2b', 6), rect(-board + 6, -20, board * 2 - 12, 104, '#04181c', 20, { opacity: 0.25 }), rect(-board, -28, board * 2, 104, lit(dark(roofColor, 0.45), 0.2, 0.3), 20), rect(8 - board, -20, board * 2 - 16, 88, 'none', 15, { stroke: P.mangoLight, 'stroke-width': 3, opacity: 0.8 }), icon && at(symbol(icon, P.cream), 58 - board, 24, 0.66), text(sign, !icon ? 0 : sign.length > 6 ? 42 : 28 + (board - 156) * 0.18, 42, 52, P.cream, { 'text-anchor': 'middle' })), 0, 52)), 0, -h - 48) : null;
   const edge = g(rect(-w / 2 - 14, -h, 18, h, lit(trim)), rect(w / 2 - 4, -h, 18, h, lit(dark(trim, 0.2))));
   // a stone base, where roots grow out below a house
   const base = cellar ? g(rect(-w / 2 + 14, -10, w - 28, cellar + 10, lit('#857d70', 0.15, 0.35), 10), ...Array.from({ length: Math.floor(w / 90) * 2 }, (_, i) => rect(-w / 2 + 26 + (i >> 1) * 88 + (i % 2) * 34, 8 + (i % 2) * (cellar / 2), 78, cellar / 2 - 8, i % 3 ? '#948b7c' : '#7a7266', 8)).filter((n) => Number(n.getAttribute('x')) + 78 < w / 2 - 20)) : null;
@@ -102,7 +102,7 @@ export function connectorRoom(o) {
     const sheet = at(page({ w: 190, h: 236, title: '', fact: o.fact, icon: o.factIcon || icon, color: o.color || P.lagoon, seed, size: o.factSize || 36 }), 0, 0);
     const ready = circle(104, -1, 9, P.leafLight); const slot = g(rect(-122, -12, 244, 22, '#0b1c1e', 8), circle(104, -1, 9, '#3d1a1e'), ready); const safe = keycase(); const bell = g(ellipse(0, 0, 30, 6, '#3b2a20'), path('M-26 -2C-26 -36 26 -36 26 -2Z', lit(P.mango, 0.5, 0.3)), circle(0, -32, 6, P.mangoLight));
     const sheetWrap = g(sheet); set(sheetWrap, { 'clip-path': clip(rect(-140, -700, 560, 700, '#000')) });
-    const node = g(roomShell(w, h, { wall, seed }), ...(BACK[icon] || BACK.book)(w, h, chance), rect(kx - 14, ky - 14, 268, 172, dark(wall, 0.35), 20, { opacity: 0.55 }), at(safe, kx, ky), at(lamp(70, o.lamp || P.mango), -20, -h), at(pot(seed + 2, '#c4693f', 'tall'), w / 2 - 64, -26, 0.95),
+    const node = g(roomShell(w, h, { wall, seed }), ...(BACK[o.back] || BACK[icon] || BACK.book)(w, h, chance), ...(o.open ? [] : [rect(kx - 14, ky - 14, 268, 172, dark(wall, 0.35), 20, { opacity: 0.55 }), at(safe, kx, ky)]), at(lamp(70, o.lamp || P.mango), -20, -h), at(pot(seed + 2, '#c4693f', 'tall'), w / 2 - 64, -26, 0.95),
       at(sheetWrap, cx + counterW * 0.55, -204), at(counter(counterW, 176, o.wood || P.wood), cx, -12), at(slot, cx + counterW * 0.55 + 0, -208), at(bell, cx + counterW - 44, -212));
     set(sheet, { 'data-rest': 1 });
     /** the key turns in its case and the hatch opens: the key itself never leaves */
@@ -110,7 +110,7 @@ export function connectorRoom(o) {
     /** the page rises out of the hatch, 0..1; taken hides it */
     node.hand = (k, taken = false) => { move(sheet, -95, lerp(10, -232, k)); show(sheet, k > 0.01 && !taken); };
     node.spot = [cx + counterW * 0.55, -204 - 120]; node.keySpot = [kx + 118, ky + 70]; node.sheet = sheet;
-    node.lights = g(at(lampLight(70, 560), -20, -h), glow(kx + 118, ky + 70, 170, P.mangoLight, 0.55)); node.hand(0);
+    node.lights = g(at(lampLight(70, 560), -20, -h), o.open ? null : glow(kx + 118, ky + 70, 170, P.mangoLight, 0.55)); node.hand(0);
     return node;
   };
 }
