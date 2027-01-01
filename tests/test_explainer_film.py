@@ -729,7 +729,8 @@ def test_a_connector_case_plays_from_question_to_answer(change: dict, tmp_path: 
               "same": [case["item"]["mark"]], "answer": case["reply"]}
     try:
         samples = gates._probe_part(
-            str(out), [at[k]["end"] + lead for k in wanted] + [at["join"]["end"] + lead])
+            str(out), [at[k]["end"] + lead for k in wanted]
+            + [at[k]["start"] + lead + 0.1 for k in ("ask", "answer")] + [at["join"]["end"] + lead])
     except sync.Error as exc:
         if "Executable doesn't exist" in str(exc):
             pytest.skip("no Chromium on this host")
@@ -737,6 +738,8 @@ def test_a_connector_case_plays_from_question_to_answer(change: dict, tmp_path: 
     both = [x["text"] for x in samples.pop()["texts"]]  # the pages meet, and neither loses its words
     # a name is on both pages only where the key really rests on it
     assert [both.count(case["item"][k]) for k in ("name", "mark")] == [0 if change else 2, 2], both
+    solved, open_ = ({x["text"] for x in samples.pop()["texts"]} for _ in range(2))
+    assert case["wish"] in open_ and case["wish"] not in solved  # no trouble is left in the answer
     for (name, words), sample in zip(wanted.items(), samples, strict=True):
         seen = {x["text"] for x in sample["texts"]}
         assert set(words) <= seen, (name, seen)
