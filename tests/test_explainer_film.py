@@ -745,6 +745,37 @@ def test_a_connector_case_plays_from_question_to_answer(change: dict, tmp_path: 
         assert set(words) <= seen, (name, seen)
 
 
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R064")
+@pytest.mark.parametrize("change, rest", [  # rest: seconds more before the close
+    ({"ending": "take"}, 0.0),
+    ({"ending": "sit", "furniture": ["armchair", "lamp", "shelf", "picture"]}, 4.5)], ids=["take", "sit"])
+def test_the_person_keeps_moving_until_the_film_ends(change: dict, rest: float, tmp_path: Path) -> None:
+    """R064: also with a long last sentence nobody holds one pose through the answer and the close."""
+    sync = pytest.importorskip("playwright.sync_api")
+    out, file = tmp_path / "out", tmp_path / "case.json"
+    file.write_text(json.dumps(json.loads(CASE.read_text(encoding="utf-8")) | change), encoding="utf-8")
+    film_series.write(file, connector_repos(tmp_path), tmp_path, out, draft=True)
+    Image.new("RGB", (64, 64), "green").save(out / "logo.png")
+    (out / "font.woff2").write_bytes(b"")
+    beats = beats_of(json.loads((out / "script.json").read_text(encoding="utf-8"))["sentences"])
+    at = {s["id"]: s for s in beats["sentences"]}
+    late = at["answer"]["end"] + 7.5 - at["after"]["words"][-1]["start"]
+    for sentence, by in ((at["after"], late), (at["close"], late + rest)):  # the last words come late
+        for part in (sentence, *sentence["words"]):
+            part["start"], part["end"] = part["start"] + by, part["end"] + by
+    beats["duration"] += late + rest
+    (out / "assets" / "beats.json").write_text(json.dumps(beats), encoding="utf-8")
+    lead = world_film.assemble(out)["lead"]
+    begin, end = at["answer"]["start"] + lead, at["close"]["end"] + lead + 4
+    try:
+        samples = gates._probe_part(str(out), [begin + i / 2 for i in range(int((end - begin) * 2))])
+    except sync.Error as exc:
+        if "Executable doesn't exist" in str(exc):
+            pytest.skip("no Chromium on this host")
+        raise
+    assert gates.pose_findings(samples) == []
+
+
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R065")
 def test_a_release_has_a_safe_tag_a_text_version_and_a_small_file() -> None:
     """R065: no tag starts a package release, every sentence is readable, one web file is small."""
