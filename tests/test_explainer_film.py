@@ -699,6 +699,12 @@ def test_a_connector_film_shows_the_real_use_of_its_service(tmp_path: Path) -> N
         with pytest.raises(film_series.SeriesError, match="NO_USE_CASE") as caught:
             told(**change)
         assert why in str(caught.value)
+    # An answer that the card or the first sentence already shows is no answer; a plain yes gives nothing away.
+    whale = story | {"item": story["item"] | {"name": "Glass Whale"}, "reply": "The whale!",
+                     "answer": "The whale: both libraries hold the audiobook."}
+    with pytest.raises(film_series.SeriesError, match="known before the question: whale"):
+        told(**whale)
+    told(**whale | {"reply": "Yes, it is!", "answer": "Yes: both libraries hold the audiobook."})
     (roots["audiobookshelf-mcp"] / "pkg" / "tools.py").write_text(
         'def list_audiobooks():\n    return {"narrator": ""}\n', encoding="utf-8")
     told(shows=page(source="tool:list_audiobooks", field="narrator"))  # what a tool answers counts as well

@@ -247,6 +247,11 @@ def check_use(case: dict, roots: dict[str, Path]) -> None:
     for what, words in (("question", case["asks"]), ("answer", case["say"]["answer"]), ("thing", case["thing"])):
         if not nouns(words) & known:
             kinds.append(f"the {what} {words!r} speaks of nothing in the row")
+    # the question is open until the second record answers it: the card and the first sentence hold no answer
+    seen = nouns(" ".join((case["item"]["name"], case["wish"], case["say"]["home"])))
+    told = nouns(f"{case['reply']} {case['say']['answer'].partition(':')[0]}") - nouns(case["asks"])
+    if ":" in case["say"]["answer"] and told & seen:
+        kinds.append(f"the answer is known before the question: {', '.join(sorted(told & seen))}")
     if kinds:
         raise SeriesError(f"NO_USE_CASE: {case['connector']}: {asked} {heading!r}: {'; '.join(kinds)}")
 

@@ -178,6 +178,12 @@ A connector film needs no drawing by hand.
    the person lives or works may be any room; what they ask, get and do is the real use.
    `NO_USE_CASE` refuses a story whose question, answer, thing or card does not come from the
    named question and the records, or a page that shows a field which no source or tool has.
+   **Keep the question open.** The answer may not stand on the first card or in the first
+   sentence, or the viewer knows it before anybody asks: a card "Order Desk" and the answer
+   "The Order Desk" make no film. Ask for what only the other service knows, such as what the
+   thing is for, whether it is still in use, or who looks after it. The same check refuses it.
+   Avoid words that only the operators of a service know: "two secrets for this repository",
+   not "the mount of this repository".
    It compares words; whether the action in `after` is possible, read in the tools yourself.
    Read how the two records become one (the contract, and the test of the link): `same` may
    name only those signs. The film shows a title and one more sign, such as a year.
