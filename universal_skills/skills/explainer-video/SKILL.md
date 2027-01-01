@@ -32,8 +32,10 @@ about a made-up product: copy one to begin.
 ## What makes a film good
 
 1. **One everyday story with one question.** A person has a small trouble that
-   everybody knows. The project enters late, as the help.
-2. **Words of the house.** Say what somebody does, in short sentences, without hurry.
+   everybody knows. The project enters late, as the help. A connector film is the
+   exception: it shows what the connected service really does for the person who runs
+   it. No stand-in from another world, no thing that only means something.
+2. **Plain words.** Say what somebody does, in short sentences, without hurry.
 3. **A person does the thing.** Somebody carries, hangs, reads, decides. Labels come
    after the event, never in place of it.
 4. **One world, one camera.** The camera travels; nothing fades or cuts to a slide.
@@ -63,7 +65,7 @@ about a made-up product: copy one to begin.
 Each prints its options with `--help` and exits non-zero with the reason.
 
 - `film_brief.py` checks brief and script: facts in their sources, short sentences,
-  terms after their picture, words of the house, proof, counts, length, chapters.
+  terms after their picture, plain words, proof, counts, length, chapters.
 - `narrate.py` speaks the script with a local voice, or times a supplied recording,
   and measures every word.
 - `world_film.py` joins world, case and words: `stills`, `sound`, `cut`, `film`. `poses`

@@ -1,5 +1,6 @@
 // houses.js - a house per connector kind: an outside that swings open and a room that is really inside.
 import { leafPath, P, g, el, set, path, line, rect, circle, ellipse, text, move, at, lit, fall, veil, dark, pale, mix, glow, shadow, show, fade, rng, clip, lerp, clamp } from './kit.js';
+import { wall as wallOf } from './records.js';
 import { symbol, keycase, page, lamp, lampLight, pot, tray, parcel, envelope } from './things.js';
 
 const ROOF = {
@@ -99,10 +100,10 @@ export function connectorRoom(o) {
     const { icon = 'book', wall = '#31565a', seed = 5, keyAt = null } = o; const chance = rng(seed);
     const kx = keyAt ? keyAt[0] : w / 2 - 292; const ky = keyAt ? keyAt[1] : -h + 110;
     const counterW = w * 0.46; const cx = -w / 2 + 40;
-    const sheet = at(page({ w: 190, h: 236, title: '', fact: o.fact, icon: o.factIcon || icon, color: o.color || P.lagoon, seed, size: o.factSize || 36 }), 0, 0);
+    const sheet = at(page({ w: 190, h: 236, title: '', fact: o.fact, icon: o.factIcon || icon, draws: o.draws, color: o.color || P.lagoon, seed, size: o.factSize || 36 }), 0, 0);
     const ready = circle(104, -1, 9, P.leafLight); const slot = g(rect(-122, -12, 244, 22, '#0b1c1e', 8), circle(104, -1, 9, '#3d1a1e'), ready); const safe = keycase(); const bell = g(ellipse(0, 0, 30, 6, '#3b2a20'), path('M-26 -2C-26 -36 26 -36 26 -2Z', lit(P.mango, 0.5, 0.3)), circle(0, -32, 6, P.mangoLight));
     const sheetWrap = g(sheet); set(sheetWrap, { 'clip-path': clip(rect(-140, -700, 560, 700, '#000')) });
-    const node = g(roomShell(w, h, { wall, seed }), ...(BACK[o.back] || BACK[icon] || BACK.book)(w, h, chance), ...(o.open ? [] : [rect(kx - 14, ky - 14, 268, 172, dark(wall, 0.35), 20, { opacity: 0.55 }), at(safe, kx, ky)]), at(lamp(70, o.lamp || P.mango), -20, -h), at(pot(seed + 2, '#c4693f', 'tall'), w / 2 - 64, -26, 0.95),
+    const node = g(roomShell(w, h, { wall, seed }), ...(o.draws ? wallOf(o.draws, w, h, seed, o.color) : (BACK[o.back] || BACK[icon] || BACK.book)(w, h, chance)), ...(o.open ? [] : [rect(kx - 14, ky - 14, 268, 172, dark(wall, 0.35), 20, { opacity: 0.55 }), at(safe, kx, ky)]), at(lamp(70, o.lamp || P.mango), -20, -h), at(pot(seed + 2, '#c4693f', 'tall'), w / 2 - 64, -26, 0.95),
       at(sheetWrap, cx + counterW * 0.55, -204), at(counter(counterW, 176, o.wood || P.wood), cx, -12), at(slot, cx + counterW * 0.55 + 0, -208), at(bell, cx + counterW - 44, -212));
     set(sheet, { 'data-rest': 1 });
     /** the key turns in its case and the hatch opens: the key itself never leaves */

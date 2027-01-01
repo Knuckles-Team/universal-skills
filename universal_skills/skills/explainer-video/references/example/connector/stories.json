@@ -2,16 +2,19 @@
  "stories": [
   {
    "connector": "audiobookshelf-mcp",
-   "title": "A present for Theo",
+   "title": "One audiobook or two",
    "person": "Paula", "hair": "bun",
-   "home": "Paula sees a book that her brother would love.", "found": "book",
-   "asks": "Do we have it on a shelf already?",
-   "item": {"name": "The Tin Garden", "mark": "2006", "icon": "book"}, "thing": "book", "wish": "For Theo",
-   "facts": ["To hear", "To read"], "icons": ["headphones", "book"],
-   "answer": "Yes: there is one to hear, and one to read.", "reply": "Yes, twice!",
-   "after": "Paula calls Theo, and asks which one he wants.", "acts": "calls", "ending": "call",
+   "home": "Paula wants to add an audiobook to her library.", "found": "audiobook",
+   "asks": "Does Jellyfin have this audiobook?",
+   "item": {"name": "The Tin Garden", "mark": "2006"}, "thing": "audiobook", "wish": "New",
+   "shows": [
+    {"record": "Audiobook", "source": "audiobookshelf-library-items", "field": "duration", "says": "9 hours", "icon": "headphones", "draws": "audiobook"},
+    {"record": "Library item", "source": "jellyfin-library", "field": "Type", "says": "Audiobook", "icon": "play", "draws": "movie"}
+   ],
+   "answer": "Yes: both libraries hold the audiobook, with one title and year.", "reply": "Yes, both!",
+   "after": "Paula keeps one copy, and deletes the other one.", "acts": "keeps", "ending": "note", "done": "One copy",
    "furniture": ["bookcase", "shelf", "sideboard", "plant", "clock"],
-   "know": ["have", "already", "shelf"], "told": ["yes", "twice", "both"]
+   "know": ["jellyfin", "audiobook", "both"], "told": ["yes", "both"]
   }
  ]
 }

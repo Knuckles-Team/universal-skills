@@ -10,7 +10,7 @@ made-up product (`example/product/`), so that anybody can build them.
 | Format | For | Length | Shape |
 |---|---|---|---|
 | **flagship** | Somebody who has never heard of the project | 115 to 155 s | Problem, place, case, result, start |
-| **connector** | Somebody who uses the connected system | 60 to 75 s | A question at home, two places, pages that meet, an answer |
+| **connector** | Somebody who uses the connected system | 60 to 75 s | The service's own real question, two places, pages that meet, an answer |
 | **walkthrough** | A developer who wants to know what it does and how | 9 to 13 min | Chapters of 55 to 125 s that each stand alone, one case through all of them, a contents card, chapter marks |
 
 The scene `contents` draws the contents card: one long root with a sign for each chapter
@@ -49,8 +49,9 @@ Write `brief.json` before any picture. It answers:
 - Begin with a person and a problem, not with the project's name. Good troubles are
   small and known to all: an order waits, the heater stops in winter.
 - One question runs through the film. Ask it early, answer it, then say why.
-- Use the words of the house: page, key, door, letter. A figure of speech such as "shows
-  the way back" confuses a viewer who only hears it.
+- In the two main formats use the words of the house: page, key, door, letter. A figure of speech such as "shows
+  the way back" confuses a viewer who only hears it. In a connector film use the words
+  that the service itself uses for its records: monitor, incident, repository, snapshot.
 - One sentence says one thing, in at most 16 words.
 - Show the thing, then name it. Leave 20 seconds before the next new name.
 - Say what somebody does. "Ida says yes" shows; "approval is supported" does not.
@@ -86,7 +87,7 @@ These pass. Cover the caption and the event is still clear.
 - Change the place after about 20 seconds. A labelled net is the weakest picture of a
   film however well it is drawn; keep it short and let a person work in it.
 - What somebody may not see is not there. A padlock tells them that something is hidden.
-- The film has an end at home: the trouble is gone and the people are glad.
+- The film ends where it began: the trouble is gone and the people are glad.
 - At least 32 px for text, 40 px for captions, 14 words at most beside the caption.
 - A real screen is shown in a device, cropped to what matters, large enough to read
   and as long as reading takes. Set its words again when a crop is too small, and
@@ -170,7 +171,14 @@ A connector film needs no drawing by hand.
    to answer. The same contract is not enough: run both records through its key function and
    compare. A book never meets a game, and a machine named by its hardware address never
    meets one named by its host name. No pair, no film.
-2. **Find the trouble.** Turn that question into one that somebody asks at home or at work.
+2. **Find the reason.** Take the question as the person asks it who runs the service, and say
+   in the first sentence why: a server goes off tonight, an alert wakes somebody. The answer
+   comes from the two records alone. Never turn the question into a picture from another
+   world: a secret is not a key under a mat, and a monitor is not a lamp in a window. Where
+   the person lives or works may be any room; what they ask, get and do is the real use.
+   `NO_USE_CASE` refuses a story whose question, answer, thing or card does not come from the
+   named question and the records, or a page that shows a field which no source or tool has.
+   It compares words; whether the action in `after` is possible, read in the tools yourself.
    Read how the two records become one (the contract, and the test of the link): `same` may
    name only those signs. The film shows a title and one more sign, such as a year.
 3. **Check the keys.** The film says that each door has its own key. Name in `keys` only the
@@ -185,11 +193,13 @@ A connector film needs no drawing by hand.
 | `sources` | optional: which source a system reads when more than one carries the key |
 | `contract` | the key contract that a source of both declares in `connector_sources.py` |
 | `keys` | the setting in each README that holds the system's own key |
-| `person`, `item`, `wish` | made-up people and things, never the name of a real book, film or firm; `wish` is a tag of one or two words; `becomes` is the symbol that the answer puts on the thing (`book` becomes `headphones`); `mark` is the second sign of sameness, such as a year. When the key is one sign only, such as a number or an address, set `signs` to 1: both pages then show the mark alone |
+| `person`, `item`, `wish` | made-up people and things, never the name of a real book, film or firm; `wish` is a tag of one or two words; `item` is one of the two records, never a stand-in, and `thing` is the plain word for it; `becomes` is a symbol that the answer puts on it, and `done` a tag that says what the person changed; `mark` is the second sign of sameness, such as a year. When the key is one sign only, such as a number or an address, set `signs` to 1: both pages then show the mark alone |
 | `furniture` | what stands in the room: only what belongs to the story, since everything else draws the eye. With nothing to tell, `["picture", "shelf", "sideboard", "plant"]`. A room that is too bare fails the gates: put one large piece at the left wall (`bookcase`, `coats`, `bike`, `boxes`, or the `armchair` with its `lamp`), a `shelf`, and two or three more on the right |
-| `ending` | the last picture at home shows what changed: `take` (the person takes the thing along), `sit` (the thing on the lap, needs `armchair`), `cheer`, `call` (a phone call), or `listen` (headphones, the book closed on the table; needs `armchair` and `table`) |
+| `shows` | for each system the record that is on the screen: `record` (its name), `source` (the source that holds it, or `tool:<name>`), `field` (a field that is really declared), `says` (what stands there, made up) and `draws` (the drawing of its kind: monitor, ticket, dashboard, container, snapshot). The card, both pages and the walls of both houses show it. The drawings are our own in `records.js`; never copy a screen or a logo |
+| `spoken` | optional, in a place or a system: how the voice says the name, as a respelling (`list monk`) or as phonemes between slashes. Captions keep the written name |
+| `ending` | the last picture shows what changed: `note` (the person changes the record, needs `done`), `take` (the person takes the thing along), `sit` (the thing on the lap, needs `armchair`), `cheer`, `call` (a phone call), or `listen` (headphones, the book closed on the table; needs `armchair` and `table`) |
 | `room`, `house` | optional colours of the home, and for each system the kind of house |
-| `systems` | first the connector, then its partner: the plain name, a drawn `kind`, the short `fact` that each place knows, and its `factIcon`, which marks its page: where the places know different things, the two marks differ, or nobody sees why the answer is yes; no logo |
+| `systems` | first the connector, then its partner: the plain name and a drawn `kind`; what each place knows comes from `shows`; no logo |
 | `asks`, `bubble`, `reply`, `say` | the words; `where` and `after` are story only and claim nothing: in `where` the signs of both places appear, in `after` the ending plays |
 | `cues` | the word of `home`, `same`, `join` and `after` at which the picture acts |
 | `proof` | for `read`, `key`, `join` and `answer` the test that shows it, in one of the checkouts; without all four the film stays private |
@@ -234,9 +244,9 @@ python scripts/film_series.py fill --stories stories.json --places places.json -
 ```
 
 `fill` finds a partner that can really meet, the declared question, the sentence for the sign
-of sameness, colours, room, houses and the questions for a stranger. By hand stay the trouble,
-the question, the thing with its mark, the answer and the ending. Give every story another
-trouble, room, person and ending; a title, a person or a thing used twice is refused. The
+of sameness, colours, room, houses and the questions for a stranger. By hand stay the reason,
+the question, the records with their mark, the answer and the ending. Give every story another
+reason, room and person; two films about the same pair ask two different things; a title, a person or a thing used twice is refused. The
 answer may say only what the two records hold. Then `write --draft` and `board` each case,
 and show the storyboards before anything is rendered.
 

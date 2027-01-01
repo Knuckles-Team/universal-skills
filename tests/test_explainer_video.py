@@ -643,6 +643,37 @@ def test_the_mix_normalizes_to_the_delivery_loudness(tmp_path: Path) -> None:
                        "--out", str(out), "--target-lufs", "0"]) == 1
 
 
+def test_a_script_says_how_a_name_is_spoken() -> None:
+    """R037: the voice says the spoken form of a name; the written text has no part in it."""
+    narrate = _load_module("narrate")
+    spoken = {"Mailmonk": "mail monk", "Mailmonk Pro": "/prˈoʊ/"}
+    assert narrate.spoken_parts("It visits Mailmonk, and waits.", spoken) == [
+        ("text", "It visits "), ("text", "mail monk"), ("text", ", and waits."),
+    ]
+    # The longer name wins, and a word that only begins alike is left alone.
+    assert narrate.spoken_parts("Mailmonk Pro", spoken) == [("phonemes", "prˈoʊ")]
+    assert narrate.spoken_parts("Mailmonks", spoken) == [("text", "Mailmonks")]
+    assert narrate.spoken_parts("Mailmonk", {}) == [("text", "Mailmonk")]
+
+    class Echo:
+        said = ""
+
+        def __init__(self):
+            self.tokenizer = self
+
+        def phonemize(self, text, lang):
+            return text.strip()
+
+        def create(self, phonemes, **kwargs):
+            self.said = phonemes
+            return None, 24000
+
+    engine = Echo()
+    narrate.synthesize_with_engine(engine, "It visits Mailmonk, then Mailmonk Pro.", None, 165, spoken)
+    assert "mail monk" in engine.said and "prˈoʊ" in engine.said
+    assert "Mailmonk" not in engine.said and "/" not in engine.said
+
+
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R037")
 def test_the_voice_speaks_the_name_as_the_authors_pronounce_it() -> None:
     """T-050: the phoneme map corrects the spoken name; spelling never changes."""

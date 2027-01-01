@@ -6,8 +6,10 @@ brief, the script, the text version and the film data of one case. ``board`` add
 the voice and a storyboard with one still for each sentence, before anything is
 rendered. ``build`` takes one project, of any format, through voice, checks,
 gates, render, viewer packs and release files. ``run`` does that for a list of
-cases. ``fill`` turns one short story into a whole case: the trouble, the thing and the
-answer are written by people, and everything that the repositories say is looked up. Both stop at the first step that fails and note the seconds of every step.
+cases. ``fill`` turns one short story into a whole case: the question, the record and the
+answer are written by people, and everything that the repositories say is looked up. A film
+shows the real use of its service: question, answer and records come from one declared use
+case, or there is no film. Both stop at the first step that fails and note the seconds of every step.
 ``note`` adds the tokens that people or models spent outside. A connector whose
 sources have not all loaded gets no film.
 """
@@ -29,11 +31,13 @@ import world_film
 
 HERE = Path(__file__).resolve().parent
 NEEDS = ("connector", "with", "question", "contract", "title", "person", "item", "wish",
-         "furniture", "ending", "asks", "bubble", "reply", "say", "cues", "systems", "keys", "check", "summary")
+         "furniture", "ending", "asks", "bubble", "reply", "say", "cues", "systems", "keys", "check",
+         "summary", "thing", "shows")
 #: what a connector film claims, each to be shown by a test before the film is public
 CLAIMS = ("read", "key", "join", "answer")
 #: how the film ends, and the furniture that this needs: the last picture shows what changed
-ENDINGS = {"take": (), "listen": ("armchair", "table"), "sit": ("armchair",), "cheer": (), "call": ()}
+ENDINGS = {"take": (), "listen": ("armchair", "table"), "sit": ("armchair",), "cheer": (), "call": (),
+           "note": ()}
 END_SEEN = {
     "take": "{who} takes {item} along.",
     "listen": "{who} sits down in an armchair, puts on headphones and listens. "
@@ -41,26 +45,27 @@ END_SEEN = {
     "sit": "{who} sits down in an armchair, holds {item} on the lap and waves.",
     "cheer": "{who} throws both arms up and dances beside {item}.",
     "call": "{who} picks up the phone and tells somebody, with {item} close by.",
+    "note": "{who} reaches for the record of {item}, and changes it.",
 }
 #: how two records show that they mean one thing: the spoken sentence, its cues, and what a
 #: stranger must be able to say. A contract with one sign has no name that both pages must share.
 SIGNS = {
     "media-library-link": ("Both show one title and one year.", "title", "year",
                            [["title", "name"], ["year"]]),
-    "network-edge-link": ("Both show one web address.", "address", "", [["address", "name"]]),
-    "workload-inventory-link": ("Both show the name of one machine.", "name", "",
-                                [["name", "machine", "computer"]]),
-    "process-instance-link": ("Both show the name of one work plan.", "name", "",
-                              [["name", "plan", "process"]]),
+    "network-edge-link": ("Both show one host name.", "name", "", [["host", "name", "address"]]),
+    "workload-inventory-link": ("Both show the name of one host.", "name", "",
+                                [["name", "host", "machine"]]),
+    "process-instance-link": ("Both show the key of one process.", "key", "",
+                              [["key", "name", "process"]]),
     "control-evidence-link": ("Both show the number of one rule.", "number", "",
                               [["number", "rule"]]),
-    "incident-timeline-link": ("Both show one case number.", "number", "", [["number"]]),
+    "incident-timeline-link": ("Both show one ticket number.", "number", "", [["number"]]),
     "service-slo-link": ("Both show the name of one service.", "name", "", [["name", "service"]]),
     "source-citation-link": ("Both show one web address.", "address", "",
                              [["address", "link", "url"]]),
-    "workload-identity-link": ("Both show one app code.", "code", "", [["code", "id", "app"]]),
-    "secret-repo-reference": ("Both show the address of one project.", "address", "",
-                              [["address", "project"]]),
+    "workload-identity-link": ("Both show one application ID.", "application", "", [["id", "code", "application"]]),
+    "secret-repo-reference": ("Both show the address of one repository.", "address", "",
+                              [["address", "repository"]]),
 }
 WHERE = ("Two places can help with that.", "There are two places to look.",
          "Two places may know a part of it.", "Two places come to mind.")
@@ -68,8 +73,15 @@ CLOSE = ("Ask once, and both places answer.", "One question is enough for both p
          "Two places, and one answer.", "Nobody has to search in both places.",
          "Ask one time, and hear from both.")
 STORY = ("connector", "title", "person", "hair", "home", "asks", "item", "thing", "wish",
-         "facts", "icons", "answer", "reply", "after", "ending", "furniture", "found", "acts",
+         "shows", "answer", "reply", "after", "ending", "furniture", "found", "acts",
          "know", "told")
+#: what a film shows of each record: its kind, where it is declared, and one real field
+SHOWN = ("record", "source", "field", "says", "icon", "draws")
+#: words that tie nothing to a use case
+LOOSE = set("""about also and any anybody are both but can does for from had has have her here him his hold
+how into its just more name near not now off one only other our out over point refer same see that the
+their them then there these they thing this too two use was were what when where which who whom will
+with yes you your""".split())
 SAYS = ("home", "where", "same", "join", "answer", "after", "close")
 JOBS = 6
 
@@ -162,12 +174,90 @@ def require_loaded(repos: list[str], loads: dict[str, tuple[int, int]]) -> None:
             )
 
 
+# -- a film shows the real use of its service ------------------------------------
+def nouns(text: str) -> set[str]:
+    """The words that carry a meaning, without their plural."""
+    words = re.findall(r"[a-z]{3,}", re.sub(r"(?<=[a-z])(?=[A-Z])", " ", text).lower())
+    return {re.sub(r"(ie|y)$", "i", re.sub(r"(?<=[^s])s$", "", w)) for w in words if w not in LOOSE}
+
+
+def strings_of(value: object) -> set[str]:
+    """Every string inside a declaration; a list of fields in one string counts as its parts."""
+    if isinstance(value, dict):
+        return set().union(*(strings_of(part) for pair in value.items() for part in pair))
+    if isinstance(value, (list, tuple)):
+        return set().union(*(strings_of(part) for part in value))
+    return {value, *value.split(",")} if isinstance(value, str) else set()
+
+
+def declared(repo: Path, source: str) -> tuple[str, set[str]]:
+    """What a record is called in its repository, and the fields that it really has.
+
+    ``source`` is the id of a declared source, or ``tool:<name>`` for the answer of a tool.
+    """
+    if source.startswith("tool:"):
+        tool = source.removeprefix("tool:")
+        for file in sorted(repo.glob("[!.]*/**/*.py")):
+            if file.relative_to(repo).parts[0] != "tests":
+                body = file.read_text(encoding="utf-8", errors="replace")
+                if re.search(rf"\bdef {re.escape(tool)}\b", body):
+                    return tool, set(re.findall(r'"(\w+)"', body))
+        raise SeriesError(f"NO_USE_CASE: {repo.name} has no tool {tool!r}")
+    row = next((r for r in sources_of(repo) if r.get("source_id") == source), None)
+    if row is None:
+        raise SeriesError(f"NO_USE_CASE: {repo.name} declares no source {source!r}")
+    written = {}
+    for node in ast.parse(_module(repo, "connector_sources.py").read_text(encoding="utf-8")).body:
+        for target in getattr(node, "targets", [getattr(node, "target", None)]):
+            if getattr(target, "id", "") in ("SCHEMA_MAPPINGS", "FIELD_SETS"):
+                try:
+                    written[target.id] = ast.literal_eval(node.value)
+                except ValueError:
+                    continue
+    schema, kind = written.get("SCHEMA_MAPPINGS", {}), str(row.get("record_type", ""))
+    fields = strings_of(row) | strings_of(schema.get(kind, schema)) | strings_of(written.get("FIELD_SETS", {}))
+    return f"{source} {kind} {row.get('tool', '')}", fields
+
+
+def check_use(case: dict, roots: dict[str, Path]) -> None:
+    """A film shows what its service does for the person who runs it, and nothing in its place.
+
+    The question, the answer and the thing must speak of what the declared use case speaks of,
+    each page must show a field that its record has, and the card in the room is one of the two records.
+    """
+    asked = case.get("questionFrom", case["connector"])
+    path, heading = question_of(roots[asked], case["question"])
+    body = (roots[asked] / path).read_text(encoding="utf-8").partition(f"### {heading}")[2]
+    row = f"{heading} {re.split(r'^#+ ', body, maxsplit=1, flags=re.M)[0]}"
+    kinds, called = [], ""
+    for system, shown in zip(case["systems"], case["shows"], strict=True):
+        name, fields = declared(roots[system["repo"]], shown["source"])
+        called += f" {name}"
+        flat = re.sub(r"[-_ ]", "", name).lower()
+        if not any(re.sub(r"i$", "", word) in flat for word in nouns(shown["record"])):
+            kinds.append(f"{shown['record']!r} is no record of {system['repo']}: {name.strip()}")
+        if shown["field"] not in fields:
+            kinds.append(f"{shown['source']} has no field {shown['field']!r}")
+        if system["repo"] != asked and not nouns(name) & nouns(row) and not any(
+                w.lower() in row.lower() for w in (system["repo"], system["name"])):
+            kinds.append(f"the row names neither {system['repo']} nor its kind of record")
+    if case["item"]["icon"] not in [s["icon"] for s in case["shows"]]:
+        kinds.append("the card in the room must be one of the two records, not a thing that stands for it")
+    known = nouns(heading) | nouns(called)
+    for what, words in (("question", case["asks"]), ("answer", case["say"]["answer"]), ("thing", case["thing"])):
+        if not nouns(words) & known:
+            kinds.append(f"the {what} {words!r} speaks of nothing in the row")
+    if kinds:
+        raise SeriesError(f"NO_USE_CASE: {case['connector']}: {asked} {heading!r}: {'; '.join(kinds)}")
+
+
 # -- one case becomes a project -------------------------------------------------
 def drawings() -> dict[str, list[str]]:
     """The symbols, colours and kinds of hair that the scene library can draw."""
     world = HERE.parent / "references" / "templates" / "world"
     out = {}
     for name, file, mark in (("icon", "things.js", "export const SYMBOL = {"),
+                             ("record", "records.js", "export const RECORD = {"),
                              ("color", "kit.js", "export const P = {"),
                              ("furniture", "home.js", "export const FURNITURE = {"),
                              ("room", "home.js", "export const ROOMS = {"),
@@ -192,6 +282,7 @@ def check_drawn(case: dict) -> None:
     needs = ENDINGS.get(case["ending"], ())
     if missing := [name for name in needs if name not in case["furniture"]]:
         raise SeriesError(f"CASE_INCOMPLETE: this ending needs in furniture: {', '.join(missing)}")
+    used += [("record", shown.get("draws")) for shown in case["shows"]]
     for s in case["systems"]:
         used += [("icon", s.get("kind")), ("icon", s.get("factIcon")), ("color", s.get("color"))]
     for what, name in used:
@@ -217,7 +308,12 @@ def check_case(case: dict) -> None:
                           "the door whose key the film shows is that of the partner")
     if case.get("questionFrom", repos[0]) not in repos:
         raise SeriesError("CASE_INCOMPLETE: questionFrom must be one of the two systems")
+    for shown in case["shows"]:
+        if gone := [k for k in SHOWN if not shown.get(k)]:
+            raise SeriesError(f"CASE_INCOMPLETE: shows needs for each system {', '.join(gone)}")
     check_drawn(case)
+    if case["ending"] == "note" and not case.get("done"):
+        raise SeriesError("CASE_INCOMPLETE: this ending needs `done`, the tag that says what changed")
     said = {"found": "home", "same": "same", "mark": "same", "join": "join",
             "after": "after"}
     if lone(case):
@@ -248,7 +344,9 @@ def script_of(case: dict) -> dict:
         ("after", "end", say["after"], 2.2),
         ("close", "end", say["close"], 3.0),
     ]
+    spoken = {s["name"]: s["spoken"] for s in case["systems"] if s.get("spoken")}
     return {"topic": case["connector"], "format": "connector", "style": "world",
+            **({"spoken": spoken} if spoken else {}),
             "voice": "af_heart", "speed": 130,
             "sentences": [dict(zip(("id", "shot", "text", "pause"), r, strict=True)) for r in rows]}
 
@@ -256,20 +354,24 @@ def script_of(case: dict) -> dict:
 def film_of(case: dict) -> dict:
     """What the scene library draws: names and facts only, never code."""
     who = case["person"]
-    systems = [{k: v for k, v in s.items() if k != "repo"} | {"mark": case["item"]["mark"],
+    systems = [{k: v for k, v in s.items() if k not in ("repo", "spoken")} | {"mark": case["item"]["mark"],
+               "record": shown["record"], "draws": shown["draws"],
                "said": film_brief.plain(s["name"])[0],
-               "open": s["repo"] not in case["keys"]} for s in case["systems"]]
+               "open": s["repo"] not in case["keys"]}
+               for s, shown in zip(case["systems"], case["shows"], strict=True)]
     look = {k: v for k, v in who.items() if k != "name"}
     return {
         "title": case["title"], "format": "connector", "logo": "logo.png", "lead": 1.0,
         "scenes": ["wish", "gather", "meet"],
         "case": {"person": who["name"], "customer": who["name"], "look": look,
                  "family": {"name": who["name"], "asks": who}, "systems": systems,
-                 "item": case["item"], "wish": case["wish"],
+                 "item": case["item"] | {"draws": next(
+                     (s["draws"] for s in case["shows"] if s["icon"] == case["item"]["icon"]), None)},
+                 "wish": case["wish"],
                  "furniture": case["furniture"], "ending": case["ending"], "question": case["bubble"],
                  "answer": case["reply"], "memoryName": "Medulla",
                  "cues": case["cues"] | {"mark": case["cues"].get("mark") or case["cues"]["same"]},
-                 **{k: case[k] for k in ("questionWidth", "answerWidth", "room") if k in case}},
+                 **{k: case[k] for k in ("questionWidth", "answerWidth", "room", "done") if k in case}},
     }
 
 
@@ -277,12 +379,12 @@ def text_of(case: dict) -> dict:
     """The text version: what is seen, for people who cannot watch."""
     who, item = case["person"]["name"], case["item"]
     one, two = (s["name"] for s in case["systems"])
-    facts = [s["fact"] for s in case["systems"]]
+    facts = [f"{s['record']}: {s['says']}" for s in case["shows"]]
     signs = item["mark"] if lone(case) else f"{item['name']}, {item['mark']}"
     doors = "Each door has" if len(case["keys"]) == 2 else f"The door of {two} has"
     return {"title": case["title"], "summary": case["summary"], "scenes": [
         {"title": "A question at home", "to": "where",
-         "seen": f"{who} stands in a bright room beside a picture of {item['name']}, "
+         "seen": f"{who} stands in a bright room beside a card, {item['name']}, "
                  f"with a tag: {case['wish']}. The question appears above {who}, "
                  f"then the signs of two places with a question mark."},
         {"title": "Two doors, two keys", "to": "page",
@@ -393,9 +495,12 @@ def fill(story: dict, places: dict, roots: dict[str, Path], number: int = 0) -> 
     colors = ("lagoon", "berry", "sky", "woodDark", "violet", "leaf", "pink")  # dark enough for words
     shades = [places[n].get("color") or colors[(number + 3 * i) % 7] for i, n in enumerate((one, two))]
     houses = [drawn["house"][(number * 3 + i * 4) % len(drawn["house"])] for i in (0, 1)]
+    if len(story["shows"]) != 2:
+        raise SeriesError("STORY_INCOMPLETE: shows holds one record of each system")
     who, thing = story["person"], story["thing"]
     systems = [{"repo": n, "name": places[n]["name"], "kind": places[n]["kind"], "house": houses[i],
-                "fact": story["facts"][i], "factIcon": story["icons"][i], "color": shades[i]}
+                **({"spoken": places[n]["spoken"]} if places[n].get("spoken") else {}),
+                "fact": story["shows"][i]["says"], "factIcon": story["shows"][i]["icon"], "color": shades[i]}
                for i, n in enumerate((one, two))]
     return {
         "connector": one, "with": two, "question": question, "questionFrom": asked,
@@ -404,7 +509,8 @@ def fill(story: dict, places: dict, roots: dict[str, Path], number: int = 0) -> 
         "title": story["title"],
         "summary": f"{story['home']} One question brings the answer from two places.",
         "person": {"name": who, "hair": story["hair"]} | look_of(number),
-        "item": story["item"] | {"color": story["item"].get("color") or colors[(number * 2 + 1) % 7]}
+        "thing": thing, "shows": story["shows"], **({"done": story["done"]} if story.get("done") else {}),
+        "item": {"icon": story["shows"][0]["icon"]} | story["item"] | {"color": story["item"].get("color") or colors[(number * 2 + 1) % 7]}
         | ({} if mark else {"signs": 1}),
         "wish": story["wish"], "room": drawn["room"][number % len(drawn["room"])],
         "furniture": story["furniture"], "ending": story["ending"],
@@ -436,6 +542,7 @@ def fill_all(stories: Path, places: Path, roots: dict[str, Path], out: Path) -> 
     for case in cases:
         try:
             check_case(case)
+            check_use(case, roots)
         except SeriesError as exc:
             raise SeriesError(f"{case['connector']}: {exc}") from exc
     out.mkdir(parents=True, exist_ok=True)
@@ -512,6 +619,7 @@ def write(case_file: Path, roots: dict[str, Path], loads: Path, out: Path,
     for name in repos:
         if name not in roots or not roots[name].is_dir():
             raise SeriesError(f"NO_CHECKOUT: pass --root {name}=<folder>")
+    check_use(case, roots)
     if not draft:
         require_loaded(repos, loads_of(loads))
     files = {"brief": brief_of(case, roots), "script": script_of(case),

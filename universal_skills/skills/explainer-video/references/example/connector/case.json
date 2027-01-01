@@ -12,6 +12,11 @@
  "furniture": ["picture", "shelf", "sideboard", "plant"],
  "ending": "take",
  "asks": "Do we already have this book?",
+ "thing": "book",
+ "shows": [
+  {"record": "Audiobook", "source": "audiobookshelf-library-items", "field": "duration", "says": "9 hours", "icon": "headphones", "draws": "audiobook"},
+  {"record": "Library item", "source": "jellyfin-library", "field": "Type", "says": "To read", "icon": "book", "draws": "movie"}
+ ],
  "bubble": ["Do we already", "have this book?"],
  "reply": ["Yes, twice!"],
  "say": {
@@ -19,13 +24,13 @@
   "where": "It could be in either of two places.",
   "same": "Both show one title and one year.",
   "join": "So both mean the same book.",
-  "answer": "Yes: one to hear, and one to read.",
+  "answer": "Yes: an audiobook to hear, and a book to read.",
   "after": "Lena takes it along, and listens on the way.",
   "close": "Ask once, and every shelf answers."
  },
  "cues": {"found": "book", "same": "title", "mark": "year", "join": "same", "after": "takes"},
  "systems": [
-  {"repo": "audiobookshelf-mcp", "name": "Audiobookshelf", "kind": "headphones", "fact": "To hear", "factIcon": "headphones", "color": "berry"},
+  {"repo": "audiobookshelf-mcp", "name": "Audiobookshelf", "kind": "headphones", "fact": "9 hours", "factIcon": "headphones", "color": "berry"},
   {"repo": "jellyfin-mcp", "name": "Jellyfin", "kind": "play", "fact": "To read", "factIcon": "book", "color": "lagoon"}
  ],
  "check": [

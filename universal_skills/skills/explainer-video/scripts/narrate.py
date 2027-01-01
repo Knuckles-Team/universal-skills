@@ -361,13 +361,36 @@ def expand_acronyms(text: str) -> str:
     return text
 
 
-def synthesize_with_engine(engine, text: str, voice: str | None, speed: int):
+def spoken_parts(text: str, spoken: dict[str, str]) -> list[tuple[str, str]]:
+    """``(written or said, text)`` for each part of a sentence, cut at the names with a spoken form.
+
+    A form is a respelling ("list monk") or, between slashes, the phonemes themselves.
+    """
+    if not spoken:
+        return [("text", text)]
+    names = "|".join(re.escape(n) for n in sorted(spoken, key=len, reverse=True))
+    parts = []
+    for part in re.split(rf"\b({names})\b", text):
+        form = spoken.get(part)
+        if form and len(form) > 2 and form[0] == form[-1] == "/":
+            parts.append(("phonemes", form[1:-1]))
+        elif (form or part).strip():
+            parts.append(("text", form or part))
+    return parts
+
+
+def synthesize_with_engine(engine, text: str, voice: str | None, speed: int,
+                           spoken: dict[str, str] | None = None):
     """The engine speaks corrected phonemes (R037): phonemize the text,
     apply the pronunciation map, synthesize the corrected phonemes. The
     on-screen strings never pass through here — they keep their spelling."""
-    phonemes = apply_pronunciation(
-        engine.tokenizer.phonemize(expand_acronyms(text), "en-us")
-    )
+    said = [
+        part if kind == "phonemes" else apply_pronunciation(
+            engine.tokenizer.phonemize(expand_acronyms(part), "en-us")
+        ).strip()
+        for kind, part in spoken_parts(text, spoken or {})
+    ]
+    phonemes = re.sub(r" (?=[,.;:!?])", "", " ".join(part for part in said if part))
     return engine.create(
         phonemes,
         voice=voice or "af_heart",
@@ -389,6 +412,7 @@ def synthesize_local_engine(
     speed: int,
     model_path: str | None,
     voices_path: str | None,
+    spoken: dict[str, str] | None = None,
 ) -> None:
     try:
         importlib.import_module("kokoro_onnx")
@@ -404,7 +428,7 @@ def synthesize_local_engine(
             "paths (see the engine setup docs)"
         )
     engine = load_engine(model_path, voices_path)
-    samples, sample_rate = synthesize_with_engine(engine, text, voice, speed)
+    samples, sample_rate = synthesize_with_engine(engine, text, voice, speed, spoken)
     pcm = (numpy.clip(samples, -1.0, 1.0) * 32767).astype("<i2")
     _write_pcm_wav(out_wav, pcm.tobytes(), int(sample_rate))
 
@@ -590,7 +614,11 @@ def run(args: argparse.Namespace) -> int:
             out_wav = out_dir / "sentences" / f"s{index:03d}.wav"
             out_wav.parent.mkdir(parents=True, exist_ok=True)
             if engine == "espeak":
-                say = functools.partial(synthesize_espeak, sentence["text"], out_wav, voice)
+                # this voice takes no phonemes, so only a respelling reaches it
+                forms = spoken_parts(sentence["text"], {
+                    k: v for k, v in (script.get("spoken") or {}).items() if v[:1] != "/"})
+                say = functools.partial(
+                    synthesize_espeak, "".join(part for _, part in forms), out_wav, voice)
             else:
                 say = functools.partial(
                     synthesize_local_engine,
@@ -599,6 +627,7 @@ def run(args: argparse.Namespace) -> int:
                     voice,
                     model_path=args.engine_model,
                     voices_path=args.engine_voices,
+                    spoken=script.get("spoken") or {},
                 )
             speak_calmly(say, sentence["text"], out_wav, speed)
             print(f"synthesized sentence {index + 1}/{len(sentences)}", file=sys.stderr)

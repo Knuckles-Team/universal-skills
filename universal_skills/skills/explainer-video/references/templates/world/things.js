@@ -1,4 +1,5 @@
 // things.js - things with a form of their own: papers, letters, devices, keys, parcels, plants.
+import { record } from './records.js';
 import { P, g, el, set, path, line, rect, circle, ellipse, text, move, at, lit, fall, veil, ball, dark, pale, mix, glow, shadow, show, fade, leafPath, rng, clamp, clip, drawn } from './kit.js';
 
 // -- small drawn symbols, all inside a 100 x 100 field around 0,0 --------------
@@ -44,6 +45,8 @@ export const SYMBOL = {
   skate: (c) => g(path('M-32 -40L-2 -40C0 -20 10 -10 32 -4C40 0 40 14 38 18L-34 18Z', c), line('M-24 18L-24 32M22 18L22 32M-40 34L38 34Q46 34 48 26', pale(c, 0.35), 7)),
   cart: (c) => g(line('M-48 -32L-34 -32L-20 16L30 16', c, 8), path('M-30 -20L44 -20L34 8L-22 8Z', c), circle(-14, 32, 9, c), circle(26, 32, 9, c)),
   list: (c) => g(rect(-34, -42, 68, 84, c, 8), line('M-4 -20L20 -20M-4 2L20 2M-4 24L20 24', dark(c, 0.55), 7), line('M-24 -20L-20 -16L-13 -25M-24 2L-20 6L-13 -3', dark(c, 0.55), 5), circle(-18, 24, 4, dark(c, 0.55))),
+  key: (c) => at(g(circle(0, -26, 17, 'none', { stroke: c, 'stroke-width': 11 }), line('M0 -8L0 42M0 22L16 22M0 38L13 38', c, 11)), 0, 0, 1, 32),
+  house: (c) => g(path('M-46 -2L0 -42L46 -2L36 -2L36 40L-36 40L-36 -2Z', c), rect(-11, 10, 22, 30, dark(c, 0.5), 3)),
   glass: (c) => g(circle(-8, -8, 27, 'none', { stroke: c, 'stroke-width': 10 }), line('M13 13L40 40', c, 14)),
   door: (c) => g(rect(-30, -44, 60, 88, c, 5), rect(-20, -33, 40, 28, dark(c, 0.3), 3), rect(-20, 4, 40, 30, dark(c, 0.3), 3), circle(19, 1, 5, dark(c, 0.65))),
 };
@@ -54,14 +57,16 @@ export const thing = (kind, node) => set(node, { 'data-thing': kind });
 
 /** A page of paper: a heading, drawn lines, one marked fact. */
 export function page(o = {}) {
-  const { w = 260, h = 330, title = '', fact = '', icon = null, color = P.lagoon, seed = 1 } = o; const size = Math.min(o.size || 40, (w - 40) / (Math.max(1, fact.length) * 0.56));
+  const { w = 260, h = 330, title = '', fact = '', icon = null, color = P.lagoon, seed = 1 } = o; const { draws = null } = o; const size = Math.min(o.size || 40, (w - 40) / (Math.max(1, fact.length) * 0.56));
   const chance = rng(seed);
   const rows = [];
-  for (let y = 112; y < h - 128; y += 30) rows.push(line(`M28 ${y}L${28 + chance(0.45, 0.95) * (w - 62)} ${y}`, '#c9c2ab', 9));
+  if (!draws) for (let y = 112; y < h - 128; y += 30) rows.push(line(`M28 ${y}L${28 + chance(0.45, 0.95) * (w - 62)} ${y}`, '#c9c2ab', 9));
   return thing('page', g(rect(8, 12, w, h, '#04181c', 12, { opacity: 0.18 }),
     path(`M0 12C0 4 4 0 12 0L${w - 44} 0L${w} 44L${w} ${h - 12}C${w} ${h - 4} ${w - 4} ${h} ${w - 12} ${h}L12 ${h}C4 ${h} 0 ${h - 4} 0 ${h - 12}Z`, lit(P.paper, 0.4, 0.08)),
     path(`M${w - 44} 0L${w - 44} 32C${w - 44} 40 ${w - 40} 44 ${w - 32} 44L${w} 44Z`, '#d8cfb6'),
-    icon && (o.plain ? at(symbol(icon, color), w / 2, h * 0.42, 1.35) : at(symbol(icon, color), 58, 62, 0.7)), title && text(title, o.inset || (icon ? 100 : 28), 76, 34, P.ink),
+    draws && at(record(draws, color, seed), w / 2, o.plain ? h * 0.46 : o.says ? 154 : title ? 146 : (h - 108) / 2, Math.min((w - 24) / 240, (o.plain ? h - 40 : o.says ? h - 234 : title ? h - 218 : h - 128) / 150)),
+    draws && o.says && text(o.says, 24, 104, Math.min(38, (w - 44) / (o.says.length * 0.53)), dark(color, 0.2)),
+    icon && !draws && (o.plain ? at(symbol(icon, color), w / 2, h * 0.42, 1.35) : at(symbol(icon, color), 58, 62, 0.7)), title && text(title, draws ? 24 : o.inset || (icon ? 100 : 28), draws ? 58 : 76, draws ? Math.min(40, (w - 84) / (title.length * 0.5)) : 34, P.ink, draws ? { 'font-weight': 700 } : {}),
     ...(o.plain ? [] : rows), fact && !o.plain && g(rect(10, h - 108, w - 20, 78, mix(color, P.paper, 0.8), 14), text(fact, w / 2, h - 55, size, dark(color, 0.35), { 'text-anchor': 'middle' }))));
 }
 

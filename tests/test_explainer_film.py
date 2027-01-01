@@ -550,12 +550,13 @@ def connector_repos(folder: Path) -> dict[str, Path]:
         (repo / "README.md").write_text(f"Set {case['keys'][name]}.\n", encoding="utf-8")
         # The last line would fail if the file were ever run.
         (repo / "pkg" / "connector_sources.py").write_text(
-            "SOURCES = (source_meta(\n    source_id=\"items\",\n    edges=[{\n"
+            f"SOURCES = (source_meta(\n    source_id=\"{name.partition('-')[0]}-library{'-items' if name < 'b' else ''}\",\n"
+            "    record_type=\"Book\",\n    fields={\"kind\": \"Type\", \"duration\": \"media.duration\"},\n    edges=[{\n"
             f"        \"contract\": \"{case['contract']}\",\n        \"role\": \"peer\",\n"
             "    }, *_more_edges()],\n),)\n"
             "raise RuntimeError\n", encoding="utf-8")
         (repo / "specs" / "content" / "spec.md").write_text(
-            f"## Cross-connector use cases\n\n### {case['question']} Which books does Jellyfin hold?\n",
+            f"## Cross-connector use cases\n\n### {case['question']} Which audiobooks and books does Jellyfin hold?\n",
             encoding="utf-8")
     return roots
 
@@ -657,6 +658,7 @@ def test_a_short_story_becomes_a_whole_case(tmp_path: Path) -> None:
     assert "NO_PARTNER" in refusal([story], partner(forms={"media-library-link": ["game"]}))
     assert "NO_PARTNER" in refusal([story], partner(key=None))  # the film shows the partner's key
     assert "NO_QUESTION" in refusal([story], partner(name="Another Shelf"))
+    assert case["item"]["icon"] == story["shows"][0]["icon"]  # the card in the room is the record itself
     # a place that anybody may read gets no key, neither in the words nor in the picture
     free = film_series.fill(story, places | {"audiobookshelf-mcp": places["audiobookshelf-mcp"] | {"key": None}}, roots)
     film_series.check_case(free)
@@ -669,6 +671,41 @@ def test_a_short_story_becomes_a_whole_case(tmp_path: Path) -> None:
     assert "NO_PARTNER" in refusal([story])
     assert not (tmp_path / "no").exists()
     assert len({json.dumps(film_series.look_of(n)) for n in range(60)}) == 60
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R067")
+def test_a_connector_film_shows_the_real_use_of_its_service(tmp_path: Path) -> None:
+    """R067: question, answer, thing and pages come from one declared use case, or there is no film."""
+    roots, shown = connector_repos(tmp_path), EXAMPLE / "connector"
+    places = json.loads((shown / "places.json").read_text(encoding="utf-8"))["places"]
+    story = json.loads((shown / "stories.json").read_text(encoding="utf-8"))["stories"][0]
+
+    def told(**change: object) -> None:
+        film_series.check_use(film_series.fill(story | change, places, roots), roots)
+
+    def page(**change: str) -> list[dict]:
+        return [story["shows"][0] | change, story["shows"][1]]
+
+    told()
+    for change, why in (
+            ({"asks": "Can Grandma come for tea?"}, "the question"),
+            ({"answer": "Yes: she is on her way."}, "the answer"),
+            ({"thing": "garden"}, "the thing"),
+            ({"item": story["item"] | {"icon": "ship"}}, "the card in the room"),
+            ({"shows": page(record="Teapot")}, "is no record of"),
+            ({"shows": page(field="warmth")}, "has no field 'warmth'"),
+            ({"shows": page(source="teapots")}, "declares no source"),
+            ({"shows": page(source="tool:pour_tea")}, "has no tool")):
+        with pytest.raises(film_series.SeriesError, match="NO_USE_CASE") as caught:
+            told(**change)
+        assert why in str(caught.value)
+    (roots["audiobookshelf-mcp"] / "pkg" / "tools.py").write_text(
+        'def list_audiobooks():\n    return {"narrator": ""}\n', encoding="utf-8")
+    told(shows=page(source="tool:list_audiobooks", field="narrator"))  # what a tool answers counts as well
+    spec = roots["audiobookshelf-mcp"] / "specs" / "content" / "spec.md"
+    spec.write_text(spec.read_text(encoding="utf-8").replace("and books does Jellyfin", "does a photo album"), encoding="utf-8")
+    with pytest.raises(film_series.SeriesError, match="names neither jellyfin-mcp"):
+        told(question=["audiobookshelf-mcp", "CQ-1"], shows=[story["shows"][0], story["shows"][1]])
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R064")
@@ -707,7 +744,7 @@ def test_the_series_stops_at_the_first_failed_step_and_keeps_its_price(tmp_path:
 
 
 ONE_SIGN = {"ending": "cheer", "room": "moss", "furniture": ["desk", "rack", "clock", "board"],
-            "item": {"name": "Old Oak", "mark": "oak.example", "icon": "computer", "color": "sky", "signs": 1}}
+            "item": {"name": "Old Oak", "mark": "oak.example", "icon": "headphones", "color": "sky", "signs": 1}}
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R064")

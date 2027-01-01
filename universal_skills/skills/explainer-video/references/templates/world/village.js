@@ -43,7 +43,7 @@ export function village(S, film) {
   V.shop = house({ w: 1460, h: 760, wall: '#efdcae', roof: 'hip', roofColor: '#a94e3b', trim: '#4f3324', shop: true, sign: 'Seeds', icon: 'sprout', room: shopRoom, seed: 3, roofH: 330, cellar: film.case.family ? 120 : 0 });
   V.shop.spot = S.add(V.shop, film.case.shopAt ?? PLACES.shop, 0, 1, [-860, -1320, 860, 80]);
   V.tree = tree(); if (!film.case.family) S.add(V.tree, PLACES.tree, 0, 1, [-1700, -2700, 1700, 220]);
-  V.houses = film.case.systems.map((s, i) => { const k = KIND[s.house] || KIND[s.kind] || KIND.book; const n = house({ w: 800, h: k.h, wall: k.wall, roof: k.roof, roofColor: k.roofColor, trim: k.trim, roofH: k.roofH, sign: s.name, icon: s.kind, seed: 20 + i, room: connectorRoom({ icon: s.kind, open: s.open, back: k.back || s.house, wall: k.room, seed: 5 + i * 3, fact: s.fact, factIcon: s.factIcon, factSize: s.factSize, color: P[s.color] || P.lagoon }) }); n.x = PLACES.first + i * PLACES.step; S.add(n, n.x, 0, 1, [-500, -1240, 500, 80]); return n; });
+  V.houses = film.case.systems.map((s, i) => { const k = KIND[s.house] || KIND[s.kind] || KIND.book; const n = house({ w: 800, h: k.h, wall: k.wall, roof: k.roof, roofColor: k.roofColor, trim: k.trim, roofH: k.roofH, sign: s.name, icon: s.kind, seed: 20 + i, room: connectorRoom({ icon: s.kind, open: s.open, back: k.back || s.house, wall: k.room, seed: 5 + i * 3, fact: s.fact, factIcon: s.factIcon, draws: s.draws, factSize: s.factSize, color: P[s.color] || P.lagoon }) }); n.x = PLACES.first + i * PLACES.step; S.add(n, n.x, 0, 1, [-500, -1240, 500, 80]); return n; });
   V.home = house({ w: 900, h: 660, wall: '#d9c7d4', roof: 'gable', roofColor: '#5b5f8d', trim: '#3c3350', sign: film.case.customer, icon: 'person', room: homeRoom, seed: 41, roofH: 380 }); S.add(V.home, PLACES.home, 0, 1, [-560, -1300, 560, 80]);
   V.post = waitingPost(); if (!film.case.family) S.add(V.post, PLACES.post, 0, 1, [-320, -780, 320, 60]);
   V.person = person(film.case.look); V.shop.inner.people.append(at(V.person, ...V.shop.inner.spots.keeper));
@@ -54,7 +54,7 @@ export function village(S, film) {
   V.guest = person(film.case.look); V.guest.give('right', 'phone', handset()); V.guestSpot = S.add(V.guest, 0, 0); show(V.guestSpot, false);
   V.helpers = ['#c9771c', P.sky, '#3c8a4f'].map((c2) => { const n = agent(c2); n.spot = S.add(n, 0, 0); show(n.spot, false); return n; });
   V.agent = agent(P.lagoon); V.agent.give('front', 'question', envelope(P.mango), 0.62, 0, 0, 0, 62);
-  const sheet = (s, i, plain, w = 190) => g(at(page({ w, plain, h: 236, fact: s.fact, icon: s.factIcon, color: P[s.color], size: s.factSize || 36, seed: 5 + i * 3 }), -w / 2, -118)); V.sheet = (i) => sheet(film.case.systems[i], i);
+  const sheet = (s, i, plain, w = 190) => g(at(page({ w, plain, h: 236, fact: s.fact, icon: s.factIcon, draws: s.draws, color: P[s.color], size: s.factSize || 36, seed: 5 + i * 3 }), -w / 2, -118)); V.sheet = (i) => sheet(film.case.systems[i], i);
   film.case.systems.forEach((s, i) => { V.agent.give('front', `page${i}`, sheet(s, i, true), 1, (i - 1) * 7, (i - 1) * 16, 0, 98, 60); V.agent.give('front', `fact${i}`, V.sheet(i), 1, 0, 0, 0, 98, 84); });
   const named = (name) => envelope(P.pink, P.paper, name); V.named = named;
   (film.case.letters || []).slice(0, 2).forEach((name, i) => { V.agent.give(i ? 'right' : 'left', 'letter', named(name), 0.72, 0, i ? 80 : -80, -14); }); V.agentSpot = S.add(V.agent, 0, 0);
