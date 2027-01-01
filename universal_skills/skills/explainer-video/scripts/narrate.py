@@ -99,6 +99,32 @@ def allocate_span(
     return pieces
 
 
+def validate_note(note: object, index: int) -> dict | None:
+    """Validate one sentence's term note (R050): the quiet on-screen helper.
+
+    A note maps each term it defines to the one plain line that defines it;
+    a note that is not a map of non-empty terms and lines refuses the script.
+    """
+    if note is None:
+        return None
+    if not isinstance(note, dict):
+        raise NarrateError(
+            f"sentence {index} declares a note that is not a map of term to "
+            "plain line"
+        )
+    validated: dict[str, str] = {}
+    for term, line in note.items():
+        term_text = str(term).strip()
+        line_text = str(line).strip()
+        if not term_text or not line_text:
+            raise NarrateError(
+                f"sentence {index} declares a note entry without a term or a "
+                "plain line"
+            )
+        validated[term_text] = line_text
+    return validated or None
+
+
 def normalize_sentences(raw: object, require_scene: bool = False) -> list[dict]:
     """Accept ``["text", ...]`` or ``[{"beat": ..., "text": ..., "scene": ...}, ...]``.
 
@@ -120,6 +146,7 @@ def normalize_sentences(raw: object, require_scene: bool = False) -> list[dict]:
             text = str(item.get("text") or "").strip()
             beat = str(item.get("beat") or "").strip() or None
             scene = validate_scene(item.get("scene"), index)
+            note = validate_note(item.get("note"), index)
             if require_scene and scene is None:
                 raise NarrateError(
                     f"sentence {index} declares no scene; every sentence of a "
@@ -132,6 +159,8 @@ def normalize_sentences(raw: object, require_scene: bool = False) -> list[dict]:
         entry: dict = {"beat": beat, "text": text}
         if scene is not None:
             entry["scene"] = scene
+        if note is not None:
+            entry["note"] = note
         sentences.append(entry)
     return sentences
 
@@ -151,7 +180,35 @@ def validate_scene(scene: object, index: int) -> dict | None:
     ref = scene.get("ref")
     if not isinstance(ref, str) or not ref.strip():
         raise NarrateError(f"sentence {index} declares scene {kind!r} with no ref")
-    return {"kind": kind, "ref": ref.strip()}
+    validated = {"kind": kind, "ref": ref.strip()}
+    # The parts of a persisted visual the sentence talks through (R019): the
+    # beat table carries them so the scene re-frames and the connectors draw
+    # as the narration reaches each area.
+    light = scene.get("light")
+    if light is not None:
+        if (
+            not isinstance(light, list)
+            or not all(isinstance(item, str) and item.strip() for item in light)
+        ):
+            raise NarrateError(
+                f"sentence {index} declares a scene light that is not a list "
+                "of labels"
+            )
+        validated["light"] = [item.strip() for item in light]
+    # R049: a diagram sentence may declare a detail sheet — the deep-dive
+    # diagram the camera zooms into for the part it names. The detail is a
+    # leaf ref to one SVG, so a zoom never nests past two levels; a detail
+    # that is not a non-empty string refuses.
+    detail = scene.get("detail")
+    if detail is not None:
+        if not isinstance(detail, str) or not detail.strip():
+            raise NarrateError(
+                f"sentence {index} declares a scene detail deeper than the "
+                "two zoom levels (ZOOM_DEPTH_EXCEEDED): the detail must be a "
+                "leaf ref string, never a nested scene"
+            )
+        validated["detail"] = detail.strip()
+    return validated
 
 
 def build_beats(sentences: list[dict], spans: list[tuple[float, float]]) -> dict:
@@ -184,6 +241,10 @@ def build_beats(sentences: list[dict], spans: list[tuple[float, float]]) -> dict
         }
         if sentence.get("scene") is not None:
             entry["scene"] = sentence["scene"]
+        # R050: the note rides the beat so the template paints the quiet
+        # on-screen helper while the sentence that speaks the term plays.
+        if sentence.get("note") is not None:
+            entry["note"] = sentence["note"]
         table_sentences.append(entry)
     duration = table_sentences[-1]["end"] if table_sentences else 0.0
     return {
@@ -266,6 +327,93 @@ def engine_class(engine_module: object) -> object:
     )
 
 
+# The phonemizer reads a repository's name as its spelling suggests: "Medulla"
+# comes out meh-DUL-luh. The map corrects the phonemes the local engine speaks
+# while every on-screen string keeps its authored spelling (R037): meh-DOO-luh
+# is m EH d UH l uh with the stress on the second syllable.
+PRONUNCIATION_PHONEMES: dict[str, str] = {
+    "mˈɛdʌlə": "mɛdˈuːlə",
+    # Before a following "r" word espeak re-colours the closing vowel of
+    # "Medulla" (mˈɛdʌlɚ in "Medulla remembers"); correct it the same way.
+    "mˈɛdʌlɚ": "mɛdˈuːlə",
+    # The phonemizer reads a bare "UQL" as the word "uckel"; spell it out as
+    # letters (yoo-kyoo-ell), which is the form it uses once UQL sits inside a
+    # sentence, so the acronym is never spoken as a word.
+    "ˈʌkəl": "jˌuːkjˌuːˈɛl",
+    # The phonemizer reads "lives" as the noun's sound (LYVZ); the narration
+    # uses the verb — memory lives, facts live — so the map keeps the living
+    # sound (LIVZ) the authors mean.
+    "lˈaɪvz": "lˈɪvz",
+    # "Axil" is spoken as the axle it is named for, not with the short -il.
+    "ˈæksɪl": "ˈæksəl",
+    # "Tuig" is spoken as the twig it sounds like.
+    "tˈuːɪɡ": "tˈwɪɡ",
+    # "Arbora" carries its stress on the middle syllable — Ar-BORE-ah — while
+    # the phonemizer stresses the opening; before a following "r" word the
+    # closing vowel colours to ɚ (as with Medulla), corrected the same way.
+    "ˈɑːɹbɔːɹə": "ˌɑːɹbˈɔːɹə",
+    "ˈɑːɹbɔːɹɚ": "ˌɑːɹbˈɔːɹə",
+    # "Meristem" ends in the clear -stem the authors say, never a schwa.
+    "mˈɛɹɪstəm": "mˈɛɹɪstɛm",
+    # "Provenance" is spoken PRAH-vuh-nuns, the authors' hearing; the
+    # phonemizer's first vowel comes out as the "prood" of "proof".
+    "pɹˈuːvnəns": "pɹˈɑːvnəns",
+    # "dedup" is spoken DEE-DOOP, two full vowels, never the short
+    # "dih-DUP" the phonemizer defaults to.
+    "dᵻdˈʌp": "ˈdiːduːp",
+    # "Knuckles" carries the authors' stress on the opening syllable; the
+    # anchor keeps the cluster crisp in fast speech.
+    "nˈʌkəlz": "ˈnʌkəlz",
+    # "Scion" is spoken SIGH-on, the authors' hearing; the phonemizer's
+    # closing vowel comes out as the schwa of "sigh-un".
+    "sˈaɪən": "sˈaɪˌɑn",
+}
+
+
+def apply_pronunciation(phonemes: str) -> str:
+    """The phonemes the voice speaks: authored spelling, authored pronunciation."""
+    # Longest key first: a short correction must never fire inside a longer
+    # word — the UQL letters "ˈʌkəl" sit inside "nˈʌkəlz" (knuckles), and
+    # firing first would spell the platform's name as its own letters.
+    for spoken, corrected in sorted(
+        PRONUNCIATION_PHONEMES.items(), key=lambda item: -len(item[0])
+    ):
+        phonemes = phonemes.replace(spoken, corrected)
+    return phonemes
+
+
+# R037: an uppercase acronym is spelled as its letters, never as a word, so
+# the voice says R-A-M while the caption reads RAM.
+SPOKEN_ACRONYMS = ("RAM", "SDK")
+
+
+def expand_acronyms(text: str) -> str:
+    """The text the phonemizer reads: declared acronyms as dotted letters.
+
+    The phonemizer reads spaced capitals inconsistently ("R A M" puts a schwa
+    where the letter A belongs); dotted initials ("R. A. M.") spell every
+    letter by its name, which is how the authors hear the acronym.
+    """
+    for acronym in SPOKEN_ACRONYMS:
+        text = re.sub(rf"\b{acronym}\b", ". ".join(acronym) + ".", text)
+    return text
+
+
+def synthesize_with_engine(engine, text: str, voice: str | None, speed: int):
+    """The engine speaks corrected phonemes (R037): phonemize the text,
+    apply the pronunciation map, synthesize the corrected phonemes. The
+    on-screen strings never pass through here — they keep their spelling."""
+    phonemes = apply_pronunciation(
+        engine.tokenizer.phonemize(expand_acronyms(text), "en-us")
+    )
+    return engine.create(
+        phonemes,
+        voice=voice or "af_heart",
+        speed=max(0.5, speed / DEFAULT_SPEED),
+        is_phonemes=True,
+    )
+
+
 def synthesize_local_engine(
     text: str,
     out_wav: Path,
@@ -288,9 +436,7 @@ def synthesize_local_engine(
             "paths (see the engine setup docs)"
         )
     engine = engine_class(engine_module)(model_path, voices_path)
-    samples, sample_rate = engine.create(
-        text, voice=voice or "af_heart", speed=max(0.5, speed / DEFAULT_SPEED)
-    )
+    samples, sample_rate = synthesize_with_engine(engine, text, voice, speed)
     pcm = (numpy.clip(samples, -1.0, 1.0) * 32767).astype("<i2")
     _write_pcm_wav(out_wav, pcm.tobytes(), int(sample_rate))
 
@@ -443,6 +589,7 @@ SCENE_KINDS = (
 
 README_NAME = "README.md"
 TOKEN_VAR = re.compile(r"^\s*(--[\w-]+)\s*:\s*([^;]+);\s*$")
+BLOCK_START = re.compile(r"^([.#:][A-Za-z0-9_-]+)\s*\{$")
 SPEC_ROW = re.compile(r"^\|\s*`[A-Z][A-Z0-9_-]*`")
 INSTALL_PATTERNS = (
     re.compile(r"\b(pip install [\w.\-\[\]]+)"),
@@ -524,14 +671,14 @@ def repo_install_command(repo: Path) -> str | None:
     return None
 
 
-def design_tokens(package_dir: Path) -> dict:
+def design_tokens(package_dir: Path, theme: str = "light") -> dict:
     """The CSS custom properties the installed design-token package publishes.
 
     The caller names the package path of the installed design-token package;
-    this reads its ``tokens.css`` and returns the ``:root`` variables the
-    repository scene page sets on the document root. Theme overrides such as
-    a ``.dark`` block are the caller's choice to apply, never part of the
-    default the page paints. The skill vendors no
+    this reads its ``tokens.css`` and returns the variables the repository
+    scene page sets on the document root: the ``:root`` face, or — when the
+    repository declares ``"theme": "dark"`` (R041) — the ``.dark`` overrides
+    merged over that base. The skill vendors no
     copy of the tokens, so the package stays the single source of truth.
     """
     css_path = package_dir / "tokens.css"
@@ -540,23 +687,35 @@ def design_tokens(package_dir: Path) -> dict:
             f"MISSING_TOKENS: the design-token package holds no tokens.css: "
             f"{package_dir}"
         )
-    tokens: dict = {}
-    in_root = False
+    blocks: dict[str, dict] = {}
+    current: str | None = None
     for line in css_path.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
-        if not in_root:
-            if stripped.startswith(":root"):
-                in_root = True
+        if current is None:
+            start = BLOCK_START.match(stripped)
+            if start:
+                current = start.group(1)
+                blocks[current] = {}
             continue
         if stripped == "}":
-            break
+            current = None
+            continue
         match = TOKEN_VAR.match(line)
         if match:
-            tokens[match.group(1)] = match.group(2).strip()
+            blocks[current][match.group(1)] = match.group(2).strip()
+    tokens = blocks.get(":root") or {}
     if not tokens:
         raise NarrateError(
             f"MISSING_TOKENS: tokens.css publishes no custom properties: {css_path}"
         )
+    if theme == "dark":
+        dark = blocks.get(".dark")
+        if dark is None:
+            raise NarrateError(
+                f"MISSING_TOKENS: the repository declares the dark face but "
+                f"tokens.css publishes no .dark block: {css_path}"
+            )
+        tokens = {**tokens, **dark}
     return tokens
 
 
@@ -851,6 +1010,164 @@ def svg_focus_labels(svg_text: str, narration: str) -> list[str]:
         if wanted & tokens_of(label):
             labels.append(label)
     return labels[:6]
+
+
+def svg_light_labels(svg_text: str, light: list[str]) -> list[str]:
+    """The declared light labels the SVG paints as exact text nodes (R019).
+
+    A sentence names the parts of a persisted visual it talks through; when
+    those names are text nodes of the sheet, the zoom lands on exactly the
+    parts spoken instead of the token-matched whole.
+    """
+    painted = {match.group(1).strip() for match in SVG_TEXT.finditer(svg_text)}
+    return [label for label in light if label in painted]
+
+
+# R044: the lazy terminators a committed source never carries. An unfinished
+# list teaches the viewer nothing, so every set is named member by member.
+LAZY_ENUMERATOR_PATTERN = re.compile(
+    r"\b(?:and many more|and more|etc\.?|among others|and so on)\b",
+    re.IGNORECASE,
+)
+
+
+def lazy_enumerator_findings(script: dict) -> list[str]:
+    """Every lazy enumerator by sentence index (R044): the build names the
+    sentence that pads its list instead of finishing it."""
+    findings: list[str] = []
+    for index, sentence in enumerate(script.get("sentences") or []):
+        text = str(sentence.get("text") or "")
+        match = LAZY_ENUMERATOR_PATTERN.search(text)
+        if match is None:
+            continue
+        excerpt = (text[:48] + "...") if len(text) > 48 else text
+        findings.append(
+            f"LAZY_ENUMERATOR: sentence {index} ({excerpt!r}) lists lazily "
+            f"with {match.group(0)!r}; name every member of the set"
+        )
+    return findings
+
+
+# R046: the plain-language cues that turn a term into knowledge at first use.
+PLAIN_CUES = ("means", "that is", "in other words", "simply", "in plain words")
+
+
+def _diagram_acts(script: dict) -> list[list[dict]]:
+    """The contiguous runs of sentences painting one diagram visual (R043)."""
+    acts: list[list[dict]] = []
+    current: list[dict] = []
+    current_ref: str | None = None
+    for sentence in script.get("sentences") or []:
+        scene = sentence.get("scene") or {}
+        if scene.get("kind") != "diagram":
+            if current:
+                acts.append(current)
+                current = []
+                current_ref = None
+            continue
+        ref = str(scene.get("ref") or "")
+        if current and ref == current_ref:
+            current.append(sentence)
+        else:
+            if current:
+                acts.append(current)
+            current = [sentence]
+            current_ref = ref
+    if current:
+        acts.append(current)
+    return acts
+
+
+def _act_terms(act: list[dict]) -> list[str]:
+    """The technical terms the act's sentences declare, in order."""
+    terms: list[str] = []
+    for sentence in act:
+        for term in sentence.get("terms") or []:
+            if term not in terms:
+                terms.append(term)
+    return terms
+
+
+def summary_findings(script: dict) -> list[str]:
+    """Every concept act without its marked closing summary (R045), and every
+    summary that names none of the terms the act introduced: a deep dive
+    leaves the viewer with a plain takeaway or the build refuses."""
+    findings: list[str] = []
+    for number, act in enumerate(_diagram_acts(script)):
+        ref = str(act[0].get("scene", {}).get("ref") or "")
+        last = act[-1]
+        terms = _act_terms(act)
+        if not last.get("summary"):
+            findings.append(
+                f"MISSING_ACT_SUMMARY: act {number} ({ref}) ends without a "
+                "\"summary\": true sentence; close the deep dive with the "
+                "plain takeaway"
+            )
+            continue
+        spoken = str(last.get("text") or "").lower()
+        missing = [term for term in terms if term.lower() not in spoken]
+        if missing:
+            findings.append(
+                f"MISSING_ACT_SUMMARY: act {number} ({ref}) summary does not "
+                "restate " + ", ".join(repr(term) for term in missing)
+            )
+    return findings
+
+
+def term_onramp_findings(script: dict) -> list[str]:
+    """Every declared term without its on-ramp (R046): within its act a term
+    needs a plain-language sentence defining it at first use, so a viewer with
+    no prior knowledge walks out knowing every term the film spoke."""
+    findings: list[str] = []
+    for number, act in enumerate(_diagram_acts(script)):
+        ref = str(act[0].get("scene", {}).get("ref") or "")
+        for term in _act_terms(act):
+            lowered = term.lower()
+            defined = any(
+                not sentence.get("summary")
+                and lowered in str(sentence.get("text") or "").lower()
+                and any(cue in str(sentence.get("text") or "").lower() for cue in PLAIN_CUES)
+                for sentence in act
+            )
+            if not defined:
+                findings.append(
+                    f"TERM_WITHOUT_ONRAMP: act {number} ({ref}) introduces "
+                    f"{term!r} without a plain-language sentence defining it"
+                )
+    return findings
+
+
+def term_helper_findings(script: dict) -> list[str]:
+    """Every declared term without its helper (R050): a term the narration
+    speaks carries a plain-language on-ramp or a quiet on-screen note, so
+    every hard term is defined on the channel the viewer needs."""
+    findings: list[str] = []
+    sentences = script.get("sentences") or []
+    terms: list[str] = []
+    for sentence in sentences:
+        for term in sentence.get("terms") or []:
+            if term not in terms:
+                terms.append(term)
+    noted = {
+        str(term).lower()
+        for sentence in sentences
+        for term in (sentence.get("note") or {})
+    }
+    for term in terms:
+        lowered = term.lower()
+        onramp = any(
+            not sentence.get("summary")
+            and lowered in str(sentence.get("text") or "").lower()
+            and any(cue in str(sentence.get("text") or "").lower() for cue in PLAIN_CUES)
+            for sentence in sentences
+        )
+        if not onramp and lowered not in noted:
+            findings.append(
+                f"TERM_WITHOUT_HELPER: the script introduces {term!r} without "
+                "a plain-language on-ramp or an on-screen note; define the "
+                "term in the narration or declare its note"
+            )
+    return findings
 
 
 def video_claim_findings(repo: Path, manifest: dict) -> list[str]:

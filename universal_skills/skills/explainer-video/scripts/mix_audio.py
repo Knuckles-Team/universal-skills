@@ -103,15 +103,65 @@ def _chord_pad(t: float, rng_phase: float, chord_root: int, beat: float) -> floa
     return 0.16 * env * value
 
 
-def _pluck(freq: float, age: float) -> float:
-    """One decaying plucked tone."""
+def _mallet(freq: float, age: float, attack: float = 0.18) -> float:
+    """One soft low mallet; the bed's only struck tone (R053).
+
+    The register sits under the voice, the attack is slow and the tail
+    long, so a beat lands as a soft undertone instead of the plingy
+    piano key the old pluck struck. Like every layer it rises from
+    silence, so no beat clicks (R047).
+    """
     if age < 0:
         return 0.0
-    env = math.exp(-4.5 * age)
-    return 0.22 * env * (
+    ramp = min(1.0, age / attack) if attack > 0.0 else 1.0
+    env = math.exp(-1.8 * age)
+    return 0.09 * ramp * env * (
         math.sin(2.0 * math.pi * freq * age)
-        + 0.4 * math.sin(2.0 * math.pi * freq * 2 * age)
+        + 0.25 * math.sin(2.0 * math.pi * freq * 2 * age)
     )
+
+
+def _breeze(samples: int, sample_rate: int, rng: random.Random) -> list[float]:
+    """A seeded, smoothed noise wash: the bed's wind-like undertone.
+
+    One pass of seeded noise smoothed by a short moving average, so the
+    layer carries only slow breath-like motion, and a very slow sine
+    swells and eases the wash over half a minute. The gain stays far
+    under the voice: nature's texture, never a melody (R053).
+    """
+    if samples <= 0:
+        return []
+    raw = [rng.uniform(-1.0, 1.0) for _ in range(samples)]
+    window = max(1, int(sample_rate * 0.05))
+    smoothed: list[float] = []
+    running = 0.0
+    for index, value in enumerate(raw):
+        running += value
+        if index >= window:
+            running -= raw[index - window]
+        smoothed.append(running / min(index + 1, window))
+    phase = rng.uniform(0.0, 2.0 * math.pi)
+    return [
+        0.05
+        * (0.5 + 0.5 * math.sin(2.0 * math.pi * 0.03 * (i / sample_rate) + phase))
+        * value
+        for i, value in enumerate(smoothed)
+    ]
+
+
+def _swell(freq: float, age: float) -> float:
+    """One soft warm swell: a slow attack and a slow decay, a breath at an anchor.
+
+    The swell rises over its first 0.6 seconds and eases away after, so a
+    sentence or act start the build names as an anchor lands the music's
+    breathing on the narration instead of running a fixed loop under it
+    (R047).
+    """
+    if age < 0 or age > 3.0:
+        return 0.0
+    attack = min(1.0, age / 0.6)
+    decay = math.exp(-1.2 * max(0.0, age - 0.6))
+    return 0.10 * attack * decay * math.sin(2.0 * math.pi * freq * age)
 
 
 def _foley(kind: str, age: float, rng: random.Random) -> float:
@@ -141,17 +191,32 @@ def _foley(kind: str, age: float, rng: random.Random) -> float:
     raise MixError(f"event kind {kind!r} is unknown")
 
 
+def _mallet_pattern(n_beats: int, rng: random.Random, density: float = 0.3) -> list[bool]:
+    """A seeded sparse subset of the beat grid that carries a mallet.
+
+    Only about ``density`` of the beats strike a mallet, so the bed
+    breathes and varies instead of landing a tone on every beat (R053).
+    """
+    return [rng.random() < density for _ in range(n_beats)]
+
+
 def synth_bed(
     duration: float,
     seed: int,
     bpm: float,
     events: list[dict],
     sample_rate: int,
+    anchors: list[float] | None = None,
 ) -> list[float]:
     """Synthesize the music bed as a pure function of its arguments.
 
-    A seeded chord pad plus pentatonic plucks on the beat grid, with foley
-    at each event time. Same arguments, same samples, every time.
+    A seeded chord pad over a slow breeze wash carries the bed; sparse
+    low mallets land on the beat grid, a soft swell rises at each
+    narration anchor the caller supplies, and foley marks each event
+    time. The mallets are a seeded subset of the beats and sit an octave
+    under the voice's range, so the bed breathes as undertones that never
+    compete with the spoken word (R053). Same arguments, same samples,
+    every time.
     """
     if not isinstance(duration, (int, float)) or isinstance(duration, bool) or duration <= 0:
         raise MixError(f"--duration must be a positive number, got {duration!r}")
@@ -162,6 +227,13 @@ def synth_bed(
     ):
         raise MixError(f"sample rate {sample_rate} is out of range {RATE_RANGE}")
     validate_event(events)
+    if anchors is None:
+        anchors = []
+    if not isinstance(anchors, list):
+        raise MixError("anchors must be a list of non-negative numbers")
+    for anchor in anchors:
+        if not isinstance(anchor, (int, float)) or isinstance(anchor, bool) or anchor < 0:
+            raise MixError(f"anchor {anchor!r} must be a non-negative number")
     rng = random.Random(seed)
     count = int(duration * sample_rate)
     samples = [0.0] * count
@@ -169,18 +241,34 @@ def synth_bed(
     scale = (0, 3, 5, 7, 10)  # minor pentatonic offsets
     roots = (-21, -16, -14, -19)  # Am - F - G - Em, semitones from A4
     pad_phases = [rng.uniform(0.0, 2.0 * math.pi) for _ in roots]
-    pluck_semitones = [rng.choice(scale) for _ in range(int(math.ceil(duration / beat)) + 1)]
+    n_beats = int(math.ceil(duration / beat))
+    # A seeded sparse pattern: only some beats carry a mallet, so the bed
+    # breathes instead of striking every beat, and every layer rises from
+    # silence so no beat clicks (R047). The mallets sit an octave under
+    # the voice's range (R047): undertones, never a lead.
+    mallet_pattern = _mallet_pattern(n_beats, rng)
+    mallet_semitones = [rng.choice(scale) for _ in range(n_beats)]
+    breeze = _breeze(count, sample_rate, rng)
     for i in range(count):
         t = i / sample_rate
         chord_index = int(t / (4 * beat)) % len(roots)
         samples[i] += _chord_pad(t, pad_phases[chord_index], roots[chord_index], beat)
-    for beat_index in range(int(math.ceil(duration / beat))):
+        samples[i] += breeze[i]
+    for beat_index in range(n_beats):
+        if not mallet_pattern[beat_index]:
+            continue
         t0 = beat_index * beat
-        freq = _note_freq(12 + pluck_semitones[beat_index % len(pluck_semitones)])
+        freq = _note_freq(-12 + mallet_semitones[beat_index])
         start = int(t0 * sample_rate)
-        end = min(count, int((t0 + 0.9) * sample_rate))
+        end = min(count, int((t0 + 2.4) * sample_rate))
         for i in range(start, end):
-            samples[i] += _pluck(freq, (i - start) / sample_rate)
+            samples[i] += _mallet(freq, (i - start) / sample_rate)
+    for anchor in anchors:
+        freq = _note_freq(roots[0])
+        start = int(float(anchor) * sample_rate)
+        end = min(count, start + int(3.0 * sample_rate))
+        for i in range(max(0, start), end):
+            samples[i] += _swell(freq, (i - start) / sample_rate)
     for event in events:
         start = int(event["t"] * sample_rate)
         event_seed = zlib.crc32(f"{event['kind']}:{event['t']}".encode("utf-8"))
@@ -220,10 +308,37 @@ def load_beats_duration(beats_path: Path) -> float:
         raise MixError(f"the beat table is unreadable: {beats_path}: {exc}") from exc
 
 
-def mix_with_ffmpeg(vo: Path, bed: Path, out: Path, filter_chain: str, bed_gain_db: float) -> None:
+def load_anchors(anchors_path: str | None) -> list[float] | None:
+    """Load the narration beat anchors from a JSON file of times.
+
+    The build supplies the sentence and act starts it wants the music to
+    breathe on; a bare list or an ``{"anchors": [...]}`` object both load,
+    and an unreadable or malformed file refuses by name (R047).
+    """
+    if not anchors_path:
+        return None
+    path = Path(anchors_path)
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise MixError(f"the anchors file is unreadable: {path}: {exc}") from exc
+    if isinstance(raw, dict):
+        raw = raw.get("anchors")
+    if not isinstance(raw, list):
+        raise MixError(f"the anchors file {path} must hold a JSON list of times")
+    return [float(anchor) for anchor in raw]
+
+
+def mix_with_ffmpeg(
+    vo: Path, bed: Path, out: Path, filter_chain: str, bed_gain_db: float,
+    target_lufs: float = -16.0,
+) -> None:
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         raise MixError("ffmpeg is missing; install it and rerun")
+    # The master lands at a delivery loudness, not at whatever the sum of the
+    # stages measures: a mix at -22 LUFS reads as dead quiet to a viewer, so
+    # the chain normalizes to the target with a true-peak bound (R036).
     command = [
         ffmpeg, "-y", "-v", "error",
         "-i", str(vo),
@@ -231,7 +346,8 @@ def mix_with_ffmpeg(vo: Path, bed: Path, out: Path, filter_chain: str, bed_gain_
         "-filter_complex",
         f"[0:a]{filter_chain}[vo];[1:a]volume={bed_gain_db:.1f}dB[bed];"
         "[vo][bed]amix=inputs=2:duration=first:normalize=0,"
-        "alimiter=limit=0.97:level=false[out]",
+        f"alimiter=limit=0.97:level=false,loudnorm=I={target_lufs:.1f}"
+        ":TP=-1.5:LRA=11[out]",
         "-map", "[out]",
         "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(out),
     ]
@@ -257,16 +373,24 @@ def run(args: argparse.Namespace) -> int:
         except (OSError, json.JSONDecodeError) as exc:
             raise MixError(f"the events file is unreadable: {events_path}: {exc}") from exc
     checked_events = validate_event(events)
+    anchors = load_anchors(args.anchors)
     bed_gain = float(args.bed_gain)
     if not isinstance(bed_gain, (int, float)) or isinstance(bed_gain, bool) or not -30.0 <= bed_gain <= 0.0:
         raise MixError(f"--bed-gain={bed_gain} is out of range -30..0 dB")
-    samples = synth_bed(duration, args.seed, float(args.bpm), checked_events, bed_samples_rate)
+    target_lufs = float(args.target_lufs)
+    if not isinstance(target_lufs, (int, float)) or isinstance(target_lufs, bool) or not -32.0 <= target_lufs <= -6.0:
+        raise MixError(
+            f"--target-lufs={target_lufs} is out of range -32..-6 LUFS"
+        )
+    samples = synth_bed(
+        duration, args.seed, float(args.bpm), checked_events, bed_samples_rate, anchors
+    )
     out_dir = Path(args.out)
     out_dir.parent.mkdir(parents=True, exist_ok=True)
     bed_path = out_dir.parent / "bed.wav"
     write_bed_wav(bed_path, samples, bed_samples_rate)
     chain = pace_filter(float(args.vo_gain), float(args.cut), float(args.presence))
-    mix_with_ffmpeg(vo, bed_path, out_dir, chain, bed_gain)
+    mix_with_ffmpeg(vo, bed_path, out_dir, chain, bed_gain, target_lufs)
     print(f"bed -> {bed_path}", file=sys.stderr)
     print(f"mix -> {out_dir}", file=sys.stderr)
     return 0
@@ -280,11 +404,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--duration", type=float,
                         help="video duration in seconds (default: beats + 1s tail)")
     parser.add_argument("--events", help="JSON list of {kind, t} foley records")
+    parser.add_argument("--anchors",
+                        help="JSON list of beat-anchor times the music breathes on")
     parser.add_argument("--seed", type=int, default=7, help="bed seed (default 7)")
     parser.add_argument("--bpm", type=float, default=102.0, help="bed tempo 60-160")
     parser.add_argument("--sample-rate", type=int, default=48000, help="8000-96000")
     parser.add_argument("--vo-gain", type=float, default=0.0, help="-24..24 dB")
     parser.add_argument("--bed-gain", type=float, default=-14.0, help="-30..0 dB")
+    parser.add_argument("--target-lufs", type=float, default=-16.0,
+                        help="delivery loudness the mix normalizes to, -32..-6 LUFS")
     parser.add_argument("--cut", type=float, default=90.0, help="rumble cut 40-400 Hz")
     parser.add_argument("--presence", type=float, default=3200.0,
                         help="presence lift 500-12000 Hz")

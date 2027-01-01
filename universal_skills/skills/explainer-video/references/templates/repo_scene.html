@@ -34,8 +34,6 @@
   - title:    {} (uses manifest.title and manifest.tagline)
   - diagram:  {"svg": "<inline svg text>", "labels": ["source paths"],
                "focus": ["label the narration names"]}
-  - code:     {"filename": "...", "language": "...", "lines": ["..."], "focus": 3,
-               "symbol": "the public symbol the lines open with"}
   - stat:     {"stats": [{"label": "...", "value": 12}]}
   - chain:    {"question": "...", "title": "...",
                "hops": [{"node": "...", "class": "...", "join": "...",
@@ -52,8 +50,10 @@
   the question and each hop's contribution in the lower frame, a MISSING
   join paints as a dashed gap, and the diagram fills the safe area and
   pans and zooms to the part the narration names — its zoom window cuts
-  only between elements, never through one — while its source label paints
-  in the reserved corner band above the scene box and intersects nothing.
+  only between elements, never through one — while a declared detail
+  sheet is drilled by camera zoom into the named box and back (R049),
+  never by crossfade (R053), and its source label paints in the reserved
+  corner band above the scene box and intersects nothing.
 -->
 <style>
   html, body { margin: 0; padding: 0; width: 1920px; height: 1080px;
@@ -69,15 +69,15 @@
   #scene { position: absolute; inset: 0; }
   .scene-box { position: absolute; left: 120px; right: 120px; top: 90px;
     bottom: 210px; }
+  /* R042: one quiet subtitle line, subordinate to the visual — plain text,
+     no per-word spans, no highlighted word. */
   #caption { position: absolute; left: 50%; bottom: 64px;
     transform: translateX(-50%); max-width: 1560px; text-align: center;
-    padding: 16px 32px; border-radius: var(--radius-chrome, 16px);
-    background: var(--card, #f7f8f2); border: 1px solid var(--border, #c5cfc1);
-    color: var(--foreground, #111111); font-size: 40px; line-height: 1.35;
+    padding: 10px 26px; border-radius: var(--radius-chrome, 16px);
+    background: var(--popover, #ffffff); border: 1px solid var(--border, #c5cfc1);
+    color: var(--foreground, #111111); font-size: 30px; font-weight: 400;
+    line-height: 1.35;
     box-shadow: var(--elevation-1, 0 2px 8px rgba(17, 17, 17, 0.12)); }
-  .word { border-radius: 8px; padding: 0 4px; }
-  .word.active { background: var(--primary, #04bd88);
-    color: var(--primary-foreground, #16251a); }
   .kicker { font-size: 30px; letter-spacing: 0.08em; text-transform: uppercase;
     color: var(--muted-foreground, #738170); font-weight: 700; }
   .big-title { font-size: 108px; font-weight: 800; line-height: 1.05;
@@ -86,6 +86,12 @@
     margin-top: 28px; }
   .rule { height: 8px; width: 0; border-radius: 4px; margin-top: 40px;
     background: var(--primary, #04bd88); }
+  /* R051: the repository's brand mark — the title logo, the end-card logo
+     and the quiet corner mark, reserved clear of every content box. */
+  .title-logo { height: 96px; width: auto; display: block; margin-bottom: 22px; }
+  .end-logo { height: 110px; width: auto; display: block; margin-bottom: 26px; }
+  #corner-mark { position: absolute; right: 36px; bottom: 36px; height: 44px;
+    width: auto; opacity: 0.8; pointer-events: none; }
   #diagram-svg { position: absolute; inset: 0; overflow: hidden; }
   #diagram-svg svg { width: 100%; height: 100%; display: block; }
   /* The reserved corner band: the source label paints above the scene box,
@@ -95,19 +101,20 @@
     border-radius: var(--radius-control, 8px); font-size: 24px;
     background: var(--accent, #dde9d8); color: var(--accent-foreground, #111111);
     border: 1px solid var(--border, #c5cfc1); }
-  .code-head { font-size: 28px; color: var(--muted-foreground, #738170);
-    margin-bottom: 18px; font-family: "DejaVu Sans Mono", monospace; }
-  .code-line { font-family: "DejaVu Sans Mono", monospace; font-size: 30px;
-    line-height: 1.5; white-space: pre; color: var(--foreground, #111111); }
-  .code-line.focus { background: var(--accent, #dde9d8); border-radius: 6px; }
-  .tok-str { color: var(--chart-2, #2a5c75); }
-  .tok-com { color: var(--muted-foreground, #738170); }
-  .tok-key { color: var(--chart-1, #3e634f); font-weight: 700; }
-  .tok-num { color: var(--chart-3, #78520a); }
+  /* R050: the quiet on-screen note — the reserved band above the scene box,
+     right of the source label: the term the sentence speaks, defined in one
+     plain line while the voice says it. */
+  #note-card { position: absolute; right: 120px; top: 16px; max-width: 1060px;
+    display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline;
+    padding: 8px 16px; border-radius: var(--radius-control, 8px);
+    background: var(--card, #f7f8f2); border: 1px solid var(--border, #c5cfc1); }
+  #note-card .note-term { font-size: 18px; font-weight: 800;
+    color: var(--foreground, #111111); }
+  #note-card .note-line { font-size: 18px; color: var(--foreground, #111111); }
   .stat-grid { display: flex; gap: 48px; align-items: flex-end; height: 100%; }
   .stat-cell { flex: 1; }
   .stat-value { font-size: 150px; font-weight: 800; line-height: 1;
-    color: var(--primary, #04bd88); }
+    color: var(--foreground, #111111); }
   .stat-label { font-size: 32px; color: var(--muted-foreground, #738170);
     margin-top: 14px; }
   .stat-bar { height: 14px; border-radius: 7px; margin-top: 18px;
@@ -120,12 +127,18 @@
     color: var(--muted-foreground, #738170); }
   .chain-join { width: 0; height: 6px; background: var(--border, #c5cfc1);
     position: relative; flex: none; }
+  /* The join label carries its own chip face: the connector strip is a line,
+     not a card, so the label that straddles it must be its own carried box
+     (R048 measures every painted string against a face that carries it). */
   .chain-join span { position: absolute; top: 14px; left: 50%;
     transform: translateX(-50%); font-size: 22px; font-weight: 700;
-    color: var(--muted-foreground, #738170); white-space: nowrap; }
+    color: var(--muted-foreground, #738170); white-space: nowrap;
+    background: var(--card, #f7f8f2); border: 1px solid var(--border, #c5cfc1);
+    border-radius: var(--radius-chrome, 10px); padding: 2px 12px; }
   .chain-join.missing { height: 0; background: none;
     border-top: 5px dashed var(--destructive, #963f37); }
-  .chain-join.missing span { color: var(--destructive, #963f37); }
+  .chain-join.missing span { color: var(--destructive, #963f37);
+    border-color: var(--destructive, #963f37); }
   .chain-panel { margin-top: auto; border-top: 3px solid var(--border, #c5cfc1);
     padding-top: 22px; }
   .chain-question { font-size: 42px; font-weight: 800;
@@ -193,8 +206,16 @@ function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 function lerp(a, b, k) { return a + (b - a) * k; }
 function ease(k) { const c = clamp01(k); return c * c * (3 - 2 * c); }
 
+// The entrance curve (R038): every element is painted from the first frame
+// of its beat and settles within the first third of it. Elements never fade
+// in from nothing — a frame whose scene elements are all unpainted is a
+// blank frame the audit refuses — so entrances move, they do not appear.
+function enter(p, delay) {
+  return ease((p - (delay || 0)) / 0.25);
+}
+
 const SCENE_KINDS = [
-  "title", "diagram", "code", "stat", "chain", "terminal", "quote",
+  "title", "diagram", "stat", "chain", "terminal", "quote",
   "endcard", "canopy",
 ];
 
@@ -207,74 +228,31 @@ function el(tag, className, text) {
   return node;
 }
 
-function escapeHtml(text) {
-  return String(text)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-// A tiny deterministic highlighter: strings, comments, keywords, numbers.
-const KEYWORDS = /^(def|class|import|from|return|pub|fn|struct|enum|impl|let|const|async|await|for|if|else|elif|while|with|lambda|None|True|False|null|true|false|self|yield|raise|try|except|catch|match|case|when|val|fun|object|package|module|export|interface|type|use|mod|crate)$/;
-
-function highlightLine(line) {
-  let out = "";
-  let i = 0;
-  while (i < line.length) {
-    const rest = line.slice(i);
-    const str = rest.match(/^("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/);
-    const com = rest.match(/^(#[^\n]*|\/\/[^\n]*)/);
-    const num = rest.match(/^(\d+(?:\.\d+)?)/);
-    const key = rest.match(new RegExp("^([A-Za-z_][A-Za-z0-9_]*)"));
-    if (com && (!str || com.index !== undefined && com[0].length >= str[0].length)) {
-      out += '<span class="tok-com">' + escapeHtml(com[0]) + "</span>";
-      i += com[0].length;
-    } else if (str) {
-      out += '<span class="tok-str">' + escapeHtml(str[0]) + "</span>";
-      i += str[0].length;
-    } else if (key && KEYWORDS.test(key[1])) {
-      out += '<span class="tok-key">' + escapeHtml(key[0]) + "</span>";
-      i += key[0].length;
-    } else if (num) {
-      out += '<span class="tok-num">' + escapeHtml(num[0]) + "</span>";
-      i += num[0].length;
-    } else {
-      out += escapeHtml(line[i]);
-      i += 1;
-    }
-  }
-  return out;
-}
-
 function activeBeat(t) {
   const beats = state.manifest.beats || [];
+  let held = null;
   for (let i = 0; i < beats.length; i++) {
     if (t >= beats[i].start && t < beats[i].end) return beats[i];
+    if (t >= beats[i].end) held = beats[i];
   }
   if (beats.length && t >= beats[beats.length - 1].end) {
     return beats[beats.length - 1];
   }
-  return beats.length ? beats[0] : null;
+  // Inside the gap between two sentences the beat that just ended stays
+  // painted: scene and caption hold across the gap. Falling through to the
+  // first beat here flashed the title slide for the length of every gap.
+  return held;
 }
 
-function activeWord(beat, t) {
-  const words = beat && beat.words ? beat.words : [];
-  for (let i = 0; i < words.length; i++) {
-    if (t >= words[i].start && t < words[i].end) return i;
-  }
-  return -1;
-}
-
+// R042: the subtitle is one quiet plain line that fades with the sentence.
+// It never mirrors the scene content twice and highlights no word.
 function renderCaption(beat, t) {
   const caption = document.getElementById("caption");
   if (!beat) { caption.textContent = ""; return; }
-  const words = beat.words && beat.words.length
-    ? beat.words.map((w) => w.word)
-    : (beat.text || "").split(/\s+/);
-  const hit = activeWord(beat, t);
-  caption.textContent = "";
-  words.forEach((word, i) => {
-    const span = el("span", "word" + (i === hit ? " active" : ""), word + " ");
-    caption.appendChild(span);
-  });
+  const text = beat.words && beat.words.length
+    ? beat.words.map((w) => w.word).join(" ")
+    : (beat.text || "");
+  if (caption.textContent !== text) caption.textContent = text;
   const fadeIn = clamp01((t - beat.start) / 0.3);
   const fadeOut = clamp01((beat.end - t) / 0.3);
   caption.style.opacity = String(Math.min(fadeIn, fadeOut));
@@ -289,6 +267,13 @@ function beatProgress(beat, t) {
 
 function buildTitle(data) {
   const box = el("div", "scene-box");
+  const logo = String(state.manifest.logo || "");
+  if (logo) {
+    const img = el("img", "title-logo");
+    img.src = logo;
+    img.alt = "";
+    box.appendChild(img);
+  }
   const kicker = el("div", "kicker", "repository video");
   const title = el("div", "big-title", state.manifest.title || "");
   const tagline = el("div", "tagline", state.manifest.tagline || "");
@@ -296,12 +281,15 @@ function buildTitle(data) {
   box.append(kicker, title, tagline, rule);
   return {
     box: box,
+    // The header composes with its content (R038): the title, tagline and
+    // rule are painted from the first frame and settle together, so the
+    // intro opens on a composed frame instead of an empty slide.
     update: function (p) {
-      const appear = ease(p * 3);
-      title.style.opacity = String(appear);
-      title.style.transform = "translateY(" + lerp(40, 0, appear) + "px)";
-      tagline.style.opacity = String(ease((p - 0.25) * 3));
-      rule.style.width = lerp(0, 620, ease((p - 0.35) * 2.5)) + "px";
+      const appear = enter(p);
+      title.style.transform = "translateY(" + lerp(36, 0, appear) + "px)";
+      const tag = enter(p, 0.05);
+      tagline.style.transform = "translateY(" + lerp(22, 0, tag) + "px)";
+      rule.style.width = lerp(0, 620, enter(p, 0.1)) + "px";
     },
   };
 }
@@ -324,11 +312,133 @@ function buildDiagram(data) {
   (data.labels || []).forEach((label) => source.appendChild(el("span", "chip", label)));
   box.append(holder, source);
   const sourceNodes = Array.from(source.children);
+  // R043: the sentence names the part of this visual it talks through; the
+  // named elements hold full paint while the rest dim slightly, so the eye
+  // follows the narration without the scene ever being rebuilt. A visual
+  // marks its dimmable units with data-node groups so the light step moves
+  // a whole box, label and all; a bare text node is the fallback when an
+  // asset marks none. A unit is lit when any of its own text keys is named
+  // by the sentence, so a box with a label and a role line stays lit as one.
+  const anchorKeys = new Map();
+  if (svg) {
+    svg.querySelectorAll("text").forEach((node) => {
+      const key = node.textContent.trim();
+      if (!key) return;
+      const anchor = node.closest("g[data-node]") || node;
+      if (!anchorKeys.has(anchor)) anchorKeys.set(anchor, []);
+      anchorKeys.get(anchor).push(key);
+    });
+  }
+  let litBeat = null;
+  function applyLight(p) {
+    if (!svg || !anchorKeys.size) return;
+    const light = new Set(((state.sceneData || {}).light || []).map(String));
+    if (state.beat !== litBeat) {
+      litBeat = state.beat;
+      anchorKeys.forEach((_keys, anchor) => {
+        anchor._em0 = anchor._em === undefined ? 1 : anchor._em;
+      });
+    }
+    const k = ease(p / 0.3);
+    anchorKeys.forEach((keys, anchor) => {
+      const lit = light.size === 0 || keys.some((key) => light.has(key));
+      // The dim floor keeps dimmed painted text above the AA contrast floor.
+      const target = lit ? 1 : 0.78;
+      const from = anchor._em0 === undefined ? 1 : anchor._em0;
+      anchor._em = lerp(from, target, k);
+      anchor.style.opacity = String(anchor._em);
+    });
+  }
+  // Draw-on motion (R019): a connector marked data-flow names its endpoints
+  // by the node boxes its stroke touches. It paints only in the beats whose
+  // declared light names an endpoint — once per act, held drawn after — so
+  // the drawn line follows the narration through the visual instead of
+  // arriving all at once. A stroke with no node box at either end cannot
+  // follow the narration, so it arrives with the act's first beat.
+  const flowNodes = svg ? Array.from(svg.querySelectorAll("[data-flow]")) : [];
+  let flowAnchors = null;
+  let flowFirstBeat = null;
+  function nodeAnchors() {
+    return Array.from(svg.querySelectorAll("[data-node]")).map((g) => {
+      const labels = Array.from(g.querySelectorAll("text"))
+        .map((t) => t.textContent.trim())
+        .filter(Boolean);
+      return {
+        bb: g.getBBox(),
+        labels: labels.length ? labels : [String(g.getAttribute("data-node") || "")],
+      };
+    });
+  }
+  function nearestAnchor(pt) {
+    let best = null;
+    flowAnchors.forEach((anchor) => {
+      const bb = anchor.bb;
+      const dx = Math.max(bb.x - pt.x, 0, pt.x - (bb.x + bb.width));
+      const dy = Math.max(bb.y - pt.y, 0, pt.y - (bb.y + bb.height));
+      const d = dx * dx + dy * dy;
+      if (!best || d < best.d) best = { d: d, anchor: anchor };
+    });
+    return best ? best.anchor : null;
+  }
+  function flowEnds(node) {
+    if (flowAnchors === null) flowAnchors = nodeAnchors();
+    if (node._ends !== undefined) return node._ends;
+    const ends = [];
+    if (node._len > 0 && typeof node.getPointAtLength === "function") {
+      const a = node.getPointAtLength(0);
+      const b = node.getPointAtLength(node._len);
+      ends.push(nearestAnchor({ x: a.x, y: a.y }));
+      ends.push(nearestAnchor({ x: b.x, y: b.y }));
+    }
+    node._ends = ends;
+    return ends;
+  }
+  function applyFlow(p) {
+    if (flowFirstBeat === null) flowFirstBeat = state.beat;
+    const data = state.sceneData || {};
+    // The declared labels are the sentence's own declaration of the part it
+    // talks through; a sentence that declares none falls back to the labels
+    // its words match. The connector draws when the narration names an end.
+    const declared = (data.light || []).map((label) => String(label));
+    const named = new Set(
+      declared.length ? declared : (data.focus || []).map((label) => String(label))
+    );
+    flowNodes.forEach((node) => {
+      if (node._len === undefined) {
+        node._len = typeof node.getTotalLength === "function"
+          ? node.getTotalLength()
+          : 0;
+      }
+      const len = node._len || 600;
+      if (node._drawn === undefined) node._drawn = false;
+      if (!node._drawn) {
+        const ends = flowEnds(node);
+        const touches = ends.some(
+          (anchor) => anchor && anchor.labels.some((label) => named.has(label))
+        );
+        const orphan = ends.length > 0 && ends.every((anchor) => anchor === null);
+        if (touches || (orphan && state.beat === flowFirstBeat)) {
+          node._drawn = true;
+          node._drewBeat = state.beat;
+        }
+      }
+      // The stroke paints across the opening of the beat that names it and
+      // holds drawn for the rest of the act.
+      let k = 0;
+      if (node._drawn) k = node._drewBeat === state.beat ? ease(p / 0.5) : 1;
+      node.style.strokeDasharray = String(len);
+      node.style.strokeDashoffset = String(len * (1 - k));
+    });
+  }
   let fitted = false;
   let target = null;
+  let fromTarget = null;
+  let framedBeat = null;
   function focusBox() {
     if (!svg) return null;
-    const labels = data.focus || [];
+    // R043: a persisted visual re-frames per beat, so the focus labels come
+    // from the current beat's scene data, never the act's first beat.
+    const labels = (state.sceneData || {}).focus || [];
     if (!labels.length) return null;
     const holderRect = holder.getBoundingClientRect();
     let union = null;
@@ -355,12 +465,26 @@ function buildDiagram(data) {
       height: Math.max(1, union.bottom - union.top),
     };
   }
+  function measureTarget(holderRect) {
+    const found = cutSafeTarget(holderRect, elementBoxes(holderRect), focusBox());
+    if (!found) return null;
+    const cx = (found.win.left + found.win.right) / 2;
+    const cy = (found.win.top + found.win.bottom) / 2;
+    let tx = holderRect.width / 2 - found.zoom * cx;
+    let ty = holderRect.height / 2 - found.zoom * cy;
+    tx = Math.max(holderRect.width - found.zoom * holderRect.width, Math.min(0, tx));
+    ty = Math.max(holderRect.height - found.zoom * holderRect.height, Math.min(0, ty));
+    return { zoom: found.zoom, tx: tx, ty: ty };
+  }
   // The element boxes the window may cut between: every top-level child of
-  // the svg, measured while the transform is still the identity.
+  // the svg, measured while the transform is still the identity. An element
+  // marked data-backdrop is the frame's scaffolding — its background plane
+  // or its label-less connector group — and is never a cut target (R024).
   function elementBoxes(holderRect) {
     if (!svg) return [];
     const out = [];
     Array.from(svg.children).forEach((node) => {
+      if (node.getAttribute && node.getAttribute("data-backdrop")) return;
       const r = node.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) return;
       out.push({
@@ -406,7 +530,9 @@ function buildDiagram(data) {
     return area > 0 ? (ox * oy) / area : 0;
   }
   // Search: highest zoom first, focus-centered window first, then windows
-  // shifted onto the elements; when nothing is cut-safe the whole diagram
+  // shifted onto the elements; a window is accepted only when the focus sits
+  // at least partly inside it, so the zoom never lands on a part the
+  // narration does not name; when nothing qualifies the whole diagram
   // shows (zoom 1), so a wide narrated part pans the window across the
   // diagram instead of being cropped through its elements.
   function cutSafeTarget(holderRect, elems, focus) {
@@ -438,78 +564,212 @@ function buildDiagram(data) {
         const score = focusScore(win, focus);
         if (!local || score > local.score) local = { score: score, win: win };
       });
-      if (local) return { zoom: z, win: local.win };
+      if (local && local.score > 0) return { zoom: z, win: local.win };
     }
     return {
       zoom: 1,
       win: windowAt(1, hw / 2, hh / 2, hw, hh),
     };
   }
+  // R049/R053: the two-level zoom, drilled by camera motion, never a
+  // crossfade. A sentence may declare a detail sheet — the deep-dive
+  // diagram for the part the narration names. The drill-in zooms the
+  // overview camera into the box the narration names until the box fills
+  // the frame, and the sheet takes the frame whole at the zoom peak: a
+  // hard swap between two opaque levels, the sheet's opacity only ever
+  // 0 or 1. The drill-out zooms the sheet back down to its box on the map
+  // while the camera pulls back to the whole map, and the map takes the
+  // frame. The detail resolves to a leaf SVG, so a zoom never passes two
+  // levels, and the sheet stays hidden at rest so the audit never
+  // measures a deep-dive that is not on screen; the sampled frames land
+  // on the settled level, never mid-drill.
+  const DRILL_SECONDS = 1.6;
+  const SETTLE_SECONDS = 1.0;
+  const detailHolder = el("div");
+  detailHolder.id = "diagram-detail";
+  detailHolder.style.position = "absolute";
+  detailHolder.style.inset = "0";
+  detailHolder.style.visibility = "hidden";
+  detailHolder.style.opacity = "0";
+  detailHolder.style.pointerEvents = "none";
+  detailHolder.style.transformOrigin = "0 0";
+  detailHolder.style.background = "var(--background, #e9ede5)";
+  // The holder is absolutely positioned by its own id rule (inset 0, clipped
+  // to the scene box), so it is already the containing block for the sheet;
+  // an inline relative would let the holder grow to the diagram's intrinsic
+  // height and spill under the caption.
+  holder.appendChild(detailHolder);
+  let detailPainted = null;
+  let drillTarget = null;
+  let currentFraming = null;
+  function paintDetail(svgText) {
+    detailHolder.innerHTML = String(svgText || "");
+    const detailSvg = detailHolder.querySelector("svg");
+    if (detailSvg) {
+      detailSvg.setAttribute("width", "100%");
+      detailSvg.setAttribute("height", "100%");
+    }
+  }
+  function applyFraming(framing) {
+    if (!svg || !framing) return;
+    svg.style.transform =
+      "translate(" + framing.tx + "px, " + framing.ty + "px) scale(" +
+      framing.zoom + ")";
+    currentFraming = framing;
+  }
+  // The drill's two framings, measured at the identity transform: the zoom
+  // that fills the frame with the focus box, and the box's rect on the
+  // whole map the drill-out folds the sheet back into.
+  function measureDrill(holderRect) {
+    if (!svg) return null;
+    const previous = svg.style.transform;
+    svg.style.transform = "";
+    const focus = focusBox();
+    svg.style.transform = previous;
+    if (!focus) return null;
+    const hw = holderRect.width;
+    const hh = holderRect.height;
+    const cx = focus.left + focus.width / 2;
+    const cy = focus.top + focus.height / 2;
+    const zoom = Math.max(1, Math.min(hw / focus.width, hh / focus.height, 3.2));
+    return {
+      fill: { zoom: zoom, tx: hw / 2 - zoom * cx, ty: hh / 2 - zoom * cy },
+      box: focus,
+      hw: hw,
+      hh: hh,
+    };
+  }
+  function showSheet() {
+    detailHolder.style.visibility = "visible";
+    detailHolder.style.opacity = "1";
+    detailHolder.style.transform = "none";
+  }
+  function hideSheet() {
+    detailHolder.style.visibility = "hidden";
+    detailHolder.style.opacity = "0";
+  }
+  function drillIn(want, elapsed) {
+    if (want === detailPainted) {
+      // The narration still names the detail: hold the settled sheet.
+      showSheet();
+      return;
+    }
+    if (!drillTarget) drillTarget = measureDrill(holder.getBoundingClientRect());
+    const to = drillTarget ? drillTarget.fill : (target || { zoom: 1, tx: 0, ty: 0 });
+    if (elapsed < DRILL_SECONDS) {
+      // The camera zooms into the named box; the sheet stays hidden.
+      const k = ease(elapsed / DRILL_SECONDS);
+      const from = currentFraming || fromTarget || { zoom: 1, tx: 0, ty: 0 };
+      applyFraming({
+        zoom: lerp(from.zoom, to.zoom, k),
+        tx: lerp(from.tx, to.tx, k),
+        ty: lerp(from.ty, to.ty, k),
+      });
+      hideSheet();
+      return;
+    }
+    // The box has filled the frame: the sheet takes it whole, opaque, and
+    // the covered overview rests at the whole map beneath it.
+    applyFraming({ zoom: 1, tx: 0, ty: 0 });
+    paintDetail(want);
+    detailPainted = want;
+    showSheet();
+  }
+  function drillOut(elapsed) {
+    if (!drillTarget) drillTarget = measureDrill(holder.getBoundingClientRect());
+    if (elapsed < DRILL_SECONDS && drillTarget) {
+      // The sheet zooms back down to its box on the map while the camera
+      // pulls back to the whole map; the map shows around the shrinking
+      // sheet — geometry, never an opacity blend.
+      const k = ease(elapsed / DRILL_SECONDS);
+      const fill = drillTarget.fill;
+      const framing = {
+        zoom: lerp(fill.zoom, 1, k),
+        tx: lerp(fill.tx, 0, k),
+        ty: lerp(fill.ty, 0, k),
+      };
+      applyFraming(framing);
+      const boxRect = drillTarget.box;
+      const hw = drillTarget.hw;
+      const hh = drillTarget.hh;
+      const rest = Math.min(boxRect.width / hw, boxRect.height / hh);
+      const scale = lerp(1, rest, k);
+      const left = lerp(
+        0, boxRect.left + (boxRect.width - rest * hw) / 2, k);
+      const top = lerp(
+        0, boxRect.top + (boxRect.height - rest * hh) / 2, k);
+      detailHolder.style.visibility = "visible";
+      detailHolder.style.opacity = "1";
+      detailHolder.style.transform =
+        "translate(" + left + "px, " + top + "px) scale(" + scale + ")";
+      return;
+    }
+    // The fold completes: the map takes the frame at the whole view, and
+    // the beat holds it — no re-frame steals the viewer back mid-fold.
+    hideSheet();
+    detailPainted = null;
+    drillTarget = null;
+    framedBeat = state.beat;
+    target = null;
+    applyFraming({ zoom: 1, tx: 0, ty: 0 });
+  }
   return {
     box: box,
-    update: function (p) {
-      holder.style.opacity = String(ease(p * 4));
+    update: function (p, t) {
+      // The diagram is painted from the first frame (R038); the pan/zoom
+      // below is movement across the beat, not an entrance from nothing.
       if (svg && !fitted) {
         fitted = true;
-        const holderRect = holder.getBoundingClientRect();
-        const found = cutSafeTarget(holderRect, elementBoxes(holderRect), focusBox());
-        if (found) {
-          const cx = (found.win.left + found.win.right) / 2;
-          const cy = (found.win.top + found.win.bottom) / 2;
-          let tx = holderRect.width / 2 - found.zoom * cx;
-          let ty = holderRect.height / 2 - found.zoom * cy;
-          tx = Math.max(holderRect.width - found.zoom * holderRect.width, Math.min(0, tx));
-          ty = Math.max(holderRect.height - found.zoom * holderRect.height, Math.min(0, ty));
-          target = { zoom: found.zoom, tx: tx, ty: ty };
-        }
+        fromTarget = { zoom: 1, tx: 0, ty: 0 };
+        target = measureTarget(holder.getBoundingClientRect()) || fromTarget;
+        framedBeat = state.beat;
       }
-      const k = ease(p);
-      if (target) {
-        svg.style.transform =
-          "translate(" +
-          lerp(0, target.tx, k) +
-          "px, " +
-          lerp(0, target.ty, k) +
-          "px) scale(" +
-          lerp(1, target.zoom, k) +
-          ")";
+      const want = String((state.sceneData || {}).detail || "");
+      const elapsed = state.beat
+        ? Math.max(0, t - Number(state.beat.start))
+        : 0;
+      if (want) {
+        // R049: the drill-in beat — the camera zooms into the named box
+        // and the sheet takes the frame at the zoom peak.
+        drillIn(want, elapsed);
+      } else if (detailPainted) {
+        // R049: the drill-out beat — the sheet folds back into its box on
+        // the map and the map takes the frame.
+        drillOut(elapsed);
+      } else {
+        if (svg && state.beat !== framedBeat) {
+          // R043: the persisted visual re-frames to the beat's own labels, so
+          // every sentence moves the eye to the part it names. The measurement
+          // runs at the identity transform and the pan carries the previous
+          // framing into the new one across the beat's opening.
+          framedBeat = state.beat;
+          svg.style.transform = "";
+          const next = measureTarget(holder.getBoundingClientRect());
+          if (next) {
+            fromTarget = target;
+            target = next;
+          }
+        }
+        if (target) {
+          // R032/R053: the pan/zoom settles into the cut-safe framing within
+          // a fixed short window and holds still for the rest of the beat —
+          // the composed frame rests long enough for the viewer to read it,
+          // and the audit samples the resting frame, never a mid-pan cut.
+          const k = ease(Math.min(1, elapsed / SETTLE_SECONDS));
+          const from = fromTarget || target;
+          applyFraming({
+            zoom: lerp(from.zoom, target.zoom, k),
+            tx: lerp(from.tx, target.tx, k),
+            ty: lerp(from.ty, target.ty, k),
+          });
+        }
       }
       sourceNodes.forEach((node, i) => {
-        node.style.opacity = String(ease((p - 0.2 - i * 0.15) * 4));
+        const s = enter(p, Math.min(0.1, i * 0.02));
+        node.style.transform = "translateY(" + lerp(14, 0, s) + "px)";
       });
-    },
-  };
-}
-
-function buildCode(data) {
-  const box = el("div", "scene-box");
-  const head = el("div", "code-head", String(data.filename || ""));
-  const lines = el("div");
-  const focus = Number(data.focus || 0);
-  (data.lines || []).forEach((line, i) => {
-    const row = el("div", "code-line" + (i === focus ? " focus" : ""));
-    row.innerHTML = highlightLine(line);
-    lines.appendChild(row);
-  });
-  box.append(head, lines);
-  const rows = Array.from(lines.children);
-  let fitted = false;
-  return {
-    box: box,
-    update: function (p) {
-      if (!fitted) {
-        fitted = true;
-        const avail = box.clientHeight - head.offsetHeight - 16;
-        const need = lines.scrollHeight;
-        if (avail > 0 && need > avail) {
-          lines.style.transform = "scale(" + avail / need + ")";
-          lines.style.transformOrigin = "top left";
-        }
-      }
-      head.style.opacity = String(ease(p * 5));
-      rows.forEach((row, i) => {
-        row.style.opacity = String(ease((p - i * 0.04) * 4));
-      });
+      applyLight(p);
+      applyFlow(p);
     },
   };
 }
@@ -554,14 +814,14 @@ function buildChain(data) {
     node.append(el("span", undefined, String(hop.node || "")));
     node.appendChild(el("span", "chain-class", String(hop.class || "")));
     row.appendChild(node);
-    parts.push({ node: node, delay: i * 0.12 });
+    parts.push({ node: node, delay: Math.min(0.1, i * 0.02) });
     if (i < hops.length - 1) {
       const joinValue = String(hops[i].join || "");
       const missing = joinValue.toUpperCase() === "MISSING";
       const join = el("div", "chain-join" + (missing ? " missing" : ""));
       join.appendChild(el("span", undefined, joinValue));
       row.appendChild(join);
-      parts.push({ node: join, delay: i * 0.12 + 0.06, join: true });
+      parts.push({ node: join, delay: Math.min(0.1, i * 0.02 + 0.01), join: true });
     }
   });
   const panel = el("div", "chain-panel");
@@ -582,15 +842,32 @@ function buildChain(data) {
       )
     );
     hopList.appendChild(line);
-    parts.push({ node: line, delay: 0.3 + i * 0.08 });
+    parts.push({ node: line, delay: Math.min(0.1, 0.04 + i * 0.02) });
   });
   panel.appendChild(hopList);
   box.append(kicker, row, panel);
+  let fitted = false;
   return {
     box: box,
     update: function (p) {
+      if (!fitted) {
+        fitted = true;
+        // The hop row fits the scene box: measure it with the joins at their
+        // painted width, then scale the row down so every hop sits inside
+        // the frame, never sliced at its edge (US-EXPLAINER-VIDEO-R032).
+        parts.forEach((part) => {
+          if (part.join) part.node.style.width = "130px";
+        });
+        const avail = box.clientWidth;
+        const need = row.scrollWidth;
+        if (avail > 0 && need > avail) {
+          row.style.width = need + "px";
+          row.style.transformOrigin = "top left";
+          row.style.transform = "scale(" + avail / need + ")";
+        }
+      }
       parts.forEach((part) => {
-        const k = ease((p - part.delay) * 4);
+        const k = enter(p, part.delay);
         part.node.style.opacity = String(k);
         if (part.join) {
           part.node.style.width = lerp(0, 130, k) + "px";
@@ -618,10 +895,13 @@ function buildTerminal(data) {
   return {
     box: box,
     update: function (p) {
-      const typed = Math.floor(ease(p * 1.6) * full.length);
+      // The command types across the first third of the beat and the
+      // output lands behind it, so a sampled frame carries the window
+      // with its text painted (R038), never an empty terminal.
+      const typed = Math.floor(enter(p) * full.length);
       cmd.textContent = full.slice(0, typed);
       outLines.forEach((line, i) => {
-        const shown = i < Math.floor(ease((p - 0.35) * 3) * (outLines.length + 1));
+        const shown = i < Math.floor(enter(p, 0.12 + i * 0.02) * (outLines.length + 1));
         const row = outLines.slice(0, i + 1).join("\n");
         out.textContent = shown ? row : "";
       });
@@ -638,9 +918,9 @@ function buildQuote(data) {
   return {
     box: box,
     update: function (p) {
-      const k = ease(p * 2.5);
-      text.style.opacity = String(k);
-      text.style.transform = "scale(" + lerp(0.92, 1, k) + ")";
+      const k = enter(p);
+      text.style.transform =
+        "translateY(" + lerp(18, 0, k) + "px) scale(" + lerp(0.96, 1, k) + ")";
     },
   };
 }
@@ -671,10 +951,10 @@ function buildCanopy(data) {
   return {
     box: box,
     update: function (p) {
-      const k = ease(p * 2);
-      panel.style.opacity = String(k);
+      const k = enter(p);
+      panel.style.transform = "translateY(" + lerp(20, 0, k) + "px)";
       bars.forEach((b) => {
-        b.bar.style.width = lerp(0, 700, (b.rows / max) * ease(p * 2.4)) + "px";
+        b.bar.style.width = lerp(0, 700, (b.rows / max) * enter(p, 0.06)) + "px";
       });
     },
   };
@@ -694,6 +974,13 @@ const END_ICONS = {
 function buildEndcard(data) {
   const box = el("div", "scene-box");
   const wrap = el("div", "end-wrap");
+  const logo = String(state.manifest.logo || "");
+  if (logo) {
+    const img = el("img", "end-logo");
+    img.src = logo;
+    img.alt = "";
+    wrap.appendChild(img);
+  }
   wrap.append(
     el("div", "end-repo", String(data.repo || state.manifest.title || "")),
     el("div", "end-purpose", String(data.purpose || ""))
@@ -719,9 +1006,8 @@ function buildEndcard(data) {
     box: box,
     update: function (p) {
       cards.forEach((card, i) => {
-        const k = ease((p - i * 0.12) * 3);
-        card.style.opacity = String(k);
-        card.style.transform = "translateY(" + lerp(24, 0, k) + "px)";
+        const k = enter(p, Math.min(0.1, i * 0.03));
+        card.style.transform = "translateY(" + lerp(20, 0, k) + "px)";
       });
     },
   };
@@ -730,7 +1016,6 @@ function buildEndcard(data) {
 const BUILDERS = {
   title: buildTitle,
   diagram: buildDiagram,
-  code: buildCode,
   stat: buildStat,
   chain: buildChain,
   terminal: buildTerminal,
@@ -746,14 +1031,27 @@ function setKind(beat) {
     throw new Error("scene kind " + kind + " is not a repository scene kind");
   }
   if (state.beat === beat && state.box) return;
-  const sceneRoot = document.getElementById("scene");
-  sceneRoot.textContent = "";
-  const built = BUILDERS[kind](scene.data || {});
-  sceneRoot.appendChild(built.box);
+  const data = scene.data || {};
+  // R043: consecutive beats sharing one visual persist that scene; only a
+  // new kind or a new visual rebuilds the scene box, so one picture stays on
+  // screen while the narration walks through it.
+  const persists =
+    state.box &&
+    state.kind === kind &&
+    kind === "diagram" &&
+    String(state.svgKey || "") === String(data.svg || "");
+  if (!persists) {
+    const sceneRoot = document.getElementById("scene");
+    sceneRoot.textContent = "";
+    const built = BUILDERS[kind](data);
+    sceneRoot.appendChild(built.box);
+    state.box = built.box;
+    state.update = built.update;
+  }
   state.beat = beat;
   state.kind = kind;
-  state.box = built.box;
-  state.update = built.update;
+  state.svgKey = kind === "diagram" ? String(data.svg || "") : null;
+  state.sceneData = data;
 }
 
 // The caption safe area: the content box stops below the caption pill the
@@ -768,6 +1066,55 @@ function reserveCaptionSpace() {
   });
 }
 
+// R050: the quiet on-screen note. A sentence may declare a note for the
+// term it introduces; the card paints it in the reserved band above the
+// scene box, timed to the sentence that speaks the term, so the viewer
+// reads the jargon while hearing it. The card lives and dies with the
+// beat: a beat without its note paints no card.
+function updateNoteCard(beat) {
+  const sceneRoot = document.getElementById("scene");
+  if (!sceneRoot) return;
+  const note = beat.note || {};
+  const terms = Object.keys(note);
+  let card = document.getElementById("note-card");
+  if (!terms.length) {
+    if (card) card.remove();
+    return;
+  }
+  if (!card) {
+    card = el("div", undefined);
+    card.id = "note-card";
+    sceneRoot.appendChild(card);
+  }
+  card.textContent = "";
+  terms.forEach((term) => {
+    card.appendChild(el("span", "note-term", term));
+    card.appendChild(el("span", "note-line", String(note[term])));
+  });
+}
+
+// R051: the quiet corner mark. The brand mark wears the film across the
+// acts in a reserved corner — clear of every content box and the caption
+// safe area — while the title and the end card paint the logo whole.
+function updateCornerMark(beat) {
+  const stage = document.getElementById("stage");
+  if (!stage) return;
+  const logo = String(state.manifest.logo || "");
+  const kind = beat && beat.scene ? String(beat.scene.kind || "") : "";
+  let mark = document.getElementById("corner-mark");
+  if (!logo || kind === "title" || kind === "endcard") {
+    if (mark) mark.remove();
+    return;
+  }
+  if (!mark) {
+    mark = el("img");
+    mark.id = "corner-mark";
+    mark.alt = "";
+    stage.appendChild(mark);
+  }
+  mark.src = logo;
+}
+
 window.renderAtTime = function renderAtTime(t) {
   if (!state.manifest) {
     throw new Error("renderAtTime called before __ASSETS_READY resolved");
@@ -779,6 +1126,8 @@ window.renderAtTime = function renderAtTime(t) {
   // frame actually carries, or a rebuilt box falls back to the CSS default
   // bottom and grows into the caption pill.
   setKind(beat);
+  updateNoteCard(beat);
+  updateCornerMark(beat);
   reserveCaptionSpace();
   state.update(beatProgress(beat, t), t);
 };
@@ -793,6 +1142,32 @@ window.__ASSETS_READY = (async function () {
   Object.keys(tokens).forEach((name) => {
     document.documentElement.style.setProperty(name, String(tokens[name]));
   });
+  // The committed scene palette overrides the token theme, so the brand a
+  // repository commits is the brand that renders; without one the tokens
+  // paint the default theme.
+  const palette = state.manifest.palette || null;
+  if (palette && palette.bg1) {
+    const mix = (first, second, percent) =>
+      "color-mix(in srgb, " + first + " " + percent + "%, " + second + ")";
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty("--background", palette.bg1);
+    rootStyle.setProperty("--secondary", palette.bg2);
+    rootStyle.setProperty("--foreground", palette.text);
+    rootStyle.setProperty("--primary", palette.accent);
+    rootStyle.setProperty("--primary-foreground", palette.bg1);
+    rootStyle.setProperty("--card", mix(palette.bg1, palette.bg2, 70));
+    rootStyle.setProperty("--card-foreground", palette.text);
+    rootStyle.setProperty("--popover", mix(palette.bg1, palette.bg2, 78));
+    rootStyle.setProperty("--popover-foreground", palette.text);
+    rootStyle.setProperty("--accent", mix(palette.accent, palette.bg1, 30));
+    rootStyle.setProperty("--accent-foreground", palette.text);
+    rootStyle.setProperty("--border", mix(palette.bg2, palette.text, 35));
+    rootStyle.setProperty("--muted-foreground", mix(palette.text, palette.bg1, 72));
+    rootStyle.setProperty("--ring", palette.accent);
+    rootStyle.setProperty("--chart-1", palette.accent);
+    rootStyle.setProperty("--chart-2", palette.subject);
+    rootStyle.setProperty("--chart-3", mix(palette.subject, palette.accent, 50));
+  }
   window.renderAtTime(0);
 })();
 </script>

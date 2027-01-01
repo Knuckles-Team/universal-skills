@@ -14,7 +14,7 @@
 - [ ] T012 US-EXPLAINER-VIDEO-R011 Add the repo and token readers to `narrate.py` and bind `test_repo_readers_ground_in_the_repository`.
 - [ ] T013 US-EXPLAINER-VIDEO-R012 Add `--init --style repository --repo` scaffolding and bind `test_repository_scaffold_is_varied_and_scene_bound`.
 - [ ] T014 US-EXPLAINER-VIDEO-R012 Validate the scene schema in `normalize_sentences` and bind `test_scene_schema_is_validated`.
-- [ ] T015 US-EXPLAINER-VIDEO-R013 Add the variety gate to `render_video.py --audit` and bind `test_variety_gate_names_the_span`.
+- [ ] T015 US-EXPLAINER-VIDEO-R013 Add the variety gate to `render_video.py --audit`, count a beat that declares a deep-dive sheet as the sheet the frame holds, and bind `test_variety_gate_names_the_span`.
 - [ ] T016 US-EXPLAINER-VIDEO-R013 Gate the full render on the audit record and bind `test_audit_record_gates_the_render`.
 - [ ] T017 US-EXPLAINER-VIDEO-R014 Add parallel capture with `--jobs` and bind `test_capture_plan_is_ordered_and_capped`.
 - [ ] T018 US-EXPLAINER-VIDEO-R015 Document the repository recipe in SKILL.md and bind `test_skill_documents_the_repository_recipe`.
@@ -40,3 +40,24 @@
 - [ ] T038 US-EXPLAINER-VIDEO-R028 Ship the build driver with its claim gate and bind `test_build_driver_gates_claims_and_records_measurements`.
 - [ ] T039 US-EXPLAINER-VIDEO-R029 Resolve the installed engine class in the local seam and bind `test_local_engine_seam_resolves_the_installed_class`.
 - [ ] T040 US-EXPLAINER-VIDEO-R030 Grade the eval on the cut rule and the chain rule and bind `test_repository_eval_grades_cut_and_chain`.
+- [x] T041 US-EXPLAINER-VIDEO-R031 Run a non-install terminal command in the fresh environment and refuse an error capture, and bind `test_terminal_command_runs_in_the_fresh_env_and_refuses_errors`.
+- [x] T042 US-EXPLAINER-VIDEO-R032 Fit the chain row to the scene box and refuse a painted-out node at the audit, and bind `test_chain_row_fits_the_frame_and_the_audit_refuses_a_cut`.
+- [x] T043 US-EXPLAINER-VIDEO-R033 Bind the committed scene palette and tagline into the render, and bind `test_committed_palette_binds_into_the_render`.
+- [x] T044 US-EXPLAINER-VIDEO-R034 Strip markdown from derived frame text and refuse markdown or error strings at the audit, and bind `test_markdown_and_error_text_refuses_the_sheet`.
+- [x] T045 US-EXPLAINER-VIDEO-R035 Honor a declared chain ref that qualifies, and bind `test_a_declared_chain_ref_paints_its_own_chain`.
+- [x] T046 US-EXPLAINER-VIDEO-R036 Normalize the mix to the delivery loudness, and bind `test_the_mix_normalizes_to_the_delivery_loudness`.
+- [x] T047 US-EXPLAINER-VIDEO-R021 Paint the end card's purpose and icon links from the build driver, and bind the existing `test_endcard_designs_its_links`.
+- [x] T050 US-EXPLAINER-VIDEO-R037 Speak the repository name as its authors pronounce it, and bind `test_the_voice_speaks_the_name_as_the_authors_pronounce_it`.
+- [x] T051 US-EXPLAINER-VIDEO-R038 Give every painted element a readable look and refuse blank frames and short beats, and bind `test_the_audit_refuses_a_blank_frame_and_a_short_beat`.
+- [x] T052 US-EXPLAINER-VIDEO-R039 Refuse a code scene and drop the code painter, retiring R020, and bind `test_the_build_refuses_a_code_scene`.
+- [ ] T053 US-EXPLAINER-VIDEO-R040 Refuse painted text that does not contrast with the background behind it, and bind `test_every_painted_string_contrasts_with_its_background`.
+- [ ] T054 US-EXPLAINER-VIDEO-R047 Make the music bed soft undertones synced to the narration's breathing, and bind `test_the_bed_is_gentle_and_synced_to_the_narration`.
+- [ ] T055 US-EXPLAINER-VIDEO-R048 Refuse a painted string that spills its container or overlaps a sibling at the audit, skip any string an opaque, visible layer covers, and bind `test_the_audit_refuses_text_that_spills_its_container`.
+- [ ] T056 US-EXPLAINER-VIDEO-R049 Zoom a concept act from its overview into a declared detail sheet and back within two levels, and bind `test_the_scene_zooms_into_a_detail_sheet_and_back`.
+- [ ] T057 US-EXPLAINER-VIDEO-R050 Give every hard term an on-screen note or a narration on-ramp, and bind `test_every_hard_term_carries_a_note_or_an_onramp`.
+- [ ] T058 US-EXPLAINER-VIDEO-R051 Wear the repository's brand mark on the title, the end card and a reserved corner, and bind `test_the_brand_logo_paints_title_endcard_and_corner`.
+- [ ] T059 US-EXPLAINER-VIDEO-R052 Cap on-screen text to keywords and short phrases and refuse a wall of text, and bind `test_the_build_refuses_a_wall_of_on_screen_text`.
+- [ ] T060 US-EXPLAINER-VIDEO-R049 Drill by camera zoom into the named box and back, never by crossfade, and refuse a second drill on the same map, and bind `test_the_scene_zooms_into_a_detail_sheet_and_back`.
+- [ ] T061 US-EXPLAINER-VIDEO-R053 Keep the sheet's opacity at 0 or 1 through the drill, report it with every sampled frame, and refuse a blended frame, and bind `test_the_drill_is_a_zoom_not_a_fade`.
+- [ ] T062 US-EXPLAINER-VIDEO-R013 Floor every visual's hold so each picture rests long enough to digest, and bind `test_variety_gate_names_the_span`.
+- [ ] T063 US-EXPLAINER-VIDEO-R054 Refuse a diagram page more than forty percent bare background, and bind `test_the_audit_refuses_a_sparse_page`.

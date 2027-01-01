@@ -134,11 +134,14 @@ from the installed design-token package at the path you name —
 
 A good repository video shows the repository's real artifacts and nothing
 generic: its own diagram, code, counts and hop chains. The variety rule is
-enforced by the audit gate: no scene kind may hold the frame longer than
-`--max-kind-seconds` (default 12), consecutive audit stills must differ by
-at least `--min-hash-distance` bits, and the full render refuses without a
-passing `project/audit.json` record. A refusal names the offending time
-span, so the fix is always a beat-to-scene remap, never a guess.
+enforced by the audit gate: one visual may hold the frame no longer than
+`--max-visual-seconds` (default 60) — the same SVG, catalogue question or
+command counts as one visual, so an act that persists one visual under
+US-EXPLAINER-VIDEO-R043 is one hold — consecutive audit stills across
+different visuals must differ by at least `--min-hash-distance` bits, and
+the full render refuses without a passing `project/audit.json` record. A
+refusal names the offending time span, so the fix is always a beat-to-scene
+remap, never a guess.
 
 The audit gate carries three more rules, each refusing by name:
 
@@ -188,6 +191,47 @@ The audit gate carries three more rules, each refusing by name:
   "Successfully installed" line — the version actually published — with
   every host path run masked, so the frame shows a real install instead of
   an already-satisfied line from the build environment.
+- **Terminal scenes run where the package is installed.** A non-install
+  terminal command runs its interpreter inside the fresh environment the
+  install scene created, never the build interpreter, and a capture
+  carrying a traceback or an error line refuses the build
+  (`TERMINAL_ERROR_CAPTURE`), so an error can never reach a frame.
+- **The hop row fits the frame.** The chain scene scales its hop row to the
+  scene box and the audit refuses any frame whose chain nodes cross the
+  frame edge (`CHAIN_OFF_FRAME`).
+- **The committed palette paints the video.** The build reads the
+  repository's `docs/video/scene.json`: its palette and optional tagline
+  ride the manifest and the template paints the background, text and accent
+  surfaces from them, so the brand a repository commits is the brand that
+  renders; without a committed palette the design tokens paint the frame.
+- **Reading text stays clean.** Derived frame text (tagline, card
+  description, end-card purpose) is stripped of markdown, and the audit
+  refuses markdown artifacts and error strings in scene and frame text
+  (`MARKDOWN_ON_SCREEN`, `ERROR_ON_SCREEN`); a code scene keeps its source.
+- **The mix lands at a delivery loudness.** The mixer normalizes to
+  `--target-lufs` (default -16 LUFS, true-peak bounded) so the master does
+  not ship at a level viewers hear as dead quiet.
+- **The drawn line follows the narration.** A connector marked `data-flow`
+  names its endpoints by the node boxes its stroke touches; it paints only
+  in the beats whose declared `light` names an endpoint (the token-matched
+  labels when a sentence declares none), once per act and held
+  drawn after, so the lines draw as the speaker covers each area instead of
+  all arriving at once.
+- **A committed video source never lists lazily.** No sentence pads or ends
+  with a lazy enumerator — "and many more", "and more", "etc.", "among
+  others", "and so on" (`LAZY_ENUMERATOR`): every set the narration names is
+  fully enumerated and grounded in the repository's own documents, because
+  an unfinished list teaches the viewer nothing.
+- **Every concept act closes with a plain summary.** Each act that paints a
+  diagram ends with one sentence marked `"summary": true` that restates the
+  act's concept in everyday words a viewer with no prior knowledge can
+  follow (`MISSING_ACT_SUMMARY`), so every deep dive leaves the viewer with
+  a plain-language takeaway.
+- **Every term the narration introduces gets a clean on-ramp.** A sentence
+  that introduces a technical term declares it in `terms`; within its act a
+  plain-language cue ("means", "that is", "in other words", "simply", "in
+  plain words") defines it at first use and the act's summary restates it
+  (`TERM_WITHOUT_ONRAMP`), so jargon becomes knowledge instead of a wall.
 
 Worked example: a scaffolded repository script holds a title, diagram,
 stat, chain, terminal and endcard sentence; the build fills the manifest
@@ -206,6 +250,14 @@ The engine order never changes the beat-table contract:
 
 When no engine is available the run stops with the install hint instead of
 synthesizing silence.
+
+The voice speaks a repository's name as its authors pronounce it
+(`scripts/narrate.py`): a word whose spelling misleads the phonemizer is
+synthesized from corrected phonemes while every on-screen string keeps its
+authored spelling, declared uppercase acronyms are spelled as their letters
+(R-A-M, never "ram"), and the phoneme map corrects the sounds the engine
+gets wrong. The caption and the frame never pass through the phoneme path,
+so the painted spelling is the authored one.
 
 ## Licensing and attribution
 
