@@ -1016,6 +1016,11 @@ def test_the_subtitle_is_a_quiet_plain_line() -> None:
     assert 'el("span", "word' not in text
     assert "caption.textContent = text;" in text
     assert "reserveCaptionSpace" in text
+    # The pill carries the narration, so it paints the popover surface,
+    # never the card color: the density gate (R054) must read the words
+    # as information, not as bare page.
+    assert ("background: var(--popover, #ffffff); "
+            "border: 1px solid var(--border, #c5cfc1);") in text
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R043")
