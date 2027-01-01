@@ -364,6 +364,9 @@ PRONUNCIATION_PHONEMES: dict[str, str] = {
     # "Knuckles" carries the authors' stress on the opening syllable; the
     # anchor keeps the cluster crisp in fast speech.
     "nˈʌkəlz": "ˈnʌkəlz",
+    # "Scion" is spoken SIGH-on, the authors' hearing; the phonemizer's
+    # closing vowel comes out as the schwa of "sigh-un".
+    "sˈaɪən": "sˈaɪˌɑn",
 }
 
 
@@ -381,7 +384,7 @@ def apply_pronunciation(phonemes: str) -> str:
 
 # R037: an uppercase acronym is spelled as its letters, never as a word, so
 # the voice says R-A-M while the caption reads RAM.
-SPOKEN_ACRONYMS = ("RAM",)
+SPOKEN_ACRONYMS = ("RAM", "SDK")
 
 
 def expand_acronyms(text: str) -> str:

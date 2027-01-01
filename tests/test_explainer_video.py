@@ -2094,6 +2094,9 @@ def test_the_voice_speaks_the_name_as_the_authors_pronounce_it() -> None:
     assert narrate.apply_pronunciation("nˈʌkəlz") == "ˈnʌkəlz"
     assert narrate.apply_pronunciation("pɹˈuːvnəns") == "pɹˈɑːvnəns"
     assert narrate.apply_pronunciation("dᵻdˈʌp") == "ˈdiːduːp"
+    # Scion is spoken SIGH-on, the authors' hearing; not the schwa of
+    # "sigh-un" the phonemizer defaults to.
+    assert narrate.apply_pronunciation("sˈaɪən") == "sˈaɪˌɑn"
 
     class FakeTokenizer:
         def phonemize(self, text, lang):
@@ -2121,6 +2124,10 @@ def test_the_voice_speaks_the_name_as_the_authors_pronounce_it() -> None:
     # says R-A-M while the caption reads RAM (R037).
     assert narrate.expand_acronyms("offloads to RAM or disk") == (
         "offloads to R. A. M. or disk"
+    )
+    # SDK reads as its letters, S-D-K, the way the authors say it.
+    assert narrate.expand_acronyms("Scion SDK defines") == (
+        "Scion S. D. K. defines"
     )
 
     class EchoTokenizer:
