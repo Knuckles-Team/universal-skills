@@ -56,9 +56,11 @@ DEFAULT_MIN_VISUAL_SECONDS = 3.0
 # may not be more than this fraction bare background. The probe downscales
 # each still and reads a pixel as background when it sits within tolerance
 # of its row's background colour, sampled in the left margin no content
-# box reaches.
+# box reaches. The tolerance clears the page's own card fill — the sheet
+# surface is the bare page, not content — while white panels, chart fills
+# and type read as painted.
 DEFAULT_EMPTY_SPACE_CAP = 0.40
-EMPTY_SPACE_TOL = 14
+EMPTY_SPACE_TOL = 16
 EMPTY_SPACE_COLS = 240
 EMPTY_SPACE_ROWS = 135
 # R040: the WCAG AA floors — normal text needs 4.5:1, large text (24px
