@@ -768,6 +768,46 @@ def test_variety_gate_names_the_span() -> None:
     assert (
         render.hamming(render.dhash(_gradient_png()), render.dhash(_checker_png())) >= 6
     )
+    # R013 floor: a visual that flashes by under the floor refuses too, the
+    # floor and the span both named; a span that rests at the floor passes.
+    flashed = render.variety_findings(
+        [
+            {
+                "kind": "diagram",
+                "visual": "svg:docs/assets/roles.svg",
+                "start": 0.0,
+                "end": 2.0,
+            }
+        ],
+        [1.0],
+        [_gradient_png()],
+        60.0,
+        6,
+        None,
+        3.0,
+    )
+    assert len(flashed) == 1
+    assert "under the 3.0s floor" in flashed[0]
+    assert "from 0.00s to 2.00s" in flashed[0]
+    assert (
+        render.variety_findings(
+            [
+                {
+                    "kind": "diagram",
+                    "visual": "svg:docs/assets/roles.svg",
+                    "start": 0.0,
+                    "end": 3.5,
+                }
+            ],
+            [1.0],
+            [_gradient_png()],
+            60.0,
+            6,
+            None,
+            3.0,
+        )
+        == []
+    )
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R013")
@@ -2598,17 +2638,257 @@ def test_the_scene_zooms_into_a_detail_sheet_and_back(tmp_path: Path) -> None:
     )
     assert data["detail"] == "<svg><g><text>Deep dive</text></g></svg>"
     assert data["detail_ref"] == "docs/assets/b.svg"
-    # The template animates the two levels: the detail sheet settles into
-    # frame from a slight over-scale and zooms back out when the narration
-    # moves on, hidden at rest so the audit never measures a deep-dive that
-    # is not on screen.
+    # The template drills the two levels by camera zoom: the overview
+    # camera zooms into the named box and the sheet takes the frame whole
+    # at the zoom peak, the drill-out folds the sheet back into its box on
+    # the map. The fade mechanics are gone — the sheet's opacity is only
+    # ever 0 or 1 (R053) — and the sheet stays hidden at rest so the audit
+    # never measures a deep-dive that is not on screen.
     text = (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8")
     assert "diagram-detail" in text
-    assert "zoomLevel" in text
     assert "paintDetail" in text
+    assert "drillIn" in text and "drillOut" in text
+    assert "zoomLevel" not in text
+    # A second drill-in on the same map refuses the build: every picture
+    # is seen once and the overview returns only as its own zoom-out.
+    drilled = {
+        "beats": [
+            {"scene": {"kind": "diagram", "data": {
+                "svg": "docs/assets/a.svg", "labels": ["Engine hub"]}}},
+            {"scene": {"kind": "diagram", "data": {
+                "svg": "docs/assets/a.svg", "labels": ["Engine hub"],
+                "detail": "<svg></svg>"}}},
+            {"scene": {"kind": "diagram", "data": {
+                "svg": "docs/assets/a.svg", "labels": ["Engine hub"]}}},
+            {"scene": {"kind": "diagram", "data": {
+                "svg": "docs/assets/a.svg", "labels": ["Engine hub"],
+                "detail": "<svg></svg>"}}},
+        ]
+    }
+    repeated = driver.drill_repetition_findings(drilled)
+    assert len(repeated) == 1
+    assert "DRILL_REPEATED" in repeated[0]
+    assert "Engine hub" in repeated[0]
+    # One drill — in then out — is the intended hold and passes.
+    one_drill = {"beats": drilled["beats"][:2] + [{"scene": {
+        "kind": "diagram", "data": {
+            "svg": "docs/assets/a.svg", "labels": ["Engine hub"]}}}]}
+    assert driver.drill_repetition_findings(one_drill) == []
     # The audit measures every painted string in the scene — the deep-dive
     # sheet included — so both levels are gated by the same refusals.
     assert '#scene svg text' in render.AUDIT_PROBE_JS
+
+
+def _serve(directory: Path):
+    """A quiet HTTP server over a directory on an ephemeral port."""
+    import functools
+    import http.server
+    import threading
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *_args) -> None:
+            pass
+
+    handler = functools.partial(Quiet, directory=str(directory))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def _chromium_or_skip():
+    from playwright.sync_api import sync_playwright
+
+    playwright = sync_playwright().start()
+    try:
+        browser = playwright.chromium.launch()
+    except Exception:
+        playwright.stop()
+        pytest.skip("headless chromium is not available for the drill test")
+    return playwright, browser
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R053")
+def test_the_drill_is_a_zoom_not_a_fade(tmp_path: Path) -> None:
+    """T-061: the sheet's opacity is only ever 0 or 1 through the drill.
+
+    The fixture scene carries one overview with a declared detail sheet:
+    the drill-in zooms the camera into the named box and the sheet takes
+    the frame whole at the zoom peak; the drill-out folds the sheet back
+    into its box on the map. Sampled across both, the sheet's opacity is
+    never between 0 and 1, and a report caught mid-blend refuses.
+    """
+    render = _load_module("render_video")
+    overview = (
+        '<svg viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg">'
+        '<g><rect x="60" y="60" width="420" height="180" fill="#c8d2c4"/>'
+        '<text x="90" y="160" font-size="42">Engine hub</text></g>'
+        '<g><rect x="700" y="400" width="420" height="180" fill="#c8d2c4"/>'
+        '<text x="730" y="500" font-size="42">Planner</text></g>'
+        "</svg>"
+    )
+    detail = (
+        '<svg viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg">'
+        '<g><rect x="60" y="60" width="1200" height="600" fill="#d4dcd0"/>'
+        '<text x="120" y="300" font-size="48">Deep dive</text></g>'
+        "</svg>"
+    )
+    base = {
+        "title": "Demo",
+        "tagline": "",
+        "tokens": {},
+        "beats": [
+            {
+                "start": 0.0,
+                "end": 8.0,
+                "text": "Inside the engine hub.",
+                "scene": {
+                    "kind": "diagram",
+                    "data": {
+                        "svg": overview,
+                        "labels": ["docs/assets/a.svg"],
+                        "focus": ["Engine hub"],
+                        "light": [],
+                        "detail": detail,
+                    },
+                },
+            },
+            {
+                "start": 8.0,
+                "end": 16.0,
+                "text": "Back to the whole map.",
+                "scene": {
+                    "kind": "diagram",
+                    "data": {
+                        "svg": overview,
+                        "labels": ["docs/assets/a.svg"],
+                        "focus": ["Planner"],
+                        "light": [],
+                    },
+                },
+            },
+        ],
+    }
+    (tmp_path / "scene.html").write_text(
+        (TEMPLATES / "repo_scene.html").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    (tmp_path / "manifest.json").write_text(
+        json.dumps(base), encoding="utf-8"
+    )
+    server = _serve(tmp_path)
+    playwright, browser = _chromium_or_skip()
+    try:
+        page = browser.new_page(viewport={"width": 1920, "height": 1080})
+        page.goto(f"http://127.0.0.1:{server.server_port}/scene.html")
+        page.evaluate("() => window.__ASSETS_READY")
+        scale = lambda style: float(
+            re.search(r"scale\(([0-9.]+)\)", style).group(1)
+        ) if "scale(" in style else 1.0
+
+        def sample(t: float) -> dict:
+            page.evaluate("(t) => window.renderAtTime(t)", t)
+            return page.evaluate(
+                """() => {
+                    const sheet = document.getElementById("diagram-detail");
+                    const svg = document.querySelector("#diagram-svg svg");
+                    return {
+                        opacity: getComputedStyle(sheet).opacity,
+                        visibility: getComputedStyle(sheet).visibility,
+                        sheet: sheet.style.transform,
+                        map: svg.style.transform,
+                    };
+                }"""
+            )
+
+        # Drill-in: the camera zooms into the named box while the sheet
+        # stays hidden — movement, never a blend.
+        early = sample(0.3)
+        assert early["opacity"] == "0"
+        assert early["visibility"] == "hidden"
+        assert scale(early["map"]) > 1.0, "the camera must zoom into the box"
+        # The zoom peak: the sheet takes the frame whole, opaque.
+        settled = sample(1.7)
+        assert settled["opacity"] == "1"
+        assert settled["visibility"] == "visible"
+        assert sample(7.9)["opacity"] == "1"
+        # Drill-out: the sheet folds back into its box on the map, still
+        # opaque — geometry, never an opacity blend.
+        folding = sample(8.3)
+        assert folding["opacity"] == "1"
+        assert scale(folding["sheet"]) < 1.0, "the sheet must shrink to its box"
+        # The fold completes: the map takes the frame at the whole view.
+        home = sample(9.8)
+        assert home["opacity"] == "0"
+        assert home["visibility"] == "hidden"
+        assert scale(home["map"]) == 1.0
+        assert sample(12.0)["opacity"] == "0"
+    finally:
+        browser.close()
+        playwright.stop()
+        server.shutdown()
+    # Every picture is seen once: the opacity report is only ever 0 or 1,
+    # and a report caught mid-blend refuses (R053).
+    assert (
+        render.blend_findings(
+            [{"detail_opacity": 0.0}, {"detail_opacity": 1.0},
+             {"detail_opacity": None}, {}]
+        )
+        == []
+    )
+    blended = render.blend_findings([{"detail_opacity": 0.42}])
+    assert len(blended) == 1
+    assert "mid-blend" in blended[0]
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R054")
+def test_the_audit_refuses_a_sparse_page(tmp_path: Path) -> None:
+    """T-063: a diagram page more than forty percent bare refuses."""
+    from PIL import Image, ImageDraw
+
+    render = _load_module("render_video")
+    cols, rows = render.EMPTY_SPACE_COLS, render.EMPTY_SPACE_ROWS
+    bg = bytes((233, 237, 229)) * (cols * rows)
+    assert render._empty_fraction(bg) == 1.0
+    # Half the frame painted: the bare fraction is the other half.
+    half = bytearray(bg)
+    for y in range(rows):
+        half[y * cols * 3 + (cols // 2) * 3: y * cols * 3 + cols * 3] = (
+            bytes((20, 30, 40)) * (cols // 2)
+        )
+    assert abs(render._empty_fraction(bytes(half)) - 0.5) < 0.01
+    # Within tolerance of the row's background counts as bare; beyond it,
+    # painted.
+    tol = bytearray(bg)
+    tol[0:3] = bytes((233 + 10, 237 + 10, 229 + 10))
+    tol[3:6] = bytes((233 + 20, 237, 229))
+    assert render._empty_fraction(bytes(tol)) == 1.0 - 1.0 / (cols * rows)
+
+    def solid(color: tuple) -> bytes:
+        return _png_bytes(Image.new("RGB", (1920, 1080), color))
+
+    # A dense diagram page: content boxes over the background margins, the
+    # way a real painted frame sits — not one flat color, which reads as
+    # bare background by definition.
+    dense_image = Image.new("RGB", (1920, 1080), (233, 237, 229))
+    ImageDraw.Draw(dense_image).rectangle((100, 100, 1820, 980), fill=(20, 30, 40))
+    sparse = solid((233, 237, 229))
+    dense = _png_bytes(dense_image)
+    ffmpeg = "ffmpeg"
+    findings = render.empty_space_findings(
+        [sparse, dense, sparse],
+        ["svg:docs/assets/a.svg", "svg:docs/assets/a.svg", "kind:title"],
+        [1.0, 2.0, 3.0],
+        0.40,
+        ffmpeg,
+    )
+    # The sparse diagram frame refuses, naming the frame and the visual;
+    # the dense frame passes and the non-diagram frame is never measured.
+    assert len(findings) == 1
+    assert "bare background" in findings[0]
+    assert "1.00s" in findings[0] and "svg:docs/assets/a.svg" in findings[0]
+    assert render.empty_space_findings(
+        [dense], ["svg:docs/assets/a.svg"], [1.0], 0.40, ffmpeg
+    ) == []
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R052")

@@ -49,6 +49,18 @@ DEFAULT_MIN_HASH_DISTANCE = 10
 # audit refuses any beat shorter than it and any frame with no painted
 # scene content.
 MIN_BEAT_SECONDS = 2.5
+# R013: every picture rests long enough to digest — a visual's contiguous
+# span may not fall under this floor, so no overview or sheet flashes by.
+DEFAULT_MIN_VISUAL_SECONDS = 3.0
+# R054: no information page is a sea of bare background — a diagram frame
+# may not be more than this fraction bare background. The probe downscales
+# each still and reads a pixel as background when it sits within tolerance
+# of its row's background colour, sampled in the left margin no content
+# box reaches.
+DEFAULT_EMPTY_SPACE_CAP = 0.40
+EMPTY_SPACE_TOL = 14
+EMPTY_SPACE_COLS = 240
+EMPTY_SPACE_ROWS = 135
 # R040: the WCAG AA floors — normal text needs 4.5:1, large text (24px
 # or 18.66px bold and up) needs 3:1 to read against its backdrop.
 CONTRAST_NORMAL_MIN = 4.5
@@ -530,14 +542,17 @@ def variety_findings(
     cap: float,
     min_distance: int,
     visuals: list[str] | None = None,
+    floor: float = DEFAULT_MIN_VISUAL_SECONDS,
 ) -> list[str]:
-    """The audit refusals: visual holds over the cap, near-identical stills.
+    """The audit refusals: visual holds out of bounds, near-identical stills.
 
     Every finding names the offending time span so the person can fix the
     beat-to-scene mapping instead of guessing. Under R043 one visual is
     the intended hold across an act: consecutive stills of beats sharing
     one visual identity are exempt from the distance gate, which measures
-    change across visual boundaries.
+    change across visual boundaries. The hold is bounded both ways (R013):
+    over the cap a visual stalls the film, under the floor it flashes by
+    before the viewer can digest it.
     """
     findings: list[str] = []
     for span in spans:
@@ -549,6 +564,13 @@ def variety_findings(
                 f"the visual {span['visual']!r} holds the frame for {held:.1f}s "
                 f"(from {span['start']:.2f}s to {span['end']:.2f}s), over the "
                 f"{cap:.1f}s cap; split the act across more visuals"
+            )
+        elif held < floor:
+            findings.append(
+                f"the visual {span['visual']!r} holds the frame for {held:.2f}s "
+                f"(from {span['start']:.2f}s to {span['end']:.2f}s), under the "
+                f"{floor:.1f}s floor; every picture rests long enough to digest "
+                "before the camera moves — lengthen the act or merge its beats"
             )
     hashes = [dhash(still) for still in stills]
     for index in range(len(hashes) - 1):
@@ -589,6 +611,109 @@ def beat_findings(manifest: dict) -> list[str]:
                 f"(from {start:.2f}s to {end:.2f}s), under the "
                 f"{MIN_BEAT_SECONDS:.1f}s floor; nothing painted that "
                 "briefly can be read, merge it with its neighbour"
+            )
+    return findings
+
+
+def blend_findings(frames: list[dict]) -> list[str]:
+    """The crossfade refusals (R053): a sampled frame blends two levels.
+
+    The film never crossfades: the two-level drill is a camera zoom and
+    the sheet's opacity is only ever 0 or 1, so a sampled frame caught
+    between the two levels names the blend instead of rendering it.
+    """
+    findings: list[str] = []
+    for index, frame in enumerate(frames):
+        opacity = frame.get("detail_opacity")
+        if opacity is None:
+            continue
+        if 0.05 < opacity < 0.95:
+            findings.append(
+                f"rendered frame {index} catches the detail layer mid-blend "
+                f"(opacity {opacity:.2f}); the film never crossfades — a "
+                "visual change is a camera zoom or a cut between settled "
+                "levels, and the sheet's opacity stays 0 or 1"
+            )
+    return findings
+
+
+def _png_to_rgb_raw(png: bytes, ffmpeg: str) -> bytes:
+    """Downscale one audit still through ffmpeg and return its raw RGB rows."""
+    command = [
+        ffmpeg,
+        "-loglevel", "error",
+        "-i", "pipe:0",
+        "-vf", f"scale={EMPTY_SPACE_COLS}:{EMPTY_SPACE_ROWS}",
+        "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1",
+    ]
+    result = subprocess.run(command, input=png, capture_output=True)
+    if result.returncode != 0:
+        detail = result.stderr.decode("utf-8", errors="replace")[:200]
+        raise RenderError(f"the density probe failed to read a still: {detail}")
+    raw = result.stdout
+    if len(raw) != EMPTY_SPACE_COLS * EMPTY_SPACE_ROWS * 3:
+        raise RenderError("the density probe returned the wrong row count")
+    return raw
+
+
+def _empty_fraction(
+    raw: bytes,
+    cols: int = EMPTY_SPACE_COLS,
+    rows: int = EMPTY_SPACE_ROWS,
+    tol: int = EMPTY_SPACE_TOL,
+) -> float:
+    """The fraction of a downscaled frame that is bare background.
+
+    A pixel counts as bare background when it sits within tolerance of its
+    row's background colour — sampled in the frame's left margin, the band
+    no content box reaches — so the probe follows the page's own gradient
+    instead of assuming one flat colour.
+    """
+    empty = 0
+    for y in range(rows):
+        row = raw[y * cols * 3:(y + 1) * cols * 3]
+        bg = row[9:12]
+        for x in range(cols):
+            px = row[x * 3:x * 3 + 3]
+            if (
+                abs(px[0] - bg[0]) <= tol
+                and abs(px[1] - bg[1]) <= tol
+                and abs(px[2] - bg[2]) <= tol
+            ):
+                empty += 1
+    return empty / (cols * rows)
+
+
+def empty_space_findings(
+    stills: list[bytes],
+    visuals: list[str],
+    times: list[float],
+    cap: float,
+    ffmpeg: str,
+    tol: int = EMPTY_SPACE_TOL,
+) -> list[str]:
+    """The sparse-page refusals (R054): a diagram page too bare.
+
+    Every settled diagram still — an overview or a sheet the frame holds —
+    is measured against the background it paints on; a frame more than the
+    cap bare names the frame and the visual so the page can be filled with
+    the information it carries. Title, end-card and the non-diagram kinds
+    are chrome, not information pages, and are never measured.
+    """
+    findings: list[str] = []
+    for index, still in enumerate(stills):
+        visual = visuals[index] if index < len(visuals) else ""
+        if not visual.startswith("svg:"):
+            continue
+        raw = _png_to_rgb_raw(still, ffmpeg)
+        fraction = _empty_fraction(raw, tol=tol)
+        if fraction > cap:
+            findings.append(
+                f"the frame at {times[index]:.2f}s ({visual}) paints "
+                f"{fraction:.0%} bare background, over the {cap:.0%} cap; "
+                "fill the page with the information it carries — bigger "
+                "boxes, more of them, denser type — while the words stay "
+                "capped (R052)"
             )
     return findings
 
@@ -991,13 +1116,22 @@ def audit_findings(
     cap: float,
     min_distance: int,
     visuals: list[str] | None = None,
+    floor: float = DEFAULT_MIN_VISUAL_SECONDS,
+    empty_space_cap: float | None = None,
+    ffmpeg: str | None = None,
 ) -> list[str]:
     """Every audit refusal in one list: variety, duration, blanks, leaks,
-    text, contrast, layout, diagram and chain."""
+    text, contrast, layout, diagram, chain, blends and bare background."""
+    density: list[str] = []
+    if empty_space_cap is not None and ffmpeg and visuals:
+        density = empty_space_findings(
+            stills, visuals, times, empty_space_cap, ffmpeg
+        )
     return (
-        variety_findings(spans, times, stills, cap, min_distance, visuals)
+        variety_findings(spans, times, stills, cap, min_distance, visuals, floor)
         + beat_findings(manifest)
         + blank_findings(frames)
+        + blend_findings(frames)
         + leak_findings(manifest, dom_texts)
         + text_findings(manifest, dom_texts)
         + contrast_findings(frames)
@@ -1007,6 +1141,7 @@ def audit_findings(
         + diagram_findings(frames)
         + chain_findings(manifest)
         + chain_frame_findings(frames)
+        + density
     )
 
 
@@ -1489,6 +1624,11 @@ AUDIT_PROBE_JS = r"""(t) => {
     contrast: contrast,
     overflow: overflow,
     density: density,
+    // R053: the detail layer's opacity with every sampled frame — the
+    // audit refuses a frame caught blending the two zoom levels.
+    detail_opacity: detailEl
+      ? parseFloat(getComputedStyle(detailEl).opacity)
+      : null,
   };
 }"""
 
@@ -1728,6 +1868,12 @@ def audit(args: argparse.Namespace) -> int:
     cap = float(args.max_visual_seconds)
     if cap <= 0:
         raise RenderError(f"--max-visual-seconds must be positive, got {cap}")
+    floor = float(args.min_visual_seconds)
+    if floor < 0:
+        raise RenderError(f"--min-visual-seconds must not be negative, got {floor}")
+    empty_cap = float(args.max_empty_space)
+    if not 0 < empty_cap <= 1:
+        raise RenderError(f"--max-empty-space must be in (0, 1], got {empty_cap}")
     min_distance = int(args.min_hash_distance)
     if not 0 <= min_distance <= 64:
         raise RenderError(f"--min-hash-distance must be in 0-64, got {min_distance}")
@@ -1769,6 +1915,9 @@ def audit(args: argparse.Namespace) -> int:
             cap,
             min_distance,
             visuals,
+            floor=floor,
+            empty_space_cap=empty_cap,
+            ffmpeg=ffmpeg,
         )
         if findings:
             for finding in findings:
@@ -1785,6 +1934,8 @@ def audit(args: argparse.Namespace) -> int:
             "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
             "times": times,
             "max_visual_seconds": cap,
+            "min_visual_seconds": floor,
+            "empty_space_cap": empty_cap,
             "min_hash_distance": min_distance,
             "leak_scan": "passed",
             "layout_check": "passed",
@@ -1820,6 +1971,18 @@ def main(argv: list[str] | None = None) -> int:
         type=float,
         default=DEFAULT_VISUAL_CAP,
         help="one visual may hold the frame at most this long",
+    )
+    parser.add_argument(
+        "--min-visual-seconds",
+        type=float,
+        default=DEFAULT_MIN_VISUAL_SECONDS,
+        help="one visual may hold the frame at least this long (R013 floor)",
+    )
+    parser.add_argument(
+        "--max-empty-space",
+        type=float,
+        default=DEFAULT_EMPTY_SPACE_CAP,
+        help="a diagram frame may be at most this fraction bare background",
     )
     parser.add_argument(
         "--min-hash-distance",

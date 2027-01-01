@@ -57,3 +57,7 @@
 - [ ] T057 US-EXPLAINER-VIDEO-R050 Give every hard term an on-screen note or a narration on-ramp, and bind `test_every_hard_term_carries_a_note_or_an_onramp`.
 - [ ] T058 US-EXPLAINER-VIDEO-R051 Wear the repository's brand mark on the title, the end card and a reserved corner, and bind `test_the_brand_logo_paints_title_endcard_and_corner`.
 - [ ] T059 US-EXPLAINER-VIDEO-R052 Cap on-screen text to keywords and short phrases and refuse a wall of text, and bind `test_the_build_refuses_a_wall_of_on_screen_text`.
+- [ ] T060 US-EXPLAINER-VIDEO-R049 Drill by camera zoom into the named box and back, never by crossfade, and refuse a second drill on the same map, and bind `test_the_scene_zooms_into_a_detail_sheet_and_back`.
+- [ ] T061 US-EXPLAINER-VIDEO-R053 Keep the sheet's opacity at 0 or 1 through the drill, report it with every sampled frame, and refuse a blended frame, and bind `test_the_drill_is_a_zoom_not_a_fade`.
+- [ ] T062 US-EXPLAINER-VIDEO-R013 Floor every visual's hold so each picture rests long enough to digest, and bind `test_variety_gate_names_the_span`.
+- [ ] T063 US-EXPLAINER-VIDEO-R054 Refuse a diagram page more than forty percent bare background, and bind `test_the_audit_refuses_a_sparse_page`.

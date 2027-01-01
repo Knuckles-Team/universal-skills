@@ -50,8 +50,10 @@
   the question and each hop's contribution in the lower frame, a MISSING
   join paints as a dashed gap, and the diagram fills the safe area and
   pans and zooms to the part the narration names — its zoom window cuts
-  only between elements, never through one — while its source label paints
-  in the reserved corner band above the scene box and intersects nothing.
+  only between elements, never through one — while a declared detail
+  sheet is drilled by camera zoom into the named box and back (R049),
+  never by crossfade (R053), and its source label paints in the reserved
+  corner band above the scene box and intersects nothing.
 -->
 <style>
   html, body { margin: 0; padding: 0; width: 1920px; height: 1080px;
@@ -569,14 +571,20 @@ function buildDiagram(data) {
       win: windowAt(1, hw / 2, hh / 2, hw, hh),
     };
   }
-  // R049: the two-level zoom. A sentence may declare a detail sheet — the
-  // deep-dive diagram for the part the narration names. The camera zooms
-  // in: the sheet fades up over the overview while it settles into frame
-  // from a slight over-scale; when the narration moves on it zooms back
-  // out. The detail resolves to a leaf SVG, so a zoom never passes two
-  // levels. The sheet is opaque and covers the overview whole, and it stays
-  // hidden at rest so the audit never measures a deep-dive that is not on
-  // screen; the sampled frames land on the settled level, never mid-cut.
+  // R049/R053: the two-level zoom, drilled by camera motion, never a
+  // crossfade. A sentence may declare a detail sheet — the deep-dive
+  // diagram for the part the narration names. The drill-in zooms the
+  // overview camera into the box the narration names until the box fills
+  // the frame, and the sheet takes the frame whole at the zoom peak: a
+  // hard swap between two opaque levels, the sheet's opacity only ever
+  // 0 or 1. The drill-out zooms the sheet back down to its box on the map
+  // while the camera pulls back to the whole map, and the map takes the
+  // frame. The detail resolves to a leaf SVG, so a zoom never passes two
+  // levels, and the sheet stays hidden at rest so the audit never
+  // measures a deep-dive that is not on screen; the sampled frames land
+  // on the settled level, never mid-drill.
+  const DRILL_SECONDS = 1.6;
+  const SETTLE_SECONDS = 1.0;
   const detailHolder = el("div");
   detailHolder.id = "diagram-detail";
   detailHolder.style.position = "absolute";
@@ -584,6 +592,7 @@ function buildDiagram(data) {
   detailHolder.style.visibility = "hidden";
   detailHolder.style.opacity = "0";
   detailHolder.style.pointerEvents = "none";
+  detailHolder.style.transformOrigin = "0 0";
   detailHolder.style.background = "var(--background, #e9ede5)";
   // The holder is absolutely positioned by its own id rule (inset 0, clipped
   // to the scene box), so it is already the containing block for the sheet;
@@ -591,6 +600,8 @@ function buildDiagram(data) {
   // height and spill under the caption.
   holder.appendChild(detailHolder);
   let detailPainted = null;
+  let drillTarget = null;
+  let currentFraming = null;
   function paintDetail(svgText) {
     detailHolder.innerHTML = String(svgText || "");
     const detailSvg = detailHolder.querySelector("svg");
@@ -599,42 +610,112 @@ function buildDiagram(data) {
       detailSvg.setAttribute("height", "100%");
     }
   }
-  function zoomLevel(p) {
-    const want = String((state.sceneData || {}).detail || "");
-    const settle = ease(Math.min(1, p / 0.45));
-    if (want && want !== detailPainted) {
-      // Zoom in: the deep-dive paints and settles into frame.
-      paintDetail(want);
-      detailPainted = want;
-    }
-    if (!detailPainted) {
-      detailHolder.style.visibility = "hidden";
-      detailHolder.style.opacity = "0";
-      return;
-    }
+  function applyFraming(framing) {
+    if (!svg || !framing) return;
+    svg.style.transform =
+      "translate(" + framing.tx + "px, " + framing.ty + "px) scale(" +
+      framing.zoom + ")";
+    currentFraming = framing;
+  }
+  // The drill's two framings, measured at the identity transform: the zoom
+  // that fills the frame with the focus box, and the box's rect on the
+  // whole map the drill-out folds the sheet back into.
+  function measureDrill(holderRect) {
+    if (!svg) return null;
+    const previous = svg.style.transform;
+    svg.style.transform = "";
+    const focus = focusBox();
+    svg.style.transform = previous;
+    if (!focus) return null;
+    const hw = holderRect.width;
+    const hh = holderRect.height;
+    const cx = focus.left + focus.width / 2;
+    const cy = focus.top + focus.height / 2;
+    const zoom = Math.max(1, Math.min(hw / focus.width, hh / focus.height, 3.2));
+    return {
+      fill: { zoom: zoom, tx: hw / 2 - zoom * cx, ty: hh / 2 - zoom * cy },
+      box: focus,
+      hw: hw,
+      hh: hh,
+    };
+  }
+  function showSheet() {
+    detailHolder.style.visibility = "visible";
+    detailHolder.style.opacity = "1";
+    detailHolder.style.transform = "none";
+  }
+  function hideSheet() {
+    detailHolder.style.visibility = "hidden";
+    detailHolder.style.opacity = "0";
+  }
+  function drillIn(want, elapsed) {
     if (want === detailPainted) {
       // The narration still names the detail: hold the settled sheet.
+      showSheet();
+      return;
+    }
+    if (!drillTarget) drillTarget = measureDrill(holder.getBoundingClientRect());
+    const to = drillTarget ? drillTarget.fill : (target || { zoom: 1, tx: 0, ty: 0 });
+    if (elapsed < DRILL_SECONDS) {
+      // The camera zooms into the named box; the sheet stays hidden.
+      const k = ease(elapsed / DRILL_SECONDS);
+      const from = currentFraming || fromTarget || { zoom: 1, tx: 0, ty: 0 };
+      applyFraming({
+        zoom: lerp(from.zoom, to.zoom, k),
+        tx: lerp(from.tx, to.tx, k),
+        ty: lerp(from.ty, to.ty, k),
+      });
+      hideSheet();
+      return;
+    }
+    // The box has filled the frame: the sheet takes it whole, opaque, and
+    // the covered overview rests at the whole map beneath it.
+    applyFraming({ zoom: 1, tx: 0, ty: 0 });
+    paintDetail(want);
+    detailPainted = want;
+    showSheet();
+  }
+  function drillOut(elapsed) {
+    if (!drillTarget) drillTarget = measureDrill(holder.getBoundingClientRect());
+    if (elapsed < DRILL_SECONDS && drillTarget) {
+      // The sheet zooms back down to its box on the map while the camera
+      // pulls back to the whole map; the map shows around the shrinking
+      // sheet — geometry, never an opacity blend.
+      const k = ease(elapsed / DRILL_SECONDS);
+      const fill = drillTarget.fill;
+      const framing = {
+        zoom: lerp(fill.zoom, 1, k),
+        tx: lerp(fill.tx, 0, k),
+        ty: lerp(fill.ty, 0, k),
+      };
+      applyFraming(framing);
+      const boxRect = drillTarget.box;
+      const hw = drillTarget.hw;
+      const hh = drillTarget.hh;
+      const rest = Math.min(boxRect.width / hw, boxRect.height / hh);
+      const scale = lerp(1, rest, k);
+      const left = lerp(
+        0, boxRect.left + (boxRect.width - rest * hw) / 2, k);
+      const top = lerp(
+        0, boxRect.top + (boxRect.height - rest * hh) / 2, k);
       detailHolder.style.visibility = "visible";
-      detailHolder.style.opacity = String(settle);
-      detailHolder.style.transform = "scale(" + lerp(1.12, 1, settle) + ")";
+      detailHolder.style.opacity = "1";
+      detailHolder.style.transform =
+        "translate(" + left + "px, " + top + "px) scale(" + scale + ")";
       return;
     }
-    // Zoom out: the narration moved on; the sheet fades back down over the
-    // overview and the level returns to rest.
-    const out = 1 - settle;
-    if (out <= 0.02) {
-      detailPainted = null;
-      detailHolder.style.visibility = "hidden";
-      detailHolder.style.opacity = "0";
-      return;
-    }
-    detailHolder.style.visibility = "visible";
-    detailHolder.style.opacity = String(out);
-    detailHolder.style.transform = "scale(" + lerp(1, 1.12, 1 - out) + ")";
+    // The fold completes: the map takes the frame at the whole view, and
+    // the beat holds it — no re-frame steals the viewer back mid-fold.
+    hideSheet();
+    detailPainted = null;
+    drillTarget = null;
+    framedBeat = state.beat;
+    target = null;
+    applyFraming({ zoom: 1, tx: 0, ty: 0 });
   }
   return {
     box: box,
-    update: function (p) {
+    update: function (p, t) {
       // The diagram is painted from the first frame (R038); the pan/zoom
       // below is movement across the beat, not an entrance from nothing.
       if (svg && !fitted) {
@@ -642,35 +723,46 @@ function buildDiagram(data) {
         fromTarget = { zoom: 1, tx: 0, ty: 0 };
         target = measureTarget(holder.getBoundingClientRect()) || fromTarget;
         framedBeat = state.beat;
-      } else if (svg && state.beat !== framedBeat) {
-        // R043: the persisted visual re-frames to the beat's own labels, so
-        // every sentence moves the eye to the part it names. The measurement
-        // runs at the identity transform and the pan carries the previous
-        // framing into the new one across the beat's opening.
-        framedBeat = state.beat;
-        svg.style.transform = "";
-        const next = measureTarget(holder.getBoundingClientRect());
-        if (next) {
-          fromTarget = target;
-          target = next;
-        }
       }
-      // The pan/zoom settles into the cut-safe framing across the opening
-      // of the beat and holds (R032): the composed frame stays stable for
-      // the viewer to read, and the linear identity-to-target sweep that
-      // would slice the diagram's own header never reaches a sampled
-      // frame — the audit samples a resting frame, not a mid-pan cut.
-      const k = ease(Math.min(1, p / 0.6));
-      const from = fromTarget || target;
-      if (target) {
-        svg.style.transform =
-          "translate(" +
-          lerp(from.tx, target.tx, k) +
-          "px, " +
-          lerp(from.ty, target.ty, k) +
-          "px) scale(" +
-          lerp(from.zoom, target.zoom, k) +
-          ")";
+      const want = String((state.sceneData || {}).detail || "");
+      const elapsed = state.beat
+        ? Math.max(0, t - Number(state.beat.start))
+        : 0;
+      if (want) {
+        // R049: the drill-in beat — the camera zooms into the named box
+        // and the sheet takes the frame at the zoom peak.
+        drillIn(want, elapsed);
+      } else if (detailPainted) {
+        // R049: the drill-out beat — the sheet folds back into its box on
+        // the map and the map takes the frame.
+        drillOut(elapsed);
+      } else {
+        if (svg && state.beat !== framedBeat) {
+          // R043: the persisted visual re-frames to the beat's own labels, so
+          // every sentence moves the eye to the part it names. The measurement
+          // runs at the identity transform and the pan carries the previous
+          // framing into the new one across the beat's opening.
+          framedBeat = state.beat;
+          svg.style.transform = "";
+          const next = measureTarget(holder.getBoundingClientRect());
+          if (next) {
+            fromTarget = target;
+            target = next;
+          }
+        }
+        if (target) {
+          // R032/R053: the pan/zoom settles into the cut-safe framing within
+          // a fixed short window and holds still for the rest of the beat —
+          // the composed frame rests long enough for the viewer to read it,
+          // and the audit samples the resting frame, never a mid-pan cut.
+          const k = ease(Math.min(1, elapsed / SETTLE_SECONDS));
+          const from = fromTarget || target;
+          applyFraming({
+            zoom: lerp(from.zoom, target.zoom, k),
+            tx: lerp(from.tx, target.tx, k),
+            ty: lerp(from.ty, target.ty, k),
+          });
+        }
       }
       sourceNodes.forEach((node, i) => {
         const s = enter(p, Math.min(0.1, i * 0.02));
@@ -678,7 +770,6 @@ function buildDiagram(data) {
       });
       applyLight(p);
       applyFlow(p);
-      zoomLevel(p);
     },
   };
 }

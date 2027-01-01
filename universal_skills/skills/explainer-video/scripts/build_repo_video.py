@@ -694,6 +694,9 @@ def build_manifest(
     reused = visual_reuse_findings(manifest)
     if reused:
         raise BuildError("build_repo_video: " + "; ".join(reused))
+    drilled = drill_repetition_findings(manifest)
+    if drilled:
+        raise BuildError("build_repo_video: " + "; ".join(drilled))
     walled = block_text_findings(manifest)
     if walled:
         raise BuildError("build_repo_video: " + "; ".join(walled))
@@ -738,6 +741,47 @@ def visual_reuse_findings(manifest: dict) -> list[str]:
             findings.append(
                 f"VISUAL_REUSED: one visual paints {other}; every act owns "
                 f"its own picture"
+            )
+    return findings
+
+
+def drill_repetition_findings(manifest: dict) -> list[str]:
+    """Refuse a second drill-in on the same map (R049).
+
+    A drill is a maximal contiguous run of beats that declare a detail
+    sheet under one overview. Every picture is seen once and the overview
+    returns only as its own drill's zoom-out, so a second drill-in under
+    the same overview would paint the same sheet twice in one act: the
+    build refuses it and names the visual.
+    """
+    order: list[str] = []
+    flags: dict[str, list[bool]] = {}
+    labels: dict[str, str] = {}
+    for beat in manifest.get("beats") or []:
+        scene = beat.get("scene")
+        if not isinstance(scene, dict) or scene.get("kind") != "diagram":
+            continue
+        data = scene.get("data") if isinstance(scene.get("data"), dict) else {}
+        key = str(data.get("svg") or "")
+        if key not in flags:
+            order.append(key)
+            flags[key] = []
+            declared = data.get("labels") or []
+            labels[key] = str(declared[0]) if declared else key[:40]
+        flags[key].append(bool(data.get("detail")))
+    findings: list[str] = []
+    for key in order:
+        blocks = 0
+        previous = False
+        for flagged in flags[key]:
+            if flagged and not previous:
+                blocks += 1
+            previous = flagged
+        if blocks > 1:
+            findings.append(
+                f"DRILL_REPEATED: the visual {labels[key]!r} drills {blocks} "
+                "times; every picture is seen once and the overview returns "
+                "only as its own drill's zoom-out"
             )
     return findings
 
