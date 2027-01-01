@@ -36,6 +36,8 @@ test = [
     "mkdocs==1.6.1",
     "mkdocs-material==9.7.6",
     "codespell>=2.4.1",
+    # The code-enhancer lint test runs the real scanner.
+    "bandit>=1.9.4",
 ]
 agent-browser = []
 agent-spawner = []

@@ -894,3 +894,28 @@ def test_code_enhancer_follows_the_organization_constitution():
         text = path.read_text(encoding="utf-8")
         assert not [b for b in banned if b in text], path.name
     assert "article XXVII" in (skill / "SKILL.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.spec("US-CONTENT-R003.1")
+def test_a_start_without_a_shell_passes_and_a_shell_start_is_found(tmp_path):
+    (tmp_path / "plain.py").write_text(
+        'import os\n\nos.execvp("ls", ["ls", "-l"])\n', encoding="utf-8"
+    )
+    (tmp_path / "through_shell.py").write_text(
+        "import os\nimport subprocess\n\n"
+        'os.system("ls -l")\n'
+        'subprocess.run("ls -l", shell=True, check=True)\n',
+        encoding="utf-8",
+    )
+
+    report = _import_script("run_linters").run_linters(str(tmp_path))
+
+    found = [
+        (Path(one["file"]).name, one["message"].split(":")[0].lstrip("["))
+        for one in report["all_findings"]
+        if one["tool"] == "bandit"
+    ]
+    assert sorted(found) == [
+        ("through_shell.py", "B602"),
+        ("through_shell.py", "B605"),
+    ]

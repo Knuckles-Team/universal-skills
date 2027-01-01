@@ -27,6 +27,7 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. The task nu
 - [ ] T021 [US2] US-CONTENT-R002.10 Hook and installer wiring.
 - [x] T022 [US2] US-CONTENT-R002.11 Vendor the hyperframes skills without telemetry.
 - [ ] T023 [US3] US-CONTENT-R003 The code-enhancer skill follows the organization constitution.
+- [ ] T069 [US3] US-CONTENT-R003.1 The lint skips a start without a shell and keeps a shell start
 - [ ] T024 [US4] US-CONTENT-R004 The spec-row-delivery skill guides one delivery assignment run (rollup).
 - [ ] T025 [US4] US-CONTENT-R004.1 Content: the delivery procedure.
 - [ ] T026 [US4] US-CONTENT-R004.2 Frontmatter and catalog registration.

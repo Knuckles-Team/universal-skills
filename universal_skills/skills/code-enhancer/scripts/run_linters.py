@@ -20,7 +20,9 @@ from pathlib import Path
 _GATE_EXCLUDE_DIRS = ("tests", "test", "scripts", "script")
 # The standard bandit skip-set used across the fleet's pre-commit gates (assert in
 # tests, bind-all, hardcoded-tmp, try-except-pass, subprocess import/with-shell-false…).
-_BANDIT_SKIP = "B101,B104,B105,B110,B404,B603,B607,B608"
+# B606 reports that a program is started WITHOUT a shell, the same class as B603 and
+# B607. A start through a shell (B602, B604, B605) is not in the set and stays found.
+_BANDIT_SKIP = "B101,B104,B105,B110,B404,B603,B606,B607,B608"
 
 
 def _mypy_exclude_regex() -> str:
