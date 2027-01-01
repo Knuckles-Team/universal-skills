@@ -204,6 +204,7 @@ A connector film needs no drawing by hand.
 | `shows` | for each system the record that is on the screen: `record` (its name), `source` (the source that holds it, or `tool:<name>`), `field` (a field that is really declared), `says` (what stands there, made up) and `draws` (the drawing of its kind: monitor, ticket, dashboard, container, snapshot). The card, both pages and the walls of both houses show it. The drawings are our own in `records.js`; never copy a screen or a logo |
 | `spoken` | optional, in a place or a system: how the voice says the name, as a respelling (`list monk`) or as phonemes between slashes. Captions keep the written name |
 | `ending` | the last picture shows what changed: `note` (the person changes the record, needs `done`), `take` (the person takes the thing along), `sit` (the thing on the lap, needs `armchair`), `cheer`, `call` (a phone call), or `listen` (headphones, the book closed on the table; needs `armchair` and `table`) |
+| `grave` | optional, `true` when the answer is bad news: the person looks worried, and no tick appears. Use it with the ending `call` or `note` |
 | `room`, `house` | optional colours of the home, and for each system the kind of house |
 | `systems` | first the connector, then its partner: the plain name and a drawn `kind`; what each place knows comes from `shows`; no logo |
 | `asks`, `bubble`, `reply`, `say` | the words; `where` and `after` are story only and claim nothing: in `where` the signs of both places appear, in `after` the ending plays |

@@ -819,6 +819,32 @@ def test_the_person_keeps_moving_until_the_film_ends(change: dict, rest: float, 
     assert gates.pose_findings(samples) == []
 
 
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R067")
+def test_bad_news_gets_no_smile(tmp_path: Path) -> None:
+    """R067: the person is glad about an answer, and worried when the case calls it grave."""
+    sync = pytest.importorskip("playwright.sync_api")
+    moods = {}
+    for grave in (False, True):
+        out, file = tmp_path / f"out{grave}", tmp_path / "case.json"
+        case = json.loads(CASE.read_text(encoding="utf-8")) | {"ending": "call", "grave": grave}
+        file.write_text(json.dumps(case), encoding="utf-8")
+        film_series.write(file, connector_repos(tmp_path / str(grave)), tmp_path, out, draft=True)
+        Image.new("RGB", (64, 64), "green").save(out / "logo.png")
+        (out / "font.woff2").write_bytes(b"")
+        beats = beats_of(json.loads((out / "script.json").read_text(encoding="utf-8"))["sentences"])
+        (out / "assets" / "beats.json").write_text(json.dumps(beats), encoding="utf-8")
+        lead = world_film.assemble(out)["lead"]
+        end = next(s["end"] for s in beats["sentences"] if s["id"] == "answer")
+        try:
+            rigs = gates._probe_part(str(out), [end + lead])[0]["rigs"]
+        except sync.Error as exc:
+            if "Executable doesn't exist" in str(exc):
+                pytest.skip("no Chromium on this host")
+            raise
+        moods[grave] = rigs[0][1][8]  # the mood in the pose of a rig
+    assert moods[True] < 0 < moods[False]
+
+
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R065")
 def test_a_release_has_a_safe_tag_a_text_version_and_a_small_file() -> None:
     """R065: no tag starts a package release, every sentence is readable, one web file is small."""

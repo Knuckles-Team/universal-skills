@@ -376,7 +376,7 @@ def film_of(case: dict) -> dict:
                  "furniture": case["furniture"], "ending": case["ending"], "question": case["bubble"],
                  "answer": case["reply"], "memoryName": "Medulla",
                  "cues": case["cues"] | {"mark": case["cues"].get("mark") or case["cues"]["same"]},
-                 **{k: case[k] for k in ("questionWidth", "answerWidth", "room", "done") if k in case}},
+                 **{k: case[k] for k in ("questionWidth", "answerWidth", "room", "done", "grave") if k in case}},
     }
 
 
@@ -514,7 +514,7 @@ def fill(story: dict, places: dict, roots: dict[str, Path], number: int = 0) -> 
         "title": story["title"],
         "summary": f"{story['home']} One question brings the answer from two places.",
         "person": {"name": who, "hair": story["hair"]} | look_of(number),
-        "thing": thing, "shows": story["shows"], **({"done": story["done"]} if story.get("done") else {}),
+        "thing": thing, "shows": story["shows"], **{k: story[k] for k in ("done", "grave") if story.get(k)},
         "item": {"icon": story["shows"][0]["icon"]} | story["item"] | {"color": story["item"].get("color") or colors[(number * 2 + 1) % 7]}
         | ({} if mark else {"signs": 1}),
         "wish": story["wish"], "room": drawn["room"][number % len(drawn["room"])],
