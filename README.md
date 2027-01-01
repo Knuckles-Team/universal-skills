@@ -10,6 +10,9 @@ Universal Skills is a portable catalog of agent capabilities and dependency-orde
 skill workflows. It supports Claude-compatible `SKILL.md` discovery and the
 meristem provider ecosystem.
 
+**Narrated overview:** [watch the video (about a minute)](https://github.com/Knuckles-Team/universal-skills/releases/download/video-0.1.0/final.mp4) ·
+[poster frame](https://github.com/Knuckles-Team/universal-skills/releases/download/video-0.1.0/poster.png)
+
 ## Catalog model
 
 - `universal_skills/<domain>/<name>/` contains one atomic skill with one capability.
