@@ -26,6 +26,8 @@ A researcher needs a reusable, documented feature store built from raw market da
 
 This workflow only prepares documented data. It does not train or select a model.
 
+The researcher needs documented data only, so model choice stays a separate decision.
+
 **Acceptance Scenarios**:.
 
 1. **Given** a request to train a model, **When** the workflow encounters this, **Then** it declines the extra scope.
@@ -34,6 +36,8 @@ This workflow only prepares documented data. It does not train or select a model
 ### User Story 3 - Recover from data pipeline failures (Priority: P2)
 
 The workflow declares three failure recovery cases with concrete actions.
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:.
 
@@ -44,6 +48,8 @@ The workflow declares three failure recovery cases with concrete actions.
 ### User Story 4 - Run as a sequential DAG with arbora offload (Priority: P2)
 
 The workflow declares execution_mode: sequential and specialist_ids.
+
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
 
 **Acceptance Scenarios**:.
 

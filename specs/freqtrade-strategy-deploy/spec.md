@@ -24,6 +24,8 @@ A quant analyst needs to scaffold a standard-compliant Python strategy file, run
 
 The workflow must pass dry-run stability checks before elevating to live trading.
 
+The analyst needs this check, so a failing strategy never trades live.
+
 **Acceptance Scenarios**:.
 
 1. **Given** a strategy that fails dry-run, **When** the workflow runs Step 3, **Then** it does NOT elevate to Step 4 until dry-run-stability-metrics shows a connected exchange and no errors.
@@ -31,6 +33,8 @@ The workflow must pass dry-run stability checks before elevating to live trading
 ### User Story 3 - Recover from common failures (Priority: P2)
 
 The workflow declares three failure recovery cases with concrete actions.
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:.
 
@@ -41,6 +45,8 @@ The workflow declares three failure recovery cases with concrete actions.
 ### User Story 4 - Run as a parallel DAG with arbora offload (Priority: P2)
 
 The workflow declares execution_mode: parallel and specialist_ids with tool assignments.
+
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
 
 **Acceptance Scenarios**:.
 

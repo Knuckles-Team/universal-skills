@@ -26,6 +26,8 @@ A quant researcher needs non-traditional (web/news-sourced) market-data signals.
 
 This workflow never places or recommends trades. It is purely a data ingestion pipeline.
 
+The researcher needs a data-only run, so ingestion never turns into a trade.
+
 **Acceptance Scenarios**:
 
 1. **Given** any input configuration, **When** the workflow runs, **Then** the output contains only normalized_alt_dataset and quality_report.
@@ -34,6 +36,8 @@ This workflow never places or recommends trades. It is purely a data ingestion p
 ### User Story 3 - Recover from data pipeline failures (Priority: P2)
 
 The workflow declares four failure recovery cases with concrete actions.
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:
 
@@ -45,6 +49,8 @@ The workflow declares four failure recovery cases with concrete actions.
 ### User Story 4 - Run as a sequential DAG with arbora offload (Priority: P2)
 
 The workflow declares execution_mode: sequential and specialist_ids. The Execution section states arbora offload or native sequential execution.
+
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
 
 **Acceptance Scenarios**:
 

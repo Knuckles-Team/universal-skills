@@ -26,6 +26,8 @@ A researcher wants an evidence-linked factor-exposure snapshot. The workflow ing
 
 This workflow only measures exposure to already-defined factors. It does not discover new factors or place trades.
 
+The researcher needs measurement only, so the report holds no new factor and no trade.
+
 **Acceptance Scenarios**:.
 
 1. **Given** a request to discover factors, **When** the workflow encounters this, **Then** it declines the extra scope.
@@ -34,6 +36,8 @@ This workflow only measures exposure to already-defined factors. It does not dis
 ### User Story 3 - Recover from data and computation failures (Priority: P2)
 
 The workflow declares three failure recovery cases with concrete actions.
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:.
 
@@ -44,6 +48,8 @@ The workflow declares three failure recovery cases with concrete actions.
 ### User Story 4 - Run as a sequential DAG with arbora offload (Priority: P2)
 
 The workflow declares execution_mode: sequential and specialist_ids.
+
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
 
 **Acceptance Scenarios**:.
 

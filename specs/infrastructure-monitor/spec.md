@@ -26,6 +26,8 @@ A risk/compliance officer needs continuous health monitoring for trading service
 
 The workflow declares `max_concurrent: 1` and `cron: 0,15,30,45`. No two runs should overlap.
 
+The officer needs one run at a time, so overlapping runs do not distort the health record.
+
 **Acceptance Scenarios**:.
 
 1. **Given** a previous run takes longer than 15 minutes, **When** the next cron fires, **Then** the workflow checks for overlap, raises its timeout or reduces the scope of that check, and alerts the operator.
@@ -34,16 +36,20 @@ The workflow declares `max_concurrent: 1` and `cron: 0,15,30,45`. No two runs sh
 
 The workflow declares four failure recovery cases with concrete actions.
 
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
+
 **Acceptance Scenarios**:.
 
 1. **Given** portainer_list_containers errors or times out, **When** the workflow detects this, **Then** it confirms the portainer MCP server is reachable, records the check as failed in the HealthSnapshot, and alerts.
-2. **Given** langfuse_trace_list returns nothing for every run, **When** the workflow detects this, **Then** it queries without the tag filter to confirm Langfuse answers, and flags the missing tag.
+2. **Given** langfuse_trace_list returns nothing for every run, **When** the workflow detects this, **Then** it queries without the tag filter to confirm the trace service answers, and flags the missing tag.
 3. **Given** graph_write is rejected, **When** the workflow detects this, **Then** it runs the steps natively without delegation and stores the snapshot once graph_write succeeds.
 4. **Given** a cron run overlaps the previous one, **When** the workflow detects this, **Then** it checks the previous run's slow step and raises its timeout.
 
 ### User Story 4 - Run as a parallel DAG with arbora offload (Priority: P2)
 
 Steps 1-4 run in parallel; Step 5 (KG persistence) depends on all of them; Step 6 (discover) runs after.
+
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
 
 **Acceptance Scenarios**:.
 
@@ -53,7 +59,7 @@ Steps 1-4 run in parallel; Step 5 (KG persistence) depends on all of them; Step 
 ## Edge Cases
 
 - Portainer MCP server unreachable: the recovery confirms reachability, records failure, and alerts.
-- Langfuse missing the finance tag: the recovery queries without the tag filter.
+- The trace service returns no record with the finance tag: the recovery queries without the tag filter.
 - graph_write rejected: the recovery runs natively and stores once graph_write succeeds.
 - Cron overlap: the recovery checks the previous run's slow step and raises timeout.
 
@@ -85,4 +91,4 @@ No spec owns the infrastructure-monitor workflow that continuously monitors trad
 
 In scope: the infrastructure-monitor workflow skill and its six monitoring steps.
 
-Out of scope: the Portainer MCP server, the Langfuse observability system, the Docker daemon, the graph database, and the operating system's systems_manager.
+Out of scope: the container MCP server, the trace service, the container daemon, the graph database, and the operating system's systems_manager.

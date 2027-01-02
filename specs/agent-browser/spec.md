@@ -25,6 +25,8 @@ A user needs to interact with websites — navigate pages, fill forms, click but
 
 The agent-browser CLI is not preinstalled. The skill ships bootstrap.sh which installs the CLI via pnpm, ensures Chromium is available, and exports PATH/PNPM_HOME/PLAYWRIGHT_BROWSERS_PATH.
 
+A user needs the CLI installed first, so that a browser task can run at all.
+
 **Acceptance Scenarios**:
 
 1. **Given** the agent-browser skill folder, **When** bootstrap.sh runs, **Then** agent-browser --help prints usage and exits 0.
@@ -34,6 +36,8 @@ The agent-browser CLI is not preinstalled. The skill ships bootstrap.sh which in
 ### User Story 3 - Enforce security and sandbox boundaries (Priority: P1)
 
 The skill enforces TLS verification, sandbox policy, and refuses to retain browser connection credentials.
+
+The user needs these boundaries, so a browser task keeps verification on and retains no connection credential.
 
 **Acceptance Scenarios**:
 
@@ -45,6 +49,8 @@ The skill enforces TLS verification, sandbox policy, and refuses to retain brows
 
 The skill declares daemon hygiene practices: use `agent-browser close --all` to reset, never use `pkill -f agent-browser`.
 
+A user needs a safe reset, so a stale daemon does not end the shell session.
+
 **Acceptance Scenarios**:
 
 1. **Given** a stale daemon, **When** the user encounters "Multiple targets" error, **Then** the recovery is to run `agent-browser close --all`.
@@ -54,6 +60,8 @@ The skill declares daemon hygiene practices: use `agent-browser close --all` to 
 ### User Story 5 - Recover from common failures (Priority: P2)
 
 The skill declares four failure recovery cases with concrete actions.
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:
 

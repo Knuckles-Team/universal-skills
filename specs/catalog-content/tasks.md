@@ -73,3 +73,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. The task nu
 - [ ] T066 [US5] US-CONTENT-R015.1 Content
 - [ ] T067 [US5] US-CONTENT-R015.2 Registration
 - [ ] T068 [US5] US-CONTENT-R016 The shared state-machine census runs on this repository in staged mode.
+- [ ] T091 [US1] US-CONTENT-R018 A skill says how an agent builds an app. Size: S, 1 PR, 4 hours.

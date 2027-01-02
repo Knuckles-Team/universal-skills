@@ -25,6 +25,8 @@ A contributor or coding agent needs to start work in any Arbora ecosystem reposi
 
 The skill never writes code for a row that is not specified.
 
+A maintainer needs this rule, so every change traces to a specified row.
+
 **Acceptance Scenarios**:.
 
 1. **Given** a feature row with no spec directory, **When** the workflow encounters this, **Then** it stops coding and runs `speckit-specify` then `speckit-plan` then `speckit-tasks`.
@@ -33,6 +35,8 @@ The skill never writes code for a row that is not specified.
 ### User Story 3 - Recover from common failures (Priority: P2)
 
 The skill declares four failure recovery cases with concrete actions.
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:.
 
@@ -44,6 +48,8 @@ The skill declares four failure recovery cases with concrete actions.
 ### User Story 4 - Work safely in a worktree (Priority: P2)
 
 The skill enforces safe branching practices: use `git worktree add`, never edit a shared checkout, never `git stash`, never `git add -A`, never force-push.
+
+A contributor shares the checkout with others and needs changes that cannot disturb their work.
 
 **Acceptance Scenarios**:.
 

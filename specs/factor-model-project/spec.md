@@ -24,6 +24,8 @@ A quant researcher needs to replicate the Fama-French 3-factor model (market bet
 
 Every step verifies its output before proceeding to the next.
 
+The researcher needs each step verified, so a bad result does not reach the next step.
+
 **Acceptance Scenarios**:.
 
 1. **Given** factor data from Kenneth French's website, **When** the workflow runs Step 1, **Then** it verifies factor-returns has Mkt-RF, SMB, HML and RF columns with an aligned date index.
@@ -37,6 +39,8 @@ Every step verifies its output before proceeding to the next.
 
 The workflow declares three failure recovery cases with concrete actions.
 
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
+
 **Acceptance Scenarios**:.
 
 1. **Given** French factors download fails, **When** the workflow detects this, **Then** it retries the download from an alternative mirror.
@@ -46,6 +50,8 @@ The workflow declares three failure recovery cases with concrete actions.
 ### User Story 4 - Run as a sequential DAG with arbora offload (Priority: P2)
 
 The workflow runs as a dependency-ordered sequence with arbora offload.
+
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
 
 **Acceptance Scenarios**:.
 

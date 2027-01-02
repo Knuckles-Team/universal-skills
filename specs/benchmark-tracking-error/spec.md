@@ -25,6 +25,8 @@ A quant analyst needs to pull daily benchmark indices, calculate tracking error,
 
 The workflow declares execution_mode: parallel and specialist_ids with tool assignments.
 
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
+
 **Acceptance Scenarios**:
 
 1. **Given** arbora reachable, **When** the workflow runs, **Then** the Execution section states to offload via `graph_orchestrate action=execute_workflow`.
@@ -33,6 +35,8 @@ The workflow declares execution_mode: parallel and specialist_ids with tool assi
 ### User Story 3 - Recover from computation failures (Priority: P2)
 
 The workflow declares four failure recovery cases with concrete actions.
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:
 

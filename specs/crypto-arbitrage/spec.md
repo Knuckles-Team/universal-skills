@@ -28,6 +28,8 @@ A quant analyst needs to scan exchanges for cointegrated pairs, estimate mean-re
 
 The workflow MUST not place orders until Step 4 (risk check) explicitly passes. This is the critical safety gate.
 
+The analyst needs this gate, so no order is placed beyond the risk limits.
+
 **Acceptance Scenarios**:.
 
 1. **Given** a cointegrated pair with a failing risk check, **When** the workflow runs Step 4, **Then** it does NOT execute Step 5 — the recovery reduces position size and re-runs the risk check.
@@ -36,6 +38,8 @@ The workflow MUST not place orders until Step 4 (risk check) explicitly passes. 
 ### User Story 3 - Recover from common failures (Priority: P2)
 
 The workflow declares four failure recovery cases with concrete actions.
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:.
 
@@ -46,12 +50,14 @@ The workflow declares four failure recovery cases with concrete actions.
 
 ### User Story 4 - Run as a parallel DAG with arbora offload (Priority: P2)
 
-Steps 1-5 run in parallel (pairs of independent agents), Step 6 depends on all of them.
+Steps 1 and 3 run first in parallel. Step 2 follows Step 1. Step 4 waits for Steps 2 and 3. Step 5 follows Step 4, and Step 6 follows Step 5.
+
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
 
 **Acceptance Scenarios**:.
 
 1. **Given** arbora reachable, **When** the workflow runs, **Then** it offloads to `graph_orchestrate action=execute_workflow`.
-2. **Given** arbora not reachable, **When** the workflow runs natively, **Then** Steps 1-5 run in parallel, Step 6 runs after all complete.
+2. **Given** arbora not reachable, **When** the workflow runs natively, **Then** Steps 1 and 3 run in parallel, and Steps 2, 4, 5 and 6 each run after their `depends_on` steps.
 
 ## Edge Cases
 

@@ -26,6 +26,8 @@ A quant researcher needs a structured earnings calendar as input to another pipe
 
 This workflow only ingests reported dates. It does not forecast surprises or trade around dates.
 
+The researcher needs reported dates only, so no forecast enters a downstream pipeline.
+
 **Acceptance Scenarios**:.
 
 1. **Given** a request to forecast earnings surprises, **When** the workflow encounters this, **Then** it declines the extra scope, because this workflow only ingests reported dates.
@@ -34,6 +36,8 @@ This workflow only ingests reported dates. It does not forecast surprises or tra
 ### User Story 3 - Recover from data pipeline failures (Priority: P2)
 
 The workflow declares three failure recovery cases with concrete actions.
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:.
 
@@ -44,6 +48,8 @@ The workflow declares three failure recovery cases with concrete actions.
 ### User Story 4 - Run as a sequential DAG with arbora offload (Priority: P2)
 
 The workflow declares execution_mode: sequential and specialist_ids.
+
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
 
 **Acceptance Scenarios**:.
 

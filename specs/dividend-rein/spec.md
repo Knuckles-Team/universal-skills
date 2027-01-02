@@ -26,6 +26,8 @@ A quant analyst needs to audit cash dividend payouts, fit target weight deficits
 
 The workflow must not spend more on reinvestment than the dividend cash balance available.
 
+The analyst needs this limit, so reinvestment never spends cash the account does not hold.
+
 **Acceptance Scenarios**:.
 
 1. **Given** dividend receipts, **When** the workflow runs Step 3 (lot sizing), **Then** it verifies total cost in sized-dividend-orders does not exceed the dividend cash balance.
@@ -34,6 +36,8 @@ The workflow must not spend more on reinvestment than the dividend cash balance 
 ### User Story 3 - Recover from common failures (Priority: P2)
 
 The workflow declares three failure recovery cases with concrete actions.
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:.
 
@@ -44,6 +48,8 @@ The workflow declares three failure recovery cases with concrete actions.
 ### User Story 4 - Run as a parallel DAG with arbora offload (Priority: P2)
 
 The workflow declares execution_mode: parallel and specialist_ids with tool assignments.
+
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
 
 **Acceptance Scenarios**:.
 

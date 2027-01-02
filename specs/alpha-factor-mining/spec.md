@@ -26,6 +26,8 @@ A quant analyst needs to compute momentum, fundamental quality, and news sentime
 
 Each factor step verifies its output before the fusion step runs.
 
+The analyst needs each step verified, so a bad result does not reach the next step.
+
 **Acceptance Scenarios**:.
 
 1. **Given** tick logs and filings, **When** the workflow runs Step 1 (technical), **Then** it verifies technical-factors contains momentum, RSI and mean-reversion columns with no empty series.
@@ -35,6 +37,8 @@ Each factor step verifies its output before the fusion step runs.
 ### User Story 3 - Recover from common failures (Priority: P2)
 
 The workflow declares four failure recovery cases with concrete actions.
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:.
 
@@ -46,6 +50,8 @@ The workflow declares four failure recovery cases with concrete actions.
 ### User Story 4 - Run as a parallel DAG with arbora offload (Priority: P2)
 
 The workflow declares execution_mode: parallel and specialist_ids with tool assignments. Steps 1-3 run in parallel; Step 4 depends on all three; Step 5 depends on Step 4.
+
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
 
 **Acceptance Scenarios**:.
 

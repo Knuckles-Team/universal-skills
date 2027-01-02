@@ -26,6 +26,8 @@ A quantitative researcher has a research question about a market factor. The wor
 
 The workflow must not extract hypotheses from unevaluated papers. Evidence audit is a prerequisite.
 
+The researcher needs audited evidence first, so no hypothesis rests on an unsupported claim.
+
 **Acceptance Scenarios**:
 
 1. **Given** a paper_source_packet with unevaluated claims, **When** citation-auditor runs, **Then** evidence_audit has a supported or unsupported verdict for every cited claim.
@@ -34,6 +36,8 @@ The workflow must not extract hypotheses from unevaluated papers. Evidence audit
 ### User Story 3 - Recover from common failures gracefully (Priority: P2)
 
 The workflow declares failure recovery cases. Each recovery is a concrete action (not just "retry").
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:
 
@@ -45,6 +49,8 @@ The workflow declares failure recovery cases. Each recovery is a concrete action
 ### User Story 4 - Run as a sequential DAG with arbora offload (Priority: P2)
 
 The workflow declares specialist_ids and execution_mode: sequential. The Execution section states how to run under arbora or natively.
+
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
 
 **Acceptance Scenarios**:
 

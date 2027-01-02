@@ -26,6 +26,8 @@ A quant analyst wants to scan a universe of symbols, generate alpha factors, sco
 
 Every step verifies its output before proceeding to the next.
 
+The analyst needs each step verified, so a bad result does not reach the next step.
+
 **Acceptance Scenarios**:
 
 1. **Given** historical data, **When** the workflow runs Step 1, **Then** it verifies every symbol requested returned rows.
@@ -38,6 +40,8 @@ Every step verifies its output before proceeding to the next.
 
 The workflow declares three failure recovery cases with concrete actions.
 
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
+
 **Acceptance Scenarios**:
 
 1. **Given** historical data returns empty, **When** the workflow detects this, **Then** it checks the symbol spelling and re-calls emerald_exchange_get_historical with a shorter period.
@@ -47,6 +51,8 @@ The workflow declares three failure recovery cases with concrete actions.
 ### User Story 4 - Run as a DAG with arbora offload (Priority: P2)
 
 The workflow runs as a dependency-ordered DAG. Steps with no unmet depends_on run in parallel; dependents run after prerequisites.
+
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
 
 **Acceptance Scenarios**:
 

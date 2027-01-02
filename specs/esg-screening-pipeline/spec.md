@@ -26,6 +26,8 @@ A researcher needs raw ESG disclosure data assembled for downstream screening. T
 
 This workflow only assembles disclosed data and audits quality. It does not compute a proprietary ESG score.
 
+The researcher needs disclosed data only, so no computed score passes for a disclosure.
+
 **Acceptance Scenarios**:.
 
 1. **Given** a request to compute an ESG score, **When** the workflow encounters this, **Then** it declines, since the workflow outputs only the dataset and report.
@@ -34,6 +36,8 @@ This workflow only assembles disclosed data and audits quality. It does not comp
 ### User Story 3 - Recover from data pipeline failures (Priority: P2)
 
 The workflow declares three failure recovery cases with concrete actions.
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:.
 
@@ -44,6 +48,8 @@ The workflow declares three failure recovery cases with concrete actions.
 ### User Story 4 - Run as a sequential DAG with arbora offload (Priority: P2)
 
 The workflow declares execution_mode: sequential and specialist_ids.
+
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
 
 **Acceptance Scenarios**:.
 

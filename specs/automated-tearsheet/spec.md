@@ -26,6 +26,8 @@ A quant researcher wants a formatted performance report from a single strategy b
 
 This workflow must never place or recommend live trades. It is purely a reporting workflow.
 
+The researcher needs a report-only run, so a backtest never becomes a live trade.
+
 **Acceptance Scenarios**:
 
 1. **Given** any input configuration, **When** the workflow runs, **Then** the output contains only backtest_report and tearsheet_document.
@@ -34,6 +36,8 @@ This workflow must never place or recommend live trades. It is purely a reportin
 ### User Story 3 - Recover from data and computation failures (Priority: P2)
 
 The workflow declares three failure recovery cases, each with concrete actions.
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:
 
@@ -44,6 +48,8 @@ The workflow declares three failure recovery cases, each with concrete actions.
 ### User Story 4 - Run as a sequential DAG with arbora offload (Priority: P2)
 
 The workflow declares execution_mode: sequential and specialist_ids. The Execution section states arbora offload or native sequential execution.
+
+The person who runs it needs a declared step order with or without arbora, so results do not depend on where it runs.
 
 **Acceptance Scenarios**:
 

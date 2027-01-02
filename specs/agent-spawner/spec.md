@@ -25,6 +25,8 @@ A user needs one temporary isolated agent to perform a bounded task without muta
 
 The agent-spawn skill uses strict tool guards, MCP isolation, and emits no sensitive details. Retired flags (API keys, base URLs, dotenv paths) are rejected.
 
+The user needs these boundaries, so a child run reveals no sensitive detail.
+
 **Acceptance Scenarios**:
 
 1. **Given** the agent-spawn skill, **When** a user passes a retired flag (API key, base URL, dotenv path), **Then** the skill rejects it with an error.
@@ -34,6 +36,8 @@ The agent-spawn skill uses strict tool guards, MCP isolation, and emits no sensi
 ### User Story 3 - Recover from common failures (Priority: P2)
 
 The skill declares three failure recovery cases with concrete actions.
+
+The person who runs it needs each named failure to end in a concrete action, so a run does not stall.
 
 **Acceptance Scenarios**:
 
