@@ -4,8 +4,8 @@ import { P, g, path, limb, at, move, lit, show, clamp, drawn, leafPath } from '.
 export const DEEP = { x: 0, y: 1240, z: 1 };
 export const FLOOR = 1590; export const TALL = 0.95; // the long root below the floor, and how large a person stands on it
 
-/** The long root she walks on, behind everything that hangs. */
-export const ledge = () => g(path(limb([-1500, FLOOR + 60, -700, FLOOR + 6, 500, FLOOR + 40, 1500, FLOOR - 30], 62, 50), lit('#4f7f76', 0.25, 0.4)), ...[[-760, 1], [-300, -1], [250, 1], [700, -1]].map(([x, s]) => path(limb([x, FLOOR + 40, x + 40 * s, FLOOR + 90, x + 110 * s, FLOOR + 120, x + 150 * s, FLOOR + 220], 30, 8), lit('#457069', 0.25, 0.4))));
+/** The long root she walks on, behind everything that hangs; `long` for a scene that walks on to the right. */
+export const ledge = (long = false) => g(path(limb(long ? [-1500, FLOOR + 60, -300, FLOOR + 2, 1400, FLOOR + 40, 2900, FLOOR - 20] : [-1500, FLOOR + 60, -700, FLOOR + 6, 500, FLOOR + 40, 1500, FLOOR - 30], 62, 50), lit('#4f7f76', 0.25, 0.4)), ...[[-760, 1], [-300, -1], [250, 1], [700, -1]].map(([x, s]) => path(limb([x, FLOOR + 40, x + 40 * s, FLOOR + 90, x + 110 * s, FLOOR + 120, x + 150 * s, FLOOR + 220], 30, 8), lit('#457069', 0.25, 0.4))));
 
 const TIPS = [[-150, -250, -40, -130, 1], [-70, -300, 10, -150, -1], [60, -290, -10, -150, 1], [150, -230, 40, -120, -1], [-130, 250, -40, 130, -1], [-20, 290, -10, 150, 1], [110, 260, 30, 140, -1], [-310, 70, -150, 0, -1], [290, 20, 160, 70, 1]];
 

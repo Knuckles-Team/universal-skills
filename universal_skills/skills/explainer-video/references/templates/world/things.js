@@ -57,7 +57,7 @@ export const thing = (kind, node) => set(node, { 'data-thing': kind });
 
 /** A page of paper: a heading, drawn lines, one marked fact. */
 export function page(o = {}) {
-  const { w = 260, h = 330, title = '', fact = '', icon = null, color = P.lagoon, seed = 1 } = o; const { draws = null } = o; const size = Math.min(o.size || 40, (w - 40) / (Math.max(1, fact.length) * 0.56));
+  const { w = 260, h = 330, title = '', fact = '', icon = null, color = P.lagoon, seed = 1 } = o; const { draws = null } = o; const size = Math.min(o.size || 40, (w - 26) / (Math.max(1, fact.length) * 0.56));
   const chance = rng(seed);
   const rows = [];
   if (!draws) for (let y = 112; y < h - 128; y += 30) rows.push(line(`M28 ${y}L${28 + chance(0.45, 0.95) * (w - 62)} ${y}`, '#c9c2ab', 9));

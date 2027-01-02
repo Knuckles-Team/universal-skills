@@ -152,6 +152,30 @@ def test_each_format_has_its_length_and_a_walkthrough_has_chapters() -> None:
     assert world_film.chapter_marks({"beats": beats, "lead": 1.0}) is None
 
 
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R068")
+def test_one_chapter_stands_alone() -> None:
+    """R068: the chapter that is there is checked as ever; the others are only signs."""
+    rows = spoken(*[(f"s{i}", "one", f"Thing number {i} happens now.") for i in range(12)],
+                  pause=2.0)
+    chapters = [{"id": f"c{k}", "title": f"Part {k}"} for k in range(8)]
+    chapters[3] |= {"from": "s0", "rows": ["X-R001"]}
+    brief = {"format": "walkthrough", "alone": "c3",
+             "questions": [{"chapter": "c3", "ask": "?", "must": [["x"]]}]}
+    script, beats = {"chapters": chapters}, beats_of(rows, 5.0)
+    assert film_brief.chapter_findings(brief, script, rows) == []
+    assert film_brief.length_findings(brief, script, beats) == []
+    short = film_brief.length_findings(brief, script, beats_of(rows, 2.0))
+    assert len(short) == 1 and "chapter c3" in short[0]
+    whole = {k: v for k, v in brief.items() if k != "alone"}
+    assert film_brief.chapter_findings(whole, script, rows) != []
+    bare = {"chapters": [c | {"from": "nowhere", "rows": []} for c in chapters]}
+    joined = "\n".join(film_brief.chapter_findings(brief | {"questions": []}, bare, rows))
+    for code in ("CHAPTER_UNBOUND", "CHAPTER_UNASKED", "CHAPTER_UNPROVEN"):
+        assert f"{code}: c3" in joined and f"{code}: c1" not in joined
+    manifest = {"beats": beats, "lead": 1.0, "chapters": chapters, "alone": "c3"}
+    assert world_film.chapter_marks(manifest) is None
+
+
 # -- what a viewer reads ---------------------------------------------------------
 def sample(t: float, *texts: dict, caption=None, screens=()) -> dict:
     base = {"px": 40.0, "box": [0, 0, 400, 60], "caption": False, "screen": False}
@@ -464,7 +488,7 @@ def test_no_sentence_is_hurried(tmp_path: Path) -> None:
 
 # -- the worked example, painted ------------------------------------------------------
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R055")
-@pytest.mark.parametrize(("case", "word"), [(".", "Mossgate"), ("home", "Underroot")])
+@pytest.mark.parametrize(("case", "word"), [(".", "Mossgate"), ("home", "Underroot"), ("play", "Underroot")])
 def test_the_example_film_paints_every_shot_the_same_way_twice(
     tmp_path: Path, case: str, word: str
 ) -> None:
@@ -534,6 +558,46 @@ def test_the_contents_card_names_every_chapter_and_the_next_one(tmp_path: Path) 
     for k, seen in enumerate(size[2:], 1):
         assert set(seen) == set(titles)
         assert seen[titles[k]] > 1.1 * max(v for t, v in seen.items() if t != titles[k])
+
+
+@pytest.mark.spec("US-EXPLAINER-VIDEO-R068")
+def test_a_chapter_is_told_from_its_data(tmp_path: Path) -> None:
+    """R068: a fact grows where somebody puts it, and new code is also said plainly."""
+    sync = pytest.importorskip("playwright.sync_api")
+    example = EXAMPLE / "play"
+    film = json.loads((example / "film.json").read_text(encoding="utf-8"))
+    script = json.loads((example / "script.json").read_text(encoding="utf-8"))
+    (tmp_path / film["logo"]).write_bytes((example / film["logo"]).read_bytes())
+    (tmp_path / "font.woff2").write_bytes(b"")
+    (tmp_path / "assets").mkdir()
+    beats = beats_of(script["sentences"])
+
+    def paint(*times: float) -> list[set[str]]:
+        for name, data in (("film", film), ("script", script), ("assets/beats", beats)):
+            (tmp_path / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
+        world_film.assemble(tmp_path)
+        return [{x["text"] for x in s["texts"]}
+                for s in gates._probe_part(str(tmp_path), list(times))]
+
+    put = film["case"]["play"]["items"][0]["put"]
+    line = film["case"]["play"]["boards"][0]["lines"][0]
+    try:
+        lead = film["lead"]
+        first = world_film.cue_time(beats, put, lead)
+        code = world_film.cue_time(beats, line["at"], lead)
+        card, before, after, new, still, later = paint(
+            0.1, first - 0.6, first + 1.5, code + 0.6, code + 2.0, code + 4.5)
+    except sync.Error as exc:
+        if "Executable doesn't exist" in str(exc):
+            pytest.skip("no Chromium on this host")
+        raise
+    assert {c["title"] for c in script["chapters"]} <= card
+    assert "Book" not in before and "Book" in after
+    assert {line["code"], line["plain"]} <= new and line["plain"] in still
+    assert line["code"] in later and line["plain"] not in later
+    film["case"]["play"]["items"][0]["put"] = "book:nobody+0.5"
+    with pytest.raises(sync.Error, match="CUE_UNBOUND|nobody"):
+        paint(0.1)
 
 
 # -- connector films from a list -------------------------------------------------

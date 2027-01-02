@@ -1,0 +1,65 @@
+{
+  "title": "Underroot",
+  "format": "walkthrough",
+  "logo": "logo.svg",
+  "lead": 1.0,
+  "alone": "ask",
+  "scenes": ["play", "contents"],
+  "case": {
+    "person": "Ida",
+    "customer": "Tom",
+    "look": {"skin": "#c98a5e", "hair": "bun", "hairColor": "#3a2320", "top": "#e39a2d", "apron": "#2f7d5b", "legs": "#2f4d50"},
+    "systems": [],
+    "letters": [],
+    "shopAt": 3400,
+    "family": {
+      "name": "Falk",
+      "asks": {"name": "Pia", "skin": "#c98a5e", "hair": "long", "hairColor": "#2b1c18", "top": "#b0563f", "legs": "#41506f"},
+      "helps": {"name": "Sami", "skin": "#eab793", "hair": "curly", "hairColor": "#8a4a22", "top": "#3f7f9f", "legs": "#36526b"}
+    },
+    "contents": "card",
+    "play": {
+      "down": "below-0.5",
+      "rise": "gap:end+0.9",
+      "home": {"mood": "wonder", "cold": 0, "boiler": 1, "blanket": false, "feel": [["who", "shrug"], ["gap:end+1.2", "points"]]},
+      "nodes": [
+        {"id": "book", "x": -560, "y": 850, "icon": "book", "label": "Book", "color": "berry", "on": "book:book+0.5"},
+        {"id": "sami", "x": -60, "y": 850, "icon": "person", "label": "Sami", "color": "violet", "on": "book:sami"},
+        {"id": "house", "x": -60, "y": 1180, "icon": "house", "label": "Red house", "color": "leaf", "on": "sami:red"},
+        {"id": "map", "x": -560, "y": 1180, "icon": "map", "label": "Garden map", "color": "sky", "on": "gap:map"}
+      ],
+      "links": [{"a": "book", "b": "sami", "label": "lent to", "sag": 0, "on": "book:sami+0.2"}, {"a": "sami", "b": "house", "label": "lives in", "on": "sami:house"}],
+      "gaps": [{"a": "map", "b": "house", "on": "gap:no", "off": "gap:end+1"}],
+      "boards": [
+        {
+          "x": 190,
+          "y": 730,
+          "w": 730,
+          "size": 42,
+          "on": "ask",
+          "off": "gap:end+1.2",
+          "lines": [
+            {"code": "MATCH (:Book)", "plain": "start at the book", "at": "ask:book"},
+            {"code": "|> TRAVERSE LENT, LIVES", "plain": "then follow its links", "at": "ask:follows", "lit": [["ask:follows", "ask:end"]]}
+          ]
+        }
+      ],
+      "items": [{"kind": "seed", "icon": "book", "color": "berry", "on": "below", "take": "below+0.05", "put": "book:book", "to": "book", "becomes": true}],
+      "lights": [{"ids": ["house"], "on": "ask:end", "off": "gap"}],
+      "rays": [{"link": "book-sami", "at": "ask:follows"}, {"link": "sami-house", "at": "ask:links"}],
+      "people": [
+        {
+          "name": "Pia",
+          "named": [["below", "book"]],
+          "walk": [["below-0.5", 520], ["below:underroot", -250], ["sami", 300], ["gap", -820], ["gap:end", 250]],
+          "aims": [["sami:red", "house", "lamp"], ["ask", [550, 900]], ["gap:no", [-310, 1180], "lamp"], ["gap:end", null]],
+          "feel": [["book:sami", "glad"], ["ask", "calm"], ["gap:nothing", "shrug"]]
+        }
+      ],
+      "says": [
+        {"words": "Who has it?", "size": 68, "at": "home", "on": "who:who", "off": "who:end+0.8"},
+        {"words": "The red door!", "size": 64, "answer": true, "at": "home", "on": "away:door", "off": "away:end+2"}
+      ]
+    }
+  }
+}

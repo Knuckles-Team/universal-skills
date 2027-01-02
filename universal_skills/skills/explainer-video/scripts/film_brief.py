@@ -190,11 +190,18 @@ def term_findings(brief: dict, sentences: list[dict], starts: dict) -> list[str]
     return out
 
 
+def spoken_chapters(brief: dict, chapters: list[dict]) -> list[dict]:
+    """All chapters, or the one that is made `alone`; the others are then only signs."""
+    only = brief.get("alone")
+    return [c for c in chapters if only in (None, c.get("id"))]
+
+
 def chapter_findings(brief: dict, script: dict, sentences: list[dict]) -> list[str]:
     """Each chapter begins at a sentence and has questions of its own."""
     chapters = script.get("chapters") or []
     if brief.get("format") != "walkthrough":
         return []
+    chapters = spoken_chapters(brief, chapters)
     if not chapters:
         return ["CHAPTERS_MISSING: a walkthrough is made of chapters"]
     out, ids = [], [s.get("id") for s in sentences]
@@ -222,10 +229,10 @@ def length_findings(brief: dict, script: dict, beats: dict) -> list[str]:
         return []
     out = []
     total = float(spoken[-1]["end"]) + float(spoken[-1].get("pause") or 0)
-    spans = [("film", total, limits["film"])]
+    spans = [] if brief.get("alone") else [("film", total, limits["film"])]
     if "chapter" in limits:
         at = {s.get("id"): float(s["start"]) for s in spoken}
-        marks = [(c["id"], at[c["from"]]) for c in script.get("chapters") or []
+        marks = [(c["id"], at[c["from"]]) for c in spoken_chapters(brief, script.get("chapters") or [])
                  if c.get("from") in at]
         ends = [t for _, t in marks[1:]] + [total]
         spans += [(f"chapter {name}", end - start, limits["chapter"])

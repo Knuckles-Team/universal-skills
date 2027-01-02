@@ -91,8 +91,12 @@ def assemble(project: Path) -> dict:
     return manifest
 
 
+# A picture is always drawn whole: a part drawn over an older one has other edge pixels.
+BROWSER = ["--force-color-profile=srgb", "--disable-partial-raster"]
+
+
 def _open(playwright, base_url: str, scale: float = 1.0):
-    browser = playwright.chromium.launch(args=["--force-color-profile=srgb"])
+    browser = playwright.chromium.launch(args=BROWSER)
     page = browser.new_page(
         viewport={"width": 1920, "height": 1080}, device_scale_factor=scale
     )
@@ -188,7 +192,7 @@ def poses(out: Path | None, ask: str | None = None):
         server, base = render_video.serve_project(root)
         try:
             with sync_playwright() as playwright:
-                browser = playwright.chromium.launch(args=["--force-color-profile=srgb"])
+                browser = playwright.chromium.launch(args=BROWSER)
                 page = browser.new_page(viewport={"width": 1920, "height": 2500})
                 page.goto(f"{base.rstrip('/')}/poses.html")
                 page.wait_for_function("() => window.painted !== undefined")
@@ -271,7 +275,7 @@ def sound(project: Path) -> Path:
 def chapter_marks(manifest: dict) -> str | None:
     """FFmpeg metadata with one mark per chapter, or None without chapters."""
     chapters = manifest.get("chapters") or []
-    if not chapters:
+    if not chapters or manifest.get("alone"):
         return None
     beats, lead = manifest["beats"], manifest["lead"]
     starts = [0.0] + [cue_time(beats, c["from"], lead) - 0.3 for c in chapters[1:]]

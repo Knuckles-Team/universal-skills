@@ -3,7 +3,8 @@
 A world film teaches by showing one small case, from a person's problem to its
 solution, in one drawn world. This page holds the reasons behind the gates and
 the shape of the files. `example/` holds two whole films that pass them, about a
-made-up product (`example/product/`), so that anybody can build them.
+made-up product (`example/product/`), so that anybody can build them. `example/play/`
+holds one chapter of a walkthrough.
 
 ## Three formats
 
@@ -16,6 +17,27 @@ made-up product (`example/product/`), so that anybody can build them.
 The scene `contents` draws the contents card: one long root with a sign for each chapter
 (`title`, `icon`, `color` in `chapters`; `case.contents` names the sentence that opens it).
 It comes back before every later chapter, so end a chapter with a `pause` of 3.0.
+
+Make a walkthrough chapter by chapter. `alone` in `script.json`, `film.json` and
+`brief.json` names the one chapter that this project holds; the other chapters need only
+their sign, and the card stands from the first frame. Its length, questions and rows are
+checked as in the whole film.
+
+The scene `play` tells such a chapter from data alone (`case.play`, example in
+`example/play/`): a question at home, then the memory below, then home again. Every time
+in it is a cue: `"gap"`, `"gap:end"`, `"gap:nobody+0.3"`. It knows
+
+- `nodes`, `links`, `gaps` (a link that nobody wrote), `holes` (a thing that is missing),
+  `tags`, `lights`, `rays`, `times` (a line of months with a light on it) and `dark`;
+- `items`: what somebody takes and puts in its place, so that the fact grows out of a deed;
+- `boards`: a query or its answer, line by line. Give each line `plain`: the same in
+  everyday words, which stand below it while the line is new;
+- `people` with `walk`, `aims` (`"lamp"` holds the lantern there) and `feel`;
+- `home`: the mood of the room, and `things` that lie about in it: papers, a found part.
+
+Let the person work with the facts: bring one, put it beside the other, hold the lantern
+to the gap, try the rule on a second case. Somebody who stands and points for a minute
+teaches nothing. Keep the left half for the net and the right half for the board.
 
 A walkthrough shows only what the requirement rows call VERIFIED. Each chapter
 names its rows. Code appears only as a query or its answer: large, short, and

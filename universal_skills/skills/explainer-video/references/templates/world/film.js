@@ -10,9 +10,10 @@ import { yesScene, afterScene } from './scenes/yes.js';
 import { doorsScene, startScene } from './scenes/close.js';
 import { coldScene, memoryScene, ownScene } from './scenes/memory.js';
 import { contentsScene } from './scenes/contents.js';
+import { playScene } from './scenes/play.js';
 import { wishScene, meetScene } from './scenes/connector.js';
 
-export const SCENES = { problem: shopScene, promise: villageScene, ask: askScene, door: doorScene, gather: gatherScene, roots: rootsScene, answer: answerScene, yes: yesScene, after: afterScene, doors: doorsScene, start: startScene, cold: coldScene, memory: memoryScene, own: ownScene, contents: contentsScene, wish: wishScene, meet: meetScene };
+export const SCENES = { problem: shopScene, promise: villageScene, ask: askScene, door: doorScene, gather: gatherScene, roots: rootsScene, answer: answerScene, yes: yesScene, after: afterScene, doors: doorsScene, start: startScene, cold: coldScene, memory: memoryScene, own: ownScene, contents: contentsScene, play: playScene, wish: wishScene, meet: meetScene };
 
 export function build(root, manifest) {
   const stage = new Stage(root, manifest); const cues = new Cues(manifest.beats, manifest.lead ?? 1, manifest.case.words); const world = village(stage, manifest);

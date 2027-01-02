@@ -26,9 +26,10 @@ export function contentsScene(S, C, V, film) {
   });
   const guide = person(film.case.family ? film.case.family.asks : film.case.look); card.append(guide);
   const opens = C.start(film.case.contents); const ends = C.end(film.case.contents); const step = ((ends - opens) * 0.8) / list.length;
-  const cards = [[opens - 0.6, ends + 0.3, -1], ...list.map((c, i) => [C.start(c.from) - REST, C.start(c.from) - 0.55, i]).slice(1)];
+  const only = film.alone ? list.findIndex((c) => c.id === film.alone) : -1; // one chapter as a film of its own: the card stands from the first frame
+  const cards = only >= 0 ? [[-1, ends + 0.3, only]] : [[opens - 0.6, ends + 0.3, -1], ...list.map((c, i) => [C.start(c.from) - REST, C.start(c.from) - 0.55, i]).slice(1)];
   return {
-    camera: [], sounds: cards.flatMap(([t], i) => (i ? [{ kind: 'chime', t: t + 1.5 }] : [{ kind: 'whoosh', t }])),
+    camera: [], sounds: cards.flatMap(([t], i) => (i || only >= 0 ? [{ kind: 'chime', t: t + 1.5 }] : [{ kind: 'whoosh', t }])),
     update(t) {
       const now = cards.find(([a, b]) => t > a && t < b + 0.5); show(card, Boolean(now)); if (!now) return; const [from, to, chapter] = now; const whole = chapter < 0;
       move(card, 0, 1080 * (1 - ramp(t, from, 0.55, ease.out) + ramp(t, to, 0.45, ease.in)));
@@ -37,7 +38,7 @@ export function contentsScene(S, C, V, film) {
         s.cord.draw(whole ? ramp(t, opens + step * i - 0.25, 0.3) : 1); show(s.sign, born > 0.01); move(s.sign, s.x, s.y + 14 * here, Math.max(0.01, born) * (1 + 0.16 * here), Math.sin(t * 1.6 + i) * 1.5); fade(s.light, here); fade(s.face, chapter > i ? 0.6 : 1); show(s.leaves, done > 0.01); move(s.leaves, 0, 0, Math.max(0.01, done));
       });
       // the guide walks in, or on to the next sign, looks down at it and points
-      const to1 = spots[Math.max(0, chapter)]; const at0 = whole ? [x0 - 420, y0] : spots[chapter - 1]; const k = ramp(t, whole ? opens + 0.2 : from + 0.5, whole ? 1.6 : 1.1); const bend = to1[1] !== at0[1]; const { x, y } = bend ? onCurve([x1, y0, x1 + 440, y0 - 6, x1 + 440, 700, x1, 690], k) : { x: lerp(at0[0], to1[0], k), y: at0[1] };
+      const to1 = spots[Math.max(0, chapter)]; const at0 = whole || !chapter ? [x0 - 420, y0] : spots[chapter - 1]; const k = ramp(t, whole ? opens + 0.2 : from + 0.5, whole ? 1.6 : 1.1); const bend = to1[1] !== at0[1]; const { x, y } = bend ? onCurve([x1, y0, x1 + 440, y0 - 6, x1 + 440, 700, x1, 690], k) : { x: lerp(at0[0], to1[0], k), y: at0[1] };
       const going = k > 0.01 && k < 0.99; const dir = bend ? (k < 0.5 ? 1 : -1) : Math.sign(to1[0] - at0[0]); const seen = going ? 0 : ramp(t, (whole ? opens + 1.8 : from + 1.6), 0.35); move(guide, x - (bend ? 96 * (2 * (k < 0.5 ? 0.5 - k : k - 0.5)) : 96), y - 14, TALL);
       guide.pose({ walk: going ? x / TALL : null, left: [-88, -190], right: [lerp(88, 130, seen), lerp(-190, -150 + Math.sin(t * 4) * 8, seen)], handR: seen > 0.5 ? 'point' : 'open', turn: going ? 0.8 * dir : 0.4, look: [going ? dir : 0.7, 0.8 * seen], mood: 0.4 + 0.5 * seen, lean: going ? 3 * dir : 0, blink: blinkAt(t, 5), bob: Math.sin(t * 2) * 2 });
     },

@@ -32,5 +32,6 @@
 - [ ] T073 [US1] US-EXPLAINER-VIDEO-R064 Write connector films from case files with one command, and bind `test_a_connector_film_needs_its_sources_loaded`, `test_the_series_stops_at_the_first_failed_step_and_keeps_its_price`, `test_a_connector_case_plays_from_question_to_answer`.
 - [ ] T075 [US1] US-EXPLAINER-VIDEO-R066 Fill a connector case from a short story, and bind `test_a_short_story_becomes_a_whole_case`.
 - [ ] T076 [US1] US-EXPLAINER-VIDEO-R067 Refuse a connector film without the real use of its service, draw the records, and bind `test_a_connector_film_shows_the_real_use_of_its_service`, `test_bad_news_gets_no_smile`.
+- [ ] T077 [US1] US-EXPLAINER-VIDEO-R068 Make one chapter alone and tell it from its data, and bind `test_one_chapter_stands_alone`, `test_a_chapter_is_told_from_its_data`.
 - [ ] T074 [US1] US-EXPLAINER-VIDEO-R065 Pack a passed film for its release, and bind `test_a_release_has_a_safe_tag_a_text_version_and_a_small_file`, `test_a_passed_film_is_packed_with_its_digests`.
 - [ ] T071 [US1] US-EXPLAINER-VIDEO-R062 Teach the recipe with a whole example and retire the sheets, and bind `test_the_skill_teaches_the_recipe_by_its_gates_and_example`.

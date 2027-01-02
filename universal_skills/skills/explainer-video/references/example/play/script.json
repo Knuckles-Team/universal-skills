@@ -1,0 +1,24 @@
+{
+  "topic": "underroot",
+  "format": "walkthrough",
+  "alone": "ask",
+  "style": "world",
+  "voice": "af_heart",
+  "speed": 130,
+  "chapters": [
+    {"id": "write", "title": "Writing", "icon": "list", "color": "sky"},
+    {"id": "ask", "title": "Asking", "icon": "chat", "color": "mango", "from": "card", "rows": ["X-R001"]},
+    {"id": "rule", "title": "Rules", "icon": "tick", "color": "leaf"}
+  ],
+  "sentences": [
+    {"id": "card", "shot": "card", "text": "Chapter two: a question, and what a list may say.", "pause": 1.0},
+    {"id": "lent", "shot": "home", "text": "In spring, Pia lent a book, and now she needs it.", "pause": 1.2},
+    {"id": "who", "shot": "home", "text": "Who has it?", "pause": 1.2},
+    {"id": "below", "shot": "links", "text": "Below the house, Underroot keeps what she wrote down.", "pause": 1.0},
+    {"id": "book", "shot": "links", "text": "The book went to Sami.", "pause": 1.6},
+    {"id": "sami", "shot": "house", "text": "And Sami lives in the red house.", "pause": 1.6},
+    {"id": "ask", "shot": "ask", "text": "So she asks for the book, and follows the links.", "pause": 2.2},
+    {"id": "gap", "shot": "gap", "text": "The garden map has no such link, so nothing is said.", "pause": 1.8},
+    {"id": "away", "shot": "call", "text": "Now Pia knows at which door to knock.", "pause": 1.6}
+  ]
+}
