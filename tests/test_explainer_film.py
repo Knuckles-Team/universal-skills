@@ -829,7 +829,8 @@ ONE_SIGN = {"ending": "cheer", "room": "moss", "furniture": ["desk", "rack", "cl
             "item": {"name": "Old Oak", "mark": "oak.example", "icon": "headphones", "color": "sky", "signs": 1}}
 
 
-MIRRORED = {"stage": {"mirror": True, "place": "easel", "view": "door", "sky": "rain", "hang": "up"}}
+MIRRORED = {"stage": {"mirror": True, "place": "easel", "view": "door", "sky": "rain", "hang": "up"},
+            "reply": ["An address at home!"], "answerWidth": 905}
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R064")
@@ -864,6 +865,8 @@ def test_a_connector_case_plays_from_question_to_answer(change: dict, tmp_path: 
     card = next(x["box"] for x in samples[0]["texts"] if x["text"] == case["wish"])
     assert (card[0] > 960) is not ("stage" in change)
     assert all(s["tight"] == [] for s in samples)
+    told = next(x["box"] for x in samples[4]["texts"] if x["text"] == case["reply"][0])
+    assert told[0] > 0 and told[2] < 1920  # a long answer stays inside the picture
     solved, open_ = ({x["text"] for x in samples.pop()["texts"]} for _ in range(2))
     assert case["wish"] in open_ and case["wish"] not in solved  # no trouble is left in the answer
     for (name, words), sample in zip(wanted.items(), samples, strict=True):
