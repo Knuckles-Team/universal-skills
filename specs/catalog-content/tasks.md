@@ -74,3 +74,19 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. The task nu
 - [ ] T067 [US5] US-CONTENT-R015.2 Registration
 - [ ] T068 [US5] US-CONTENT-R016 The shared state-machine census runs on this repository in staged mode.
 - [ ] T091 [US1] US-CONTENT-R018 A skill says how an agent builds an app. Size: S, 1 PR, 4 hours.
+- [ ] T092 [US1] US-CONTENT-R019 A workflow that can move money asks the owner. Size: S, 1 PR, 4 hours. Depends: US-CONTENT-R019.1, US-CONTENT-R019.2, US-CONTENT-R019.3, US-CONTENT-R019.4, US-CONTENT-R019.5, US-CONTENT-R019.6, US-CONTENT-R019.7, US-CONTENT-R019.8, US-CONTENT-R019.9, US-CONTENT-R019.10, US-CONTENT-R019.11, US-CONTENT-R019.12, US-CONTENT-R019.13, US-CONTENT-R019.14, US-CONTENT-R019.15.
+- [ ] T093 [US1] US-CONTENT-R019.1 `freqtrade-strategy-deploy` starts live only on the owner's word. Size: S, 1 PR, 1 hour.
+- [ ] T094 [US1] US-CONTENT-R019.2 `dividend-reinvestment` starts live only on the owner's word. Size: S, 1 PR, 1 hour.
+- [ ] T095 [US1] US-CONTENT-R019.3 `crypto-arbitrage` starts live only on the owner's word. Size: S, 1 PR, 1 hour.
+- [ ] T096 [US1] US-CONTENT-R019.4 `multi-exchange-arbitrage` starts live only on the owner's word. Size: S, 1 PR, 1 hour.
+- [ ] T097 [US1] US-CONTENT-R019.5 `polymarket-multi-strategy-arb` starts live only on the owner's word. Size: S, 1 PR, 1 hour.
+- [ ] T098 [US1] US-CONTENT-R019.6 `polymarket-paired-arbitrage` starts live only on the owner's word. Size: S, 1 PR, 1 hour.
+- [ ] T099 [US1] US-CONTENT-R019.7 `polymarket-liquidity-mm` starts live only on the owner's word. Size: S, 1 PR, 1 hour.
+- [ ] T100 [US1] US-CONTENT-R019.8 `polymarket-whale-copy-trading` starts live only on the owner's word. Size: S, 1 PR, 1 hour.
+- [ ] T101 [US1] US-CONTENT-R019.9 `polymarket-btc-15m-scheduler` starts live only on the owner's word. Size: S, 1 PR, 1 hour.
+- [ ] T102 [US1] US-CONTENT-R019.10 `polymarket-clob-order-routing` starts live only on the owner's word. Size: S, 1 PR, 1 hour.
+- [ ] T103 [US1] US-CONTENT-R019.11 `portfolio-rebalance-cycle` starts live only on the owner's word. Size: S, 1 PR, 1 hour.
+- [ ] T104 [US1] US-CONTENT-R019.12 `strategy-hypothesis-to-live` starts live only on the owner's word. Size: S, 1 PR, 1 hour.
+- [ ] T105 [US1] US-CONTENT-R019.13 `strategy-lifecycle` starts live only on the owner's word. Size: S, 1 PR, 1 hour.
+- [ ] T106 [US1] US-CONTENT-R019.14 `microstructure-trading-loop` starts live only on the owner's word. Size: S, 1 PR, 1 hour.
+- [ ] T107 [US1] US-CONTENT-R019.15 `agentpay-sdk` starts live only on the owner's word. Size: S, 1 PR, 1 hour.

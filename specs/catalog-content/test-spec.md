@@ -79,3 +79,22 @@ Governing spec: [spec.md](spec.md).
 ## App rows
 
 - `US-CONTENT-R018`: L2 `tests/test_app_builder_skill.py::test_the_skill_names_only_served_operations` (planned).
+
+## Money rows
+
+- `US-CONTENT-R019`: every child row.
+- `US-CONTENT-R019.1`: L2 `tests/test_money_skills.py::test_freqtrade_strategy_deploy_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
+- `US-CONTENT-R019.2`: L2 `tests/test_money_skills.py::test_dividend_reinvestment_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
+- `US-CONTENT-R019.3`: L2 `tests/test_money_skills.py::test_crypto_arbitrage_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
+- `US-CONTENT-R019.4`: L2 `tests/test_money_skills.py::test_multi_exchange_arbitrage_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
+- `US-CONTENT-R019.5`: L2 `tests/test_money_skills.py::test_polymarket_multi_strategy_arb_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
+- `US-CONTENT-R019.6`: L2 `tests/test_money_skills.py::test_polymarket_paired_arbitrage_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
+- `US-CONTENT-R019.7`: L2 `tests/test_money_skills.py::test_polymarket_liquidity_mm_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
+- `US-CONTENT-R019.8`: L2 `tests/test_money_skills.py::test_polymarket_whale_copy_trading_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
+- `US-CONTENT-R019.9`: L2 `tests/test_money_skills.py::test_polymarket_btc_15m_scheduler_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
+- `US-CONTENT-R019.10`: L2 `tests/test_money_skills.py::test_polymarket_clob_order_routing_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
+- `US-CONTENT-R019.11`: L2 `tests/test_money_skills.py::test_portfolio_rebalance_cycle_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
+- `US-CONTENT-R019.12`: L2 `tests/test_money_skills.py::test_strategy_hypothesis_to_live_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
+- `US-CONTENT-R019.13`: L2 `tests/test_money_skills.py::test_strategy_lifecycle_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
+- `US-CONTENT-R019.14`: L2 `tests/test_money_skills.py::test_microstructure_trading_loop_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
+- `US-CONTENT-R019.15`: L2 `tests/test_money_skills.py::test_agentpay_sdk_asks_before_money` (planned). Without the switch, or outside the owner's bounds without a yes, the skill names the refusal and sends nothing.
