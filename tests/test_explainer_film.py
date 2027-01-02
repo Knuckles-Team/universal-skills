@@ -355,6 +355,7 @@ def test_figures_act_and_nothing_is_drawn_carelessly() -> None:
     """R063: a fault that lasts refuses; a passage and an acting figure pass."""
     for code, field, fault, passage in (
         ("TEXT_OVER_EDGE", "over", [3, "Tuesday"], 0.5),
+        ("SIGN_TIGHT", "tight", [3, "Camunda"], 0.5),
         ("TEXT_COVERED", "covered", [3, "Stock"], 0.5),
         ("FACE_COVERED", "faces", ["agent 1", "letter"], 0.5),
         ("FLOATS_BESIDE", "loose", ["agent 1", "page"], 1.0),
@@ -390,12 +391,15 @@ def test_the_page_reports_each_planted_drawing_fault() -> None:
               '<rect x="450" y="340" width="100" height="100" fill="#fff" data-face="1"/>{held}</g>')
     sign = '<g><rect x="900" y="300" width="300" height="100" fill="#fff"/><text x="920" y="365" font-size="48">{word}</text></g>'
     sheet = '<g data-thing="page"{more}><rect x="{x}" y="{y}" width="80" height="100" fill="#eee"/></g>'
+    board = ('<g data-sign="1" transform="translate(-500 300)"><rect x="900" y="300" width="160" height="100" fill="#fff"/>'
+             '<text x="980" y="365" font-size="48" text-anchor="middle">{word}</text></g>')
     clean = (figure.format(held=sheet.format(more=' data-held="1"', x=470, y=480)) + sign.format(word="Stock")
              + sheet.format(more="", x=1500, y=800) + sheet.format(more=' data-rest="1"', x=610, y=600)
              + '<g data-light="1"><rect x="900" y="300" width="60" height="100" fill="#ff8"/></g>'
              # a figure cut at the waist, and a page of which little is left
              + '<g data-rig="person"><rect x="100" y="800" width="120" height="400" fill="#a60"/></g>'
-             + sheet.format(more=' data-rest="1"', x=-60, y=100))
+             + sheet.format(more=' data-rest="1"', x=-60, y=100)
+             + board.format(word="Mail"))
     planted = (figure.format(held=sheet.format(more=' data-held="1"', x=460, y=350))
                + '<g data-rig="agent" data-pose="3"><rect x="1300" y="700" width="100" height="100" fill="#fff" data-face="1"/>'
                '<g data-limb="1"><path d="M1290 760L1345 750" stroke="#088" stroke-width="24"/></g></g>'
@@ -406,6 +410,7 @@ def test_the_page_reports_each_planted_drawing_fault() -> None:
                + '<rect x="948" y="700" width="200" height="100" fill="#444"/>'
                + sheet.format(more=' data-rest="1"', x=-20, y=100)
                + '<g data-rig="person"><rect x="1840" y="800" width="120" height="200" fill="#a60"/></g>'
+               + board.format(word="Mmmi")  # inside its sign, but without air beside it
                + '<text x="1840" y="60" font-size="48">Mail</text>')
     page_html = ('<style>body{{margin:0}}</style><svg width="1920" height="1080">{}<g id="caption" opacity="0">'
                  '<rect width="9" height="9"/></g></svg><script>window.renderAtTime = () => {{}}</script>')
@@ -424,6 +429,7 @@ def test_the_page_reports_each_planted_drawing_fault() -> None:
         raise
     fields = ("over", "covered", "faces", "loose")
     assert [seen[0][f] for f in fields] == [[], [], [], []]
+    assert (seen[0]["tight"], [x[1] for x in seen[1]["tight"]]) == ([], ["Mmmi"])
     assert [[x[1] for x in seen[1][f]] for f in fields] == [
         ["Delivery on Tuesday"], ["Delivery on Tuesday", "Stock"], ["page", "arm"], ["page"]]
     assert seen[0]["cut"] == []
@@ -718,6 +724,8 @@ def test_a_short_story_becomes_a_whole_case(tmp_path: Path) -> None:
     assert "ALIKE: title" in refusal([story, story])
     assert "STORY_INCOMPLETE: answer" in refusal([story | {"answer": ""}])
     assert "CUE_UNBOUND" in refusal([story | {"acts": "sings"}])
+    assert "CUE_UNBOUND" in refusal([story | {"differs": "twice"}])
+    assert "NOT_DRAWN: no sky 'hail'" in refusal([story | {"stage": {"sky": "hail"}}])
     # one contract, but a game never has the key of a book
     assert "NO_PARTNER" in refusal([story], partner(forms={"media-library-link": ["game"]}))
     assert "NO_PARTNER" in refusal([story], partner(key=None))  # the film shows the partner's key
@@ -735,6 +743,10 @@ def test_a_short_story_becomes_a_whole_case(tmp_path: Path) -> None:
     assert "NO_PARTNER" in refusal([story])
     assert not (tmp_path / "no").exists()
     assert len({json.dumps(film_series.look_of(n)) for n in range(60)}) == 60
+    # two neighbours in a series never share side, place of the card or weather
+    sets = [film_series.stage_of(n, film_series.drawings()["view"]) for n in range(60)]
+    assert all(a[k] != b[k] for a, b in zip(sets, sets[1:], strict=False) for k in ("mirror", "place", "sky"))
+    assert len({json.dumps(s) for s in sets[:24]}) >= 20
 
 
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R067")
@@ -817,8 +829,11 @@ ONE_SIGN = {"ending": "cheer", "room": "moss", "furniture": ["desk", "rack", "cl
             "item": {"name": "Old Oak", "mark": "oak.example", "icon": "headphones", "color": "sky", "signs": 1}}
 
 
+MIRRORED = {"stage": {"mirror": True, "place": "easel", "view": "door", "sky": "rain", "hang": "up"}}
+
+
 @pytest.mark.spec("US-EXPLAINER-VIDEO-R064")
-@pytest.mark.parametrize("change", [{}, ONE_SIGN], ids=["two-signs", "one-sign"])
+@pytest.mark.parametrize("change", [{}, ONE_SIGN, MIRRORED], ids=["two-signs", "one-sign", "mirrored"])
 def test_a_connector_case_plays_from_question_to_answer(change: dict, tmp_path: Path) -> None:
     """R064: the shipped case shows question, both systems, the shared item and the answer."""
     sync = pytest.importorskip("playwright.sync_api")
@@ -844,7 +859,11 @@ def test_a_connector_case_plays_from_question_to_answer(change: dict, tmp_path: 
         raise
     both = [x["text"] for x in samples.pop()["texts"]]  # the pages meet, and neither loses its words
     # a name is on both pages only where the key really rests on it
-    assert [both.count(case["item"][k]) for k in ("name", "mark")] == [0 if change else 2, 2], both
+    assert [both.count(case["item"][k]) for k in ("name", "mark")] == [0 if "item" in change else 2, 2], both
+    # the whole home is turned: the card hangs on the other side of the lamp
+    card = next(x["box"] for x in samples[0]["texts"] if x["text"] == case["wish"])
+    assert (card[0] > 960) is not ("stage" in change)
+    assert all(s["tight"] == [] for s in samples)
     solved, open_ = ({x["text"] for x in samples.pop()["texts"]} for _ in range(2))
     assert case["wish"] in open_ and case["wish"] not in solved  # no trouble is left in the answer
     for (name, words), sample in zip(wanted.items(), samples, strict=True):

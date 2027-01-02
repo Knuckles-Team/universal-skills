@@ -4,6 +4,8 @@ import { symbol } from './things.js';
 
 const WIDE = 0.56; // mean glyph width of the film's face, as a share of its size
 export const widthOf = (words, size) => words.length * size * WIDE;
+/** The width of a few words by their letters, for a board that must fit: capitals and m are wide, i and l are narrow. */
+export const inked = (words, size) => [...words].reduce((sum, c) => sum + (/[MWmw@]/.test(c) ? 0.88 : /[A-Z]/.test(c) ? 0.69 : /[iljtfrI.,:' ]/.test(c) ? 0.36 : 0.6), 0) * size;
 /** The size of a large name beside the picture: a short name as wished, a longer one so that it stays inside. */
 export const fitted = (name, size) => (name.length < 8 ? size : Math.min(size, 1060 / name.length));
 

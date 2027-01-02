@@ -6,14 +6,14 @@ import { blinkAt } from '../people.js';
 export function gatherScene(S, C, V, film) {
   const off = C.at('agent', 'sets'); const words = film.case.systems.map((s) => C.at('visit', s.said)); const key = C.at('key', 'key'); const keyStart = C.start('key'); const take = C.at('page', 'carries'); const leave = C.start('roots') - 0.15;
   const stand = V.houses.map((h) => h.x + 150); const jumps = [off - 0.05, ...words.slice(0, -1).map((w, i) => (w + words[i + 1]) / 2 - 0.12)]; const land = words.map((w) => w + 0.1);
-  const starts = [-120, ...stand]; const twin = V.houses.map((h, i) => { const s = film.case.systems[i]; const n = page({ w: 190, h: 236, fact: s.fact, icon: s.factIcon, draws: s.draws, color: P[s.color], size: s.factSize || 36, seed: 5 + i * 3 }); const holder = g(n); S.top.append(holder); return holder; }); const wake = trail(P.leafLight, 16); S.lights.append(wake);
+  const stage = film.case.stage || {}; const early = stage.sky === 'morning' ? 0.9 : 0; const starts = [stage.mirror ? 250 : -120, ...stand]; const twin = V.houses.map((h, i) => { const s = film.case.systems[i]; const n = page({ w: 190, h: 236, fact: s.fact, icon: s.factIcon, draws: s.draws, color: P[s.color], size: s.factSize || 36, seed: 5 + i * 3 }); const holder = g(n); S.top.append(holder); return holder; }); const wake = trail(P.leafLight, 16); S.lights.append(wake);
   const dust = V.houses.map((h) => { const n = g(...[-1, -0.5, 0.5, 1].map((k) => circle(k * 60, 0, 16 - Math.abs(k) * 5, '#f3e6c6'))); S.world.append(n); return n; }); const gleam = g(glow(0, 0, 250, P.mangoLight, 1)); S.lights.append(gleam); const last = V.houses.length - 1; const room = V.houses[last];
   return {
     camera: [{ t: words[0] - 0.1, take: 1.5, x: V.houses[0].x + 420, y: -380, z: 0.8 }, { t: words[last] + 0.2, take: words[last] - words[0], curve: ease.line, x: V.houses[last].x - 330, y: -380, z: 0.84 }, { t: keyStart + 0.7, take: 1.2, x: room.x + 10, y: -290, z: 1.22 }, { t: key + 0.5, take: 1.0, x: room.x + 50, y: -300, z: 1.32 }, { t: take + 0.5, take: 1.2, x: room.x + 10, y: -300, z: 1.26 }],
-    hour: [[off, 1.6], [leave, 1.65]], tint: [[off, 0.7], [words[0], 0.85], [keyStart + 0.4, 0.5], [leave, 0.5]], sounds: land.map((t) => ({ kind: 'thud', t })),
+    hour: [[off, 1.6 - early], [leave, 1.65 - early]], tint: [[off, 0.7 - early / 2], [words[0], 0.85 - early / 2], [keyStart + 0.4, 0.5], [leave, 0.5]], sounds: land.map((t) => ({ kind: 'thud', t })),
     update(t) {
       const fly = (i, k) => ({ x: lerp(starts[i], stand[i], ease.io(k) * 0.5 + k * 0.5), y: 22 - Math.sin(k * Math.PI) * (i ? 330 : 520) }); const final = room.x + room.inner.bell[0] + 100; const bell = keyStart + 0.95; const grabbed = take + 0.05; const down = ramp(t, take + 1.3, 0.5);
-      let ax = -120; let ay = 34; let leg = -1;
+      let ax = starts[0]; let ay = 34; let leg = -1;
       if (t >= off - 0.05 && t < leave) {
         let lift = 0; let walk = null; let squash = 0;
         for (let i = 0; i < land.length; i += 1) { if (t > jumps[i]) { const k = clamp((t - jumps[i]) / (land[i] - jumps[i])); const q = fly(i, k); ax = q.x; ay = q.y; lift = 22 - q.y; if (k < 1) leg = i; squash = k >= 1 ? Math.max(0, 1 - (t - land[i]) / 0.25) * 0.16 : -0.06 * Math.sin(k * Math.PI); } }

@@ -1,6 +1,6 @@
 // village.js - the one world every film plays in, built from the case. Places have names.
 import { P, g, set, path, line, rect, circle, ellipse, text, at, lit, ball, dark, pale, glow, shadow, show, fade, rng, lerp, move } from './kit.js';
-import { sky, ridge, ground, bush, tree, roots } from './land.js';
+import { sky, ridge, ground, bush, tree, roots, WEATHER } from './land.js';
 import { house, connectorRoom } from './houses.js';
 import { shopRoom, homeRoom, familyRoom } from './rooms.js';
 import { livingRoom } from './home.js';
@@ -36,6 +36,7 @@ export function village(S, film) {
   V.sky = sky(); S.sky.append(V.sky);
   V.ridges = [ridge(3, 760, 0), ridge(6, 560, 1), ridge(9, 360, 2)];
   V.ridges.forEach((r, i) => S.parallax(r, [0.16, 0.3, 0.52][i], [-70, -30, 20][i]));
+  const stage = film.case.stage || {}; if (WEATHER[stage.sky]) { V.weather = WEATHER[stage.sky](); S.far.append(V.weather); }
   S.add(ground(-6200, 8200), 0, 0);
   V.roots = roots(); S.add(V.roots, 0, 0, 1, [-1500, 0, 1500, 2000]);
   const green = (x, s, f) => S.add(bush(Math.round(Math.abs(x)), s, f), x, 6, 1, [-260, -240, 260, 60]);
@@ -60,7 +61,7 @@ export function village(S, film) {
   (film.case.letters || []).slice(0, 2).forEach((name, i) => { V.agent.give(i ? 'right' : 'left', 'letter', named(name), 0.72, 0, i ? 80 : -80, -14); }); V.agentSpot = S.add(V.agent, 0, 0);
   if (film.case.family) {
     // A family's house stands where the tree stands in the other films; the roots below it are the memory.
-    const look = film.case.family; V.family = house({ w: 1460, h: 760, wall: '#dcd6c0', roof: 'gable', roofColor: '#51708a', trim: '#4a382c', sign: look.name, icon: 'person', room: film.case.furniture ? (w, h) => livingRoom(w, h, film.case.furniture, P[film.case.item.color], film.case.room) : familyRoom, seed: 9, roofH: 400, inside: true, cellar: 120 }); S.add(V.family, 0, 0, 1, [-860, -1380, 860, 80]);
+    const look = film.case.family; V.family = house({ w: 1460, h: 760, wall: '#dcd6c0', roof: 'gable', roofColor: '#51708a', trim: '#4a382c', sign: look.name, icon: 'person', room: film.case.furniture ? (w, h) => livingRoom(w, h, film.case.furniture, P[film.case.item.color], film.case.room, stage) : familyRoom, seed: 9, roofH: 400, inside: true, cellar: 120 }); S.add(V.family, 0, 0, 1, [-860, -1380, 860, 80]);
     const figure = (who) => person(who); const inside = V.family.inner.people; const asker = figure(look.asks); const helper = figure(look.helps || look.asks); const wrapNode = path('M-34 -350C-92 -338 -122 -262 -112 -176C-84 -160 -52 -166 -30 -180L0 -286L30 -180C52 -166 84 -160 112 -176C122 -262 92 -338 34 -350Q0 -322 -34 -350Z', lit('#c65f6a', 0.25, 0.25), { stroke: dark('#c65f6a', 0.3), 'stroke-width': 3 }); const hem = line('M-104 -196C-80 -182 -56 -186 -38 -198M104 -196C80 -182 56 -186 38 -198', '#f3d9b0', 7); const blanket = g(wrapNode, hem);
     asker.cover(blanket); show(blanket, false); inside.append(asker, helper); helper.give('right', 'tools', toolbox()); helper.give('left', 'wrench', wrench()); show(helper, false); V.helper = helper; V.box = toolbox(); set(V.box, { 'data-rest': 1 }); show(V.box, false); inside.append(V.box); V.blanket = (k) => { show(blanket, k > 0.01); set(blanket, { transform: `translate(0 ${60 * (1 - k)})`, opacity: Math.min(1, k * 4) }); };
     V.asker = (x, pose) => { move(asker, x, -24); asker.pose(pose); }; V.askAt = [0, -440]; V.below = { asker: figure(look.asks), helper: figure(look.helps || look.asks) }; Object.values(V.below).forEach((n) => { n.give('right', 'lamp', handLamp()); show(n, false); });

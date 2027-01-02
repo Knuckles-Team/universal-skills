@@ -25,7 +25,7 @@ export function build(root, manifest) {
     stage.cam = cam;
     // Scenes hand things to each other (a letter, the agent's place). The second pass reads what this
     // moment says, so that a frame never depends on the frame that was painted before it.
-    for (let pass = 0; pass < 2; pass += 1) scenes.forEach((s) => s.update(t, cam)); stage.look(cam); world.sky.update(t, hour, cam); world.ridges.forEach((r) => r.update(hour)); world.tree.sway(t); for (const h of [world.shop, world.home, world.family, ...world.houses].filter(Boolean)) h.sign(cam.z); show(world.shop.inner.night, hour > 1.01); set(world.shop.inner.night, { opacity: clamp((hour - 1) * 1.15) });
+    for (let pass = 0; pass < 2; pass += 1) scenes.forEach((s) => s.update(t, cam)); stage.look(cam); world.sky.update(t, hour, cam); world.ridges.forEach((r) => r.update(hour)); if (world.weather) world.weather.update(t); world.tree.sway(t); for (const h of [world.shop, world.home, world.family, ...world.houses].filter(Boolean)) h.sign(cam.z); show(world.shop.inner.night, hour > 1.01); set(world.shop.inner.night, { opacity: clamp((hour - 1) * 1.15) });
     set(stage.tint, { fill: world.sky.tint(hour), opacity: k }); set(stage.lights, { opacity: clamp(0.35 + hour * 0.5) });
     const said = cues.list.find((s) => t >= s.start + cues.lead - 0.15 && t < s.end + cues.lead + Math.min(0.5, (s.pause ?? 0.3) - 0.05)); const beside = scenes.flatMap((s) => s.room || []).find((r) => t >= r[0] && t < r[1]); stage.say(said ? said.text : '', beside && beside[2]);
   };

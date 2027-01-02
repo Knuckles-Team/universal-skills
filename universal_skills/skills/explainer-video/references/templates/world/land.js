@@ -108,3 +108,14 @@ export function roots(seed = 5) {
   [[-330, 60, 2.45, 420, 120], [-150, 70, 1.95, 400, 130], [20, 70, 1.57, 360, 140], [190, 70, 1.2, 400, 130], [350, 60, 0.7, 430, 120]].forEach((r) => grow(...r, 0));
   const node = g(...limbs, ...veins.map((v) => v.node)); node.pulse = (k) => veins.forEach((v) => v.node.draw(clamp(k * 5 - v.depth))); node.pulse(0); return node;
 }
+
+/** Weather between the hills and the houses; `update(t)` lets it fall. */
+export const WEATHER = {
+  rain: () => falling(150, 980, '#5d7280', 0.36, (c, x, y) => line(`M${x} ${y}l-7 ${c(34, 58)}`, '#dbe9ef', c(2.5, 4), { opacity: c(0.3, 0.6) })),
+  snow: () => falling(130, 95, '#a9bccb', 0.3, (c, x, y) => circle(x, y, c(3, 8), '#ffffff', { opacity: c(0.5, 0.95) })),
+};
+function falling(count, speed, air, thick, drop) {
+  const sheet = (seed) => { const c = rng(seed); return g(...Array.from({ length: count }, () => drop(c, c(0, 1960), c(0, 1080)))); };
+  const two = [sheet(4), sheet(4)]; const node = g(rect(0, 0, 1920, 1080, air, 0, { opacity: thick }), ...two);
+  node.update = (t) => { const y = (t * speed) % 1080; two.forEach((n, i) => move(n, 0, y - i * 1080)); }; node.update(0); return node;
+}

@@ -1,5 +1,5 @@
 // home.js - the living room of a connector film. It holds only what the case names, each piece at its own place.
-import { P, g, path, line, rect, circle, ellipse, at, lit, fall, dark, pale, glow, show, rng } from './kit.js';
+import { P, g, set, path, line, rect, circle, ellipse, at, lit, fall, dark, pale, glow, show, rng } from './kit.js';
 import { lamp, lampLight, pot } from './things.js';
 import { roomShell, counter } from './houses.js';
 
@@ -42,13 +42,32 @@ export const ROOMS = {
   harbour: { wall: '#356a72', floor: '#94704e', rug: ['#a8642f', '#c17d45', '#f3dfb4'], cloth: '#d66f5c' },
 };
 
-/** A quiet room with a window; `furniture` names its pieces, `room` its colours. */
-export function livingRoom(w, h, furniture = DEFAULT, color = P.violet, room = 'slate') {
-  const look = ROOMS[room] || ROOMS.slate; const { cloth } = look;
-  const pane = g(rect(-12, -12, 254, 224, lit(P.woodDark), 10), rect(0, 0, 230, 200, fall('#a9dcf0', '#f4ead0'), 4), path('M0 160C60 128 120 150 230 122L230 200L0 200Z', '#6fa08e'), line('M115 0L115 200M0 88L230 88', P.woodDark, 10), rect(-24, 208, 278, 18, lit(P.wood), 5));
-  const curtain = (s) => g(path(`M${s * 128} -18L${s * 196} -18C${s * 190} 70 ${s * 204} 160 ${s * 198} 330L${s * 118} 330C${s * 128} 220 ${s * 150} 120 ${s * 128} -18Z`, lit(cloth, 0.25, 0.3)), line(`M${s * 150} -14C${s * 166} 90 ${s * 148} 210 ${s * 142} 326M${s * 174} -14C${s * 182} 100 ${s * 174} 220 ${s * 172} 326`, dark(cloth, 0.25), 4)); const curtains = at(g(curtain(-1), curtain(1), line('M-214 -24L214 -24', P.woodDark, 11)), -175, -h + 126);
+/** What the card stands on: nothing but the wall, a screen on its foot, or an easel. Its middle is where the card hangs. */
+export const PLACE = {
+  wall: () => null,
+  screen: () => g(ellipse(0, 440, 120, 13, '#04181c', { opacity: 0.35 }), rect(-11, 160, 22, 276, lit('#2b3c45')), rect(-84, 424, 168, 16, lit('#2b3c45'), 8), rect(-152, -180, 304, 366, '#14232a', 18), rect(-138, -166, 276, 338, fall('#2f6474', '#1d3f4c'), 8)),
+  easel: () => g(ellipse(0, 442, 150, 13, '#04181c', { opacity: 0.3 }), line('M0 -190L8 420', dark(P.wood, 0.45), 12), line('M-14 -196L-124 440M14 -196L124 440', P.wood, 16), line('M-76 236L76 236', dark(P.wood, 0.25), 12), rect(-150, 150, 300, 20, lit(P.wood, 0.3, 0.2), 6)),
+};
+/** What light and weather paint behind the glass. */
+const OUTSIDE = {
+  evening: ['#a9dcf0', '#f4ead0', '#6fa08e'],
+  morning: ['#8fd0ee', '#fff6d8', '#7fbf8c'],
+  rain: ['#7f97a6', '#b9c8cc', '#5d8580'],
+  snow: ['#a9bccb', '#e8eef2', '#f2f6f8'],
+};
+/** How one looks out. `high` is the height of the sill above the floor. */
+export const VIEW = {
+  window: (h, c, cloth) => { const curtain = (s) => g(path(`M${s * 128} -18L${s * 196} -18C${s * 190} 70 ${s * 204} 160 ${s * 198} 330L${s * 118} 330C${s * 128} 220 ${s * 150} 120 ${s * 128} -18Z`, lit(cloth, 0.25, 0.3)), line(`M${s * 150} -14C${s * 166} 90 ${s * 148} 210 ${s * 142} 326M${s * 174} -14C${s * 182} 100 ${s * 174} 220 ${s * 172} 326`, dark(cloth, 0.25), 4)); return g(at(g(rect(-12, -12, 254, 224, lit(P.woodDark), 10), rect(0, 0, 230, 200, fall(c[0], c[1]), 4), path('M0 160C60 128 120 150 230 122L230 200L0 200Z', c[2]), line('M115 0L115 200M0 88L230 88', P.woodDark, 10), rect(-24, 208, 278, 18, lit(P.wood), 5)), -290, -h + 130), at(g(curtain(-1), curtain(1), line('M-214 -24L214 -24', P.woodDark, 11)), -175, -h + 126)); },
+  door: (h, c, cloth) => { const high = h - 190; const leaf = (x) => g(rect(x, 0, 128, high, lit(P.woodDark), 6), rect(x + 14, 16, 100, high - 120, fall(c[0], c[1]), 4), path(`M${x + 14} ${high - 210}Q${x + 60} ${high - 240} ${x + 114} ${high - 216}L${x + 114} ${high - 104}L${x + 14} ${high - 104}Z`, c[2]), line(`M${x + 14} ${high * 0.36}L${x + 114} ${high * 0.36}`, P.woodDark, 9), rect(x + 14, high - 88, 100, 72, dark(P.woodDark, 0.25), 5)); return at(g(rect(-14, -14, 288, high + 14, lit(P.wood), 8), leaf(0), leaf(132), circle(118, high * 0.56, 8, P.mangoLight), circle(142, high * 0.56, 8, P.mangoLight), path('M-34 -34L294 -34L282 20Q130 40 -22 20Z', lit(cloth, 0.25, 0.3))), -305, -h + 98); },
+  round: (h, c) => at(g(circle(0, 0, 132, lit(P.woodDark)), circle(0, 0, 114, fall(c[0], c[1])), path('M-106 42C-60 14 10 44 106 20A114 114 0 0 1 -106 42Z', c[2]), line('M0 -114L0 114M-114 0L114 0', P.woodDark, 10), circle(0, 0, 123, 'none', { stroke: pale(P.wood, 0.1), 'stroke-width': 7 })), -175, -h + 236),
+};
+
+/** A quiet room; `furniture` names its pieces, `room` its colours, `stage` how it is set: mirrored, what the card stands on, the view and the weather. */
+export function livingRoom(w, h, furniture = DEFAULT, color = P.violet, room = 'slate', stage = {}) {
+  const look = ROOMS[room] || ROOMS.slate; const { cloth } = look; const f = stage.mirror ? -1 : 1;
+  const view = (VIEW[stage.view] || VIEW.window)(h, OUTSIDE[stage.sky] || OUTSIDE.evening, cloth); const stand = (PLACE[stage.place] || PLACE.wall)();
   const rug = at(g(ellipse(0, 0, 560, 40, lit(look.rug[0], 0.2, 0.2)), ellipse(0, 0, 500, 32, 'none', { stroke: look.rug[2], 'stroke-width': 5 }), ellipse(0, 0, 380, 22, lit(look.rug[1], 0.2, 0.1))), -60, -42);
   const placed = Object.keys(FURNITURE).filter((name) => furniture.includes(name)).map((name) => [name, FURNITURE[name](h, color)]); const piece = Object.fromEntries(placed);
-  const node = g(roomShell(w, h, { wall: look.wall, floor: look.floor, seed: 23 }), at(pane, -290, -h + 130), curtains, rug, at(lamp(60, P.mango), 130, -h), ...placed.map(([, n]) => n)); node.people = g(); node.append(node.people);
-  node.piece = piece; node.lights = g(at(lampLight(60, 640, 0.6), 130, -h), piece.lamp ? glow(-630, -470, 300, P.mangoLight, 0.6) : null); return node;
+  const all = g(roomShell(w, h, { wall: look.wall, floor: look.floor, seed: 23 }), view, rug, at(lamp(60, P.mango), 130, -h), ...placed.map(([, n]) => n), stand && at(stand, 330, -462)); const node = g(all); node.people = g(); all.append(node.people); set(all, { transform: `scale(${f} 1)` }); // the card hangs at 330, -470 of the house
+  node.piece = piece; node.lights = g(at(lampLight(60, 640, 0.6), f * 130, -h), piece.lamp ? glow(f * -630, -470, 300, P.mangoLight, 0.6) : null); return node;
 }

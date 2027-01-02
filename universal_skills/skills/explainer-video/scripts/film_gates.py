@@ -78,7 +78,7 @@ PROBE = r"""(t) => {
   const scale = (n) => { const m = n.getScreenCTM(); return Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)); };
   const inside = (r) => { const w = Math.min(r.right, 1920) - Math.max(r.left, 0), h = Math.min(r.bottom, 1080) - Math.max(r.top, 0);
     return w > 0 && h > 0 ? (w * h) / (r.width * r.height) : 0; };
-  const out = { t, texts: [], screens: [], caption: null, over: [], covered: [], faces: [], loose: [], rigs: [], cut: [] };
+  const out = { t, texts: [], screens: [], caption: null, over: [], covered: [], faces: [], loose: [], rigs: [], cut: [], tight: [] };
   // the topmost solid things at a point, without light and without the caption
   const stack = (x, y) => x < 0 || y < 0 || x >= 1920 || y >= 1080 ? [] : document.elementsFromPoint(x, y)
     .filter((e) => svg.contains(e) && e !== svg && !e.closest('[data-light]') && !e.closest('#caption') && opacity(e) > 0.8);
@@ -91,7 +91,7 @@ PROBE = r"""(t) => {
     if ([[0.3, 0.5], [0.5, 0.5], [0.7, 0.5], [0.5, 0.3]].some(([k, l]) => { const top = stack(...at(k, l))[0]; return top && n.contains(top); })) out.cut.push([name, Math.round(r.left), Math.round(r.top)]);
   };
   // the smallest shape of the same group around the middle of a text is its box
-  const overEdge = (n) => {
+  const overEdge = (n, AIR = 1) => {
     const b = n.getBBox(), px = Number(n.getAttribute('font-size')), x = b.x + b.width / 2;
     const base = Number(n.getAttribute('y') || 0), top = base - px * 0.72, y = (base + top) / 2; let best = null;
     for (const s of n.parentNode.children) {
@@ -101,7 +101,7 @@ PROBE = r"""(t) => {
       if (x < c.x || x > c.x + c.width || y < c.y || y > c.y + c.height) continue;
       if (!best || c.width * c.height < best.width * best.height) best = c;
     }
-    return best && Math.max(best.x - b.x, b.x + b.width - best.x - best.width, best.y - top, base - best.y - best.height) > 1;
+    return best && Math.max(best.x - b.x, b.x + b.width - best.x - best.width, best.y - top, base - best.y - best.height) > AIR;
   };
   for (const n of svg.querySelectorAll('text')) {
     if (!n.textContent.trim() || opacity(n) < 0.35) continue;
@@ -114,6 +114,7 @@ PROBE = r"""(t) => {
     if (!seen(n, r)) continue;
     if (!own) {
       if (!n.hasAttribute('data-screen') && overEdge(n)) out.over.push([id(n), n.textContent]);
+      if (n.closest('[data-sign]') && overEdge(n, -0.35 * Number(n.getAttribute('font-size')))) out.tight.push([id(n), n.textContent]);
     }
     out.texts.push({ id: own ? 0 : id(n), text: n.textContent, px: Number(n.getAttribute('font-size')) * scale(n),
       box: [r.left, r.top, r.right, r.bottom], caption: own, screen: n.hasAttribute('data-screen') });
@@ -234,6 +235,7 @@ def drawing_findings(samples: list[dict]) -> list[str]:
     """Faults of the drawing that a viewer sees as carelessness."""
     kinds = (
         ("TEXT_OVER_EDGE", "over", "runs over the edge of its box", MAX_COVERED),
+        ("SIGN_TIGHT", "tight", "stands at the edge of its sign", MAX_COVERED),
         ("TEXT_COVERED", "covered", "is partly behind another thing", MAX_COVERED),
         ("FACE_COVERED", "faces", "stands in front of the face", MAX_COVERED),
         ("FLOATS_BESIDE", "loose", "floats beside the figure instead of in its hand", MAX_LOOSE),

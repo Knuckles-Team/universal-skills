@@ -140,6 +140,7 @@ These pass. Cover the caption and the event is still clear.
 | `WEAK_CONTRAST` | 3 : 1 on the painted pixels | Text of this size, WCAG AA |
 | `TOO_FAST` | 170 words a minute in each sentence | Most people watch once; the voice slows a hurried sentence by itself |
 | `CUT_BY_EDGE` | 1 s | A letter or a person standing half out of the picture looks like a mistake; walking in or out is fine |
+| `SIGN_TIGHT` | a third of the letter height | A name that touches the edge of its sign looks like a mistake |
 | `TEXT_OVER_EDGE`, `TEXT_COVERED`, `FACE_COVERED` | 0.6 s | A word cut by its box or a face behind a page or an arm looks careless |
 | `FLOATS_BESIDE` | 1.2 s | Give it to the hand with `node.give` and `pose({ hold })` |
 | `SAME_POSE` | 8 s | A figure that is seen acts: it looks, points, types, sits, is glad |
@@ -228,6 +229,8 @@ A connector film needs no drawing by hand.
 | `ending` | the last picture shows what changed: `note` (the person changes the record, needs `done`), `take` (the person takes the thing along), `sit` (the thing on the lap, needs `armchair`), `cheer`, `call` (a phone call), or `listen` (headphones, the book closed on the table; needs `armchair` and `table`) |
 | `grave` | optional, `true` when the answer is bad news: the person looks worried, and no tick appears. Use it with the ending `call` or `note` |
 | `room`, `house` | optional colours of the home, and for each system the kind of house |
+| `stage` | how the home is set: `mirror`, `place` of the card (`wall`, `screen`, `easel`), `view` (`window`, `door`, `round`), `sky` (`evening`, `morning`, `rain`, `snow`) and how the pages `hang` (`level`, `up`, `down`). `fill` deals these out, so that two neighbours in a series never look alike; a story overrides single ones |
+| `cues.differs` | optional: the word of `join` at which the two values on the pages light up because they are not the same. Use it when the answer is that two places disagree; a story gives its own `join` and `differs` |
 | `systems` | first the connector, then its partner: the plain name and a drawn `kind`; what each place knows comes from `shows`; no logo |
 | `asks`, `bubble`, `reply`, `say` | the words; `where` and `after` are story only and claim nothing: in `where` the signs of both places appear, in `after` the ending plays |
 | `cues` | the word of `home`, `same`, `join` and `after` at which the picture acts |

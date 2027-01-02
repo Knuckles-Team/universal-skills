@@ -67,6 +67,9 @@ SIGNS = {
     "secret-repo-reference": ("Both show the address of one repository.", "address", "",
                               [["address", "repository"]]),
 }
+#: how a home is set, dealt out in turn so that two neighbours in a series never look alike
+STAGE = {"mirror": (False, True), "place": ("wall", "screen", "easel"),
+         "sky": ("evening", "morning", "rain", "snow"), "hang": ("level", "up", "down")}
 WHERE = ("Two places can help with that.", "There are two places to look.",
          "Two places may know a part of it.", "Two places come to mind.")
 CLOSE = ("Ask once, and both places answer.", "One question is enough for both places.",
@@ -266,6 +269,9 @@ def drawings() -> dict[str, list[str]]:
                              ("color", "kit.js", "export const P = {"),
                              ("furniture", "home.js", "export const FURNITURE = {"),
                              ("room", "home.js", "export const ROOMS = {"),
+                             ("place", "home.js", "export const PLACE = {"),
+                             ("view", "home.js", "export const VIEW = {"),
+                             ("sky", "home.js", "const OUTSIDE = {"),
                              ("house", "village.js", "export const KIND = {"),
                              ("hair", "people.js", "const HAIR = {")):
         body = (world / file).read_text(encoding="utf-8").split(mark, 1)[1].split("\n}", 1)[0]
@@ -281,6 +287,7 @@ def check_drawn(case: dict) -> None:
             ("color", case["item"].get("color")), ("ending", case["ending"])]
     used += [("furniture", name) for name in case["furniture"]]
     used += [("room", case["room"])] if case.get("room") else []
+    used += [(k, v) for k, v in (case.get("stage") or {}).items() if k in ("place", "view", "sky")]
     used += [("house", s["house"]) for s in case["systems"] if s.get("house")]
     if case["item"].get("becomes"):
         used.append(("icon", case["item"]["becomes"]))
@@ -323,6 +330,8 @@ def check_case(case: dict) -> None:
             "after": "after"}
     if lone(case):
         del said["mark"]
+    if case["cues"].get("differs"):
+        said["differs"] = "join"
     for cue, sentence in said.items():
         word = case["cues"].get(cue, "")
         if word.lower() not in film_brief.plain(case["say"][sentence]):
@@ -376,7 +385,7 @@ def film_of(case: dict) -> dict:
                  "furniture": case["furniture"], "ending": case["ending"], "question": case["bubble"],
                  "answer": case["reply"], "memoryName": "Medulla",
                  "cues": case["cues"] | {"mark": case["cues"].get("mark") or case["cues"]["same"]},
-                 **{k: case[k] for k in ("questionWidth", "answerWidth", "room", "done", "grave") if k in case}},
+                 **{k: case[k] for k in ("questionWidth", "answerWidth", "room", "stage", "done", "grave") if k in case}},
     }
 
 
@@ -479,6 +488,12 @@ def look_of(number: int) -> dict:
     return look | ({"glasses": "#2a2320"} if number % 4 == 1 else {})
 
 
+def stage_of(number: int, views: list[str]) -> dict:
+    """The set of one film: side, place of the card, view, weather and the hanging of the pages."""
+    deal = {key: kinds[number % len(kinds)] for key, kinds in STAGE.items()}
+    return deal | {"view": views[number // 2 % len(views)], "hang": STAGE["hang"][number // 3 % 3]}
+
+
 def fill(story: dict, places: dict, roots: dict[str, Path], number: int = 0) -> dict:
     """The whole case: the story as it was written, and all that can be looked up."""
     if gone := [k for k in STORY if not story.get(k)]:
@@ -518,15 +533,17 @@ def fill(story: dict, places: dict, roots: dict[str, Path], number: int = 0) -> 
         "item": {"icon": story["shows"][0]["icon"]} | story["item"] | {"color": story["item"].get("color") or colors[(number * 2 + 1) % 7]}
         | ({} if mark else {"signs": 1}),
         "wish": story["wish"], "room": drawn["room"][number % len(drawn["room"])],
+        "stage": stage_of(number, drawn["view"]) | (story.get("stage") or {}),
         "furniture": story["furniture"], "ending": story["ending"],
         "asks": story["asks"], "bubble": bubble,
         "questionWidth": max(520, *(room_for(words, 60) for words in bubble)),
         "reply": reply, "answerWidth": max(480, room_for(reply[0], 84)),
         "say": {"home": story["home"], "where": story.get("where") or WHERE[number % len(WHERE)],
-                "same": same, "join": f"So both mean the same {thing}.", "answer": story["answer"],
+                "same": same, "join": story.get("join") or f"So both mean the same {thing}.", "answer": story["answer"],
                 "after": story["after"], "close": story.get("close") or CLOSE[number % len(CLOSE)]},
         "cues": {"found": story["found"], "same": sign, "join": "same", "after": story["acts"]}
-        | ({"mark": mark} if mark else {}),
+        | ({"mark": mark} if mark else {})
+        | ({"differs": story["differs"]} if story.get("differs") else {}),
         "systems": systems,
         "check": [{"ask": f"What does {who} want to know?", "must": [story["know"]]},
                   {"ask": f"How does it know that the two pages mean the same {thing}?",
